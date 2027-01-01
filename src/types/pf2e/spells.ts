@@ -113,6 +113,8 @@ export interface SpellEntry {
   warpSpace?: true;
   /** Any one creature will do, friend or foe. */
   anyCreature?: true;
+  /** Safeguard Spell: this casting leaves its caster alone inside the area. */
+  sparesCaster?: true;
   /** Repeats a sustained spell already cast, for the Sustain action alone. */
   sustainedRepeat?: {applicationId:string;/** Absent when each Sustain may choose anew. */choice?:string;/** The traits of repeating it, when that is an action of its own and not Sustain. */ownTraits?:readonly string[]};
   /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */

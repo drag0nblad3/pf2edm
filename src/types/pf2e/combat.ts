@@ -226,6 +226,7 @@ export type ConditionName =
   | 'Knowledge is Power: AC'
   | 'Knowledge is Power: Save'
   | 'Predictable!'
+  | 'Connect the Dots'
   | 'Gravity Weapon'
   | 'Magic Hide'
   | 'Thermal Stasis'
@@ -525,6 +526,8 @@ export interface ConditionInstance {
   cooperationTask?: {action:string;skill:SkillKey;waiting:boolean};
   /** First matching rolled check after Swordmaster's critical Aid. */
   cooperationCritical?: true;
+  /** Connect the Dots: the bonus is spent by the next Strike or skill check against `vsId`. */
+  nextCheckOnly?: true;
   hymnRoundsRemaining?:number;
   hymnSustainedThisTurn?:boolean;
   /** Source-owned statistic contributions that expire with this physical hold. */

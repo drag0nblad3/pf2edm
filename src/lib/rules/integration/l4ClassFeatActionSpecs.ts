@@ -54,6 +54,10 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:SVcaYXIj8rmvg096', name: 'Fight or Flight', target: 'self', traits: ['gunslinger', 'swashbuckler'], cost: 0, triggered: true },
   { id: 'feats:dSSwRyuhKTq1VubX', name: 'Disarming Block', target: 'self', traits: ['archetype'], cost: 0, triggered: true },
   { id: 'feats:HoDs90589eYQwcre', name: 'Disarming Intercept', target: 'self', traits: ['guardian'], cost: 0, triggered: true },
+  // Sorcerer and investigator level 6
+  { id: 'feats:PqZZSo06BH5N7x7C', name: 'Diverting Vortex', target: 'self', traits: ['sorcerer'] },
+  { id: 'feats:lG4dYrnkE42IgnGG', name: 'Energy Ward', target: 'self', traits: ['sorcerer'], cost: 0 },
+  { id: 'feats:gwIgB6bMh0sruyX7', name: 'Connect the Dots', target: 'creature', traits: ['auditory', 'concentrate', 'investigator', 'linguistic'], cost: 2 },
   // Follow-ups and areas of the same classes
   { id: 'feats:0SjxN3nCZ2tseH5j', name: 'Abscission Shards', target: 'creature', traits: ['archetype'] },
   { id: 'feats:eSq9I2OPDfzhybkr', name: 'Stomp Ground', target: 'self', traits: ['guardian'], cost: 2 },

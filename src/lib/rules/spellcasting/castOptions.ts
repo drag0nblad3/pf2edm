@@ -30,7 +30,7 @@ import type { CharacterSheet, ConditionInstance, DailyResources, SpellEntry, Spe
 import { lookupCompendiumSpell, normalizeRulesName } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import {staffCastOptions} from './staffCasting';
-import { resolveElementalToss } from './sorcererAcquisition';
+import { resolveBloodlineSpell } from './sorcererAcquisition';
 import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell, signatureMinimumRank } from './preparation';
 
 // ---------------------------------------------------------------------------
@@ -328,7 +328,7 @@ export function buildCastOptions(pc: CasterLike,includeDmInterpreted=false): Cas
     if(isGraveSpell(sp)&&pc.className!=='Necromancer'&&graveCaster===undefined)continue;
     const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
     const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):refreshOwnedArchetypeGraveSpell(pc,sp))??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), sp.focusRankLower ? Math.max(1, focusRank - sp.focusRankLower) : Math.max(sp.rank, focusRank));
-    const focusSpell = resolveElementalToss(resolved, pc.className ?? '', pc.playerSubclass ?? pc.subclass ?? '', pc.level);
+    const focusSpell = resolveBloodlineSpell(resolved, pc.className ?? '', pc.playerSubclass ?? pc.subclass ?? '', pc.level);
     const fp=focusPointsAvailableForSpell(pc,focusSpell);
     out.push({
       key: `f-${sp.id}`,

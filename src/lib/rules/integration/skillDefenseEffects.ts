@@ -2,7 +2,7 @@ import {checkMisfortune,rollSkillDie} from '../combat/attackMisfortune';
 import {SQUAWK,SQUAWK_REACTION,canSquawk} from './squawk';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
-import {cooperationModifiers} from '../imports/archetypeGrants';
+import {cooperationModifiers,cooperationSpent} from '../imports/archetypeGrants';
 import {planPreparedAid} from './preparedAid';
 import {feyTrackerModifiers} from '../combat/creatureContextClassFeats';
 import {recallRewardCondition,recallSubjectCheckModifiers} from './ancestryRecallRewards';
@@ -169,7 +169,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
       for(const tid of c.targetIds){
         if(recallSubjectCheckModifiers(actor,tid).length)changes.push({id:i.occurrenceId+':recall-reward:'+tid,type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:recallRewardCondition(actor,tid),targetId:tid}});
-        if(cooperationModifiers(actor,tid,task,policy.skill).some(mod=>mod.value===2))changes.push({id:i.occurrenceId+':cooperation:'+tid,type:'ancestry.consume-cooperation',entityId:actor.id,source,data:{targetId:tid,action:task,skill:policy.skill}});
+        if(cooperationSpent(actor,tid,task,policy.skill))changes.push({id:i.occurrenceId+':cooperation:'+tid,type:'ancestry.consume-cooperation',entityId:actor.id,source,data:{targetId:tid,action:task,skill:policy.skill}});
       }
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
       for(const tid of c.targetIds){

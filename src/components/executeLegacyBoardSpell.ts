@@ -289,7 +289,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     const ordinaryArea=!!areaShape&&!spell.manualOnly&&!spell.summonSubtype&&!spell.lightEffect&&
       !['heal','harm','lay on hands','bless','bane'].includes(lowerSpellName)&&
       !(spell.targetType==='emanation'&&!spell.saveType&&!spell.damageFormula&&!primitiveSpellRow(spell,activeCombatant,cost)?.areaTerrain);
-    const preparedArea=ordinaryArea?resolveSpellArea(spell,aimer,chosenTile??chosenTarget??undefined,effectiveRange,encounter,tileMap):undefined;
+    const preparedArea=ordinaryArea?resolveSpellArea(shapeKind==='safeguard'?{...spell,sparesCaster:true}:spell,aimer,chosenTile??chosenTarget??undefined,effectiveRange,encounter,tileMap):undefined;
     if(preparedArea)areaCovered={cells:preparedArea.cells,origin:preparedArea.origin??activeCombatant};
     if(ordinaryArea&&!preparedArea){
       showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Area',detail:'Choose a legal origin or direction within the board.',tone:'info'});
@@ -511,6 +511,7 @@ export function executeLegacyBoardSpell(ports:Ports,
         publishAtomic(executeDirectSaveSpell(combatantSnapshot,request,expected,geometry,atomicRandom()),expected);return;
       }
     }
+    if(castChoice?.warpFrom){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spell Relay',detail:spell.name+" cannot reach that from your ally's space. Nothing was spent."});return;}
     if(castPlan?.ok&&bloodMagicSelection&&bloodMagicEligible(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex})){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Automatic Blood Magic is not yet supported for this casting route. Select manual Blood Magic before casting.'});return;
     }
