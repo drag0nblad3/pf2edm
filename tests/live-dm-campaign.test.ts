@@ -1,3 +1,4 @@
+import {recoveryClock,recoverLive} from '../src/lib/liveDm/recovery';
 // @ts-expect-error Bun supplies this module at run time.
 import {expect,test} from 'bun:test';
 import {createCampaignState} from '../src/data/campaigns/factory';
@@ -222,6 +223,16 @@ test('safe local breaks and improvised DCs follow campaign constraints',()=>{
   here.safe=true;
   expect(game.safeBreak?.(active)).toBe(false);
   expect(applyCampaignRequests(story,active,[pause],'player').breakMinutes).toBeUndefined();
+});
+test('lasting hazards use the current clock after a break and expire after their own interval',()=>{
+  const rested=recoverLive(start());
+  const r=applyCampaignRequests(c,rested,[{do:'start',activity:'rotten-stair'}],'player');
+  const h=structuredClone(r.activity!.scene as HazardScene);
+  h.trap.lasting={name:'Numbing dust',clumsy:1,minutes:10};
+  const hit=springHazard(h,r.party,party[0].id,()=>1,recoveryClock(r));
+  const effects=(ps:typeof party)=>ps.flatMap(p=>p.persistentConditions??[]).filter(c=>c.note==='Numbing dust');
+  expect(effects(hit.party!)[0]?.expiresAtSeconds).toBe(1200);
+  expect(effects(recoverLive({...rested,party:hit.party!}).party)).toHaveLength(0);
 });
 test('hazards use the ordinary trap rules',()=>{
   const r=applyCampaignRequests(c,start(),[{do:'start',activity:'rotten-stair'}],'player'),h=r.activity!.scene as HazardScene,die=()=>dieRollerFromRandom(new SeededRandom(4));

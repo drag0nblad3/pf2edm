@@ -46,19 +46,8 @@ import { realignCantrip, realignedCantrip } from '../lib/ancestryHeritageRules';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 import type { CompendiumFeat } from '../lib/pf2eRulesCompendium';
 
-export interface DailyPrepPatch {
-  spellcasters: SpellcasterProfile[];
-  feats: ImportedFeat[];
-  companions?: CompanionProfile[];
-  daily?: DailyResources;
-  animistPrimaryId?: string;
-  /** All apparitions attuned to for the day. */
-  animistAttuned?: string[];
-  /** The apparition Relinquish Control was learned with, when first recorded. */
-  boundApparitionId?: string;
-  championArmamentChoice?:string;
-  rootMagicRecipientId?:string;
-}
+import type {DailyPrepPatch} from '../lib/campaigns/dailyRecoveryActions';
+export type {DailyPrepPatch} from '../lib/campaigns/dailyRecoveryActions';
 
 const isSpellshapeFeat = (f: CompendiumFeat) => f.t.includes('spellshape');
 const FAMILIAR_ABILITIES = listFamiliarAbilities();

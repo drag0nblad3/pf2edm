@@ -3,7 +3,7 @@ import type {SavedSessionProgress} from '../campaigns/sessionProgress';
 import {describeSprungTrap,springSceneTrap,trapAttemptOutcome} from '../campaigns/sceneTraps';
 import {resolveChallengeCheck} from '../campaigns/challengeChecks';
 import type {DieRoller} from '../rules/resolution/checks';
-import {newRestClock} from '../restTracking';
+import {newRestClock,type RestClock} from '../restTracking';
 import {ALL_SKILLS} from '../pf2eRules';
 import {npcDefenseDc} from './socialInterpretation';
 import {checkDc,degreeLabel,skillLabel,type Degree,type Ease} from './referee';
@@ -84,25 +84,25 @@ export function inventActivity(id:string,r:Record<string,unknown>,level:number,n
 }
 
 export interface ActivityResult {won:boolean;great?:boolean;flags:string[];summary:string;heroPoints?:Record<string,number>;party?:CharacterSheet[];loot?:{name:string;gpValue:number;description:string;equipmentSourceId?:string}[]}
-const progressFor=(sceneId:string,party:readonly CharacterSheet[]):SavedSessionProgress=>({currentNodeId:sceneId,visitedNodes:[sceneId],visitedLeadIds:[],timeSegmentsUsed:0,sessionFlags:[],noticedSeeds:[],adjudicationNotes:[],partyIds:party.map(p=>p.id),
+const progressFor=(sceneId:string,party:readonly CharacterSheet[],restClock:RestClock):SavedSessionProgress=>({currentNodeId:sceneId,visitedNodes:[sceneId],visitedLeadIds:[],timeSegmentsUsed:0,sessionFlags:[],noticedSeeds:[],adjudicationNotes:[],partyIds:party.map(p=>p.id),
   partyHp:Object.fromEntries(party.map(p=>[p.id,p.currentHp])),partyConditions:Object.fromEntries(party.map(p=>[p.id,p.persistentConditions??[]])),partyCasters:Object.fromEntries(party.map(p=>[p.id,p.spellcasters])),
   partyFocus:Object.fromEntries(party.map(p=>[p.id,p.focusPointsCurrent])),partyHeroPoints:Object.fromEntries(party.map(p=>[p.id,p.heroPoints])),partyDaily:Object.fromEntries(party.flatMap(p=>p.daily?[[p.id,p.daily]]:[])),
-  lootFound:[],consumablesUsedByPc:{},restClock:newRestClock(),xpLedger:[],hotspotResults:{},squeezeProgress:{},simpleHazardStates:{},simpleHazardReceipts:{},convTurnId:null,convTranscript:[],convCompleted:false,askedOptionIds:[]});
+  lootFound:[],consumablesUsedByPc:{},restClock,xpLedger:[],hotspotResults:{},squeezeProgress:{},simpleHazardStates:{},simpleHazardReceipts:{},convTurnId:null,convTranscript:[],convCompleted:false,askedOptionIds:[]});
 
 /** The trap goes off, by the same rules as traps in every other campaign. */
-export function springHazard(h:HazardScene,party:readonly CharacterSheet[],openerId:string,die:DieRoller):ActivityResult {
-  const sprung=springSceneTrap(h,progressFor(h.id,party),party,openerId,die);
+export function springHazard(h:HazardScene,party:readonly CharacterSheet[],openerId:string,die:DieRoller,clock=newRestClock()):ActivityResult {
+  const sprung=springSceneTrap(h,progressFor(h.id,party,clock),party,openerId,die);
   if(!sprung)return {won:false,flags:[],summary:h.trap.name+' does nothing.'};
   return {won:false,flags:[],summary:describeSprungTrap(h.trap,sprung),
     party:party.map(p=>sprung.hp[p.id]===undefined?p:{...p,currentHp:Math.max(1,sprung.hp[p.id]),persistentConditions:sprung.conditions[p.id].filter(c=>!['Dying','Unconscious'].includes(c.name))})};
 }
 /** One try at disarming or dodging it. A failure leaves it armed; a critical failure sets it off. */
-export function attemptHazard(h:HazardScene,party:readonly CharacterSheet[],optionId:string,heroId:string,die:DieRoller):{line:string;degree:Degree;result?:ActivityResult}|undefined {
+export function attemptHazard(h:HazardScene,party:readonly CharacterSheet[],optionId:string,heroId:string,die:DieRoller,clock=newRestClock()):{line:string;degree:Degree;result?:ActivityResult}|undefined {
   const option=h.options.find(o=>o.id===optionId),pc=party.find(p=>p.id===heroId),roll=option&&pc&&resolveChallengeCheck(pc,option.skill,option.dc,die);
   if(!option||!pc||!roll)return;
   const degree=roll.degree as Degree,line=`${pc.name} tries ${skillLabel(option.skill)}: ${roll.total} against DC ${option.dc}, ${degreeLabel(degree)}.`;
   const outcome=trapAttemptOutcome(h,{exclusiveGroup:h.trap.group},degree);
   if(outcome==='disabled')return {line,degree,result:{won:true,flags:[],summary:line+' '+h.trap.name+' is dealt with.'}};
-  if(outcome==='sprung'){const hit=springHazard(h,party,heroId,die);return {line,degree,result:{...hit,summary:line+' '+hit.summary}};}
+  if(outcome==='sprung'){const hit=springHazard(h,party,heroId,die,clock);return {line,degree,result:{...hit,summary:line+' '+hit.summary}};}
   return {line,degree};
 }

@@ -15,10 +15,7 @@
     "src/lib/rules/integration/boardConsumableActions.ts",
     "src/lib/rules/integration/boardTurnLifecycle.ts",
     "src/lib/rules/integration/boardElementalBlast.ts",
-    "src/lib/rules/integration/boardSecretChecks.ts",
-    "src/lib/campaigns/familiarRecoveryActions.ts",
-    "src/lib/campaigns/dailyRecoveryActions.ts",
-    "src/lib/campaigns/sessionRecovery.ts"
+    "src/lib/rules/integration/boardSecretChecks.ts"
   ],
   "references": [
     {

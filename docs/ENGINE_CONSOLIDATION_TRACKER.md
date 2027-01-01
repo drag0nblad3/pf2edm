@@ -1,7 +1,7 @@
 # Engine consolidation tracker
 
 Read [AGENTS](../AGENTS.md) and [recovery index](../WORK_IN_PROGRESS.md). Check main and open PRs before taking one slice in order. Update this page in every overhaul PR. Record measured deltas, exclusions and pending checks. Keep diagnostic reports out of Git.
-Shared Live DM work is tracked in the [cross-campaign plan](LIVE_DM_PLAN.md). Shared checks, party-adjusted encounter limits, exploration, break recovery and call estimates are covered in the Live DM suites. No content admissions, registry additions or retirements. Next, reuse session Medicine and shield recovery with their cooldowns and investigate timed effects.
+Shared Live DM work is tracked in the [cross-campaign plan](LIVE_DM_PLAN.md). Shared checks, party-adjusted encounter limits, exploration, break recovery and call estimates are covered in the Live DM suites. No content admissions, registry additions or retirements. Session recovery now owns basic Medicine, shield repair and group breaks. Live DM persists the rest clock and advances elapsed conditions. Next, cover travel time and multi-patient treatment.
 
 
 ## North-Star Metrics Dashboard
