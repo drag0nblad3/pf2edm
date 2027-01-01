@@ -123,18 +123,28 @@
           "text": "Marshal Voss gave up his claim to the old weapon and put his soldiers behind the party.",
           "people": {
             "voss": "ally"
+          },
+          "factions": {
+            "iron-banner": 1
           }
         },
         "refused": {
           "text": "The party broke with Marshal Voss, who still means to take the old weapon.",
           "people": {
             "voss": "enemy"
+          },
+          "factions": {
+            "iron-banner": -1
           }
         },
         "arrested": {
           "text": "The party had Marshal Voss relieved of command and held.",
           "people": {
             "voss": "captured"
+          },
+          "factions": {
+            "iron-banner": -1,
+            "free-council": 1
           }
         }
       }

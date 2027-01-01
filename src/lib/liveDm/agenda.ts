@@ -1,22 +1,26 @@
 import type {CampaignRun,LiveCampaign,Plan,SceneFile} from './campaign';
-import {sceneNow} from './choices';
+import {holds,sceneNow} from './choices';
 import {words,type Note} from './notebook';
 
 /** Planning the game can do for itself: where the story can go next, when a saved plan is due, and how play has been paced. */
 
 type Exit=SceneFile['exits'][number];
-type Known=Pick<CampaignRun,'scene'|'clues'|'milestones'>&Partial<Pick<CampaignRun,'decisions'|'solved'>>;
-const isOpen=(run:Known,e:Exit)=>(e.needs??[]).every(k=>run.clues.includes(k));
+type Known=Pick<CampaignRun,'scene'|'clues'|'milestones'>&Partial<Pick<CampaignRun,'decisions'|'solved'|'won'|'visited'|'played'|'party'|'factions'>>;
+const isOpen=(run:Known,e:Exit)=>(e.needs??[]).every(k=>holds(run,k));
+const isCondition=(k:string)=>/^!|^(choice|npc|won|visited|played|has|faction):/.test(k);
 export type Step={learn:string}|{go:string;label:string};
 /** Plays ahead from here, learning whatever can be learned, and notes what first made each scene and clue possible. */
 function playAhead(c:LiveCampaign,run:Known) {
   const clues=new Map<string,{scene:string;needs:string[]}>(),scenes=new Map<string,{from?:string;needs:string[]}>([[run.scene,{needs:[]}]]);
-  const has=(ids:readonly string[]=[])=>ids.every(k=>run.clues.includes(k)||clues.has(k));
+  const sim=():Known=>({...run,clues:[...run.clues,...clues.keys()],visited:[...new Set([...run.visited??[],...scenes.keys()])],
+    won:[...new Set([...run.won??[],...[...scenes.keys()].filter(id=>!!c.scenes[id]?.map&&c.scenes[id]?.maxFights!==0)])],
+    played:{...Object.fromEntries([...scenes.keys()].flatMap(id=>(c.scenes[id]?.activities??[]).map(a=>[a.id,true]))),...run.played}});
+  const has=(ids:readonly string[]=[])=>{const s=sim();return ids.every(k=>holds(s,k));};
   for(let grew=true;grew;){
     grew=false;
     // Map order is arrival order, so nearer scenes are settled first.
-    for(const id of scenes.keys())for(const e of sceneNow(c,run,id).exits)if(c.scenes[e.to]&&!scenes.has(e.to)&&has(e.needs)){scenes.set(e.to,{from:id,needs:e.needs??[]});grew=true;}
-    for(const id of scenes.keys())for(const k of sceneNow(c,run,id).clues)if(!run.clues.includes(k.id)&&!clues.has(k.id)&&has(k.needs?[k.needs]:[])){clues.set(k.id,{scene:id,needs:k.needs?[k.needs]:[]});grew=true;}
+    for(const id of scenes.keys())for(const e of sceneNow(c,run,id).exits)if(c.scenes[e.to]&&!scenes.has(e.to)&&has(e.needs)){scenes.set(e.to,{from:id,needs:(e.needs??[]).filter(k=>!isCondition(k))});grew=true;}
+    for(const id of scenes.keys())for(const k of sceneNow(c,run,id).clues)if(!run.clues.includes(k.id)&&!clues.has(k.id)&&has(k.needs?[k.needs]:[])){clues.set(k.id,{scene:id,needs:k.needs&&!isCondition(k.needs)?[k.needs]:[]});grew=true;}
   }
   return {clues,scenes};
 }
@@ -33,7 +37,7 @@ function firstExit(c:LiveCampaign,run:Known,to:string):Exit|undefined {
 export function nextStep(c:LiveCampaign,run:Known):{step:Step;title:string}|null {
   if(!c.scenes[run.scene])return null;
   const ahead=playAhead(c,run);
-  const goal=c.milestones.find(m=>!run.milestones.includes(m.id)&&m.needs.some(k=>!run.clues.includes(k))&&m.needs.every(k=>run.clues.includes(k)||ahead.clues.has(k)));
+  const goal=c.milestones.find(m=>!run.milestones.includes(m.id)&&m.needs.some(k=>!holds(run,k))&&m.needs.every(k=>holds(run,k)||ahead.clues.has(k)));
   if(!goal)return null;
   // Everything still to be learned for the milestone, including what opens the way there.
   const wanted=new Set<string>(),want=(id:string)=>{

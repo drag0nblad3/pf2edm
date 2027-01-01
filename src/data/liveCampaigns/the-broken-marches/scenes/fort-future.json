@@ -142,16 +142,29 @@
       "when": "Who will hold Fort Ashwatch.",
       "options": {
         "council": {
-          "text": "The party backed the Free Council to hold Fort Ashwatch as a common refuge."
+          "text": "The party backed the Free Council to hold Fort Ashwatch as a common refuge.",
+          "factions": {
+            "free-council": 1
+          }
         },
         "iron-banner": {
-          "text": "The party backed the Iron Banner to garrison Fort Ashwatch."
+          "text": "The party backed the Iron Banner to garrison Fort Ashwatch.",
+          "factions": {
+            "iron-banner": 1
+          }
         },
         "last-lantern": {
-          "text": "The party backed the Last Lantern to keep Fort Ashwatch and its records."
+          "text": "The party backed the Last Lantern to keep Fort Ashwatch and its records.",
+          "factions": {
+            "last-lantern": 1
+          }
         },
         "shared": {
-          "text": "The party brokered a shared stewardship of Fort Ashwatch."
+          "text": "The party brokered a shared stewardship of Fort Ashwatch.",
+          "factions": {
+            "free-council": 1,
+            "last-lantern": 1
+          }
         }
       }
     }

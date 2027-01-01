@@ -95,14 +95,15 @@ Never invent ids. Look them up. For new campaign-only portraits, place the suppl
 | Field | Meaning |
 | --- | --- |
 | `id`, `title`, `levelRange` | `id` uses lower-case letters, digits and hyphens |
-| `tone` | One or two sentences on style |
+| `tone`, `improvLevel` | One or two sentences on style. Optional `improvLevel`: `open` (default), `guided` (canon-faithful, minor colour) or `strict` |
 | `premise` | What everyone knows |
 | `plot` | The central story underneath everything. **The DM reads this from the first message, so leave out twists.** Put those in clues |
 | `startScene` | Id of the first scene |
-| `npcs` | `id`, `name`, `role`, `voice` (who they are), `speech` (how they talk, see below), and optionally `start` (hostile, unfriendly, indifferent, friendly, helpful), `portrait`, `hiddenUntil` (a clue id), `tags` |
+| `factions` | Optional: `id`, `name`, and `start` (-2 hostile to +2 helpful, default 0). Choices and `reputation` requests shift standings; `faction:<id>=<attitude>` works in `if`/`needs` |
+| `npcs` | `id`, `name`, `role`, `voice` (who they are), `speech` (how they talk, see below), and optionally `start` (hostile, unfriendly, indifferent, friendly, helpful), `portrait`, `hiddenUntil` (clue or condition), `willDc`, `perceptionDc`, `tags` |
 | `arcs` | The medium-term story, in order: `id`, `title` (shown to the player), `levels`, `goal`, `stakes` (what happens if nobody acts) |
-| `threats` | Optional. Trouble that moves on its own: `id`, `title`, `steps`, `stoppedBy` (clue ids), `onRest` (moves each time the party sleeps). Others move when the DM says so, or by themselves when the party first reaches a new scene and no threat has moved for 24 replies; that never takes a threat further than its share of the arcs so far. The DM sees a step only once it is reached |
-| `milestones` | `id`, `title`, `needs` (clue ids), and `levelUp` or `xp`. They complete by themselves |
+| `threats` | Optional. Trouble that moves on its own: `id`, `title`, `steps`, `stoppedBy` (clues or conditions), `onRest` (moves each time the party sleeps), `onFight` (moves when a tactical fight ends). Others move when the DM says so, or by themselves when the party first reaches a new scene and no threat has moved for 24 replies; that never takes a threat further than its share of the arcs so far. The DM sees a step only once it is reached |
+| `milestones` | `id`, `title`, `needs` (clues or conditions), and `levelUp` or `xp`. They complete by themselves |
 | `advancement` | `milestone` (default): each `levelUp` milestone earns one level. `xp`: fights pay their XP, clues 10, milestones their `xp` (80 if unset) |
 | `startingGold` | Party treasury at the start, 24 gp if left out |
 
@@ -202,8 +203,10 @@ You can write your own branches into a scene:
 "variants": [{ "if": ["choice:brann-fate=recruited"], "opening": "Brann waits beside the cart.", "setting": "He can win the raiders a hearing." }]
 ```
 
-- `if` is a list of conditions that must all hold. It works on clues, exits, loot, challenges, foes, choices, variants and threats. A threat's `stoppedBy` takes the same conditions.
-- A condition is a clue id, `choice:<id>=<option>`, `choice:<id>` (decided either way), or `npc:<id>=<status>`. Put `!` in front for the opposite.
+- `if` and `needs` take conditions that must all hold. They work on clues, exits, loot, challenges, foes, encounters, choices, variants, milestones and threats.
+- A condition is a clue id, `choice:<id>=<option>`, `choice:<id>`, `npc:<id>=<status>`, `won:<scene>`, `visited:<scene>`, `played:<activity>[=won|lost]`, `has:<equipmentId>`, or `faction:<id>=<attitude>`. Put `!` in front for the opposite.
+- Authored `encounters` on a scene define named rosters (`foes`, optional `npcId`, `dangerous`, `climax`, `toTheDeath`, `goal`) triggered via `{"do":"fight","encounter":"id"}`. Explicit `npcId` on `foes` or `encounters` links battle-map deaths deterministically.
+- Clues may specify optional `cover` (what appears true while locked), fixed `dc`, allowed `skills`, `trained`, `tags`, and `passiveActivity` (`Search`, `Detect Magic`, or `Scout`) for automatic secret discovery on scene entry.
 - Every variant whose conditions hold is used. Its opening and setting are added to the scene's own, and its `goal` replaces the scene's.
 - `peopleIf` brings somebody in, even one who would otherwise be away, such as a prisoner in the watchhouse.
 

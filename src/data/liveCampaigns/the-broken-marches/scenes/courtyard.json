@@ -20,6 +20,12 @@
       "id": "courtyard-lead",
       "topic": "Where did Ashwatch keep its records and stores?",
       "ease": "standard",
+      "tags": [
+        "ashwatch",
+        "records",
+        "chapel",
+        "garrison"
+      ],
       "truth": "Rowan identifies the lower chapel and surviving garrison store as the next places to search; a cleared route allows a safe survey of the interior.",
       "known": "Rowan identifies the lower chapel and surviving garrison store as the next places to search; a cleared route allows a safe survey of the interior.",
       "teller": "rowan",
@@ -77,6 +83,23 @@
       "name": "Animated Armor"
     }
   },
+  "encounters": [
+    {
+      "id": "courtyard-squatters",
+      "title": "Ashwatch Gatehouse Defense",
+      "when": "When the courtyard's occupants emerge from the rubble to attack.",
+      "foes": [
+        {
+          "kind": "foe-1",
+          "count": 1
+        },
+        {
+          "kind": "foe-2",
+          "count": 1
+        }
+      ]
+    }
+  ],
   "maxFights": 1,
   "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
   "defeatClues": [
@@ -96,6 +119,14 @@
       "needs": [
         "courtyard-lead"
       ]
+    }
+  ],
+  "variants": [
+    {
+      "if": [
+        "won:courtyard"
+      ],
+      "setting": "The rubble-choked yard is clear of hostiles and the gatehouse approach is secure."
     }
   ]
 }

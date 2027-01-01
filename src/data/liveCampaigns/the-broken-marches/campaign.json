@@ -6,9 +6,37 @@
     "max": 10
   },
   "tone": "Classic heroic fantasy in Golarion: warm-hearted frontier adventure, varied mysteries and human stakes. Independent choices, redemption, courage and cooperation.",
+  "improvLevel": "guided",
   "premise": "After the closing of the Worldwound, the Echo Wood in the River Kingdoms is home to former Mendevian crusaders, traders, woodland communities and independent settlements. In the local frontier known as the Broken Marches, the old alliance of settlements has collapsed. Trade is failing, rival companies offer protection, and dangerous creatures threaten the roads. You arrive at independent Briarbridge looking for work. The Riverfolk value free passage, independence and obligations freely undertaken.",
   "plot": "The adventurers begin by restoring trade around Briarbridge, then investigate lost fortresses, negotiate with competing powers and uncover the causes of growing woodland and regional danger. The stakes are the safety of ordinary people, free travel and the consequences of choices. The party may remain independent, support a faction or help establish a new alliance. Recurring characters and the town reflect what actually happens. Investigation and diplomacy can resolve situations without violence.",
   "startScene": "welcome",
+  "factions": [
+    {
+      "id": "free-council",
+      "name": "Free Council of Briarbridge",
+      "start": 1
+    },
+    {
+      "id": "iron-banner",
+      "name": "Iron Banner",
+      "start": 0
+    },
+    {
+      "id": "greenward",
+      "name": "Greenward Covenant",
+      "start": 0
+    },
+    {
+      "id": "sellen-compact",
+      "name": "Sellen Compact",
+      "start": 1
+    },
+    {
+      "id": "last-lantern",
+      "name": "Order of the Last Lantern",
+      "start": 1
+    }
+  ],
   "npcs": [
     {
       "id": "mara",
@@ -17,6 +45,8 @@
       "voice": "Plain-spoken, remembers every family name; asks what a promise will cost and who will pay.",
       "portrait": "broken-marches-mara-venn",
       "start": "friendly",
+      "willDc": 16,
+      "perceptionDc": 16,
       "tags": [
         "briarbridge",
         "free council",
@@ -40,6 +70,8 @@
       "voice": "Polite and exact, calls strangers by rank or title, never raises his voice when challenged.",
       "portrait": "broken-marches-edric-voss",
       "start": "indifferent",
+      "willDc": 19,
+      "perceptionDc": 19,
       "tags": [
         "iron banner",
         "ironhold",
@@ -63,6 +95,8 @@
       "voice": "Dry humor, speaks of people as good or bad steel, fusses over loose buckles.",
       "portrait": "broken-marches-hilda-copperhand",
       "start": "friendly",
+      "willDc": 16,
+      "perceptionDc": 15,
       "tags": [
         "briarbridge",
         "forge",
@@ -85,6 +119,8 @@
       "role": "Greenward scout",
       "voice": "Quiet, observant, asks before stepping across someone else’s boundary; uses woodland comparisons.",
       "start": "friendly",
+      "willDc": 17,
+      "perceptionDc": 19,
       "tags": [
         "greenward covenant",
         "echo wood",
@@ -109,6 +145,8 @@
       "voice": "Warm, patient, quotes half-remembered marching songs and corrects himself aloud.",
       "portrait": "broken-marches-brother-osric",
       "start": "friendly",
+      "willDc": 17,
+      "perceptionDc": 16,
       "tags": [
         "last lantern",
         "ashwatch",
@@ -132,6 +170,8 @@
       "role": "Halfling river captain; Sellen Compact",
       "voice": "Quick-witted, trades nautical metaphors and good-natured insults, offers honest bargains.",
       "start": "friendly",
+      "willDc": 16,
+      "perceptionDc": 17,
       "tags": [
         "sellen compact",
         "eastmere",
@@ -155,6 +195,8 @@
       "role": "Hobgoblin captain of an independent frontier company",
       "voice": "Direct, formal, admires competence and insists on clear terms of service.",
       "start": "indifferent",
+      "willDc": 18,
+      "perceptionDc": 17,
       "tags": [
         "stonejaw company",
         "ironhold",
@@ -178,6 +220,8 @@
       "role": "Goblin tinkerer and Briarbridge courier",
       "voice": "Rapid, cheerful, makes sketches in soot; volunteers before thinking.",
       "start": "friendly",
+      "willDc": 14,
+      "perceptionDc": 16,
       "tags": [
         "briarbridge",
         "inventor",
@@ -202,6 +246,8 @@
       "voice": "Clipped military phrases; impatient with vague accusations, keenly protective of his soldiers.",
       "portrait": "broken-marches-sergeant-vale",
       "start": "indifferent",
+      "willDc": 17,
+      "perceptionDc": 18,
       "tags": [
         "iron banner",
         "road",
@@ -225,6 +271,8 @@
       "voice": "Blunt, generous with food, suspicious of grand titles.",
       "portrait": "broken-marches-ruska-alder",
       "start": "friendly",
+      "willDc": 15,
+      "perceptionDc": 15,
       "tags": [
         "thorncross",
         "mill"
@@ -247,6 +295,8 @@
       "voice": "Unhurried; calls people by their deeds instead of titles, remembers old songs.",
       "portrait": "broken-marches-ysold-mere",
       "start": "indifferent",
+      "willDc": 21,
+      "perceptionDc": 20,
       "tags": [
         "greenward covenant",
         "stonewild",
@@ -270,6 +320,8 @@
       "voice": "Good-humored but solemn at memorials; insists no one is left behind.",
       "portrait": "broken-marches-rowan-ash",
       "start": "friendly",
+      "willDc": 18,
+      "perceptionDc": 18,
       "tags": [
         "last lantern",
         "ashwatch",
@@ -293,6 +345,8 @@
       "voice": "Wry, defensive about his choices; prefers a bargain to a blade.",
       "portrait": "broken-marches-brann-pike",
       "start": "indifferent",
+      "willDc": 15,
+      "perceptionDc": 16,
       "tags": [
         "raiders",
         "tollhouse"
