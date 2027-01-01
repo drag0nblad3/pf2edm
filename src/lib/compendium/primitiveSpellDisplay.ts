@@ -93,7 +93,7 @@ export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groun
 type PlacedRow={readonly rangeFt:number;readonly rangeText?:string;readonly areaSquare?:boolean;readonly area:{readonly type:string;readonly value:number;readonly heightFt?:number}};
 /** A row's area and range as its spell is published; a cylinder is a burst that says how tall it is. */
 export const publishedPlacement=({area,rangeFt,rangeText,areaSquare}:PlacedRow,hit:Pick<CompendiumSpell,'ar'|'rng'>):boolean=>
- hit.ar?.t===(area.heightFt?'cylinder':areaSquare?'cube':area.type)&&hit.ar.v===area.value&&(hit.rng??'')===(area.heightFt?rangeText:area.type==='burst'?rangeFt+' feet':'');
+ hit.ar?.t===(area.heightFt?'cylinder':areaSquare?'cube':area.type)&&hit.ar.v===area.value&&(area.heightFt?(hit.rng??'')===rangeText:area.type==='burst'?(hit.rng===rangeFt+' feet'||hit.rng===String(rangeFt)):(hit.rng??'')==='');
 type SizedRow={readonly baseRank:number;readonly rangeFt:number;readonly area:{readonly type:string;readonly value:number};readonly areaHeightening?:{readonly rank:number;readonly value:number}|{readonly every:number;readonly by:number}};
 /** How wide the area is at a rank, and how far it reaches: a burst is placed at
  * the spell's own range, and every other shape starts at the caster. */

@@ -3468,38 +3468,6 @@
       }
     },
     {
-      "sourceId": "spells:Y3G6Y6EDgCY0s3fq",
-      "sourceFingerprint": "9ad94f36d8533432da63e5a0e8891299bd2d195e101c34952067b74c7d475f06",
-      "target": "area",
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "movement.forced",
-            "input": {
-              "recipient": "recipient",
-              "direction": "away",
-              "feet": 10
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "movement.forced",
-            "input": {
-              "recipient": "recipient",
-              "direction": "away",
-              "feet": 5
-            }
-          }
-        ],
-        "success": [],
-        "criticalSuccess": []
-      },
-      "manualFollowups": [
-        "Unattended object damage and displacement are not implemented by the creature-target program."
-      ]
-    },
-    {
       "sourceId": "spells:jfVCuOpzC6mUrf6f",
       "sourceFingerprint": "f4d3018a3b4e45716941d9ce010e4c232dce02b39fda4faa3c15650daf86a870",
       "target": "enemy",
@@ -3673,12 +3641,6 @@
       "manualFollowups": [
         "The caster's +1 status bonus to attacks and skill checks against the same target while its persistent mental damage lasts is not implemented."
       ]
-    },
-    {
-      "sourceId": "spells:J5MNC4xq3CHH31qT",
-      "sourceFingerprint": "53217dd0479ac4ae14dd8a943c6dedfc54ed4c991c243c321290378414b069ea",
-      "target": "area",
-      "areaUndeadOnly": true
     },
     {
       "sourceId": "spells:zK0e9d9DSnxC4eAD",

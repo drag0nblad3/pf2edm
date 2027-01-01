@@ -8,7 +8,7 @@ import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
 
 export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  const areas=docs.filter(d=>d.type==='spell'&&['spell.area','spell.ground'].includes(findCompiledEntry(d.id)?.actions[0]?.effects[0]?.type??'')),names=areas.map(d=>d.name).sort();
- assert.deepEqual(names,['500 Toads','Acid Storm','Ancestral Winds','Ash Cloud','Circle of Weakness','Conjured Clockwork','Diamond Dust','Discomfiting Whispers','Dust Storm','Entangling Flora','Fiendish Rift','Freezing Rain','Frozen Fog','Grasping Earth','Howling Blizzard','Ice Storm','Invoke Spirits','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Phantom Orchestra','Rouse Skeletons','Rust Cloud',"Songbird's Call",'Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger','Whirlpool']);
+ assert.deepEqual(names,['500 Toads','Acid Storm','Ancestral Winds','Ash Cloud','Choking Fog','Circle of Weakness','Conjured Clockwork','Diamond Dust','Discomfiting Whispers','Dust Storm','Entangling Flora','Fiendish Rift','Freezing Rain','Frozen Fog','Grasping Earth','Howling Blizzard','Ice Storm','Invoke Spirits','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Phantom Orchestra','Rouse Skeletons','Rust Cloud',"Songbird's Call",'Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger','Whirlpool']);
  // Certification has already played each spell unchanged.
  const run=(name:string,edit:(d:SourceDoc)=>void,trials=16)=>{
   const doc=structuredClone(areas.find(d=>d.name===name)!),was=JSON.stringify(doc);edit(doc);
@@ -16,7 +16,7 @@ export function spellAreaOracleCases(docs:readonly SourceDoc[]){
   return checkSpellAreaEntry(findCompiledEntry(doc.id)!,doc,new SeededRandom(7),trials).failures.join('\n');
  };
  const says=(from:RegExp,to:string)=>(d:SourceDoc)=>{d.system.description.value=d.system.description.value.replace(from,to);};
- for(const name of ['Acid Storm',"The Queen's Rainbow","Nymph's Grace",'Mist'])for(const edit of [(d:SourceDoc)=>{d.system.area.value+=5;},(d:SourceDoc)=>{d.system.time.value=String(Number(d.system.time.value)%3+1);}])assert.notEqual(run(name,edit),'',name+' '+edit);
+ for(const name of ['Acid Storm',"The Queen's Rainbow","Nymph's Grace",'Mist','Choking Fog'])for(const edit of [(d:SourceDoc)=>{d.system.area.value+=5;},(d:SourceDoc)=>{d.system.time.value=String(Number(d.system.time.value)%3+1);}])assert.notEqual(run(name,edit),'',name+' '+edit);
  assert.match(run("Nymph's Grace",d=>{d.system.duration.sustained=false;}),/the area ended early/);
  assert.match(run('Petal Storm',says(/enters the storm or starts/,'starts')),/had to save/);
  assert.match(run('Petal Storm',says(/A creature can take damage from the petals only once per round\./,'')),/had to save/);
@@ -28,6 +28,7 @@ export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  assert.match(run('Dust Storm',says(/entering or starting/,'starting')),/HP, published/);
  assert.match(run('Dust Storm',d=>{Object.assign(d.system.heightening.damage,{0:'2d6'});}),/HP, published/);
  assert.match(run('Mist',says(/become/,'are not')),/it hides creatures/);
+ assert.match(run('Choking Fog',says(/become/,'are not')),/it hides creatures/);
  assert.match(run('Mud Pit',says(/difficult terrain/,'easy going')),/ground is difficult/);
  assert.match(run('Ice Storm',says(/item\.level\/2/,'item.level/1')),/HP, published/);
  assert.match(run('Ice Storm',d=>{Object.assign(Object.values(d.system.damage)[1] as object,{formula:'3d8'});}),/the cast cost/);

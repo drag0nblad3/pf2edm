@@ -232,7 +232,9 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(mode==='reaction'&&painFrenzyActive(a))return ['Pain Frenzy prevents reactions'];
  if(mode==='reaction'&&!reactionWeaponAllowed(a,w))return ['Reaction Strike limited to another attack'];
  if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid)&&!extraStrikeReactionEligible(a,w,geometry.encounter.id)&&!(hasStoredReaction(a,'reaction:reactive-strike')&&combatReactionEligible(a,{id:'strike',traits:['attack']},true)))return ['Reaction unavailable'];
- if(w.attackEffects?.length&&ownedStrikeSaveRider(a,w)?.failurePenalty&&
+ const publishedSave=ownedStrikeSaveRider(a,w);
+ if(publishedSave&&mode!=='reaction'&&!planStrikeSaveRider(a,w,geometry))return ['Missing published Strike rider placement or clock'];
+ if(w.attackEffects?.length&&publishedSave?.failurePenalty&&
    (!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!planStrikeSaveRider(a,w,geometry)))return ['Missing published penalty placement or clock'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
  // A reaction still lands its blow when one of its riders has no rules here yet; losing the whole reaction would be worse.
@@ -676,6 +678,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      {
        ...withActivatedDamage(plan.damageContributions,hit?[...strikeVariant(instance.actionId)?.hitDamage?.(attacker,weapon)??[],...(drains?[{category:'ordinary' as const,damageType:drains.type,formula:plan.thrallIds!.length+'d'+drains.sides}]:[])]:[]),
        damageRollOwner,
+       encounterId:geometry.encounter.id,
+       constantStrikeOwner:state.find(c=>c.id===attacker.id),
        attackerUnseen:!visualOriginVisible(target,attacker,state,geometry),
        previousMovementEvidence:plan.previousMovementEvidence,
        combination:plan.combination,

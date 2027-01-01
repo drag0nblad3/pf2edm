@@ -40,7 +40,7 @@ import {stackModifiers,type NumericModifierAdjustment,type NumericModifier} from
 import {combatConditionCandidates} from '../integration/combatConditionModifiers';
 import {ownedCombatFlatModifiers} from '../imports/runtimeModifiers';
 import {hasCondition,conditionWithinSourceReach} from './conditionState';
-import {ownedCheckModifiers} from '../imports/ownedCheckRules';
+import {ownedCheckModifiers,spatialCreatureCheckModifiers} from '../imports/ownedCheckRules';
 import {trapFinderModifiers} from './trapFinderModifiers';
 import {stalkedOffGuard} from '../integration/rangerTerrain';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
@@ -74,6 +74,7 @@ export function getEffectiveAC(
     ...oracleCurseACModifiers(target,Boolean(opts?.movementReaction||opts?.reactionOrFreeAction)),
     ...worn.candidates,...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...lavaShellAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),...fixedAreaACModifiers(target,allCombatants,tileMap),
     ...(target.side==='enemy'?ownedCheckModifiers(target,{kind:'ac',statistic:'ac',originTraits:opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,effectTraits:opts?.trapAttack===true?['trap']:opts?.effectTraits}):[]),
+    ...spatialCreatureCheckModifiers(target,{kind:'ac',statistic:'ac'},allCombatants,(a,b)=>!checkCreatureLine(a,b,tileMap).blocked),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock).filter(m=>m.type!=='item'||!!known),
     ...(opts?.ranged&&!opts.spell&&!opts.area?guardAgainstRanged(target):[]),

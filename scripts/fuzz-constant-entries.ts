@@ -7,12 +7,14 @@
 import {instantiateCreature} from '../src/lib/bestiary';
 import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
 import {applySaveFeatures} from '../src/lib/rules/combat/statistics';
+import {spendConstantStrikeHit} from '../src/lib/rules/imports/creatureConstants';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData,DegreeOfSuccess} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {sourcePredicate} from './fuzz-passive-rules';
+import {creatureDistanceFt,footprintWidth} from '../src/lib/rules/combat/gridGeometry';
 import {person,placementGap} from './fuzz-reaction-entries';
 
 type Raw=Record<string,unknown>;
@@ -38,20 +40,25 @@ export function checkConstantEntry(entry:CompiledEntry,doc:SourceDoc,live:(actor
  const fail=(what:string)=>{if(failures.length<5)failures.push(entry.sourceId+': '+what);};
  // Every die shows a fixed face, so a total names the number of dice behind it.
  const face=3;
- for(const w of dice.length?owner.weapons:[])for(const [traits,mode] of kinds)for(const c of [undefined,...conditions])for(const critical of [false,true]){
-  const target=person({id:'target',side:'pc',x:2,y:1,ac:10,traits,conditions:c?[{name:c,value:1}]:[]}) as Combatant;
+ const first=/the first time the [a-z -]+ hits with an? ([a-z -]+) attack in a round/i.exec(text);
+ const toggle=first?rules.find(r=>r.key==='RollOption'&&r.domain==='damage'&&r.toggleable===true):undefined;
+ const clock={encounterId:encounter.id,round:1};
+ const firstRange=rules.some(r=>r.key==='RollOption'&&r.option==='target:range-increment:1'&&r.toggleable==='totm');
+
+ for(const w of dice.length?owner.weapons:[])for(const [traits,mode] of kinds)for(const c of [undefined,...conditions])for(const critical of [false,true])for(const distant of firstRange&&w.isRanged?[false,true]:[false]){
+  const target=person({id:'target',side:'pc',x:owner.x+footprintWidth(owner)+(distant?Math.ceil((w.rangeIncrementFt??0)/5)+1:0),y:1,ac:10,traits,conditions:c?[{name:c,value:1}]:[]}) as Combatant;
   const states=c?[c.toLowerCase(),...(implied[c]??[])]:[],off=states.includes('off-guard');
   const on=new Set([...states.map(s=>'target:condition:'+s),...traits.map(t=>'target:trait:'+t),...(mode?['target:mode:'+mode]:[]),w.isRanged?'item:ranged':'item:melee',
    // The head whose breath it is played with.
-   'dragon-head:arcane']);
-  const plan=(a:Combatant)=>planStrikeDamage(a,target,w,[a,target],1,critical,off,false,{tileMap:tiles},()=>face);
+   'dragon-head:arcane',...(w.isRanged&&w.rangeIncrementFt&&creatureDistanceFt(owner,target)<=w.rangeIncrementFt?['target:range-increment:1']:[]),...(toggle&&w.name.toLowerCase()===first?.[1].toLowerCase()?[String(toggle.option)]:[])]);
+  const plan=(a:Combatant,round=1)=>planStrikeDamage(a,target,w,[a,target],round,critical,off,false,{tileMap:tiles,encounterId:encounter.id},()=>face);
   try{
    const mine=plan(owner),without=plan(bare),expected=new Map<string,number>(),add=(kind:string,n:number)=>expected.set(kind,(expected.get(kind)??0)+n);
    cases++;
-   if(limits(text,w))for(const r of dice)if(sourcePredicate(r.predicate,on)&&(String(r.selector)!=='dragon-jaws-damage'||w.name==='Dragon Jaws')){
-    const count=Number(r.diceNumber),persistent=r.damageType==='bleed',own=!persistent&&(r.category==='precision'||r.damageType===undefined);
+   if(firstRange||limits(text,w))for(const r of dice)if(sourcePredicate(r.predicate,on)&&(String(r.selector)!=='dragon-jaws-damage'||w.name==='Dragon Jaws')){
+    const count=Number(r.diceNumber),persistent=r.damageType==='bleed'||r.category==='persistent',own=!persistent&&(r.category==='precision'||r.damageType===undefined);
     // Persistent dice are doubled when they take hold, not here.
-    if(persistent)add('persistent bleed '+count+r.dieSize,1);else add(own?'strike':String(r.damageType),count*face*(critical?2:1));
+    if(persistent)add('persistent '+r.damageType+' '+count+r.dieSize,1);else add(own?'strike':String(r.damageType),count*face*(critical?2:1));
     if(r.category==='precision')add('precision',count*face*(critical?2:1));
    }
    const seen=new Map<string,number>(),count=(p:typeof mine,sign:number)=>{
@@ -61,6 +68,11 @@ export function checkConstantEntry(entry:CompiledEntry,doc:SourceDoc,live:(actor
     for(const x of p.persistentOnHit)put('persistent '+x.type+' '+x.formula,1);
    };
    count(mine,1);count(without,-1);
+   if(first){
+    const spent=spendConstantStrikeHit(owner,w,clock),repeat=plan(spent),next=plan(spent,2);
+    cases+=2;
+    if(repeat.precisionDmg!==without.precisionDmg||next.precisionDmg!==mine.precisionDmg)fail(w.name+': round limit did not debit/reset');
+   }
    const show=(m:ReadonlyMap<string,number>)=>JSON.stringify([...m].sort());
    if(show(seen)!==show(expected))fail(w.name+(critical?' critical':'')+' against '+traits.join(' ')+' '+(c??'')+': expected '+show(expected)+', got '+show(seen));
   }catch(error){fail(w.name+': '+(error instanceof Error?error.message:String(error)));}
