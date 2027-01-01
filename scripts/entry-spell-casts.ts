@@ -48,7 +48,7 @@ export function spellCasts(spell:LinkedSource):{casts:readonly ActionCast[];unpl
   if(single)plain.target={...plain.target,value:'1 '+single[1]};
   // The range is that of the counts with a target; an area around the caster has none.
   if(area&&!system.area&&shaped!=='burst')plain.range={...plain.range,value:''};
-  let lost='',grows=Number(plain.heightening?.area??0);
+  let lost='',square=false,grows=Number(plain.heightening?.area??0);
   const parts=Object.entries((plain.damage??{}) as Record<string,{formula:string;type:string}>),raise=(plain.heightening?.damage??{}) as Record<string,string>;
   const each=(said:string)=>parts.length>0&&parts.every(([id])=>raise[id]===said);
   const sized=(said:string,shape?:string)=>{if(sizeFt!==Number(said)||shape&&shape!==shaped)lost='the area differs from its data';return '';};
@@ -95,7 +95,14 @@ export function spellCasts(spell:LinkedSource):{casts:readonly ActionCast[];unpl
      .replace(single?.[0]??/$^/,' to the target')
      .replace(/^<p>The spell is the area\.\s*/,'<p>').replace(/^<p>The line is (\d+) feet long\.\s*/,(_,feet)=>{sized(feet,'line');return '<p>';})
      .replace(/^<p>This spell is an? (\d+)-foot (\w+), dealing /,(_,feet,shape)=>{sized(feet,shape);return '<p>The spell deals ';})
-     .replace(/^<p>This spell deals ([^,.]+), and its area is an? (\d+)-foot (\w+)\./,(_,dealt,feet,shape)=>{sized(feet,shape);return '<p>The spell deals '+dealt+'.';})
+     .replace(/^<p>This spell deals ([^,.]+), and its area is an? (\d+)-foot (\w+)\./,(_,dealt,feet,shape)=>{
+      if(shape==='square'&&feet==='5'&&shaped==='burst')square=true;
+      sized(feet,square?undefined:shape);
+      // The pinned change for one count may leave its damage out; the count's own words give it.
+      const told=/^(\d+d\d+) ([a-z]+) damage$/.exec(dealt);
+      if(told&&parts.length===1&&parts[0][1].type===told[2]&&!over[0]?.system?.damage?.[parts[0][0]]?.formula){plain.damage={[parts[0][0]]:{...parts[0][1],formula:told[1]}};}
+      return '<p>The spell deals '+dealt+'.';
+     })
      .replace(/^<p>The spell targets all living creatures in the area\.\s*/,()=>{if(!everyone?.[1])lost='a count differs from its data';return '<p>';})
      // Why a creature that fails gets worse is only told.
      .replace(/(on a critical failure\)) due to [^.@\d]+\./,'$1.')
@@ -109,7 +116,7 @@ export function spellCasts(spell:LinkedSource):{casts:readonly ActionCast[];unpl
   }).filter(l=>l.replace(/<[^>]+>/g,'').trim());
   if(lost)return {refused:lost};
   if(area&&!Number.isSafeInteger(sizeFt))return {refused:'area'};
-  casts.push({actions,spell:{...spell,system:{...plain,time:{...plain.time,value:String(actions)},...(area?{area:{type:shaped,value:sizeFt}}:{}),description:{...plain.description,value:text.join('\n')}}} as LinkedSource});
+  casts.push({actions,spell:{...spell,system:{...plain,time:{...plain.time,value:String(actions)},...(area?{area:{type:square?'cube':shaped,value:sizeFt}}:{}),description:{...plain.description,value:text.join('\n')}}} as LinkedSource});
  }
  return {casts,unplayed:longer.map(l=>l.replace(/@Template\[(?:type:)?(\w+)\|distance:(\d+)\]/g,'$2-foot $1').replace(/@Damage\[(\d+d\d+)\[([a-z,]+)\][^\]]*\]/g,'$1 $2').replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,n,label)=>label??n).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim())};
 }

@@ -5,7 +5,7 @@
 import type {Json} from '../src/lib/rules/core/contracts';
 import {literalModifier} from './literal-passive-rules.mjs';
 import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
-import {baseSpeed,canonical,mentions,unstated,variantHolds,variantRules,type LinkedSource} from './entry-linked-effect';
+import {separateRaises,baseSpeed,canonical,mentions,unstated,variantHolds,variantRules,type LinkedSource} from './entry-linked-effect';
 
 /** Who receives it. `count` is how many creatures the caster may pick, or
  * 'actions' for one for each action spent. 'allies' is everyone on the caster's
@@ -13,7 +13,7 @@ import {baseSpeed,canonical,mentions,unstated,variantHolds,variantRules,type Lin
 interface Recipient {readonly target:'self'|'creature'|'allies';readonly only?:'living'|'undead'|'eidolon';readonly count?:number|'actions';readonly withSelf?:boolean}
 /** Who may receive it, as the Target line prints it. */
 const recipients:Readonly<Record<string,Recipient>>={
- '':{target:'self'},'1 creature':{target:'creature'},'1 willing creature':{target:'creature'},'you or 1 ally':{target:'creature'},
+ '':{target:'self'},'1 metal weapon you are wielding':{target:'self'},'1 creature':{target:'creature'},'1 willing creature':{target:'creature'},'1 allied creature':{target:'creature'},'you or 1 ally':{target:'creature'},
  '1 living creature':{target:'creature',only:'living'},'1 living creature touched':{target:'creature',only:'living'},'1 willing living creature':{target:'creature',only:'living'},
  'your eidolon':{target:'creature',only:'eidolon'},
  '1 willing undead creature':{target:'creature',only:'undead'},
@@ -291,6 +291,7 @@ export function withoutForms<T extends LinkedSource>(effect:T):T{
 /** The whole benefit as one effect of the spell's own cast, or why not. What a
  * reviewer must accept by name is in `differs`. */
 export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,accepted:readonly string[]=[],native=false):{data:SpellGrant;unplayed:readonly string[];differs:readonly string[]}|{refused:string}{
+ effect=separateRaises(effect);
  // What the engine plays itself needs no reading: only who carries the spell, and for how long.
  if(native)spell={...spell,system:{...spell.system,area:null,range:{value:''},target:{value:''},defense:null,damage:{},duration:{...spell.system.duration,value:/^\d+ \w+/.exec(String(spell.system.duration?.value??'').replace(/^(?:until the end of the current turn)?$/,'1 round'))?.[0]}}};
  const {system}=spell,recipient=recipientOf(system,text);
@@ -298,7 +299,9 @@ export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,
  if(system.publication?.remaster!==true)return {refused:'not a Remaster spell'};
  // One hex a turn, and what a new one ends, belong to the hexes' own live owner.
  if(system.traits?.value?.includes('hex'))return {refused:'hex'};
- if(system.defense||Object.keys(system.damage??{}).length||(system.traits?.value??[]).some((t:string)=>t==='attack'||t==='polymorph'&&!native))return {refused:'does more than grant a benefit'};
+ // A save the data names and the text never asks of an ally is not one (Rude Awakening).
+ const stray=system.target?.value==='1 allied creature'&&!new RegExp(String(system.defense?.save?.statistic),'i').test(text);
+ if(system.defense&&!stray||Object.keys(system.damage??{}).length||(system.traits?.value??[]).some((t:string)=>t==='attack'||t==='polymorph'&&!native))return {refused:'does more than grant a benefit'};
  const beside=besideRules(text),read=readSpellEffect(spell,effect,beside.text,accepted);
  if('refused' in read)return read;
  // Vitality heals only the living, and void only those it can heal.

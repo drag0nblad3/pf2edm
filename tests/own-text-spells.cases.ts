@@ -150,5 +150,23 @@ export function ownTextSpellCases(){
   for(const die of [1,20])assert.equal(of(again(held,die).state,'foe').conditions.filter(k=>k.endsOutsideArea).length,1);
   assert.deepEqual(of(again(held,20).state,'foe').conditions.map(k=>k.name),['Escape-bound Speed Penalty']);
  }
+ // Skyglass Prison: how long and how tightly the cage holds; every hold can be Escaped.
+ {
+  const cast=(die:number,save=0)=>of(done(play([caster('Skyglass Prison',3),other('foe',6,10,{saves:{fortitude:save,reflex:0,will:0}})],3,{ids:['foe']},2,die)).state,'foe'),held=(die:number,save=0)=>cast(die,save).conditions.map(c=>[c.name,c.durationRounds,c.spellDC]);
+  assert.deepEqual([held(1),held(14)],[[['Restrained',10,20]],[['Immobilized',10,20]]]);
+  assert.deepEqual(held(12,10),[['Immobilized',1,20]]);
+  assert.ok(escapeChoices(cast(14),[caster('Skyglass Prison',3),cast(14)],()=>20).length);
+ }
+ // Spells read by the compiler: pulled and off-guard, a count that widens the area, a raised bonus.
+ {
+  const hook=(die:number,save=0)=>of(done(play([caster('Retrieving Hook',2),other('foe',5,10,{saves:{fortitude:save,reflex:0,will:0}})],2,{ids:['foe']},1,die)).state,'foe');
+  assert.deepEqual([hook(12,10).x,hook(1).x,hook(1).conditions.map(c=>c.name)],[4,3,['Off-Guard']]);
+  const moth=of(done(play([caster("Bone Moth's Kiss",3),other('foe',5,10)],3,{ids:['foe']},2,14)).state,'foe');
+  assert.ok(moth.conditions.length,'the disease has a first stage');
+  const merged=done(play([caster('Metal Merged',1)],1,{ids:['caster']},2,10)).state;
+  assert.ok(of(merged,'caster').compiledEffects?.groups.length);
+  const awake=done(play([caster('Rude Awakening',1),other('ally',5,10,{side:'pc'})],1,{ids:['ally']},2,10)).state;
+  assert.ok(of(awake,'ally').compiledEffects?.groups.length);
+ }
  console.log('Spells read from their own text play.');
 }

@@ -29,6 +29,21 @@ export function graspingVineRows(sources,excluded,fingerprint,checkProgram){
  });
 }
 
+/** A cage of hardened air that holds whoever it closes on (Skyglass Prison). */
+export function airCageRows(sources,excluded,fingerprint,checkProgram){
+ // One round ends where the cage falls by itself: at the start of the caster's next turn.
+ const held=name=>'@UUID\\[[^\\]]+\\.'+name+'\\]',until=' until it Escapes or until the cage is destroyed\\.';
+ const said=new RegExp("^<p>[^.]+\\. A creature targeted with this spell must attempt a Fortitude save\\. The cage has AC (\\d+), Hardness (\\d+), and (\\d+) Hit Points, and it's immune to critical hits and precision damage\\. When a creature Escapes or the cage is destroyed, shards of hardened air cut the target creature, dealing (\\d)d(\\d) slashing damage\\. You can Dismiss this spell to destroy the cage\\.<\\/p><hr \\/><p><strong>Critical Success<\\/strong> The target is unaffected\\.<\\/p>\\s*<p><strong>Success<\\/strong> The target is "+held('Immobilized')+until+" The cage is automatically destroyed at the start of your next turn\\.<\\/p>\\s*<p><strong>Failure<\\/strong> The target is immobilized"+until+"<\\/p>\\s*<p><strong>Critical Failure<\\/strong> The target is "+held('Restrained')+until+"<\\/p>");
+ return own(sources,excluded,'in a cage that perfectly encases them').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value);
+  if(!m||sys.target.value!=='1 creature'||sys.area||sys.defense?.save?.statistic!=='fortitude'||sys.defense.save.basic||sys.requirements||sys.duration.value!=='1 minute'||sys.duration.sustained)throw Error('Unread air cage '+s.id);
+  const cage=(conditionId,name,duration={value:10,unit:'round'})=>({primitive:'condition.apply',input:{recipient:'recipient',conditionId,name,value:null,duration,escapeDC:'spell-dc'}});
+  const fixed='conditions:eIcWbB5o3pP6OIMe',bound='conditions:VcDeM8A5oI6VqhbM';
+  const profiles=allRanks(s,checkProgram,()=>[degreeSave('fortitude'),onDegree('criticalFailure',[cage(bound,'Restrained')]),onDegree('failure',[cage(fixed,'Immobilized')]),onDegree('success',[cage(fixed,'Immobilized',{value:1,unit:'round'})])]);
+  return row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles,directCondition:true,manualFollowups:['When the cage ends, by an Escape, an attack or the end of its time, roll its shards by hand: '+m[4]+'d'+m[5]+' slashing damage, +1d4 for each higher rank. Attacking the cage (AC '+m[1]+', Hardness '+m[2]+', '+m[3]+' Hit Points, +10 for each higher rank) and Dismissing it are not offered.']});
+ });
+}
+
 /** Mist that shelters its target until that creature's next turn (Halcyon Mists). */
 export function shelteringMistRows(sources,excluded,fingerprint,checkProgram){
  const said=/^<p>[^.]+\. A soothing mist gathers around the target, granting (\d)d(\d+) temporary Hit Points and ending one source of persistent acid, bleed, fire, poison, or void damage affecting it\. [^.]+\.<\/p>\s*<p>The mists linger around the target, making them @UUID\[[^\]]+\.Concealed\] until the beginning of their next turn, though this obvious concealment can't be used to Hide\.<\/p><hr \/><p><strong>Heightened \(\+1\)<\/strong> The temporary Hit Points increase by (\d)d(\d+)\.<\/p>\s*<p>@UUID\[[^\]]+\]<\/p>$/;
