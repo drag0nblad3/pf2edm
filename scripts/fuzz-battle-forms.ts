@@ -223,6 +223,7 @@ export function checkBorrowedForms(entry:CompiledEntry,doc:SourceDoc,random:Rand
   };
   const forms=open.flatMap(({spell,only})=>(battleFormChoices(spell)??[{key:undefined,sourceLabel:spell.name}]).filter(c=>!only||c.sourceLabel.toLowerCase()===only).map(c=>({spell,key:c.key,name:c.sourceLabel})));
   try{
+   if(lenders.some(l=>'only' in l)&&!beside&&!forms.length)throw Error('the lending spell has no such form');
    same('choices at rank '+rank,battleFormChoices(mine)?.filter(c=>c.key!==OWN_SHAPE).map(c=>c.sourceLabel),forms.length>(beside?0:1)?forms.map(f=>f.name):undefined);
    if(beside&&battleFormChoices(mine)?.some(c=>c.key===OWN_SHAPE)!==(forms.length?true:undefined))throw Error('the caster cannot keep their own shape');
    if(!forms.length){seen.add('rank '+rank);continue;}
