@@ -33,7 +33,7 @@
       "label": "Welcome to Briarbridge"
     }
   ],
-  "map": "sunbough-b1-kitchen-pests",
+  "map": "staple-watermill-farmstead",
   "foes": {
     "foe-1": {
       "creature": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",

@@ -13,7 +13,7 @@ import {LIVE_CAMPAIGN_PORTRAITS} from './portraitCatalog';
 import {BATTLEMAP_INDEX,type BattlemapIndexEntry} from '../../data/battlemapIndexMetadata';
 import {resolveBattlemapUrl} from '../../data/battlemapIndexAssets';
 import {type Attitude,type Clue,type FoePick,type StoryNpc,type World} from './tavernStory';
-import {fightOptions,applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
+import {fightChoices,fightOptions,applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
 import {conversation,withTail,type DmTurn} from './dmPrompt';
 import {improvisedBudget,giftNamed,priceOf,restHero,levelTreasure,type Reward} from './rewards';
 import {lookupEquipment} from '../equipmentCompendium';
@@ -67,6 +67,7 @@ export interface SceneFile {
 }
 export interface LiveCampaign extends CampaignFile {scenes:Record<string,SceneFile>}
 export interface CampaignRun extends TavernState {
+  fightsByScene?:Record<string,number>;
   journey?:{to:string;label:string;total:number;spent:number;reason:string};
   campaignId:string;scene:string;turn:number;notebook:Notebook;milestones:string[];visited:string[];
   /** How much of the log the notebook already covers. */
@@ -250,8 +251,11 @@ export function waitInSafety(c:LiveCampaign,run:CampaignRun,minutes:number):Camp
 }
 function arrive(c:LiveCampaign,run:CampaignRun,to:string,total:number):CampaignRun{
   const next=c.scenes[to],first=!run.visited.includes(next.id);
+  // Earlier saves retain current progress and a list of scenes won, but no prior defeat counts.
+  const fightsByScene=run.fightsDone?{...run.fightsByScene,[run.scene]:run.fightsDone}:run.fightsByScene;
+  const fightsDone=fightsByScene&&Object.hasOwn(fightsByScene,to)?fightsByScene[to]:Number(run.won.includes(to));
   run=finishCoercion(run,run.scene);
-  run={...run,scene:next.id,purpose:resetPurpose(run,next.id),fightsDone:0,tried:[],goodwill:null,visited:first?[...run.visited,next.id]:run.visited,
+  run={...run,scene:next.id,purpose:resetPurpose(run,next.id),fightsByScene,fightsDone,tried:[],goodwill:null,visited:first?[...run.visited,next.id]:run.visited,
     log:[...run.log,{kind:'engine',tone:'plain',text:'Scene: '+next.title+', '+next.place+'.'+(total?' Travelled for '+formatDuration(total)+'.':'')},...(first?[{kind:'dm' as const,text:next.opening,raw:next.opening}]:[])]};
   return run;
 }
@@ -539,7 +543,7 @@ ${list(known.map(k=>`${k.id}: ${k.truth}`),'none yet.')}
 Locked clues:
 ${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; the party can move on whenever they choose.')}
 Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label}${routeTime(e)})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' Safe to rest. Players can wait, Treat Wounds or Repair shields in Exploration and recovery. Never grant those results in prose.':''}
-${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${world.maxFights?fightOptions(world,run.party)+` Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
+${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${run.fightsDone<world.maxFights?fightOptions(world,run.party)+` Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
 ${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}From your notebook:
 ${list(notes.map(noteLine),'nothing that fits the moment.')}${run.lookup?`\nYou looked up "${run.lookup}":\n${list(found.map(noteLine),'no notes match. Treat it as new, or have people unsure.')}`:''}${run.refusals.length?`\nThe engine turned down part of your last request: ${run.refusals.join(' ')}`:''}
 
@@ -654,10 +658,17 @@ export function checkCampaign(c:LiveCampaign):{errors:string[];warnings:string[]
       if(k.teller)need(s.people.includes(k.teller),at+`clue ${k.id}: its teller is not in the scene.`);
     }
     for(const k of s.defeatClues??[])need(s.clues.some(x=>x.id===k),at+`defeatClues names "${k}", which is not one of its clues.`);
+    need(s.maxFights===undefined||Number.isSafeInteger(s.maxFights)&&s.maxFights>=0,at+'maxFights must be a nonnegative integer.');
     const foes=Object.entries(s.foes??{});
     if(s.map){need(mapLibrary().has(s.map),at+`no map called "${s.map}".`);need(foes.length,at+'has a map but no foes.');}
     else if(foes.length)errors.push(at+'has foes but no map.');
     for(const [k,f] of foes){const r=lookupCreature(f.creature);if(!r)errors.push(at+`foe ${k}: unknown creature "${f.creature}".`);else{need(hasSupportedCombatAction(r),at+`foe ${k}: ${r.name} cannot fight in the engine yet.`);if(r.level>c.levelRange.max+2)warnings.push(at+`foe ${k} is level ${r.level}, far above the party.`);}}
+    const levels=c.arcs.find(a=>a.id===s.arc)?.levels;
+    if(s.map&&mapLibrary().has(s.map)&&levels&&foes.length&&foes.every(([,f])=>lookupCreature(f.creature))&&s.maxFights!==0){
+      const world=worldOf(c,{scene:s.id});
+      for(let level=Math.max(1,levels.min);level<=Math.min(20,levels.max);level++)
+        if(!fightChoices(world,level,4).length)warnings.push(at+`no legal fight for four level ${level} heroes with ${world.maxFoes} map slots. Use narration or revise the roster or map.`);
+    }
     if(!s.exits.length&&!s.ending)errors.push(at+'has no exits and is not an ending.');
   }
   // Walk the campaign as a party that learns everything it can reach.

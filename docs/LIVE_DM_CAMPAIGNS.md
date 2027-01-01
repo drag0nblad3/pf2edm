@@ -111,7 +111,7 @@ Without firm settings, a live DM makes everybody wordy and poetic. `speech` fixe
 | `exits` | `to`, `label`, and optionally `needs` (clue ids that open it) and `travelMinutes` (whole minutes from 0 to 1440, default 0). Each direction is independent. Optional `terrain` and `waypoint` control walking pace and interruptions. |
 | `exits[].terrain` | Omit for fixed durations. For walking, give the normal-ground duration at Speed 25. Use `normal`, `difficult` or `greater` to multiply by 1, 2 or 3, then scale by 25 divided by the slowest party travel Speed and round up to whole minutes. |
 | `exits[].waypoint` | Optional short observation and choice, up to 180 characters, following “After … on the road, ”. Use on routes of at least two minutes. At halfway, the player continues or retraces the outward leg at the same cost. For a location with checks or combat, use a separate scene. |
-| `map`, `foes`, `maxFights` | Leave all three out where nobody can fight. `foes` maps a short key to `creature` (id) and `name`. The engine balances numbers. `maxFights` defaults to 1 |
+| `map`, `foes`, `maxFights` | Leave all three out where nobody can fight. `foes` maps a short key to `creature` (id) and `name`. `maxFights` defaults to 1 per scene across all visits. Victories and defeats both count. The checker warns when the map lacks enough enemy positions for any legal combination at an arc level for four heroes. During play, the DM sees only foes that can fit a legal group for the current party |
 | `defeat`, `defeatClues` | What losing leads to. Losing should move the story on |
 | `loot` | See below |
 | `activities` | Influence, chase, infiltration and hazard scenes. See Challenges below |
