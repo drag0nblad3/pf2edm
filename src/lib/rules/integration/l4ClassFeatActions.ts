@@ -122,6 +122,7 @@ import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type 
 
 import { SKILL_FEAT_ACTIONS } from './skillFeatActions';
 import { ANCESTRY_FEAT_ACTIONS, CHAMELEON, chameleonGrant, ownsChameleon } from './ancestryFeatActions';
+import { ANSWERING_ACTIONS } from './answeringActions';
 import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
 import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
 
@@ -419,7 +420,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return timed(r, r.state, r.actor.id, [{ kind: 'speed', movement: 'fly', feet: Math.max(30, r.actor.speedFt) }], 100);
     },
   },
-  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
+  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS, ...ANSWERING_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
     ...(action.modes ? { modes: action.modes, nothing: action.nothing } : {}),
     run(r) {
       const settled = action.run(r);
@@ -1398,6 +1399,37 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return settleCombatConditionGrants(r.state, target.id, [{ name: 'Persistent Damage', damageType: 'force', damageFormula, sourceId: r.actor.id }]);
     },
   },
+  // Abscission Shards: a piece of the claw or talon stays in the wound.
+  'feats:0SjxN3nCZ2tseH5j': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const weapon = followUp(r, target);
+      need(['Frenzied Claw', 'Spinning Talon'].includes(weapon!.name), 'Your last action must be a successful frenzied claw or spinning talon Strike');
+      const damageFormula = `${Math.max(1, Math.min(3, weapon!.damageDice - 1))}d6`;
+      r.note({ detail: `${target.name}: ${damageFormula} persistent bleed damage`, targetId: target.id });
+      return settleCombatConditionGrants(r.state, target.id, [{ name: 'Persistent Damage', damageType: 'bleed', damageFormula, sourceId: r.actor.id }]);
+    },
+  },
+  // Stomp Ground: everyone beside the guardian, friends included.
+  'feats:eSq9I2OPDfzhybkr': {
+    run(r) {
+      owned(r);
+      const dc = r.actor.classDC ?? 0;
+      need(dc > 0, 'No class DC');
+      const near = r.state.filter((c) => c.id !== r.actor.id && !c.defeated && !c.mergedFamiliar && creatureDistanceFt(r.actor, c) <= 5 && !checkCreatureLine(r.actor, c, r.g.tileMap).blocked);
+      need(near.length, 'No creature is next to you');
+      let next = [...r.state];
+      for (const c of near) {
+        const save = resolveRolledEffectSave(c, 'reflex', r.roll(20), dc, r.spec.traits, [], r.actor.traits, { damaging: true, allCombatants: next });
+        r.note({ detail: `${c.name}: Reflex ${save.rollTotal} vs DC ${dc}`, degree: save.degree, targetId: c.id });
+        if (save.degree === 'success') next = settleCombatConditionGrants(next, c.id, [{ name: 'Off-Guard', sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id }]);
+        else if (save.degree !== 'criticalSuccess') next = settleCombatConditionGrants(next, c.id, [{ name: 'Prone' }]);
+        if (save.degree === 'criticalFailure') next = applyCombatDamage(next, { targetId: c.id, rawDamage: r.roll(6), damageType: 'bludgeoning', isCrit: false }, r.g.turnOwnerId, r.roll).state;
+      }
+      return next;
+    },
+  },
   'feats:pKoW1X95LjmWn5Jq': {
     run(r) {
       const target = targetOf(r);
@@ -1921,7 +1953,7 @@ function recite(r: Run, skill: SkillKey, from: number): Combatant[] {
   return timed(r, marked, r.actor.id, [{ kind: 'modifier', selectors: [skill], type: 'status', value }], 1);
 }
 /** Actions that read the Strike before them; their receipt keeps it. */
-const FOLLOW_UPS: ReadonlySet<string> = new Set(['feats:JoFHG7NjJ6iUNnAY', 'feats:pKoW1X95LjmWn5Jq', 'feats:9gEVyUjYrDLUWieq', 'feats:kPjBGlHMvBqFXNq2']);
+const FOLLOW_UPS: ReadonlySet<string> = new Set(['feats:JoFHG7NjJ6iUNnAY', 'feats:pKoW1X95LjmWn5Jq', 'feats:9gEVyUjYrDLUWieq', 'feats:kPjBGlHMvBqFXNq2', 'feats:0SjxN3nCZ2tseH5j']);
 /** The weapon of your last action, when that was a Strike that hit this creature. */
 function followUp(r: Run, target: Combatant) {
   need(r.lastStrike?.hit && r.lastStrike.targetId === target.id, 'Your last action must be a Strike that hit this creature');

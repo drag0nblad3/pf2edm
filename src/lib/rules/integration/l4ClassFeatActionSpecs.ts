@@ -48,6 +48,15 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:jnXNqqRT5Qhw5Zau', name: 'Savor the Hunt', target: 'self', traits: ['bugbear'], cost: 0, triggered: true },
   { id: 'feats:Dc5hLCC2qxCDWjX5', name: 'Tip the Scales', target: 'self', traits: ['kobold'], cost: 0, triggered: true },
   { id: 'feats:PncXj46fgSwTWRl6', name: 'Ankle Bite', target: 'self', traits: ['goblin'], cost: 0, triggered: true },
+  // Class and archetype feats asked for the same way (answeringActions.ts)
+  { id: 'feats:H318YDsDaFomRrjn', name: 'Claw Snag', target: 'self', traits: ['archetype'], cost: 0, triggered: true },
+  { id: 'feats:gVx6ZbeNBhxdGECB', name: 'Talon Sweep', target: 'self', traits: ['archetype'], cost: 0, triggered: true },
+  { id: 'feats:SVcaYXIj8rmvg096', name: 'Fight or Flight', target: 'self', traits: ['gunslinger', 'swashbuckler'], cost: 0, triggered: true },
+  { id: 'feats:dSSwRyuhKTq1VubX', name: 'Disarming Block', target: 'self', traits: ['archetype'], cost: 0, triggered: true },
+  { id: 'feats:HoDs90589eYQwcre', name: 'Disarming Intercept', target: 'self', traits: ['guardian'], cost: 0, triggered: true },
+  // Follow-ups and areas of the same classes
+  { id: 'feats:0SjxN3nCZ2tseH5j', name: 'Abscission Shards', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:eSq9I2OPDfzhybkr', name: 'Stomp Ground', target: 'self', traits: ['guardian'], cost: 2 },
   // Actions of ancestry feats and heritages (ancestryFeatActions.ts); a heritage's own are listed in ancestryActionIds.ts
   { id: 'actions:hFRHPBj6wjAayNtW', name: 'Jinx', target: 'creature', traits: ['curse', 'occult'], cost: 2 },
   { id: 'actions:ev8OHpBO3xq3Zt08', name: 'Tail Toxin', target: 'self', traits: ['kobold', 'poison'] },

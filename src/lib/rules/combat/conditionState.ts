@@ -103,6 +103,10 @@ export function conditionWithinSourceReach(owner:Combatant,condition:ConditionIn
    const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
    return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&equipmentUsable(shield)&&hasCondition(source,'Shield Raised')&&isNear(source,owner,5);
  }
+ if(condition.staysWithin){
+   const holder=state.find(c=>c.id===condition.sourceId);
+   return !!holder&&holder.x===condition.staysWithin.x&&holder.y===condition.staysWithin.y;
+ }
  if(condition.endsBeyondFt!==undefined){
    const origin=state.find(c=>c.id===condition.sourceId);
    return !!origin&&!origin.defeated&&!(condition.endsWithSourceAwareness&&(origin.currentHp<=0||origin.conditions.some(c=>c.name==='Unconscious')))&&creatureDistanceFt(origin,owner)<=condition.endsBeyondFt;
@@ -114,6 +118,13 @@ export function conditionWithinSourceReach(owner:Combatant,condition:ConditionIn
 /** "But the effect persists for 3 rounds after leaving the aura." */
 function outside(owner:Combatant,{endsBeyondFt:_,lingersRounds,...c}:ConditionInstance):ConditionInstance[]{
  return lingersRounds?[{...c,durationRounds:lingersRounds,expiresOnId:owner.id,expiresAt:'end'}]:[];
+}
+/** Whether a move action could take this creature here, past whoever locks it down. */
+export function mayMoveTo(actor:Combatant,at:{x:number;y:number;zFt?:number},state:readonly Combatant[]):boolean{
+ return actor.conditions.every(c=>{
+  const holder=c.staysWithin&&state.find(s=>s.id===c.sourceId);
+  return !holder||withinCreatureReach(holder,{...actor,...at},c.staysWithin!.reachFt);
+ });
 }
 export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  let changed=false;

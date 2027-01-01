@@ -48,6 +48,11 @@ const WHEN:Record<string,string>={
  'feats:Yjet0FGAHPx7gjod':'a physical Strike critically hits you', // Hardening Necrosis
  'feats:E6fkmjX6b8Nz5B0y':'you become frightened', // Creature Comforts
  'feats:d8lWzMTYq91wOgMN':'you become grabbed, immobilized, prone or restrained', // Polymorphic Escape
+ 'feats:H318YDsDaFomRrjn':'a creature you have grabbed or restrained attempts to Escape', // Claw Snag
+ 'feats:gVx6ZbeNBhxdGECB':'a creature flanking you attempts to Strike you', // Talon Sweep
+ 'feats:SVcaYXIj8rmvg096':'a creature frightens you', // Fight or Flight
+ 'feats:dSSwRyuhKTq1VubX':'you Shield Block a melee Strike made with a held weapon', // Disarming Block
+ 'feats:HoDs90589eYQwcre':'you Intercept an Attack made with a melee weapon by an adjacent creature', // Disarming Intercept
  'feats:jnXNqqRT5Qhw5Zau':'you frighten a creature', // Savor the Hunt
  'feats:7zFdE4RHd9QJTWig':'an enemy in your kinetic aura damages you', // Volcanic Escape
  'feats:2pJhI6FL9hvXhXUZ':'you are about to take acid, electricity, fire or sonic damage', // Consume Power

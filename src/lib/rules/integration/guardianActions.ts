@@ -6,6 +6,7 @@ import {combatActionRestrictions,projectCombatConditions} from './combatConditio
 import {actionDisruption} from '../effects/conditionChecks';
 import {combatLightsForState} from './wispAbilities';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {markStoppedBlow,stoppedBlow} from './conditionResponses';
 import {guardianRestrictedReactionEligible,spendGuardianRestrictedReaction} from './guardianReactionTime';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import type {RuleEvent,ReactionChoice,StateChange} from '../core/contracts';
@@ -137,7 +138,7 @@ export function guardianRedirectChange(state:readonly Combatant[],choice:Reactio
  if(!option||choice.eventId!==event.id||choice.actionId!==INTERCEPT_ATTACK)throw Error('Intercept no longer eligible');
  const actor=state.find(c=>c.id===choice.reactorId)!;
  const restricted=guardianRestrictedReactionEligible(actor,interceptReaction,encounterId);
- return {id:choice.id+':redirect',type:'strike.redirect-recipient',entityId:choice.reactorId,source:interceptSource,data:{eventId:event.id,originalTargetId:event.targetIds[0],packets:event.data.packets,...(option.mode!=='stay'?{attackerId:event.actorId,mode:option.mode,x:option.x,y:option.y,path:[...option.path]}:{}),...(restricted&&encounterId?{restricted:true,encounterId}: {})}};
+ return {id:choice.id+':redirect',type:'strike.redirect-recipient',entityId:choice.reactorId,source:interceptSource,data:{eventId:event.id,originalTargetId:event.targetIds[0],packets:event.data.packets,...(option.mode!=='stay'?{attackerId:event.actorId,mode:option.mode,x:option.x,y:option.y,path:[...option.path]}:{}),...(restricted&&encounterId?{restricted:true,encounterId}: {}),...stoppedBlow(actor,'intercepts',event.actorId,state.find(c=>c.id===event.actorId)?.weapons.find(w=>w.id===event.data.weaponId))}};
 }
 export function applyGuardianRedirectChange(state:readonly Combatant[],change:StateChange,encounterId?:string,g?:StrikeGeometry):Combatant[]{
  const d=change.data,packets=d.packets as unknown as DamagePacket[];
@@ -157,5 +158,6 @@ export function applyGuardianRedirectChange(state:readonly Combatant[],change:St
  const reactor=working.find(c=>c.id===change.entityId)!;
  const restricted=guardianRestrictedReactionEligible(reactor,interceptReaction,encounterId);
  if((d.restricted===true)!==restricted||restricted&&(!encounterId||d.encounterId!==encounterId))throw Error('Invalid restricted Intercept clock');
- return working.map(c=>c.id===change.entityId?(d.restricted===true?spendGuardianRestrictedReaction(c,interceptReaction,encounterId):spendCombatReaction(c,interceptReaction)):c);
+ const intercepted=working.map(c=>c.id===change.entityId?(d.restricted===true?spendGuardianRestrictedReaction(c,interceptReaction,encounterId):spendCombatReaction(c,interceptReaction)):c);
+ return typeof d.stopped==='string'&&typeof d.stoppedFrom==='string'?markStoppedBlow(intercepted,'intercepts',change.entityId,d.stoppedFrom,d.stopped):intercepted;
 }

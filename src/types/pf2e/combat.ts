@@ -136,6 +136,7 @@ export type ConditionName =
   | 'Fake Out'
   | 'Set-Up Strike'
   | 'Shoulder Check'
+  | 'Locked Down'
   | 'Jinxed Attack'
   | "Slayer's Strike"
   | 'Distracting Pratfall'
@@ -496,6 +497,8 @@ export interface ConditionInstance {
   lingersRounds?: number;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
+  /** Its holder can't use move actions to leave this reach around its source, until the source moves or attacks with that weapon again. */
+  staysWithin?: { reachFt: number; weaponId: string; x: number; y: number };
   /** Source-owned internal hold (e.g. Swallow Whole); not a jaw or hand grip. */
   internalContainment?: import('../../lib/rules/effects/internalContainment').InternalContainment;
   /** Acquired non-immobilizing physical attachment; lifetime is the parent Grab. */

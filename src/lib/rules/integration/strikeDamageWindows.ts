@@ -122,7 +122,7 @@ export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput
  if(!skipIntercept&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.persistent.length&&!plan.boneArmor&&!plan.splashFollowup&&!plan.damageSource?.physicalDefenseAlternative&&rawGuardianRedirectPackets(plan.packets,true)){
   const original=target(state,plan.targetId)!;
   const damage=resolveCombatDamageMitigation(state,original,strikeDamageInput(plan,geometry.nowSeconds));
-  const trigger=event(input,'damage.before',{window:'redirect',responsePolicy:'first-accepted',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0),...(!plan.affliction&&!plan.saveRider&&damage.total>0?{speakerPrivilegeEligible:true}:{})});
+  const trigger=event(input,'damage.before',{window:'redirect',weaponId:input.weaponId,responsePolicy:'first-accepted',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0),...(!plan.affliction&&!plan.saveRider&&damage.total>0?{speakerPrivilegeEligible:true}:{})});
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'redirect',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  }
  const defender=target(state,plan.targetId)!;

@@ -9,6 +9,7 @@ import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {timedConsumableLeapDistance} from '../integration/timedConsumableEffects';
 import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
 import {movementAllowanceFt} from './reachability';
+import {mayMoveTo} from './conditionState';
 import {combatActionRestrictions} from '../integration/combatConditionProjection';
 import {canPlaceFootprint,footprintStepFits,footprintWidth,occupiedSquareKeys,diagonalSteps,getTileElevationFt,tileKey} from './gridGeometry';
 import type {ReachableCell} from './reachability';
@@ -86,6 +87,7 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
  if(footprintWidth(actor)!==1||actor.mountedOnId||actor.mountedRiderId||actor.zFt!==getTileElevationFt(actor.x,actor.y,tiles)||
   ['Prone','Flying','Blinded','Confused','Fleeing','Grounded'].some(c=>actor.conditions.some(e=>e.name===c))||
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
+ const held=actor.conditions.some(c=>c.staysWithin);
  const fixed=assured&&mode!=='leap'?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',longJumpDC(actor))):undefined;
  if(assured&&!fixed)return result;
  const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree,nowSeconds,movementPenaltyFt):mode==='leap'?gustLeapFt(actor)??horizontalLeapDistance(actor,nowSeconds,movementPenaltyFt):Math.max(horizontalLeapDistance(actor,nowSeconds,movementPenaltyFt),jumpLandSpeed(actor,nowSeconds,movementPenaltyFt)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(actor.activityLeap?.bonusFt??0)+(bounceBoost(actor)?BOUNCE_FT:0));
@@ -98,7 +100,7 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
      if(cost>max||!footprintStepFits(from,next,encounter,tiles)||!canPlaceFootprint(next,encounter,tiles,actors)||
        occupiedSquareKeys(next).some(key=>{const t=tiles.get(key);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='water';}))break;
      path=[...path,tileKey(x,y)];
-     result.set(tileKey(x,y),{cost,path});
+     if(!held||mayMoveTo(actor,next,actors))result.set(tileKey(x,y),{cost,path});
      from=next;
    }
  }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import './level5-ancestry.cases';
 import './item-reactions.cases';
+import './answering-feats.cases';
 import type {CharacterSheet,CombatEncounterData,Combatant,DarknessZone,WeaponAttack} from '../src/types/pf2e';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
