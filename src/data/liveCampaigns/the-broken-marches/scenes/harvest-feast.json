@@ -31,10 +31,12 @@
   "exits": [
     {
       "to": "green-call",
+      "travelMinutes": 60,
       "label": "The Greenward’s Call"
     },
     {
       "to": "war-council",
+      "travelMinutes": 5,
       "label": "The Council of Banners",
       "needs": [
         "harvest-feast-lead"

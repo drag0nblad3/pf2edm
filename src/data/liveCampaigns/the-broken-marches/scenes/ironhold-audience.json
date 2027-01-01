@@ -38,10 +38,14 @@
   "exits": [
     {
       "to": "cargo-claims",
+      "travelMinutes": 120,
+      "terrain": "normal",
       "label": "Cargo Under Seal"
     },
     {
       "to": "treaty-escort",
+      "travelMinutes": 30,
+      "terrain": "normal",
       "label": "The Crossroads Convoy"
     }
   ],

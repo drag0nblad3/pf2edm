@@ -31,14 +31,18 @@
   "exits": [
     {
       "to": "tollhouse",
+      "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Broken Tollhouse"
     },
     {
       "to": "welcome",
+      "travelMinutes": 5,
       "label": "Welcome to Briarbridge"
     },
     {
       "to": "claim",
+      "travelMinutes": 0,
       "label": "A Claim to Ashwatch",
       "needs": [
         "lanterns-lead"

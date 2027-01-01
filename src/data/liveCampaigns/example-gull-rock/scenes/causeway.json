@@ -157,6 +157,7 @@
   "exits": [
     {
       "to": "lamp-room",
+      "travelMinutes": 10,
       "label": "up to the lighthouse"
     }
   ],

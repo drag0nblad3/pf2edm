@@ -28,10 +28,12 @@
   "exits": [
     {
       "to": "sealed-chapel",
+      "travelMinutes": 5,
       "label": "The Sealed Chapel"
     },
     {
       "to": "fort-future",
+      "travelMinutes": 15,
       "label": "The Future of the Fort",
       "needs": [
         "keeper-lead"

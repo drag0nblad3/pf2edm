@@ -1,7 +1,7 @@
 import {undecide} from './choices';
 import {withStakes} from './stakes';
 import type {LiveGame} from './liveGame';
-import {applyCampaignRequests,beginNextSession,canEndSession,endSession,sessionOf,sessionRecapTurns,settleDowntimeOffer,resumeDowntime,keepRecord,buildCampaignFight,campaignTurns,declineActivity,settleActivity,foldPick,foldRecap,mapLibrary,npcOf,pickTurns,recapTurns,settleCampaignFight,settleCampaignRoll,startCampaign,worldOf,type CampaignRun,type LiveCampaign} from './campaign';
+import { waitInSafety, resolveJourney, applyCampaignRequests, beginNextSession, canEndSession, endSession, sessionOf, sessionRecapTurns, settleDowntimeOffer, resumeDowntime, buildCampaignFight, campaignTurns, declineActivity, settleActivity, foldPick, foldRecap, mapLibrary, pickTurns, recapTurns, settleCampaignFight, settleCampaignRoll, startCampaign, worldOf, type CampaignRun, type LiveCampaign, keepRecord, npcOf } from './campaign';
 import {historyLines} from './chronicle';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
 
@@ -19,10 +19,12 @@ export function campaignGame(c:LiveCampaign,saveId:string):LiveGame<CampaignRun>
     facts:s=>[...c.milestones.filter(m=>s.milestones.includes(m.id)).map(m=>'Milestone: '+m.title),...Object.values(c.scenes).flatMap(x=>x.clues).filter(k=>s.clues.includes(k.id)).map(k=>k.known)],
     turns:(s,after)=>campaignTurns(c,safe(s),after),apply:(s,r,after)=>kept(s,x=>applyCampaignRequests(c,x,r,after)),
     settleRoll:s=>kept(s,x=>settleCampaignRoll(c,x)),settleFight:(s,p)=>kept(s,x=>settleCampaignFight(c,x,p)),
-    buildFight:(s,f,level)=>withStakes(buildCampaignFight(c,s.scene,f.id,f.foes,level,f.reason),f,level),
-    wantsFollowUp:s=>!!(s.lookup||s.interpretationReply||s.settled),recap:s=>recapTurns(c,safe(s)),foldRecap:(s,reply)=>foldRecap(c,safe(s),reply),
+    buildFight:(s,f,level)=>withStakes(buildCampaignFight(c,s.scene,f.id,f.foes,level,f.reason),{...f,ambush:c.scenes[s.scene].isAmbush===true?true:undefined},level),
+    wantsFollowUp:s=>!s.journey&&!!(s.lookup||s.interpretationReply||s.settled),recap:s=>recapTurns(c,safe(s)),foldRecap:(s,reply)=>foldRecap(c,safe(s),reply),
     pick:s=>pickTurns(c,safe(s)),foldPick,memory:s=>({deep:s.memory==='deep',lookups:s.lookups}),setMemory:(s,deep)=>({...s,memory:deep?'deep':'fast',picked:[]}),
     editNote:(s,id,keep)=>({...s,notebook:keep?s.notebook.map(n=>n.id===id?{...n,pinned:!n.pinned}:n):s.notebook.filter(n=>n.id!==id)}),
+    wait:(s,minutes)=>kept(s,x=>waitInSafety(c,x,minutes)),
+    journey:s=>s.journey,resolveJourney:(s,onward)=>kept(s,x=>resolveJourney(c,x,onward)),
     safeBreak:s=>!!c.scenes[s.scene]?.safe&&canEndSession(s),
     session:sessionOf,canEndSession,sessionRecap:s=>sessionRecapTurns(c,safe(s)),endSession:(s,reply)=>endSession(c,safe(s),reply),beginNextSession,
     downtime:s=>s.downtime,settleDowntimeOffer:(s,accept)=>kept(s,x=>settleDowntimeOffer(c,x,accept)),resumeDowntime:(s,projects)=>kept(s,x=>resumeDowntime(x,projects)),

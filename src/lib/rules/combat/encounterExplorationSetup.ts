@@ -7,16 +7,21 @@ import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownsScoutDedication} from '../imports/archetypeGrants';
 import {hazardPerceptionRank} from '../exploration/hazardChecks';
 import {hasImprovedScout} from '../imports/runtimeModifiers';
-import {explicitlyDowned} from './encounterPartyFacts';
+import {canParticipate} from '../../campaigns/challengeChecks';
 import {applyCombatConditionGrants} from '../integration/combatConditionGrants';
 import {applyOracularWarning} from '../integration/oracleActions';
 import {lookupEquipment} from '../../equipmentCompendium';
 import type {NumericModifier} from '../resolution/modifiers';
 type ExplorationLog={actorName:string;summary:string;detail:string};
 
+export function repeatedOpeningCantrip(pc:CharacterSheet){
+  const spells=[...pc.spellcasters.flatMap(c=>c.spells),...pc.focusSpells];
+  return (['shield','light'] as const).find(key=>spells.some(s=>s.rank===0&&s.name.trim().toLowerCase()===key));
+}
+
 export function encounterScoutFacts(party:CharacterSheet[],explorationLogs:ExplorationLog[]){
   // Scout grants the party a +1 circumstance initiative bonus.
-  const mobileParty=party.filter(p=>!explicitlyDowned(p));
+  const mobileParty=party.filter(canParticipate);
   const dedicationScouts=mobileParty.filter(p=>ownsScoutDedication(p)&&(p.explorationActivity==='Scout'||p.explorationActivity==='Avoid Notice'));
   const guides=mobileParty.filter(p=>p.explorationActivity==='Scout'&&matchesAncestryFeat(['yaksha'],p.ancestry,p.heritage)&&ownedFixedAncestrySource(p.feats,p.level,{feat:'Unwavering Guide',sourceId:'feats:lroRguweCwS6hosD'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
   const incredibleScouts=mobileParty.filter(p=>p.explorationActivity==='Scout'&&(hazardPerceptionRank(p)??0)>=6&&ownsLowLevelSource(p,'feats:aFoVHsuInMOkTZoQ',11,'General'));
