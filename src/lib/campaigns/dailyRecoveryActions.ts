@@ -2,7 +2,7 @@ import {prepareRootMagicGifts} from '../rules/exploration/rootMagic';
 import {settleChampionArmamentDaily} from './championBlessingAdvancement';
 import type {CharacterSheet} from '../../types/pf2e';
 import {withMakeshiftStaffItem} from '../rules/spellcasting/makeshiftStaff';
-import type {DailyPrepPatch} from '../../components/DailyPreparationsPanel';
+import type {SpellcasterProfile,ImportedFeat,CompanionProfile,DailyResources} from '../../types/pf2e';
 import type {SessionRecoveryContext} from './sessionRecovery';
 import {nightlyArmorOption} from '../inventoryArmor';
 import {endAtDailyPreparations} from '../rules/integration/portableCompiledEffects';
@@ -16,6 +16,20 @@ import {refreshDailyResources} from '../dailyResources';
 import {playSfx} from '../sfx';
 import {validCommanderDailyPrep} from '../commanderDrill';
 import {collectAttunements} from '../animistApparitions';
+
+export interface DailyPrepPatch {
+  spellcasters: SpellcasterProfile[];
+  feats: ImportedFeat[];
+  companions?: CompanionProfile[];
+  daily?: DailyResources;
+  animistPrimaryId?: string;
+  /** All apparitions attuned to for the day. */
+  animistAttuned?: string[];
+  /** The apparition Relinquish Control was learned with, when first recorded. */
+  boundApparitionId?: string;
+  championArmamentChoice?:string;
+  rootMagicRecipientId?:string;
+}
 
 export function createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompiledEffects,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck,currentNode,shortRestsAtNode,setShortRestsAtNode,campaignNowSeconds,advanceClock}:Pick<SessionRecoveryContext,'currentNode'|'shortRestsAtNode'|'setShortRestsAtNode'|'campaignNowSeconds'|'party'|'partyHp'|'partyConditions'|'partyCasters'|'partyDaily'|'restClock'|'setPartyHp'|'setPartyConditions'|'setPartyCompiledEffects'|'setPartyCompanionHp'|'setBattleMedicineImmunity'|'setPartyFocus'|'setPartyCasters'|'setPartyDaily'|'setRestClock'|'setRecoveryLog'|'setConfirmDailyRest'|'setDailyPrep'|'onUpdateCharacter'>&{eligible:CharacterSheet[];dailyRestCheck:{allowed:boolean};advanceClock:(minutes:number,note?:string)=>void}){
   /** What a full night's rest gives back, whether slept or granted by a device. */

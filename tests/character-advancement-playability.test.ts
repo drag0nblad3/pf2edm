@@ -352,8 +352,11 @@ console.log(JSON.stringify({kind:'native-advancement-readiness',scope,totalPubli
   assert.ok(next);
   if(next){
    assert.equal(next.focusCapacity,2);
+   // Peaceful Bubble is left out of the game; the rest of that apparition still works.
+   assert.ok(!next.pool.spells.some(s=>s.name==='Peaceful Bubble'));
    assert.equal(next.pool.proficiencyRank,4);
    assert.equal(next.pool.slotsMax[4],1);
+   for(const {id} of animistApparitionOptions())if(id!==witness&&id!==steward)assert.ok(projectAnimistAttunement({...owner,level:7},{attunedIds:[witness,steward,id],primaryId:id}),id);
    assert.equal(preserveApparitionExpenditure(spent,next.pool)?.slotsUsed[1],1);
   }
  }

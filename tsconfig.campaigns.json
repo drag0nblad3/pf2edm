@@ -5,6 +5,9 @@
   },
   "include": [
     "src/lib/liveDm",
+    "src/lib/campaigns/familiarRecoveryActions.ts",
+    "src/lib/campaigns/dailyRecoveryActions.ts",
+    "src/lib/campaigns/sessionRecovery.ts",
     "src/data/campaigns",
     "src/data/campaigns/**/*.json",
     "src/data/initialCampaign.ts",

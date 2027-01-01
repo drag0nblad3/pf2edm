@@ -28,6 +28,8 @@
   "exits": [
     {
       "to": "war-council",
+      "travelMinutes": 180,
+      "terrain": "normal",
       "label": "The Council of Banners"
     }
   ],
@@ -69,6 +71,33 @@
       "needs": [
         "ashwatch-relief-lead"
       ]
+    }
+  ],
+  "variants": [
+    {
+      "if": [
+        "choice:fort-steward=council"
+      ],
+      "setting": "Volunteers from Briarbridge hold the wall. They are brave and badly trained, and they look to the party for orders."
+    },
+    {
+      "if": [
+        "choice:fort-steward=iron-banner"
+      ],
+      "opening": "Red banners hang from the battlements, and the gate is shut to the people camped beneath it.",
+      "setting": "The Iron Banner garrison keeps good order but will not open the gate to refugees without the Marshal's word. Its officers can be reasoned with, or shamed."
+    },
+    {
+      "if": [
+        "choice:fort-steward=last-lantern"
+      ],
+      "setting": "The Last Lantern has too few people to hold the wall, but has prepared shelters, food and a quiet way out."
+    },
+    {
+      "if": [
+        "choice:fort-steward=shared"
+      ],
+      "setting": "Every steward sent a few people, and they disagree about who commands. Settling that is half the defense."
     }
   ]
 }

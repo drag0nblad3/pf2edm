@@ -38,10 +38,12 @@
   "exits": [
     {
       "to": "isolation",
+      "travelMinutes": 5,
       "label": "The Three Stations"
     },
     {
       "to": "last-oath",
+      "travelMinutes": 1,
       "label": "The Last Oath",
       "needs": [
         "isolation-lead"
@@ -109,6 +111,32 @@
             ]
           }
         ]
+      }
+    }
+  ],
+  "choices": [
+    {
+      "id": "voss-stand",
+      "when": "Where Marshal Voss stands when the party goes in.",
+      "options": {
+        "allied": {
+          "text": "Marshal Voss gave up his claim to the old weapon and put his soldiers behind the party.",
+          "people": {
+            "voss": "ally"
+          }
+        },
+        "refused": {
+          "text": "The party broke with Marshal Voss, who still means to take the old weapon.",
+          "people": {
+            "voss": "enemy"
+          }
+        },
+        "arrested": {
+          "text": "The party had Marshal Voss relieved of command and held.",
+          "people": {
+            "voss": "captured"
+          }
+        }
       }
     }
   ]

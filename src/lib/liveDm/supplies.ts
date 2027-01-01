@@ -5,7 +5,6 @@ import {isOrdinaryHealingConsumable} from '../rules/integration/healingConsumabl
 import {remainingConsumable} from '../campaigns/sessionInventory';
 import {canParticipate} from '../campaigns/challengeChecks';
 import {ordinaryCombatItems} from '../combatCarriedItems';
-import {refocusGain} from '../dailyResources';
 import {reconcileConsumableInventory} from '../inventorySynthesis';
 import {lookupCompendiumFeat,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
 import {effectiveSpellRank} from '../rules/integration/spellChecks';
@@ -18,12 +17,13 @@ import {buildCastOptions,type CastOption} from '../rules/spellcasting/castOption
 import {wandUseKey} from '../rules/spellcasting/scrollCasting';
 
 /** Spells and items used in conversation are paid for by the rules the battle map uses. */
-export const SUPPLY_RULES=`SPENDING: when a hero uses up something in the scene, say so to the engine in the same reply. It takes the cost, rolls any healing and announces both, so never state amounts. If it says no, the act did not happen: put it right in a sentence.
-{"do":"cast","hero":"Kyra","spell":"Heal","target":"Valeros"}  whenever a hero casts a spell that is not a cantrip, from memory or from a scroll or wand. target is a hero, only for healing. "rank" is optional. If somebody resists the spell, also request a fitting check. An attack on somebody is a fight, not a cast.
-{"do":"use","hero":"Ezren","item":"Minor Elixir of Life","target":"Kyra"}  whenever a potion, elixir, torch or other consumable is used up. target defaults to the user. Tools, weapons and rope are not used up, so they need no request.
-{"do":"break"}  when the party truly spends ten quiet minutes. Focus Points come back.
-DM INTERPRETED: a hero's line lists exactly owned, approved narrative abilities and their source IDs/rules. These are not combat powers. Before resolving any such use, narrate only the attempt and request {"do":"interpret","hero":"Name","source":"feats:... or spells:...","rank":2} (rank optional for spells). Send this request alone. The engine checks ownership and pays any spell cost, including confirming a prepared cantrip, and sends a result; only then narrate the bounded effect. For interpreted social feats, request interpret with the exact source and hero, plus targets (array of present NPC IDs) or npc (one ID). Charming Liar needs purpose (important-information, inflate-status or ingratiate), and favor (one listener ID if multiple). Group Impression/Coercion need actual conversation or threats for at least a minute. Pickpocket needs npc, action (steal or palm), item (an established small pocketed object). Green Empathy needs action (talk, impression, request) and npc (tagged plant/fungus) or plant (established plant/fungus description); do not target unrelated creatures. Passive scene observations are handled separately by private scene instructions; never announce or explain the feat, and never make up an oddity or say there is nothing unusual. When a social check appears, wait for its roll, then narrate the engine's individual outcomes. On any interpretation result reply, narrate only; no engine requests. If resistance or uncertainty remains, ask the player to take the next step and request an ordinary check on their next turn. Never use interpretation to open locked clues, create treasure, modify HP, grant bonuses or bypass a fight; honor all printed limits, time, range and materials. Do not request a cast for these spells.
-Ask once for each thing used, in the reply where it happens, never again when its result is narrated.`;
+/** What a hero can use up in conversation. A party with nothing to cast is not told how to cast. */
+export const supplyRules=(casts:boolean)=>`SPENDING: when a hero uses up something in the scene, say so to the engine in the same reply, once. It takes the cost, rolls any healing and announces both, so never state amounts. If it says no, the act did not happen: put it right in a sentence.
+${casts?`{"do":"cast","hero":"Kyra","spell":"Heal","target":"Valeros"}  whenever a hero casts a spell that is not a cantrip, from memory or from a scroll or wand. target is a hero, only for healing. "rank" is optional. If somebody resists the spell, also request a fitting check. An attack on somebody is a fight, not a cast.
+`:''}{"do":"use","hero":"Ezren","item":"Minor Elixir of Life","target":"Kyra"}  whenever a potion, elixir, torch or other consumable is used up. target defaults to the user. Tools, weapons and rope are not used up, so they need no request.
+{"do":"break"}  alone for ten quiet minutes. Use the recorded gains. Never repeat a logged break.`;
+
+export const INTERPRET_RULES=`DM INTERPRETED: a hero's line lists exactly owned, approved narrative abilities and their source IDs/rules. These are not combat powers. Before resolving any such use, narrate only the attempt and request {"do":"interpret","hero":"Name","source":"feats:... or spells:...","rank":2} (rank optional for spells). Send this request alone. The engine checks ownership and pays any spell cost, including confirming a prepared cantrip, and sends a result; only then narrate the bounded effect. For interpreted social feats, request interpret with the exact source and hero, plus targets (array of present NPC IDs) or npc (one ID). Charming Liar needs purpose (important-information, inflate-status or ingratiate), and favor (one listener ID if multiple). Group Impression/Coercion need actual conversation or threats for at least a minute. Pickpocket needs npc, action (steal or palm), item (an established small pocketed object). Green Empathy needs action (talk, impression, request) and npc (tagged plant/fungus) or plant (established plant/fungus description); do not target unrelated creatures. Passive scene observations are handled separately by private scene instructions; never announce or explain the feat, and never make up an oddity or say there is nothing unusual. When a social check appears, wait for its roll, then narrate the engine's individual outcomes. On any interpretation result reply, narrate only; no engine requests. If resistance or uncertainty remains, ask the player to take the next step and request an ordinary check on their next turn. Never use interpretation to open locked clues, create treasure, modify HP, grant bonuses or bypass a fight; honor all printed limits, time, range and materials. Do not request a cast for these spells.`;
 
 const same=(a:string,b:string)=>normalizeRulesName(a)===normalizeRulesName(b);
 const caster=(pc:CharacterSheet)=>({...pc,carriedItems:ordinaryCombatItems(pc)});
@@ -83,15 +83,6 @@ const swap=(party:readonly CharacterSheet[],pc:CharacterSheet)=>party.map(p=>p.i
 export interface Spent {party:CharacterSheet[];text:string;refused?:true}
 export function spend(party:CharacterSheet[],r:Record<string,unknown>,die:DieRoller):Spent {
   const no=(text:string):Spent=>({party,text,refused:true}),word=(v:unknown)=>typeof v==='string'?v.trim().slice(0,60):'';
-  if(r.do==='break'){
-    const gained:string[]=[],next=party.map(pc=>{
-      const points=canParticipate(pc)?refocusGain(pc,pc.daily,pc.focusPointsCurrent):0;
-      if(!points)return pc;
-      gained.push(pc.name+' +'+points);
-      return {...pc,focusPointsCurrent:pc.focusPointsCurrent+points,...(pc.className.toLowerCase()==='psychic'?{daily:{...pc.daily,psychicNonClassFocusSpent:false}}:{})};
-    });
-    return {party:next,text:'Ten minutes pass.'+(gained.length?' Focus Points: '+gained.join(', ')+'.':'')};
-  }
   const named=(v:unknown)=>party.find(p=>p.name.toLowerCase()===word(v).toLowerCase()),hero=named(r.hero);
   if(!hero||!canParticipate(hero))return no(hero?hero.name+' cannot act now.':'That needs the name of one of the heroes.');
   if(r.do==='interpret'){

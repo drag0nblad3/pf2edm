@@ -31,10 +31,14 @@
   "exits": [
     {
       "to": "treaty-escort",
+      "travelMinutes": 180,
+      "terrain": "normal",
       "label": "The Crossroads Convoy"
     },
     {
       "to": "green-call",
+      "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Greenward’s Call",
       "needs": [
         "free-accord-lead"
@@ -56,6 +60,34 @@
       "needs": [
         "free-accord-lead"
       ]
+    }
+  ],
+  "peopleIf": [
+    {
+      "id": "vale",
+      "if": [
+        "choice:vale-fate=witness"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "if": [
+        "choice:vale-fate=suspended"
+      ],
+      "setting": "Word of Vale's arrest arrived first. Delegates trust the party's account, though Iron Banner veterans in the crowd are bitter."
+    },
+    {
+      "if": [
+        "choice:vale-fate=witness"
+      ],
+      "setting": "Vale has come without his sash to testify. Some delegates want him heard, others want him jailed, and he expects the party to keep its word."
+    },
+    {
+      "if": [
+        "choice:vale-fate=hushed"
+      ],
+      "setting": "A rumor is going round that somebody knows who paid the raiders and will not say. If the party is asked directly and dodges, people notice."
     }
   ]
 }

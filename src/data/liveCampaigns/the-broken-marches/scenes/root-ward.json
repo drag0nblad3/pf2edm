@@ -38,10 +38,13 @@
   "exits": [
     {
       "to": "stonewild",
+      "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Stonewild Crossing"
     },
     {
       "to": "harvest-feast",
+      "travelMinutes": 180,
       "label": "The Harvest Feast",
       "needs": [
         "root-ward-lead"

@@ -28,10 +28,12 @@
   "exits": [
     {
       "to": "sealed-engine",
+      "travelMinutes": 10,
       "label": "The Sealed Engine"
     },
     {
       "to": "blackgate-plan",
+      "travelMinutes": 15,
       "label": "The Survey Station",
       "needs": [
         "sealed-engine-lead"

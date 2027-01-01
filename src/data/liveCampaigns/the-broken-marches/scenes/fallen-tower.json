@@ -28,10 +28,13 @@
   "exits": [
     {
       "to": "hunters-trail",
+      "travelMinutes": 45,
+      "terrain": "normal",
       "label": "The Hunter’s Trail"
     },
     {
       "to": "courtyard",
+      "travelMinutes": 15,
       "label": "Ashwatch Courtyard",
       "needs": [
         "fallen-tower-lead",

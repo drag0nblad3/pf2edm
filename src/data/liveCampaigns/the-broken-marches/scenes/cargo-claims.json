@@ -30,10 +30,13 @@
   "exits": [
     {
       "to": "eastmere",
+      "travelMinutes": 5,
       "label": "The Eastmere Assembly"
     },
     {
       "to": "ironhold-audience",
+      "travelMinutes": 120,
+      "terrain": "normal",
       "label": "An Audience at Ironhold",
       "needs": [
         "cargo-claims-lead"

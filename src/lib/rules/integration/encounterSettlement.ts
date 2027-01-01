@@ -20,8 +20,24 @@ import {settleAdvancedAlchemy} from '../../alchemistClass';
 import type { RestrictedSpellAuthority } from './restrictedSpellAuthority';
 import { mergeRestrictedSpellSettlement } from './restrictedSpellSession';
 
+/** How an enemy left the fight. `down` is 0 Hit Points from a lethal blow: beaten, but nobody has settled whether it lives. */
+export type FoeFate='dead'|'destroyed'|'unconscious'|'down'|'standing';
+export interface FoeOutcome {id:string;name:string;fate:FoeFate;hpPercent:number;/** An animal: it flees rather than surrenders. */beast?:true}
+const traitsOf=(c:Combatant)=>(c.traits??[]).map(t=>t.toLowerCase());
+/** Undead and constructs are destroyed at 0 Hit Points. Only the Dead condition says that anybody else has died. */
+export function foeFate(c:Combatant):FoeFate{
+ if(c.conditions.some(k=>k.name==='Dead'))return 'dead';
+ if(!c.defeated&&c.currentHp>0)return 'standing';
+ if(traitsOf(c).some(t=>t==='undead'||t==='construct'))return 'destroyed';
+ return c.conditions.some(k=>k.name==='Unconscious')?'unconscious':'down';
+}
+export const foeOutcomes=(state:readonly Combatant[]):FoeOutcome[]=>state.filter(c=>c.side==='enemy'&&!c.isSummoned&&!c.masterCombatantId)
+ .map(c=>({id:c.sourceEnemyId??c.id,name:c.name,fate:foeFate(c),hpPercent:Math.round(Math.max(0,c.currentHp)/Math.max(1,c.maxHp)*100),...(traitsOf(c).includes('animal')?{beast:true as const}:{})}));
+
 export interface CombatCompletionPayload {
   victory: boolean;
+  /** What became of each enemy. */
+  foes?: FoeOutcome[];
   rounds: number;
   survivingHp: Record<string, number>;
   companionHpByPc?: CompanionHpByOwner;
@@ -173,6 +189,7 @@ export function settleEncounter({ party, combatants:fought, initialRestrictedAut
       focusByPc,
       dailyByPc,
       victory: battleOutcome === 'victory',
+      foes: foeOutcomes(combatants),
       rounds: round,
       survivingHp,
       consumablesUsedByPc,
