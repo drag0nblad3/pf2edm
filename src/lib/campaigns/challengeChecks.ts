@@ -60,15 +60,15 @@ export function challengePerceptionDC(pc:CharacterSheet,againstActorId?:string):
   :pc.perception+stackModifiers(candidates).total;
  return 10+total;
 }
-export function challengeModifier(pc:CharacterSheet,skill:SkillKey):number {
- return explorationSkillModifier(pc,skill,undefined,{extra:sessionSkillModifiers(pc,skill)});
+export function challengeModifier(pc:CharacterSheet,skill:SkillKey,extra:readonly NumericModifier[]=[],action?:string):number {
+ return explorationSkillModifier(pc,skill,action,{extra:[...sessionSkillModifiers(pc,skill),...extra]});
 }
 export function bestChallengeActor(party:readonly CharacterSheet[],skill:SkillKey):CharacterSheet|undefined {
  return party.filter(pc=>canParticipate(pc)&&pc.skills?.[skill]).sort((a,b)=>challengeModifier(b,skill)-challengeModifier(a,skill))[0];
 }
-export function resolveChallengeCheck(pc:CharacterSheet,skill:SkillKey,dc:number,roll:DieRoller,place?:CheckPlace):(ReturnType<typeof resolveCheck>&{comeback?:CheckPlace})|undefined{
+export function resolveChallengeCheck(pc:CharacterSheet,skill:SkillKey,dc:number,roll:DieRoller,place?:CheckPlace,extra:readonly NumericModifier[]=[]):(ReturnType<typeof resolveCheck>&{comeback?:CheckPlace})|undefined{
  if(!canParticipate(pc)||!pc.skills?.[skill]||!Number.isSafeInteger(dc)||dc<=0)return;
- const baseModifier=challengeModifier(pc,skill);
+ const baseModifier=challengeModifier(pc,skill,extra);
  if(!Number.isSafeInteger(baseModifier))return;
  const first=resolveCheck({baseModifier,dc},roll);
  return comebackReady(pc,skill,first.degree,place)?{...resolveCheck({baseModifier,dc},roll),comeback:place}:first;

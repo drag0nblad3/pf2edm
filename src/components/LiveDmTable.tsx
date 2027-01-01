@@ -6,7 +6,8 @@ import {EXPLORATION_ACTIVITIES} from './sessionExplorationActivities';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {recoveryOptions,recoveryClock,liveSeconds,type RecoveryChoice} from '../lib/liveDm/recovery';
 import {treatWoundsCooldown,formatDuration} from '../lib/restTracking';
-import {takeLiveBreak,bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,quietLine,rollCheck,skillLabel} from '../lib/liveDm/referee';
+import {AID_DC,challengeAidModifier} from '../lib/campaigns/challengeAid';
+import {aiders,takeLiveBreak,bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,quietLine,rollCheck,skillLabel} from '../lib/liveDm/referee';
 import type {TavernState} from '../lib/liveDm/referee';
 import {canChooseActivity,chooseActivity,type LiveGame} from '../lib/liveDm/liveGame';
 import {recordUsage,parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPrompt';
@@ -96,7 +97,9 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const [speakerId,setSpeakerId]=useState('party');
   const [stream,setStream]=useState<string|null>(null);
   const [problem,setProblem]=useState('');
-  const [rollerId,setRollerId]=useState<string|null>(null);
+  const [rollerId,setRollerId]=useState<string|null>(null),[helperId,setHelperId]=useState<string|null>(null);
+  /** Each check starts with nobody chosen. */
+  const pickRoller=()=>{setRollerId(null);setHelperId(null);};
   const [fighting,setFighting]=useState(false);
   const [playing,setPlaying]=useState(false);
   const [writing,setWriting]=useState(false);
@@ -136,7 +139,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
         log:reply.text?[...latest.current.state.log,{kind:'dm',text:reply.text,raw:text.trim()}]:latest.current.state.log};
       const next=game.apply(told,reply.requests,after);
       if(reply.problem)next.refusals=[...next.refusals,reply.problem];
-      setRollerId(null);
+      pickRoller();
       // A successful check buys goodwill for the reply that narrates it, not for the rest of the night.
       const looking=game.wantsFollowUp?.(next)??false;
       commit({state:after==='result'?{...next,goodwill:null}:next,owed:looking?'result':null});
@@ -187,22 +190,23 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   };
   const settle=(next:S)=>{
     const line=quietLine(next);
-    if(line){const done=game.settleRoll(next);commit({state:{...done,goodwill:null,log:[...done.log,{kind:'engine',tone:'plain',text:line}]},owed:null});setRollerId(null);return;}
+    if(line){const done=game.settleRoll(next);commit({state:{...done,goodwill:null,log:[...done.log,{kind:'engine',tone:'plain',text:line}]},owed:null});pickRoller();return;}
     commit({state:game.settleRoll(next),owed:'result'});void ask('result');
   };
-  const roll=(heroId:string)=>{
-    const next=rollCheck(state,heroId,die()) as S;
+  const roll=(heroId:string,helperId?:string)=>{
+    const next=rollCheck(state,heroId,die(),false,helperId) as S;
     if(next===state)return;
     const failed=next.lastRoll&&['failure','criticalFailure'].includes(next.lastRoll.degree),pc=next.party.find(p=>p.id===heroId)!;
     if(failed&&pc.heroPoints>0)commit({state:next,owed:null});else settle(next);
   };
-  const restart=()=>{control.current?.abort();control.current=null;setConfirmRestart(false);setFighting(false);setPlaying(false);setProblem('');setStream(null);setRollerId(null);setSpeakerId('party');commit(fresh());};
+  const restart=()=>{control.current?.abort();control.current=null;setConfirmRestart(false);setFighting(false);setPlaying(false);setProblem('');setStream(null);pickRoller();setSpeakerId('party');commit(fresh());};
 
   const fight=state.pendingFight,level=partyLevel(heroes);
   const encounter=useMemo(()=>fight?game.buildFight(latest.current.state,fight,level):null,[game,fight,level]);
   const fighters=useMemo(()=>exploringParty(heroes),[heroes]);
   const check=state.pendingCheck,rerollable=state.lastRoll;
   const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canRollLiveCheck(p,check))??(check.social?heroes.find(p=>canRollLiveCheck(p,check)):bestHero(heroes,check.skill,check.trained,check.perceptionAction)));
+  const helpers=check&&roller?aiders(heroes,roller.id,check):[],helper=helpers.find(p=>p.id===helperId);
   const people=world.npcs.filter(n=>npcPresent(state,n.id,world)),facts=game.facts(state);
 
   const session=game.session?.(state),downtime=game.downtime?.(state);
@@ -363,7 +367,11 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
             <p className="text-sm text-[#F3F4F6]"><b>{skillLabel(check.skill)}, {check.social?check.social.targets.map(t=>t.name+' DC '+t.dc).join('; '):'DC '+check.dc}.</b> {check.reason}{check.trained&&<span className="text-[#9CA3AF]"> Trained heroes only.</span>}</p>
             <div className="grid grid-cols-2 gap-1.5">{heroes.map(p=><button key={p.id} type="button" disabled={!canRollLiveCheck(p,check)} aria-pressed={p.id===roller.id} onClick={()=>setRollerId(p.id)}
               className={`min-h-[44px] rounded-lg border px-2 text-sm flex items-center justify-between gap-1 cursor-pointer disabled:opacity-40 ${p.id===roller.id?'border-[#D4A24C] bg-[#D4A24C]/15':'border-white/15 bg-[#11141B]'}`}><span className="truncate">{p.name}</span><b>{formatMod(liveCheckModifier(p,check))}</b></button>)}</div>
-            <div className="flex gap-2"><button type="button" onClick={()=>roll(roller.id)} className={`${GOLD} flex-1 min-h-[48px] inline-flex items-center justify-center gap-2`}><Dices className="w-5 h-5"/>Roll for {roller.name}</button>
+            {helpers.length>0&&<label className="flex items-center justify-between gap-2 text-sm text-[#D1D5DB]">Helped by
+              <select value={helper?.id??''} onChange={e=>setHelperId(e.target.value||null)} className="min-h-[44px] max-w-[65%] rounded-lg bg-[#11141B] border border-white/15 px-2 text-[#F3F4F6]">
+                <option value="">Nobody</option>{helpers.map(p=><option key={p.id} value={p.id}>{p.name} (Aid {formatMod(challengeAidModifier(p,roller,check.skill))}, DC {AID_DC})</option>)}
+              </select></label>}
+            <div className="flex gap-2"><button type="button" onClick={()=>roll(roller.id,helper?.id)} className={`${GOLD} flex-1 min-h-[48px] inline-flex items-center justify-center gap-2`}><Dices className="w-5 h-5"/>Roll for {roller.name}</button>
               <button type="button" onClick={()=>commit({state:{...state,pendingCheck:null},owed:null})} className={`${QUIET} px-3 min-h-[48px] text-sm`}>Do something else</button></div>
           </div>
           :activity?<div className="space-y-2">

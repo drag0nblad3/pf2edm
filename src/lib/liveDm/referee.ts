@@ -4,6 +4,9 @@ import type {DieRoller} from '../rules/resolution/checks';
 import {dieRollerFromRandom,resolveCheck,evaluateCheckDegree} from '../rules/resolution/checks';
 import {aftermath,readStakes,type FightStakes} from './stakes';
 import {levelBasedDC} from '../rules/resolution/levelBasedDC';
+import {CERTAIN,EASE,HOPELESS,alreadyFailed,bestChance,chance,defenseFor,isQuality,measured,personDc,thingDc,withFailure,type CheckMemory} from './checks';
+import {rollChallengeAid} from '../campaigns/challengeAid';
+import type {NumericModifier} from '../rules/resolution/modifiers';
 import {challengeModifier,challengePerceptionModifier,resolveChallengeCheck} from '../campaigns/challengeChecks';
 import {ALL_SKILLS} from '../pf2eRules';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
@@ -14,7 +17,7 @@ import {canTry} from './feasibility';
 import {advanceLiveTime,recoverLive} from './recovery';
 import {encounterMinutes,type RestClock} from '../restTracking';
 import {spend} from './supplies';
-import {npcDefenseDc,planSocialInterpretation,settleSocialInterpretation,socialModifier,ownsInterpretedFeat,type SocialCheck,type SocialOutcome,type CoercionAftermath,type CoercionImmunity} from './socialInterpretation';
+import {planSocialInterpretation,settleSocialInterpretation,socialModifier,ownsInterpretedFeat,type SocialCheck,type SocialOutcome,type CoercionAftermath,type CoercionImmunity} from './socialInterpretation';
 import {dmInterpretedEntry} from '../compendium/contentDni';
 import {SeededRandom} from '../rules/core/transactionSupport';
 import type {Chronicle} from './chronicle';
@@ -24,7 +27,7 @@ import {ATTITUDES,TAVERN_WORLD,type Attitude,type FoePick,type World} from './ta
 export type CheckSkill=SkillKey|'perception';
 export type Degree='criticalSuccess'|'success'|'failure'|'criticalFailure';
 export type Ease='easy'|'standard'|'hard'|'extreme';
-export interface PendingCheck {perceptionAction?:'seek'|'sense-motive';skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true;social?:SocialCheck}
+export interface PendingCheck {perceptionAction?:'seek'|'sense-motive';skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true;social?:SocialCheck;/** The thing it is against, as the DM named it. */thing?:string}
 export interface PendingFight extends FightStakes {id:string;foes:FoePick[];reason:string;xp:number}
 export type LogEntry=
   |{kind:'dm';text:string;raw:string}
@@ -39,12 +42,16 @@ export interface TavernState {
   attitudes:Record<string,Attitude>;
   clues:string[];
   tried:string[];
+  /** What has been measured and what has failed, so that numbers hold and a failure counts. */
+  checks?:CheckMemory;
+  /** The engine settled something without a roll, and the DM has yet to tell it. */
+  settled?:boolean;
   /** Attitude steps earned by a successful check and not used yet. */
   goodwill:{npc:string;steps:number}|null;
   pendingCheck:PendingCheck|null;
   pendingFight:PendingFight|null;
   /** A roll that failed and may still be rerolled with a Hero Point. */
-  lastRoll:{check:PendingCheck;heroId:string;text:string;degree:Degree;rerolled:boolean;outcomes?:SocialOutcome[]}|null;
+  lastRoll:{check:PendingCheck;heroId:string;text:string;degree:Degree;rerolled:boolean;outcomes?:SocialOutcome[];/** Aid given to this check. */help?:{text:string;modifier:NumericModifier}}|null;
   fightsDone:number;
   party:CharacterSheet[];
   finished:string|null;
@@ -75,19 +82,20 @@ export function newTavern(party:readonly CharacterSheet[],opening:string,run:str
     goodwill:null,pendingCheck:null,pendingFight:null,lastRoll:null,fightsDone:0,party:structuredClone([...party]),finished:null,refusals:[],calls:0,chars:0};
 }
 export const partyLevel=(party:readonly CharacterSheet[])=>Math.max(1,Math.round(party.reduce((s,p)=>s+p.level,0)/Math.max(1,party.length)));
-const EASE:Record<Ease,number>={easy:-2,standard:0,hard:2,extreme:5};
 /** GM Core: a level-based DC with the difficulty adjustment. The DM names the difficulty, never the number. */
 export const checkDc=(ease:Ease,level:number)=>levelBasedDC(level)+EASE[ease];
 export const skillLabel=(skill:CheckSkill)=>skill==='perception'?'Perception':ALL_SKILLS.find(s=>s.key===skill)?.label??skill;
 export const isCheckSkill=(v:unknown):v is CheckSkill=>v==='perception'||ALL_SKILLS.some(s=>s.key===v);
-export function heroModifier(pc:CharacterSheet,skill:CheckSkill,action?:PendingCheck['perceptionAction']):number {
-  return skill==='perception'?challengePerceptionModifier(pc,action):challengeModifier(pc,skill);
+export function heroModifier(pc:CharacterSheet,skill:CheckSkill,action?:PendingCheck['perceptionAction'],extra:readonly NumericModifier[]=[]):number {
+  return skill==='perception'?challengePerceptionModifier(pc,action,extra):challengeModifier(pc,skill,extra);
 }
 export const canRollLiveCheck=(pc:CharacterSheet,check:PendingCheck)=>{
   const entry=check.social&&dmInterpretedEntry(check.social.source);
   return canTry(pc,check)&&(!check.social||pc.id===check.heroId&&!!entry&&ownsInterpretedFeat(pc,entry));
 };
-export const liveCheckModifier=(pc:CharacterSheet,check:PendingCheck)=>check.social?socialModifier(pc,check):heroModifier(pc,check.skill,check.perceptionAction);
+export const liveCheckModifier=(pc:CharacterSheet,check:PendingCheck,extra:readonly NumericModifier[]=[])=>check.social?socialModifier(pc,check):heroModifier(pc,check.skill,check.perceptionAction,extra);
+/** Who could Aid this hero. Social feats settle several people with one die and take no help. */
+export const aiders=(party:readonly CharacterSheet[],heroId:string,check:PendingCheck)=>check.social?[]:party.filter(p=>p.id!==heroId&&canTry(p,{skill:check.skill}));
 export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill,trained?:boolean,action?:PendingCheck['perceptionAction'])=>
   party.filter(p=>canTry(p,{skill,trained})).sort((a,b)=>heroModifier(b,skill,action)-heroModifier(a,skill,action))[0] as CharacterSheet|undefined;
 
@@ -132,8 +140,10 @@ export const takeLiveBreak=recoverLive;
 
 /** Applies what the DM asked for, in order. Anything outside the rules is dropped and explained to the DM next turn. */
 export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result',world:World=TAVERN_WORLD,die:DieRoller=dieRollerFromRandom(new SeededRandom(crypto.getRandomValues(new Uint32Array(1))[0]))):TavernState {
-  let state:TavernState={...input,refusals:[],interpretationReply:false,observationReply:undefined};
+  let state:TavernState={...input,refusals:[],interpretationReply:false,observationReply:undefined,settled:false};
   const refuse=(why:string)=>{state={...state,refusals:[...state.refusals,why]};};
+  /** The story has stopped at the moment of truth, so the player is told why no roll follows. */
+  const stop=(text:string,why=text)=>{state={...state,log:[...state.log,{kind:'engine',tone:'plain',text}]};refuse(why);};
   if(after==='result'&&input.interpretationReply){
     if(requests.length)refuse('An interpretation result is narration only; wait for the player.');
     return state;
@@ -154,32 +164,49 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         if(after==='result'){refuse('A result has just been narrated; wait for the player before asking for another check.');break;}
         if(!isCheckSkill(r.skill)){refuse('Unknown skill "'+str(r.skill,30)+'".');break;}
         let ease:Ease=EASE_ORDER.includes(r.difficulty as Ease)?r.difficulty as Ease:'standard';
-        const clue=clueId(r.clue)||undefined,npc=world.npcs.some(n=>n.id===r.npc)&&npcPresent(state,String(r.npc),world)?String(r.npc):undefined;
-        const defense=r.action==='lie'&&r.skill==='deception'?'perception':
-          (r.action==='make-impression'&&r.skill==='diplomacy'||r.action==='coerce'&&r.skill==='intimidation')?'will':undefined;
-        if(defense&&!npc){refuse('That social action needs a present NPC.');break;}
+        const named=String(r.npc),someone=world.npcs.some(n=>n.id===named)&&npcPresent(state,named,world),npc=someone?named:undefined;
+        const clue=clueId(r.clue)||undefined,skill=r.skill,against=defenseFor(skill),foe=!npc&&against&&Object.hasOwn(world.foes,named)?named:undefined;
+        const defense=r.action==='lie'&&skill==='deception'?'perception':
+          (r.action==='make-impression'&&skill==='diplomacy'||r.action==='coerce'&&skill==='intimidation')?'will':undefined;
+        if(defense&&!npc&&!foe){refuse('That social action needs a present NPC.');break;}
         if(clue&&!clueOpen(world,state,clue)){refuse('Clue "'+clue+'" is not available yet or is already known. Ask for the check without it, or let the story lead there first.');break;}
-        if(clue){
-          if(state.tried.includes(clue+':'+r.skill)){refuse('The party already failed '+r.skill+' for "'+clue+'". They need a different approach.');break;}
-        }
+        const reason=str(r.reason)||'See how it goes',thing=str(r.target,60)||undefined,quality=isQuality(r.quality)?r.quality:undefined;
+        const again='That has already failed. It needs another approach, or something to change first.';
+        if(clue&&state.tried.includes(clue+':'+skill)){stop(again,'The party already failed '+skill+' for "'+clue+'". They need a different approach.');break;}
+        if(!clue&&!str(r.changed)&&alreadyFailed(state,world,{skill,thing,npc:npc??foe,reason})){stop(again,`The party already failed ${skill} at this${thing?' ("'+thing+'")':''}. They need a different approach, or to change the situation.`);break;}
         // A hostile listener is harder to move, a friendly one easier (one step either way).
-        if(!defense&&npc&&['diplomacy','deception','performance'].includes(r.skill)){
+        if(!defense&&npc&&['diplomacy','deception','performance'].includes(skill)){
           const shift=attitudeAt(state,npc)<=1?1:attitudeAt(state,npc)>=3?-1:0;
           ease=EASE_ORDER[Math.max(0,Math.min(3,EASE_ORDER.indexOf(ease)+shift))];
         }
         // Apply the authored floor last so goodwill cannot bypass it.
-        const least=clue?world.clues.find(c=>c.id===clue)!.ease:undefined;
+        const least=clue?world.clues.find(c=>c.id===clue)!.ease:undefined,kind=defense??against;
         if(defense)ease='standard';
+        // A person resists with their own defenses, a thing with its quality. Anything else goes by level.
+        const person=kind&&(npc??foe),open=person?personDc(state,world,person,kind,level)+EASE[ease]:thing?thingDc(state,world,thing,quality,skill,ease,level):checkDc(ease,level);
+        const dc=Math.max(open,least?checkDc(least,level):0);
         if(least&&EASE_ORDER.indexOf(ease)<EASE_ORDER.indexOf(least))ease=least;
-        const dc=defense?Math.max(npcDefenseDc(world.npcs.find(n=>n.id===npc),defense,level),least?checkDc(least,level):0):checkDc(ease,level);
         const trained=r.trained===true&&r.skill!=='perception',may=state.party.filter(p=>canTry(p,{skill:String(r.skill),trained}));
         if(!may.length){
           const why=trained?'Nobody in the party who can act is trained in '+skillLabel(r.skill)+'.':'Nobody can roll '+skillLabel(r.skill)+' right now.';
-          state={...state,log:[...state.log,{kind:'engine',tone:'plain',text:why+' This needs another way.'}]};refuse(why+' It cannot be tried like that.');break;
+          stop(why+' This needs another way.',why+' It cannot be tried like that.');break;
         }
         const hero=may.find(p=>p.name.toLowerCase()===str(r.hero,60).toLowerCase());
         const perceptionAction=r.skill==='perception'&&(r.action==='seek'||r.action==='sense-motive')?r.action:undefined;
-        state={...state,pendingCheck:{skill:r.skill,perceptionAction,ease,dc,reason:str(r.reason)||'See how it goes',clue,npc,heroId:hero?.id,...(trained?{trained:true as const}:{})}};
+        const check:PendingCheck={skill,perceptionAction,ease,dc,reason,clue,npc:npc??foe,heroId:hero?.id,...(trained?{trained:true as const}:{}),...(thing&&!person?{thing}:{})};
+        const odds=(pc:CharacterSheet)=>liveCheckModifier(pc,check);
+        // A number the player has not seen yet is still remembered: it must not change because nobody could meet it.
+        state={...state,checks:measured(state,world,{skill,dc:open,thing:check.thing,quality,npc:person||undefined},level)};
+        if(bestChance(may,dc,odds)<=HOPELESS){stop('As things stand, this is beyond everyone here. It needs leverage, preparation or another way.','Nobody in the party has a real chance at that check. Offer leverage, preparation, help or another route.');break;}
+        const sure=hero??bestHero(may,skill,trained,perceptionAction)!;
+        if(r.risky!==true&&chance(odds(sure),dc)>=CERTAIN){
+          state={...settleRoll({...state,lastRoll:{check,heroId:sure.id,text:'',degree:'success',rerolled:false}},world),settled:true};
+          const text=`${sure.name} manages it without a roll: ${reason}.`,learned=state.log.at(-1);
+          // What it uncovered is announced after the deed itself.
+          state={...state,log:clue&&state.clues.includes(clue)&&learned?.kind==='engine'?[...state.log.slice(0,-1),{kind:'engine',tone:'good',text},learned]:[...state.log,{kind:'engine',tone:'good',text}]};
+          break;
+        }
+        state={...state,pendingCheck:check};
         break;
       }
       case 'fight':{
@@ -275,20 +302,23 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
 
 const DEGREE:Record<Degree,string>={criticalSuccess:'critical success',success:'success',failure:'failure',criticalFailure:'critical failure'};
 export const degreeLabel=(d:Degree)=>DEGREE[d];
-export function rollCheck(state:TavernState,heroId:string,die:DieRoller,reroll=false):TavernState {
+export function rollCheck(state:TavernState,heroId:string,die:DieRoller,reroll=false,helperId?:string):TavernState {
   const check=reroll?state.lastRoll?.check:state.pendingCheck,pc=state.party.find(p=>p.id===heroId);
   if(!check||!pc||!canRollLiveCheck(pc,check)||(reroll&&(pc.heroPoints<1||state.lastRoll!.rerolled||state.lastRoll!.heroId!==heroId)))return state;
-  const mod=liveCheckModifier(pc,check);
-  const result=check.social||check.skill==='perception'?resolveCheck({baseModifier:mod,dc:check.dc},die):resolveChallengeCheck(pc,check.skill,check.dc,die);
+  // A Hero Point rerolls the check; the help already given still counts.
+  const helper=reroll?undefined:aiders(state.party,heroId,check).find(p=>p.id===helperId),aid=helper&&rollChallengeAid(helper,pc,check.skill,die);
+  const help=reroll?state.lastRoll!.help:aid&&{text:`${helper!.name} Aids: ${aid.total} against DC 15, ${DEGREE[aid.degree as Degree]}. ${aid.modifier.value?`${aid.modifier.value>0?'+':'−'}${Math.abs(aid.modifier.value)} to the check.`:'No help this time.'}`,modifier:aid.modifier},extra=help?.modifier.value?[help.modifier]:[];
+  const mod=liveCheckModifier(pc,check,extra);
+  const result=check.social||check.skill==='perception'?resolveCheck({baseModifier:mod,dc:check.dc},die):resolveChallengeCheck(pc,check.skill,check.dc,die,undefined,extra);
   if(!result)return state;
   const outcomes=check.social?.targets.map(t=>({...t,degree:evaluateCheckDegree(result.natural,result.total,t.dc) as Degree}));
   // One die, multiple defenses; allow a Hero Point if any target was failed.
   const order:Degree[]=['criticalFailure','failure','success','criticalSuccess'];
   const degree=outcomes?.length?order[Math.min(...outcomes.map(o=>order.indexOf(o.degree)))]:result.degree as Degree;
   const text=`${pc.name} ${reroll?'rerolls with a Hero Point':'rolls '+skillLabel(check.skill)}: ${result.natural} ${mod<0?'−':'+'} ${Math.abs(mod)} = ${result.total}`+(outcomes?` — ${outcomes.map(o=>o.name+' (DC '+o.dc+'): '+DEGREE[o.degree]).join('; ')}.`:` against DC ${check.dc}. ${DEGREE[degree][0].toUpperCase()+DEGREE[degree].slice(1)}.`);
-  return {...state,pendingCheck:null,lastRoll:{check,heroId,text,degree,rerolled:reroll,...(outcomes?{outcomes}:{})},
+  return {...state,pendingCheck:null,lastRoll:{check,heroId,text,degree,rerolled:reroll,...(outcomes?{outcomes}:{}),...(help?{help}:{})},
     party:reroll?state.party.map(p=>p.id===heroId?{...p,heroPoints:p.heroPoints-1}:p):state.party,
-    log:[...state.log,{kind:'engine',tone:degree==='success'||degree==='criticalSuccess'?'good':'bad',text}]};
+    log:[...state.log,...(aid?[{kind:'engine' as const,tone:aid.modifier.value>0?'good' as const:'plain' as const,text:help!.text}]:[]),{kind:'engine',tone:degree==='success'||degree==='criticalSuccess'?'good':'bad',text}]};
 }
 /** Fixes the outcome of the last roll: opens its clue, or closes that approach. */
 export function settleRoll(state:TavernState,world:World=TAVERN_WORLD):TavernState {
@@ -301,9 +331,10 @@ export function settleRoll(state:TavernState,world:World=TAVERN_WORLD):TavernSta
     return actor&&roll.outcomes?settleSocialInterpretation(next,world,check.social,actor,roll.outcomes):next;
   }
   if(won){
-    if(check.npc)next={...next,goodwill:{npc:check.npc,steps:roll.degree==='criticalSuccess'?2:1}};
+    if(check.npc&&world.npcs.some(n=>n.id===check.npc))next={...next,goodwill:{npc:check.npc,steps:roll.degree==='criticalSuccess'?2:1}};
     if(check.clue&&clueOpen(world,next,check.clue))next=learn(world,next,check.clue);
   }else if(check.clue)next={...next,tried:[...next.tried,check.clue+':'+check.skill]};
+  else next={...next,checks:withFailure(next,world,check)};
   return next;
 }
 

@@ -19,7 +19,7 @@ export function campaignGame(c:LiveCampaign,saveId:string):LiveGame<CampaignRun>
     turns:(s,after)=>campaignTurns(c,safe(s),after),apply:(s,r,after)=>kept(s,x=>applyCampaignRequests(c,x,r,after)),
     settleRoll:s=>kept(s,x=>settleCampaignRoll(c,x)),settleFight:(s,p)=>kept(s,x=>settleCampaignFight(c,x,p)),
     buildFight:(s,f,level)=>withStakes(buildCampaignFight(c,s.scene,f.id,f.foes,level,f.reason),f,level),
-    wantsFollowUp:s=>!!(s.lookup||s.interpretationReply),recap:s=>recapTurns(c,safe(s)),foldRecap:(s,reply)=>foldRecap(c,safe(s),reply),
+    wantsFollowUp:s=>!!(s.lookup||s.interpretationReply||s.settled),recap:s=>recapTurns(c,safe(s)),foldRecap:(s,reply)=>foldRecap(c,safe(s),reply),
     pick:s=>pickTurns(c,safe(s)),foldPick,memory:s=>({deep:s.memory==='deep',lookups:s.lookups}),setMemory:(s,deep)=>({...s,memory:deep?'deep':'fast',picked:[]}),
     editNote:(s,id,keep)=>({...s,notebook:keep?s.notebook.map(n=>n.id===id?{...n,pinned:!n.pinned}:n):s.notebook.filter(n=>n.id!==id)}),
     safeBreak:s=>!!c.scenes[s.scene]?.safe&&canEndSession(s),
