@@ -51,12 +51,12 @@ export function factTruth(option:string,owner:FactOwner,check:OwnedCheck&CheckFa
  if(head==='heritage'&&second&&!third||head==='self'&&second==='heritage'){
   const name=third??second;
   if(!ancestry||!heritage)return undefined;
-  return originIds(owner).some(id=>id.startsWith('heritages:')&&slug(ownedRecord(id)!.name)===name)||slug(heritage)===name;
+  return originIds(owner).some(id=>id.startsWith('heritages:')&&slug(ownedRecord(id)?.name??'')===name)||slug(heritage)===name;
  }
  if(head==='self'&&second==='ancestry')return ancestry&&ancestrySourceFacts(ancestry)?slug(ancestryIdentity(ancestry))===third:undefined;
  if(head==='feature'&&second){
   if(!owner.className||owner.level===undefined)return undefined;
-  if(acquiredClassFeatureEdges(owner.className,owner.level).some(e=>slug(e.sourceName)===second)||originIds(owner).some(id=>slug(ownedRecord(id)!.name)===second))return true;
+  if(acquiredClassFeatureEdges(owner.className,owner.level).some(e=>slug(e.sourceName)===second)||originIds(owner).some(id=>slug(ownedRecord(id)?.name??'')===second))return true;
   // A later feature of the same class is not there yet; one nobody maps is unknown.
   return edges.records.some(e=>slug(e.className)===slug(owner.className!)&&slug(e.sourceName)===second)?false:undefined;
  }
@@ -64,6 +64,8 @@ export function factTruth(option:string,owner:FactOwner,check:OwnedCheck&CheckFa
   const stat=owner.skills?.[second],rank=owner.skillRanks?.[second]??(typeof stat==='object'?stat.profRank:undefined);
   return rank===undefined?undefined:rank/2===Number(option.at(-1));
  }
+ // The published files spell the plains both ways.
+ if(head==='terrain'&&second&&!third)return owner.naturalRegion===undefined?undefined:owner.naturalRegion.replace(/s$/,'')===second.replace(/s$/,'');
  if(option==='self:mode:undead')return undead(owner.traits);
  if(option==='target:mode:undead')return undead(check.targetTraits);
  if(option==='origin:mode:undead')return undead(check.originTraits);

@@ -26,7 +26,7 @@ import {mapWallKind} from '../../../data/mapWalls';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {conditionTerrain} from '../effects/movement';
 import {ignoresRangerTerrain} from '../integration/rangerTerrain';
-import {ignoresAncestryTerrain} from '../../ancestryFeatEffects';
+import {easesAncestryTerrain,ignoresAncestryTerrain} from '../../ancestryFeatEffects';
 import {hasReviewedRuggedTravel} from '../integration/ruggedTravel';
 import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import type {ReachableMovementMode} from './reachability';
@@ -85,7 +85,8 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  // Quick feet ignore difficult terrain, but not the greater kind.
  const quick=!blind&&(hasCondition(actor,'Quick Footed')||stridesUnimpeded(actor,mode));
  const difficultStep=unimpeded||mode==='step'&&!blind&&timedConsumableStepIntoDifficult(actor.conditions)&&!tiles.some(t=>t?.terrain==='water');
- const featherStep=mode==='step'&&!blind&&ownsFeatherStep(actor)&&!tiles.some(t=>t?.terrain==='water'||t?.terrain==='greater_difficult');
+ const eased=(t:GridTile|undefined)=>!blind&&easesAncestryTerrain(actor,t),deep=(t:GridTile|undefined)=>t?.terrain==='greater_difficult'&&!eased(t);
+ const featherStep=mode==='step'&&!blind&&ownsFeatherStep(actor)&&!tiles.some(t=>t?.terrain==='water'||deep(t));
  const paidDifficultStep=mode==='step'&&!blind&&smokeThroughBamboo(actor)&&!tiles.some(t=>t?.terrain==='water');
  const wades=()=>['stride','step','sneak','tumble','crawl'].includes(mode)&&!!ownedArchetypeGrant(actor,'viking');
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
@@ -99,10 +100,10 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  const nextDiagCount=diagonalCount+Number(isDiag);
  let cost=isDiag&&nextDiagCount%2===0?10:5;
  if(!flying){
-   if(tiles.some(t=>t?.terrain==='greater_difficult')){
+   if(tiles.some(deep)){
      if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
      if(!difficultStep)cost+=10;
-   }else if(!quick&&(earthDifficult||entered.some(k=>profile.temporaryDifficult?.has(k)))||tiles.some(t=>(t?.terrain==='difficult'&&(blind||!quick)&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t,mode)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(t.shallowWater===true&&wades())&&!ignoresClassFeatTerrain(actor,t))||blind){
+   }else if(!quick&&(earthDifficult||entered.some(k=>profile.temporaryDifficult?.has(k)))||tiles.some(t=>eased(t)&&!quick||(t?.terrain==='difficult'&&(blind||!quick)&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t,mode)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(t.shallowWater===true&&wades())&&!ignoresClassFeatTerrain(actor,t))||blind){
      if(rugged&&!ruggedUsed&&!unimpeded&&!earthDifficult&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else if(mode==='step'&&!difficultStep&&!paidDifficultStep&&!featherStep)return;
      else if(!difficultStep&&!featherStep)cost+=5;

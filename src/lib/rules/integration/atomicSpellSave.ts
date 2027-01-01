@@ -54,8 +54,9 @@ import {equalJson} from '../core/predicates';
 import {reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 
-import {costs,actionId,isAreaRequest,targetPlan as ordinaryTargetPlan,selectionFor,gustingActionId,gustingChoiceFor,shapedActionId,spellshapeFor} from './atomicSpellSaveRequest';
+import {costs,actionId,isAreaRequest,targetPlan as ordinaryTargetPlan,selectionFor,gustingActionId,gustingChoiceFor,shapedActionId,spellshapeFor,relayFor} from './atomicSpellSaveRequest';
 import {effectiveSpellRank as castRank} from './spellChecks';
+import {SPELL_RELAY_DEBIT,payForRelay,relayOk} from './warpSpace';
 import {shapeSpell,spellshapeAction,spellshapeIssue,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP,spellshapeKind,spellshapeCost,type SpellshapeChoice} from './spellshapes';
 import {planGraspingSpirits,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,SPELLSHAPE_RIDER} from './spellshapeRiders';
 import {channelersStanceDamageBonus} from './classFeatsL4NonCoreCasters';
@@ -75,8 +76,10 @@ for(const cost of costs)for(const area of [false,true])for(const free of [false,
 }
 for(const cost of [1,2] as const)registry.registerAction({id:gustingActionId(cost),source:gustingSource,automation:'automated',traits:{},costs:[{id:gustingActionId(cost)+':actions',resource:'actions',amount:cost+1}],target:{min:1,max:128,kind:'creature'},effects:[{id:gustingActionId(cost)+':resolve',type:'spell.direct-save',data:{}}]});
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
+/** Spell Relay's origin travels with the casting choice. */
+const relayChoice=(selection:CastExecutionSelection):Record<string,Json>=>selection.warpFrom?.relayId===undefined?{}:{warpFrom:{...selection.warpFrom}};
 export function directSaveSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[],bloodMagic?:string):ActionRequest{
- return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank,...(bloodMagic?{bloodMagic}:{})}};
+ return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank,...(bloodMagic?{bloodMagic}:{}),...relayChoice(selection)}};
 }
 export function gustingSaveSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[],choice:GustingChoice):ActionRequest|undefined{
  if(selection.actionCost!==1&&selection.actionCost!==2)return;
@@ -94,9 +97,9 @@ export function shapedSaveSpellRequest(id:string,selection:CastExecutionSelectio
 }
 /** Recipients must match the freshly derived area plan. */
 export function areaSaveSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
- const planned=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap);
+ const planned=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap,undefined,selection.warpFrom);
  if(!planned.ok)return;
- return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost,true),targetIds:planned.plan.targets.map(t=>t.id),choices:{optionKey:selection.optionKey,rank:selection.rank,...(aim?{aimX:aim.x,aimY:aim.y}:{})}};
+ return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost,true),targetIds:planned.plan.targets.map(t=>t.id),choices:{optionKey:selection.optionKey,rank:selection.rank,...(aim?{aimX:aim.x,aimY:aim.y}:{}),...relayChoice(selection)}};
 }
 const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,casterIndex:number,g:StrikeGeometry,area:boolean):string|undefined{
@@ -126,6 +129,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const selection=selectionFor(request);
  const gusting=gustingChoiceFor(request);
  const shape=spellshapeFor(request);
+ const relay=relayFor(request);
  const shapeActions=gusting?1:shape?spellshapeCost(request.choices?.spellshape):0;
  const shapeDebit=shapeActions&&selection?planCombatActionDebit(snapshot.state,request.actorId,1,0,shape?spellshapeAction(shape,snapshot.state.find(a=>a.id===request.actorId)).id:'ordinary'):undefined;
  const preCast=shapeDebit?applyCombatActionDebit(snapshot.state,shapeDebit):snapshot.state;
@@ -141,6 +145,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    const caster=actorFor(state,request.actorId);
    let issue=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??(g.regeneration?.grants.length&&(g.reviewedAuras||bloodMagic)?'Combined regeneration spell effects not migrated':g.reviewedAuras&&bloodMagic?'Aura-aware Blood Magic not migrated':!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':bloodMagic&&(!caster||!bloodMagicChoice(caster,plan,bloodMagic)||request.targetIds.length!==1||spell.targetType==='multiEnemy')?'Invalid Blood Magic choice':undefined)??
     (bloodMagic&&caster&&plan?.ok?bloodMoveIssue(state,caster.id,bloodMagicChoice(caster,plan,bloodMagic)!,request.choices?.bloodMove,g):request.choices?.bloodMove!==undefined?'Unexpected blood magic movement':undefined);
+   if(!issue&&relay&&spell&&!relayOk(state,request.actorId,spell,relay,g))issue='Spell Relay needs an ally with the feat, a reaction and a place within the range of this spell';
    if(!issue&&selection&&plan?.ok&&spell){
      let castingState=state;
      if(shape){
@@ -240,7 +245,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    effectSupport:(state)=>validate(state),
    pay:(_state,action):readonly StateChange[]=>{
      if(!selection||!spell||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+shapeActions)throw Error('Invalid cast payment');
-     return [...(gusting?[{id:request.id+':gusting-debit',entityId:request.actorId,type:'spell.gusting-debit',source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape,request.choices?.spellshape),data:{spellshape:request.choices!.spellshape!}}]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
+     return [...(relay?[{id:request.id+':spell-relay',entityId:relay.relayId!,type:SPELL_RELAY_DEBIT,source:actualSource,data:{}}]:[]),...(gusting?[{id:request.id+':gusting-debit',entityId:request.actorId,type:'spell.gusting-debit',source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape,request.choices?.spellshape),data:{spellshape:request.choices!.spellshape!}}]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
    },
    finalize:(initial,state,request,action,status)=>[
      ...planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
@@ -259,6 +264,10 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(shape&&change.type===SPELLSHAPE_DEBIT){
        if(change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Invalid spellshape debit');
        return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1),g);
+     }
+     if(relay&&change.type===SPELL_RELAY_DEBIT){
+       if(change.entityId!==relay.relayId)throw Error('Unbound Spell Relay payment');
+       return payForRelay(state,relay.relayId!);
      }
      if(gusting&&change.type==='spell.gusting-debit'){
        const debit=planCombatActionDebit(state,request.actorId,1);

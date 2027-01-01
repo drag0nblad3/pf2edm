@@ -1,4 +1,5 @@
 import type { CharacterSheet, ImportedFeat, InventoryItemEntry, ProficiencyRank, SkillKey, WeaponAttack, WeaponGroup } from '../types/pf2e';
+import { stanceAttacks, stancesFromFeat } from './earlyClassFeatures';
 import {atRank} from './skillRank';
 import { WEAPON_CATALOG } from '../data/characterBuilder/equipment';
 import { isDniFeat } from './compendium/contentDni';
@@ -157,6 +158,16 @@ function mindWeaponAttack(pc: CharacterSheet, profileKey: string, damageType: 'b
     attackHands: profile.hands,
     reachFt: profile.reachFt,
   };
+}
+
+/** Adds the attacks of any stance this feat grants to a character who gains it in play. */
+export function withStanceAttacks(pc: CharacterSheet, feat: { n: string }): CharacterSheet {
+  if (!stancesFromFeat(feat.n).length) return pc;
+  const catalog = WEAPON_CATALOG.find((w) => w.id === 'fist');
+  const fist = pc.weapons.find((w) => w.id === 'wpn-b-fist') ??
+    (catalog && mundaneWeaponProfile(catalog, 'wpn-b-fist', pc.className, pc.level, pc.attributes, getClassWeaponRank(pc.className, pc.level, 'unarmed', 'brawling', pc.fighterWeaponGroup, pc.subclass), false));
+  const added = fist ? stanceAttacks(pc.className, [{ name: feat.n }], fist, pc.attributes).filter((w) => !pc.weapons.some((o) => o.id === w.id)) : [];
+  return added.length ? { ...pc, weapons: [...pc.weapons, ...added] } : pc;
 }
 
 function thlipitLashAttack(pc: CharacterSheet): WeaponAttack | undefined {
@@ -350,11 +361,6 @@ export function applyCombatUtilityDirectDedication(
 ): CharacterSheet | undefined {
   if (!reviewedCombatUtilityDirectDedication(feat)) return after;
   if (before.source !== 'builder') return undefined;
-
-  if (feat.sourceId === CLAWDANCER_ID) {
-    const added = ['Claw Stance', 'Talon Stance'].filter((s) => !after.specials.includes(s));
-    return added.length ? { ...after, specials: [...after.specials, ...added] } : after;
-  }
 
   if (feat.sourceId === THLIPIT_CONTESTANT_ID) {
     const lash = thlipitLashAttack(after);

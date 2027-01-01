@@ -345,7 +345,16 @@ function matchingCooperation(a:Combatant,c:Combatant['conditions'][number],targe
    c.durationRounds===1&&c.expiresAt==='end'&&c.expiresOnId===a.id&&
    (c.cooperationTask?!c.cooperationTask.waiting&&c.cooperationTask.action===action&&c.cooperationTask.skill===skill:!action&&!skill);
 }
+/** Connect the Dots (investigator level 6): the investigation bonus an ally was told how to use against one creature. */
+export const CONNECT_THE_DOTS='Connect the Dots';
+const told=(c:Combatant['conditions'][number],targetId?:string)=>!!targetId&&c.name===CONNECT_THE_DOTS&&c.vsId===targetId;
 export function cooperationModifiers(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):NumericModifier[]{
+ const dots=Math.max(0,...a.conditions.filter(c=>told(c,targetId)).map(c=>c.value??0));
+ return [...(dots?[{source:CONNECT_THE_DOTS,type:'circumstance' as const,value:dots}]:[]),...deftCooperationModifiers(a,targetId,action,skill)];
+}
+/** A committed check against this creature would use something up. */
+export const cooperationSpent=(a:Combatant,targetId:string,action?:string,skill?:SkillKey)=>a.conditions.some(c=>c.nextCheckOnly&&told(c,targetId))||deftCooperationModifiers(a,targetId,action,skill).some(m=>m.value===2);
+function deftCooperationModifiers(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):NumericModifier[]{
  const matches=a.conditions.filter(c=>matchingCooperation(a,c,targetId,action,skill));
  const source=ownedArchetypeGrant(a,'deftCooperation');
  if(!source||!matches.length)return [];
@@ -354,8 +363,9 @@ export function cooperationModifiers(a:Combatant,targetId?:string,action?:string
 /** Only a committed matching check spends the improved value. Preview, flat
  * check failure, and other targets leave it intact. The ordinary +1 remains. */
 export function consumeCriticalCooperation(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):Combatant['conditions']{
- if(!ownedArchetypeGrant(a,'deftCooperation')||!ownedArchetypeGrant(a,'swordmaster'))return a.conditions;
- return a.conditions.map(c=>matchingCooperation(a,c,targetId,action,skill)&&c.cooperationCritical===true?{...c,cooperationCritical:undefined}:c);
+ const left=a.conditions.some(c=>c.nextCheckOnly&&told(c,targetId))?a.conditions.filter(c=>!(c.nextCheckOnly&&told(c,targetId))):a.conditions;
+ if(!ownedArchetypeGrant(a,'deftCooperation')||!ownedArchetypeGrant(a,'swordmaster'))return left;
+ return left.map(c=>matchingCooperation(a,c,targetId,action,skill)&&c.cooperationCritical===true?{...c,cooperationCritical:undefined}:c);
 }
 export {grants as archetypeGrantBindings,checkRules as archetypeCheckBindings};
 

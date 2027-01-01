@@ -38,6 +38,8 @@ import {RAPID_RESPONSE,RAPID_RESPONSE_WINDOW,rapidResponseCandidates,rapidRespon
 import {CLEVER_GAMBIT,CLEVER_GAMBIT_WINDOW,cleverGambitCandidates,cleverGambitChange} from './cleverGambit';
 import {INTERCEPT_ATTACK as LEGACY_INTERCEPT_ATTACK,interceptCandidates,interceptChange} from './guardianIntercept';
 import {allyShieldBlockFeat} from '../combat/spiritShields';
+import {stoppedBlow} from './conditionResponses';
+import {isFlankedBy} from '../combat/defensiveGeometry';
 import {guardianRestrictedReactionEligible} from './guardianReactionTime';
 import {guardianRedirectCandidates,guardianRedirectChange,INTERCEPT_ATTACK} from './guardianActions';
 import {phaseFamiliarCandidate,phaseFamiliarReactionChange} from './witchHexEffects';
@@ -256,7 +258,7 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
    const seen=getStrikeVisibilityState(a,t,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon?.isRanged===true,false,geometry.nowSeconds);
    for(const actionId of publishedReactionActions(t,window,{attacker:a,weapon,shadowed:seen.flatCheckDC>0&&!!seen.light&&!hasCondition(a,'Sure Strike'),vapor:seen.flatCheckDC>0&&!!seen.vapor&&!hasCondition(a,'Sure Strike'),
-     lit:computeSquareLightLevel(t.x,t.y,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)!=='dark',distanceFt:creatureDistanceFt(t,a),aware:vis.state!=='hidden',offGuard:getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:weapon?.isRanged===true}).isOffGuard,
+     lit:computeSquareLightLevel(t.x,t.y,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)!=='dark',distanceFt:creatureDistanceFt(t,a),flanked:isFlankedBy(t,a,[...state]),aware:vis.state!=='hidden',offGuard:getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:weapon?.isRanged===true}).isOffGuard,
      critical:trigger.data.critical===true||trigger.data.degree==='critical-success',ranged:trigger.data.rangedWeapon===true,packets:trigger.data.packets as unknown as PendingStrikeDamage['packets']|undefined},reactionClock(geometry)))
      choices.push({id:JSON.stringify([trigger.id,t.id,actionId]),eventId:trigger.id,reactorId:t.id,actionId});
  }
@@ -392,7 +394,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
    const shieldDamageOverride=origin?razingShieldDamage(origin,weapon,physical,hardness):undefined;
    const shieldTakes=shieldDamageOverride??(resisted?Math.max(0,physical-hardness-resisted):undefined);
    const block=resolveShieldBlock({blockableDamage:physical,hardness,shieldDamageOverride:shieldTakes,shield:{hp:shield.currentHp,temporaryPatch:shield.temporaryPatch,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
-   changes.push(change(choice.id+':shield','strike.shield',t.id,{hp:block.shieldHP!,broken:block.broken}));
+   changes.push(change(choice.id+':shield','strike.shield',t.id,{hp:block.shieldHP!,broken:block.broken,...stoppedBlow(t,'blocks',trigger.actorId,weapon)}));
    const aggressive=aggressiveBlockChange(state,choice.id+':aggressive-block',t.id,trigger.actorId,geometry);
    if(aggressive)changes.push(aggressive);
  }

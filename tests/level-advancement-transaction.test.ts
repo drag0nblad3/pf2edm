@@ -1,3 +1,4 @@
+import './party-l6-levels.cases';
 import './character-statistics.cases';
 import assert from 'node:assert/strict';
 import { createStarterRoster } from '../src/lib/pathbuilderParser';

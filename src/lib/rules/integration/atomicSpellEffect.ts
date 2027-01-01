@@ -6,7 +6,7 @@ import {isLiving} from '../../spellEffects';
 import {answerSpell} from './spellAnswer';
 import {canReceiveItem,sendsItem} from './thoughtfulGift';
 import {benefitsCaster,tetheredCreature} from './astralTether';
-import {warpSquareOk,warpedCaster,warpedState} from './warpSpace';
+import {SPELL_RELAY_DEBIT,payForRelay,relayOk,warpSquareOk,warpedCaster,warpedState} from './warpSpace';
 import {castsThisTurn} from './constructCompanion';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {mixedDamageTypes,spellStatusBonus} from './spellStatusBonus';
@@ -136,7 +136,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const castingSpell=castSpell&&profile?.vitality&&profile.cost>=2?{...castSpell,traits:[...new Set([...(castSpell.traits??[]),'concentrate'])]}:castSpell;
  const projectileTargets=request.choices?.projectileTargets;
  // Warp Space measures the spell from the chosen square; everything else still happens where the caster stands.
- const warp=spell?.warpSpace?selection?.warpFrom:undefined;
+ const warp=spell?.warpSpace||selection?.warpFrom?.relayId!==undefined?selection?.warpFrom:undefined,relayId=warp?.relayId;
  const aimed=(state:readonly Combatant[])=>warpedState(state,request.actorId,warp,g.tileMap);
  const allocationFor=(state:readonly Combatant[])=>{
   state=aimed(state);
@@ -157,16 +157,15 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const multiAreaPlan=multiAreaPlanFor(snapshot.state);
  const areaGroupCover=multiAreaPlan&&new Map(multiAreaPlan.plans.map(p=>[p.key,new Map(p.targets.map(t=>[t.id,t.coverBonus]))]));
  const areaPlanFor=(state:readonly Combatant[])=>{
-  state=aimed(state);
   if(!profile?.area||profile.multiArea||!spell||aim===undefined||aim!==null&&(!isRecord(aim)||Object.keys(aim).length!==2||!Number.isSafeInteger(aim.x)||!Number.isSafeInteger(aim.y)))return;
   const point=aim===null?undefined:{x:Number(aim.x),y:Number(aim.y)};
   if(profile.terrainOnly){
-   const caster=state.find(a=>a.id===request.actorId&&!a.defeated);
+   const caster=aimed(state).find(a=>a.id===request.actorId&&!a.defeated);
    if(!caster||!point&&profile.area.type!=='emanation'||request.targetIds.length)return;
    const area=resolveSpellArea(castSpell!,caster,point,profile.rangeFt,g.encounter,g.tileMap);
    return area?{area,targets:[] as {id:string;coverBonus:number}[]}:undefined;
   }
-  const p=planAtomicSaveTargets(state,request.actorId,castSpell!,{kind:'area',aim:point},g.encounter,g.tileMap);
+  const p=planAtomicSaveTargets(state,request.actorId,castSpell!,{kind:'area',aim:point},g.encounter,g.tileMap,undefined,warp);
   if(!p.ok||JSON.stringify(p.plan.targets.map(t=>t.id))!==JSON.stringify(request.targetIds))return;
   return p.plan;
  };
@@ -198,7 +197,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(request.choices?.bonusType!==undefined&&!mixed.includes(String(request.choices.bonusType)))return 'Invalid damage type for the bonus';
   {const option=owner&&planCastResources({...owner,castScene:state},selection),issue=mentalBalmIssue(state,request.actorId,!!option&&option.ok&&option.option.balm===true,request.choices?.mentalBalm,g);if(issue)return issue;}
   if(request.choices?.grantedMove!==undefined&&(!grantsMove(profile?.steps)||!grantedMoveChoice(request.choices.grantedMove)))return 'Invalid square for the target to move to';
-  if(!!spell.warpSpace!==!!selection.warpFrom||warp&&(shapeRequested||gustingRequested||deliveryId!==undefined||!state.some(c=>c.id===request.actorId&&warpSquareOk(c,warp,g))))return 'Choose a square within 30 feet you can see';
+  if(relayId!==undefined){if(!primitive||shapeRequested||gustingRequested||deliveryId!==undefined||profile?.emanation||!relayOk(state,request.actorId,spell,warp!,g))return 'Spell Relay needs an ally with the feat, a reaction and a place within the range of this spell';}
+  else if(!!spell.warpSpace!==!!selection.warpFrom||warp&&(shapeRequested||gustingRequested||deliveryId!==undefined||!state.some(c=>c.id===request.actorId&&warpSquareOk(c,warp,g))))return 'Choose a square within 30 feet you can see';
   const resources=owner&&planCastResources({...owner,castScene:state},selection),ampCast=!!resources&&resources.ok&&resources.option.psiAmp===true;
   if(request.choices?.tether!==undefined&&(request.choices.tether!==true||!ampCast||!benefitsCaster(profile?.steps)||!tetheredCreature(state,request.actorId)))return 'No tethered creature can take this benefit';
   if((typeof request.choices?.sendItem==='string')!==sendsItem(profile?.steps)||request.choices?.sendItem!==undefined&&!state.some(c=>c.id===request.targetIds[0]&&canReceiveItem(c)))return 'Choose a held object and an awake ally to receive it';
@@ -292,7 +292,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(!caster||!target||target.mergedFamiliar||caster.defeated||target.defeated)throw Error('Effect recipient no longer eligible');
    if(spellEffectImmunity(target,spell,caster).length||printedAfflictionImmunity(profile?.row.sourceId,target)||profile?.row.allDegreeImmunity&&isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {outcome:'immune',events:[event('immune',{immune:true},v.targetId)]};
    if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&!allyArea&&caster.id!==target.id){
-    const visibility=getTargetVisibilityState(warpedCaster(caster,warp,g.tileMap),target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
+    const visibility=getTargetVisibilityState(relayId===undefined?warpedCaster(caster,warp,g.tileMap):caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
     if(visibility.flatCheckDC){
      const flat=resolveFlatCheck(visibility.flatCheckDC,dieRollerFromRandom(random));
      events.push(event('target-flat',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success},v.targetId));
@@ -356,7 +356,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   validate,
   pay:(_state,action)=>{
    if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+(gustingRequested?1:shapeActions)+(devotion?1:0))throw Error('Invalid effect cast payment');
-   return [...(gustingRequested?[{id:request.id+':gusting-debit',entityId:request.actorId,type:GUSTING_PAYMENT,source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape,request.choices?.spellshape),data:{spellshape:request.choices!.spellshape!} as Record<string,Json>} as StateChange]:[]),...(devotion?[{id:request.id+':devotion-debit',entityId:request.actorId,type:DEVOTION_FEAT_DEBIT,source:actualSource,data:{kind:devotion.kind}} as StateChange]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}}];
+   return [...(relayId!==undefined?[{id:request.id+':spell-relay',entityId:relayId,type:SPELL_RELAY_DEBIT,source:actualSource,data:{}} as StateChange]:[]),...(gustingRequested?[{id:request.id+':gusting-debit',entityId:request.actorId,type:GUSTING_PAYMENT,source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape,request.choices?.spellshape),data:{spellshape:request.choices!.spellshape!} as Record<string,Json>} as StateChange]:[]),...(devotion?[{id:request.id+':devotion-debit',entityId:request.actorId,type:DEVOTION_FEAT_DEBIT,source:actualSource,data:{kind:devotion.kind}} as StateChange]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}}];
   },
   finalize:(initial,state,request,action,status)=>{
    const changes=planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source);
@@ -407,6 +407,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     if(!bloodMagic||!plan?.ok||change.id!==request.id+':blood-magic'||change.entityId!==request.actorId)throw Error('Unbound Blood Magic receipt');
     const kind=change.data.kind==='save'||change.data.kind==='attack'?change.data.kind:'no-check';
     return settleBloodMagicModifier(state,request.actorId,request.targetIds[0]??request.actorId,plan,bloodMagic,{kind,degree:change.data.degree as import('../../../types/pf2e').DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'},{encounter:g.encounter,tileMap:g.tileMap,move:request.choices?.bloodMove});
+   }
+   if(change.type===SPELL_RELAY_DEBIT){
+    if(relayId===undefined||change.entityId!==relayId||change.id!==request.id+':spell-relay')throw Error('Unbound Spell Relay payment');
+    return payForRelay(state,relayId);
    }
    if(change.type===DEVOTION_FEAT_DEBIT){
     const debit=devotion&&change.entityId===request.actorId?planCombatActionDebit(state,request.actorId,1):undefined;

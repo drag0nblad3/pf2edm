@@ -1,5 +1,6 @@
 import {distractingShadowsCover} from '../../ancestryCombatPassives';
 import {creatureCoverBonus} from '../combat/defensiveGeometry';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {selectedTerrainShelter} from '../combat/terrainStalker';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
@@ -35,6 +36,10 @@ export function ownsSlinkInShadows(actor:Combatant):boolean{
 }
 export type ShelterFrom=(observer:Combatant)=>StealthShelter;
 /** Distracting Shadows: a creature at least one size larger, standing between, is cover enough to Hide and Sneak. */
+/** Pride Hunter (catfolk): an ally in the way is lesser cover enough to Hide. It gives no bonus to the check, and none of it helps with Sneak. */
+const PRIDE_HUNTER='feats:uQGo33E4haaFNg6u';
+const behindAlly=(state:readonly Combatant[],actor:Combatant,observer:Combatant)=>ownsPublishedFeat(actor,PRIDE_HUNTER,['Ancestry'])&&
+ state.some(c=>c.id!==actor.id&&c.id!==observer.id&&c.side===actor.side&&!c.defeated&&!c.mountedOnId&&creatureCoverBonus(observer,actor,[c])>0);
 const behindLargerCreature=(state:readonly Combatant[],actor:Combatant,observer:Combatant)=>
  state.some(c=>c.id!==actor.id&&c.id!==observer.id&&!c.defeated&&!c.mountedOnId&&distractingShadowsCover(actor,c.size)&&creatureCoverBonus(observer,actor,[c])>0);
 export function encounterHideShelter(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry,mode:'hide'|'sneak'='hide'):ShelterFrom{
@@ -44,7 +49,7 @@ export function encounterHideShelter(state:readonly Combatant[],actor:Combatant,
  const specialShelter=ownsSlinkInShadows(actor)&&footprintInCastShadow(actor,state,g.encounter,g.tileMap,lights)||selectedTerrainShelter(actor,state,g.encounter,g.tileMap);
  const waterShelter=mode==='hide'&&(effectiveCombatSkillRank(actor,'stealth')??0)>=4&&!!ownedArchetypeGrant(actor,'stealthyAsAnOctopus');
  return observer=>mode==='hide'&&checkCreatureLine(observer,seen,g.tileMap).blocked?{cover:0,concealed:false}:{
-  specialShelter:specialShelter||waterShelter&&creatureDistanceFt(observer,actor)>=20&&waterSenseReaches(observer,actor,g.tileMap,creatureDistanceFt(observer,actor)),
+  specialShelter:specialShelter||mode==='hide'&&behindAlly(state,actor,observer)||waterShelter&&creatureDistanceFt(observer,actor)>=20&&waterSenseReaches(observer,actor,g.tileMap,creatureDistanceFt(observer,actor)),
   cover:Math.max(getEffectiveAC(seen,observer,[...state],g.tileMap,{ranged:true}).coverBonus,behindLargerCreature(state,actor,observer)?2:0),
   concealed:getTargetVisibilityState(observer,seen,g.encounter,g.tileMap,lights,g.darknessZones,false,true,g.nowSeconds).state!=='observed'
  };

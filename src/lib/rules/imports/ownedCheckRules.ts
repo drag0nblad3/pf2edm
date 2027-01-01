@@ -76,6 +76,7 @@ export type OwnedCheckOwner=FeatOwner&LiveEffectOwner&Omit<CreatureOwner,'id'|'s
  skillRanks?:Partial<Record<string,number>>;
  skills?:Partial<Record<string,number|{profRank?:number}>>;
  shieldRaised?:boolean;
+ naturalRegion?:string;
  ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;
  currentHp?:number;maxHp?:number;
  wearingArmor?:boolean;wornArmorCategory?:string;playerAttributes?:Partial<Record<string,number>>;

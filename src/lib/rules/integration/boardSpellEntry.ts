@@ -4,7 +4,9 @@ import {deliverySpellEligible,deliveryPlacementChoices,ownsExpansiveSpellstrike,
 import {spellAreaShape} from './spellTargeting';
 import {requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 import {casterWeaponChoices} from './weaponStrikeProgram';
-import {warpSquares} from './warpSpace';
+import {reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
+import {primitiveSpellRow} from './primitiveSpellProfile';
+import {relayPoint,spellRelayAllies,warpSquares} from './warpSpace';
 import {FORCE_FLING,isForceFling,forceFlingChoices} from './magusForceFling';
 import {settleDevastatingSpellstrikeSplash} from './magusFollowups';
 import {dieRollerFromRandom} from '../resolution/checks';
@@ -81,11 +83,13 @@ interface BoardSpellEntryContext {
   focusActionAndReturn: (points: Point[], holdMs?: number) => void;
   /** Has the player pick one square on a small map. */
   setBoardChoice?: (choice:{title:string;options:readonly import('./boardMapChoice').MapChoiceOption[];onPick:(index:number)=>void})=>void;
+  /** A spellshape changes this cast. */
+  shaped?: boolean;
   pickSquare?: (title: string, group: string, squares: readonly Point[], onPick: (square: Point) => void) => void;
 }
 
 /** Resolve the selected casting option before entering target selection or execution. */
-export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff, nextSpinningStaffId, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn, pickSquare,setBoardChoice }: BoardSpellEntryContext,
+export function initiateBoardSpellCast({ shaped, activeCombatant, selectedTarget, strikeGeometry, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff, nextSpinningStaffId, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn, pickSquare,setBoardChoice }: BoardSpellEntryContext,
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
     slotRank?: number,
@@ -288,6 +292,16 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
         castChoiceRef.current={...pending,warpFrom:{x:from.x,y:from.y}};
         setPendingSpellCast({ spell, actionCost: cost });
       });
+      return;
+    }
+    // Spell Relay: an ally with the feat may be the spell's point of origin. Its player says so here.
+    const relaying=castChoiceRef.current,relayAllies=relaying&&setBoardChoice&&!shaped&&(primitiveSpellRow(spell,activeCombatant,cost,relaying.programChoice)||reviewedAtomicDirectSaveSource(spell,activeCombatant.level))?spellRelayAllies(combatants,activeCombatant,spell,{encounter,tileMap}):[];
+    if(relaying&&setBoardChoice&&relayAllies.length){
+      setBoardChoice({title:'Spell Relay: where '+spell.name+' comes from',options:[{label:'Your own space'},...relayAllies.map(a=>({label:a.name+"'s space (their reaction)"}))],onPick:i=>{
+        const ally=relayAllies[i-1];
+        if(ally)castChoiceRef.current={...relaying,warpFrom:relayPoint(ally)};
+        setPendingSpellCast({spell,actionCost:cost});
+      }});
       return;
     }
     setPendingSpellCast({ spell, actionCost: cost });

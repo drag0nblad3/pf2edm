@@ -3,6 +3,7 @@ import type {ActionRequest} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
 import type {CastExecutionSelection} from './spellCastResources';
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
+import {warpPoint} from './warpSpace';
 import {spellshapeKind,spellshapeCost} from './spellshapes';
 
 export const costs=[1,2,3] as const;
@@ -24,11 +25,13 @@ export function gustingChoiceFor(request:ActionRequest):import('./directGustingS
  return {order:choices.gustingOrder,x:choices.gustingX,y:choices.gustingY};
 }
 
+/** Spell Relay: the ally's space this spell comes from. */
+export function relayFor(request:ActionRequest){const from=warpPoint(request.choices?.warpFrom);return from?.relayId===undefined?undefined:from;}
 export const isAreaRequest=(r:ActionRequest)=>costs.some(c=>r.actionId===actionId(c,true))||shapedCost(r.actionId)?.area===true;
 export function targetPlan(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry,g:StrikeGeometry){
  const area=isAreaRequest(request);
  const x=request.choices?.aimX,y=request.choices?.aimY;
- const planned=planAtomicSaveTargets(state,request.actorId,spell,area?{kind:'area',aim:typeof x==='number'&&typeof y==='number'?{x,y}:undefined}:{kind:'direct',targetIds:request.targetIds},g.encounter,g.tileMap);
+ const planned=planAtomicSaveTargets(state,request.actorId,spell,area?{kind:'area',aim:typeof x==='number'&&typeof y==='number'?{x,y}:undefined}:{kind:'direct',targetIds:request.targetIds},g.encounter,g.tileMap,undefined,relayFor(request));
  if(planned.ok&&(planned.plan.targets.length!==request.targetIds.length||planned.plan.targets.some((t,i)=>t.id!==request.targetIds[i])))return {ok:false as const,reason:'Area recipients changed or incomplete'};
  return planned;
 }
@@ -41,6 +44,8 @@ export function selectionFor(request:ActionRequest):CastExecutionSelection|undef
  const area=isAreaRequest(request),shaped=shapedCost(request.actionId);
  const actionCost=shaped?.cost??costs.find(c=>actionId(c,area)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
  if(shaped&&!spellshapeFor(request))return;
- if(!actionCost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>!(area?['optionKey','rank','aimX','aimY']:shaped?['optionKey','rank']:['optionKey','rank','bloodMagic','bloodMove']).concat(shaped?['spellshape']:[]).includes(k))||(area&&!(request.choices?.aimX===undefined&&request.choices?.aimY===undefined)&&(!Number.isSafeInteger(request.choices?.aimX)||!Number.isSafeInteger(request.choices?.aimY)))||(request.choices?.bloodMagic!==undefined&&typeof request.choices.bloodMagic!=='string'))return;
- return {actorId:request.actorId,optionKey:key,rank,actionCost};
+ if(!actionCost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>!(area?['optionKey','rank','aimX','aimY']:shaped?['optionKey','rank']:['optionKey','rank','bloodMagic','bloodMove']).concat(shaped?['spellshape']:['warpFrom']).includes(k))||(area&&!(request.choices?.aimX===undefined&&request.choices?.aimY===undefined)&&(!Number.isSafeInteger(request.choices?.aimX)||!Number.isSafeInteger(request.choices?.aimY)))||(request.choices?.bloodMagic!==undefined&&typeof request.choices.bloodMagic!=='string'))return;
+ const warpFrom=relayFor(request);
+ if(request.choices?.warpFrom!==undefined&&!warpFrom)return;
+ return {actorId:request.actorId,optionKey:key,rank,actionCost,...(warpFrom?{warpFrom}:{})};
 }

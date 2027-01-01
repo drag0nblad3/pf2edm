@@ -228,10 +228,12 @@ export interface Combatant {
   attacksThisTurn: number;
   /** Foes whose spaces this creature may move through until its current activity ends (Barreling Charge). */
   barrelsThroughIds?: string[];
+  /** Foes whose reactions this creature's movement does not trigger until its current activity ends (Vexing Tumble). */
+  unprovokedIds?: string[];
   /** Crosses enemies' spaces without Tumbling Through; it still cannot stop in one. */
   passesThroughEnemies?: true;
   /** How far the jump now being made goes (Explosive Leap, Black Powder Boost). */
-  activityLeap?: {readonly setFt?:number;readonly bonusFt?:number};
+  activityLeap?: {readonly setFt?:number;readonly bonusFt?:number;readonly intoWater?:true};
   /** Voluntary diagonal movement count; reset at the turn boundary. */
   diagonalStepsThisTurn?: number;
   conditions: ConditionInstance[];
@@ -307,7 +309,7 @@ export interface Combatant {
   carriedDistanceFt?:number;
   lastRideFt?:number;
   /** The latest fall, counted, so the board can tell of each one once however it came about. */
-  lastFall?:{feet:number;damage:number;count:number;/** The reaction that spared it. */saved?:'edge'|'arrest';/** The check it tried with a reaction. */check?:{natural:number;total:number;dc:number;statistic:'Acrobatics'|'Reflex'}};
+  lastFall?:{feet:number;damage:number;count:number;/** The reaction that spared it. */saved?:'edge'|'arrest';/** The check it tried with a reaction. */check?:{natural:number;total:number;dc:number;statistic:'Acrobatics'|'Reflex'|'Athletics'}};
   mountedOnId?: string;
   mountedRiderId?: string;
   commandedThisTurn?: boolean;

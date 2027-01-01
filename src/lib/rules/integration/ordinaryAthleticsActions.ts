@@ -15,7 +15,7 @@ import {projectTwistingTreeStaff} from './magusTwistingTree';
 import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {staffAcrobatWaivesHand} from './staffAcrobat';
-import {ESCAPE_ANSWER} from './ancestryActionIds';
+import {DISARMING_BLOCK,DISARMING_INTERCEPT,ESCAPE_ANSWER} from './ancestryActionIds';
 import {tailedGoblinTrip} from '../../ancestryHeritageRules';
 import type {ActionInstance,RandomSource} from '../core/contracts';
 import {activityChildInvocation} from './activityChild';
@@ -113,14 +113,19 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  'feats:qpoE2KhsPbF1ZDsx':{actions:['basic:grapple'],part:true},
  'feats:wz2edbLFnDKDNWWZ':{actions:['basic:grapple','basic:shove','basic:trip'],part:true},
  'feats:A981119DMdqE9Pg1':{actions:['basic:grapple','basic:shove'],part:true},
+ // Wheeling Grab.
+ 'feats:XlagOGG88w6D3G3Z':{actions:['basic:grapple'],part:true},
  // Flying Tackle, as a literal: the import cycle may reach this table first.
  'feats:zEvU1ZlqSsXNPghw':{actions:['basic:trip'],part:'tackle'},
  [SLAM_DOWN]:{actions:['basic:trip'],part:'slam'},
  // Tip the Scales, inside the reaction that follows an Escape.
  [ESCAPE_ANSWER]:{actions:['basic:shove','basic:trip'],part:true},
+ [DISARMING_BLOCK]:{actions:['basic:disarm'],part:'handless'},
+ [DISARMING_INTERCEPT]:{actions:['basic:disarm'],part:'armored'},
 };
-type PartOf=boolean|'slam'|'tackle';
-const partOf=(v:unknown):PartOf=>v==='slam'||v==='tackle'?v:v===true;
+/** handless: no hand need be free; armored: nor for this one, which adds the armor's potency. */
+type PartOf=boolean|'slam'|'tackle'|'handless'|'armored';
+const partOf=(v:unknown):PartOf=>v==='slam'||v==='tackle'||v==='handless'||v==='armored'?v:v===true;
 function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false,partOfDash:PartOf=false,program?:CheckProgram){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
@@ -163,7 +168,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(rerollWindows&&devised===undefined)return;
  const reach=program?.rangeFt??(gust?10:ranged?(publishedRangedTrip(weapon!)??weapon!.rangeIncrementFt!):meleeReachFt(actor,weapon)+(lunge?5:0));
  if(construct&&!weapon&&!renewing)return;
- if(!weapon&&!program?.withoutHand&&!renewing&&availableHands(actor)<1&&!(partOfDash==='slam'&&actor.weapons.some(w=>twoHandedMelee(w)&&actor.heldWeaponHands?.[w.id]===2))&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)&&!tailedGoblinTrip(actor,kind)||(ranged||gust?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged&&!gust).blocked)return;
+ if(!weapon&&!program?.withoutHand&&!renewing&&partOfDash!=='handless'&&partOfDash!=='armored'&&availableHands(actor)<1&&!(partOfDash==='slam'&&actor.weapons.some(w=>twoHandedMelee(w)&&actor.heldWeaponHands?.[w.id]===2))&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)&&!tailedGoblinTrip(actor,kind)||(ranged||gust?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged&&!gust).blocked)return;
  if(!target.saves)return;
  const dc=kind==='trip'?maneuverDefenseDC(target,'reflex','trip'):kind==='grapple'?resolveAthleticsDefenseDC(target,'fortitude','grapple'):kind==='shove'?maneuverDefenseDC(target,'fortitude','shove'):maneuverDefenseDC(target,'reflex','disarm');
  const fixed=assured?resolveSkillAssurance(actor,'athletics',dc):undefined;
@@ -173,7 +178,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const map=computeMAP(actor.attacksThisTurn-(partOfDash==='slam'?1:0),weapon?.traits??[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===target.id,athleticsMapCandidates(actor,weapon));
  const item=maneuverWeaponItemModifier(weapon,kind);
  const modifier=gust?resolveSpellAttackModifier(actor,pool!.attackBonus,{onOwnTurn:g.turnOwnerId===actor.id,attribute:pool!.ability,guidance:true,effectClock:combatEffectClock(state,g),extra:monsterHunterCandidates(actor,'Monster Hunter',target.id)}).total:resolveTargetedCombatSkillCheck(actor,'athletics',target,kind,[
-  ...recallSubjectCheckModifiers(actor,target.id),...(item?[item]:[]),...(ranged?[{source:'ranged-trip',type:'circumstance' as const,value:-2}]:[]),{source:'multiple-attack-penalty',type:'untyped',value:map},
+  ...recallSubjectCheckModifiers(actor,target.id),...(item?[item]:[]),...(partOfDash==='armored'?[{source:'Disarming Intercept (armor)',type:'item' as const,value:actor.armorClassBasis?.potency??0}]:[]),...(ranged?[{source:'ranged-trip',type:'circumstance' as const,value:-2}]:[]),{source:'multiple-attack-penalty',type:'untyped',value:map},
   {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(actor,stylishBonus):0},
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,'athletics')},
   ...monsterHunterCandidates(actor,'Monster Hunter',target.id,'maneuver'),
@@ -332,7 +337,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
 }
 
 /** One Shove or Trip that another action already paid for, rolled and settled at once. */
-export function maneuverAtOnce(state:readonly Combatant[],actorId:string,targetId:string,kind:'shove'|'trip',parentId:string,g:StrikeGeometry,random:RandomSource){
+export function maneuverAtOnce(state:readonly Combatant[],actorId:string,targetId:string,kind:'shove'|'trip'|'disarm',parentId:string,g:StrikeGeometry,random:RandomSource){
  const definition=ordinaryAthleticsDefinitions.find(d=>d.id==='basic:'+kind)!;
  const parent:ActionInstance={id:parentId+':'+actorId,rootId:parentId+':'+actorId,actorId,actionId:parentId,mode:'ordinary'};
  const child=activityChildInvocation(parent,parent.id+':'+kind,definition,{}),invocation={...child,action:{...child.action,context:{...child.action.context,targetIds:[targetId]}}};

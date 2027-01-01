@@ -1,3 +1,4 @@
+import {warpedCaster,type WarpPoint} from './warpSpace';
 import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import {spellReachFt} from '../combat/distortionLens';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
@@ -21,9 +22,9 @@ const fail=(reason:string):Result=>({ok:false,reason});
 /** Selection inside an area requires independently reviewed source authority,
  * not a caller-supplied target list. Default remains all affected creatures. */
 export interface ReviewedAreaRecipientSelection {readonly min:number;readonly max:number}
-export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string,spell:SpellEntry,choice:SaveTargetChoice,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,selection?:ReviewedAreaRecipientSelection):Result{
+export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string,spell:SpellEntry,choice:SaveTargetChoice,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,selection?:ReviewedAreaRecipientSelection,/** Where the spell comes from instead of the caster's space. */origin?:WarpPoint):Result{
  if(new Set(state.map(c=>c.id)).size!==state.length)return fail('Duplicate actor identity');
- const caster=state.find(c=>c.id===casterId);
+ const standing=state.find(c=>c.id===casterId),caster=standing&&warpedCaster(standing,origin,tileMap);
  if(!caster||caster.defeated)return fail('Missing or defeated caster');
  if(!spell.saveType||spell.isSpellAttack||spell.manualOnly)return fail('Unsupported saving-throw spell');
  const countIssue=validateSpellTargetCount(spell);

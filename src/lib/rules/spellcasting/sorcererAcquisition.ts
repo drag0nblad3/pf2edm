@@ -9,14 +9,16 @@ export interface SorcererBloodline {
   skills: readonly SkillKey[];
   gifts: readonly [string, string, string];
   focus: string;
+  /** Gained with Advanced Bloodline. */
+  advanced: string;
 }
 
 // Player Core 2, bloodline entries: ranks 0–2, initial focus spell.
 // This catalog grants acquisitions only; it does not imply that the focus
 // spell or blood magic rider is mechanically automated.
 const fixed = (label: string, tradition: Tradition, skills: readonly SkillKey[],
-  gifts: SorcererBloodline['gifts'], focus: string): SorcererBloodline =>
-  ({ label, tradition, skills, gifts, focus });
+  gifts: SorcererBloodline['gifts'], focus: string, advanced: string): SorcererBloodline =>
+  ({ label, tradition, skills, gifts, focus, advanced });
 
 const dragons: readonly [Tradition, SkillKey, string][] = [
   ['arcane', 'arcana', 'Blazing Bolt'],
@@ -36,28 +38,28 @@ const elements = [
 export const SORCERER_BLOODLINES: readonly SorcererBloodline[] = [
   ...dragons.map(([tradition, skill, gift]) => fixed(
     `Draconic (${tradition[0].toUpperCase()}${tradition.slice(1)})`,
-    tradition, ['intimidation', skill], ['Shield', 'Fear', gift], 'Flurry of Claws')),
+    tradition, ['intimidation', skill], ['Shield', 'Fear', gift], 'Flurry of Claws', 'Dragon Breath')),
   fixed('Angelic (Divine)', 'divine', ['diplomacy', 'religion'],
-    ['Light', 'Heal', 'Spiritual Armament'], 'Angelic Halo'),
+    ['Light', 'Heal', 'Spiritual Armament'], 'Angelic Halo', 'Angelic Wings'),
   fixed('Aberrant (Occult)', 'occult', ['intimidation', 'occultism'],
-    ['Daze', 'Phantom Pain', 'Stupefy'], 'Tentacular Limbs'),
+    ['Daze', 'Phantom Pain', 'Stupefy'], 'Tentacular Limbs', 'Aberrant Whispers'),
   fixed('Imperial (Arcane)', 'arcane', ['arcana', 'society'],
-    ['Detect Magic', 'Force Barrage', 'Dispel Magic'], 'Ancestral Memories'),
+    ['Detect Magic', 'Force Barrage', 'Dispel Magic'], 'Ancestral Memories', 'Extend Blood Magic'),
   fixed('Fey (Primal)', 'primal', ['deception', 'nature'],
-    ['Figment', 'Charm', 'Laughing Fit'], 'Faerie Dust'),
+    ['Figment', 'Charm', 'Laughing Fit'], 'Faerie Dust', 'Fey Disappearance'),
   fixed('Demonic (Divine)', 'divine', ['intimidation', 'religion'],
-    ['Caustic Blast', 'Fear', 'Enlarge'], "Glutton's Jaws"),
+    ['Caustic Blast', 'Fear', 'Enlarge'], "Glutton's Jaws", 'Swamp of Sloth'),
   fixed('Diabolic (Divine)', 'divine', ['deception', 'religion'],
-    ['Ignition', 'Charm', 'Floating Flame'], 'Diabolic Edict'),
+    ['Ignition', 'Charm', 'Floating Flame'], 'Diabolic Edict', 'Embrace the Pit'),
   fixed('Hag (Occult)', 'occult', ['deception', 'occultism'],
-    ['Daze', 'Illusory Disguise', 'Stupefy'], 'Jealous Hex'),
+    ['Daze', 'Illusory Disguise', 'Stupefy'], 'Jealous Hex', 'Horrific Visage'),
   fixed('Undead (Divine)', 'divine', ['intimidation', 'religion'],
-    ['Void Warp', 'Harm', 'See the Unseen'], "Undeath's Blessing"),
+    ['Void Warp', 'Harm', 'See the Unseen'], "Undeath's Blessing", 'Drain Life'),
   fixed('Aesir (Divine)', 'divine', ['intimidation', 'religion'],
-    ['Shield', 'Mystic Armor', 'Spiritual Armament'], 'Barbed Spear'),
+    ['Shield', 'Mystic Armor', 'Spiritual Armament'], 'Barbed Spear', 'Wings of the Valkyrie'),
   ...elements.map(([element, cantrip, first]) => fixed(
     `Elemental — ${element} (Primal)`, 'primal', ['intimidation', 'nature'],
-    [cantrip, first, 'Resist Energy'], 'Elemental Toss')),
+    [cantrip, first, 'Resist Energy'], 'Elemental Toss', 'Elemental Motion')),
 ];
 
 const key = (name: string) => name.trim().toLowerCase();
@@ -122,6 +124,15 @@ export function sorcererSignatureSpells(spells: readonly SpellEntry[], level: nu
 }
 
 const elementalDamage: Record<string,string> = { air:'slashing', earth:'bludgeoning', fire:'fire', metal:'piercing', water:'bludgeoning', wood:'bludgeoning' };
+
+/** Dragon Breath deals the damage of the tradition your dragon belongs to. */
+const dragonDamage: Record<Tradition,string> = { arcane:'force', divine:'spirit', occult:'mental', primal:'fire' };
+/** A bloodline focus spell whose damage type comes from the bloodline itself. */
+export function resolveBloodlineSpell(spell: SpellEntry, className: string, subclass: string, level: number): SpellEntry {
+  if (spell.publishedSpellSourceId !== 'spells:JcobNl4iE9HmMYtE' || !spell.isFocus || spell.isInnate) return resolveElementalToss(spell, className, subclass, level);
+  const bloodline = sorcererBloodline(className, subclass);
+  return bloodline?.advanced === spell.name ? { ...spell, damageType: dragonDamage[bloodline.tradition] } : { ...spell, manualOnly: true };
+}
 
 /** Elemental Toss is a one-action ranged spell attack. Resolve the damage
  * type from the permanent influence, not from spell name or user input.

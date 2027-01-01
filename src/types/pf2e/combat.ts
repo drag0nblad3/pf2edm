@@ -136,6 +136,7 @@ export type ConditionName =
   | 'Fake Out'
   | 'Set-Up Strike'
   | 'Shoulder Check'
+  | 'Locked Down'
   | 'Jinxed Attack'
   | "Slayer's Strike"
   | 'Distracting Pratfall'
@@ -225,6 +226,7 @@ export type ConditionName =
   | 'Knowledge is Power: AC'
   | 'Knowledge is Power: Save'
   | 'Predictable!'
+  | 'Connect the Dots'
   | 'Gravity Weapon'
   | 'Magic Hide'
   | 'Thermal Stasis'
@@ -496,6 +498,8 @@ export interface ConditionInstance {
   lingersRounds?: number;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
+  /** Its holder can't use move actions to leave this reach around its source, until the source moves or attacks with that weapon again. */
+  staysWithin?: { reachFt: number; weaponId: string; x: number; y: number };
   /** Source-owned internal hold (e.g. Swallow Whole); not a jaw or hand grip. */
   internalContainment?: import('../../lib/rules/effects/internalContainment').InternalContainment;
   /** Acquired non-immobilizing physical attachment; lifetime is the parent Grab. */
@@ -522,6 +526,8 @@ export interface ConditionInstance {
   cooperationTask?: {action:string;skill:SkillKey;waiting:boolean};
   /** First matching rolled check after Swordmaster's critical Aid. */
   cooperationCritical?: true;
+  /** Connect the Dots: the bonus is spent by the next Strike or skill check against `vsId`. */
+  nextCheckOnly?: true;
   hymnRoundsRemaining?:number;
   hymnSustainedThisTurn?:boolean;
   /** Source-owned statistic contributions that expire with this physical hold. */

@@ -6,4 +6,5 @@ import './put-off-saves.cases';
 import './check-misfortune.cases';
 import './palatine-detective.cases';
 import './fighter-l4.cases';
+import './party-l6.cases';
 import './summoner-l4.cases';

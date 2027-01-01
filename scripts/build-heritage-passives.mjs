@@ -118,6 +118,7 @@ function projectPassives(records,replacementSkills,reviewedGrants){
    if(r.predicate?.length)continue;
    if(r.key==='CreatureSize'&&sizes[r.value])row.size=sizes[r.value];
    if(r.key==='BaseSpeed'&&r.selector==='land'&&Number.isSafeInteger(r.value)&&r.value>0)row.landSpeed=r.value;
+   if(r.key==='FlatModifier'&&r.selector==='land-speed'&&(r.type??'untyped')==='untyped'&&Number.isSafeInteger(r.value))row.landSpeedBonus=r.value;
    if(r.key==='ActiveEffectLike'&&r.path==='system.attributes.ancestryhp'&&['override','upgrade'].includes(r.mode)&&Number.isSafeInteger(r.value)&&r.value>0)row.hp={mode:r.mode,value:r.value};
    if(r.key==='Resistance'&&damageTypes.includes(r.type)&&!r.exceptions?.length&&!r.doubleVs?.length){
     const value=r.value==='max(1,floor(@actor.level/2))'?'half-min1':r.value==='floor(@actor.level/2)'?'half':Number.isSafeInteger(r.value)&&r.value>=0?r.value:null;

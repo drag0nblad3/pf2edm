@@ -5,6 +5,7 @@ import {isDniFeat,isDniSpell} from '../../compendium/contentDni';
 import {wizardAdvancedSchoolSpells,wizardSchoolFeature} from './wizardSchoolFocus';
 import {resolveAdditionalMuse} from './bardAcquisition';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {sorcererBloodline} from './sorcererAcquisition';
 import type {CompendiumFeat} from '../../pf2eRulesCompendium';
 
 // Exact published feat-to-spell acquisition edges from the pinned Foundry
@@ -96,16 +97,25 @@ const grants:readonly Grant[]=[
 /** Reuse the existing focus list and spell resolver. The allocated class
  * slot, minimum level and published spell identity are required. Missing
  * feat source stamps are accepted for unambiguous acquired class feats. Focus cantrips must never add a Focus Point. */
-export function appendClassFeatFocusGrants(className:string,level:number,feats:readonly ImportedFeat[],spells:SpellEntry[],context:{rangerCompanion?:boolean;bardMuses?:readonly string[];wizardSchool?:string}={}):void{
+export function appendClassFeatFocusGrants(className:string,level:number,feats:readonly ImportedFeat[],spells:SpellEntry[],context:{rangerCompanion?:boolean;bardMuses?:readonly string[];subclass?:string}={}):void{
  const advanced={source:'feats:5hUj7glY8YnO5sBI',name:'Advanced School Spell',className:'wizard',level:8};
- if(className==='Wizard'&&context.wizardSchool&&feats.some(f=>f.slot&&f.name===advanced.name)&&ownsReviewedClassFeat({side:'pc',className,level,feats},advanced)){
-  const row=wizardAdvancedSchoolSpells[wizardSchoolFeature(context.wizardSchool)??''];
+ if(className==='Wizard'&&context.subclass&&feats.some(f=>f.slot&&f.name===advanced.name)&&ownsReviewedClassFeat({side:'pc',className,level,feats},advanced)){
+  const row=wizardAdvancedSchoolSpells[wizardSchoolFeature(context.subclass)??''];
   if(row&&!isDniSpell(row[0],row[1])&&!spells.some(s=>s.publishedSpellSourceId===row[1])){
    const source=lookupCompendiumSpell(row[0]);
    if(source?.sourceId===row[1]&&source.t.includes('focus')){
     const spell=resolveSpellEntry(row[0],source.r,'focus',level,true);
     if(spell.publishedSpellSourceId===row[1]&&spell.isFocus&&spell.ruleStatus!=='custom')spells.push(spell);
    }
+  }
+ }
+ // Advanced Bloodline (sorcerer 6): the advanced spell of the bloodline itself.
+ const blood={source:'feats:eZrftEihfuJBldG5',name:'Advanced Bloodline',className:'sorcerer',level:6},advancedBlood=sorcererBloodline(className,context.subclass??'')?.advanced;
+ if(advancedBlood&&feats.some(f=>f.slot&&f.name===blood.name)&&ownsReviewedClassFeat({side:'pc',className,level,feats},blood)&&!spells.some(s=>s.name===advancedBlood)){
+  const source=lookupCompendiumSpell(advancedBlood);
+  if(source?.t.includes('focus')&&!isDniSpell(source.n,source.sourceId)){
+   const spell=resolveSpellEntry(source.n,source.r,'focus',level,true);
+   if(spell.publishedSpellSourceId===source.sourceId&&spell.isFocus&&spell.ruleStatus!=='custom')spells.push(spell);
   }
  }
  for(const g of grants){
@@ -135,7 +145,7 @@ export function reconcileClassFeatFocusGrants(pc:CharacterSheet):CharacterSheet{
  const primaryMuse=pc.className==='Bard'?pc.subclass??'':'';
  const recordedMuse=pc.creationRecord?.classChoices?.['Multifarious Muse'];
  const secondaryMuse=primaryMuse?resolveAdditionalMuse(primaryMuse,typeof recordedMuse==='string'?recordedMuse:undefined,pc.level,pc.feats):undefined;
- appendClassFeatFocusGrants(pc.className,pc.level,pc.feats,focusSpells,{rangerCompanion:pc.companions?.some(c=>c.kind==='animal_companion'),bardMuses:[primaryMuse,secondaryMuse??''],wizardSchool:pc.subclass});
+ appendClassFeatFocusGrants(pc.className,pc.level,pc.feats,focusSpells,{rangerCompanion:pc.companions?.some(c=>c.kind==='animal_companion'),bardMuses:[primaryMuse,secondaryMuse??''],subclass:pc.subclass});
  if(focusSpells.length===pc.focusSpells.length)return pc;
  const additional=focusSpells.slice(pc.focusSpells.length).filter(s=>!s.isCantrip).length;
  const focusPointsMax=Math.min(3,pc.focusPointsMax+additional);

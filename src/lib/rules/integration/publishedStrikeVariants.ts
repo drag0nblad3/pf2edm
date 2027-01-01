@@ -4,6 +4,7 @@ import {shieldCanTakeCover} from '../../playerEquipmentRules';
 import {MEGATON_STRIKE,WUKONG_EXTENSION,wieldedInnovation,activeInnovationItemId} from './inventorInnovation';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {animistApparitions} from '../../animistApparitions';
+import {meleeReachFt} from '../combat/sizeEffects';
 import {heldByGrappler} from '../combat/athleticsManeuvers';
 import {rangerPreyActive} from '../../playerRules';
 import {receivesVoidHealing} from '../../spellEffects';
@@ -15,7 +16,7 @@ import {PERFECT_FINISHER} from './swashbucklerFinishers';
 import {channelSmiteSlots} from './vitalityRiders';
 import {weaponEquipmentSource} from '../../weaponEquipmentFacts';
 import type {StrikeVariant} from './strikeVariants';
-import {proudNailStrikeExtraDice} from './l4WeaponProjections';
+import {ignoredTaunt,proudNailStrikeExtraDice} from './l4WeaponProjections';
 
 /** Feats that read "make a Strike" and publish what it gains behind a switch
  * the player sets in Foundry. Here using the action is the switch, so the
@@ -45,6 +46,8 @@ const formFollowUp=(a:Combatant,t:Combatant,w:WeaponAttack,types:readonly string
  return !a.battleForm?'You must be in a battle form':!last?.hit||last.targetId!==t.id||!deals(used)?'Your last action must be a Strike that dealt '+types.join(' or ')+' damage to this creature':deals(w)?undefined:'Use an unarmed attack that deals '+types.join(' or ')+' damage';
 };
 const fist=(w:WeaponAttack)=>!w.isRanged&&unarmed(w)&&w.name.trim().toLowerCase()==='fist';
+/** A guardian's blow with the armored hand. */
+const armoredBlow=(a:Combatant,w:WeaponAttack)=>a.wornArmorCategory!=='medium'&&a.wornArmorCategory!=='heavy'?'Requires medium or heavy armor': w.isRanged||!(unarmed(w)&&w.name==='Fist'||['Gauntlet','Spiked Gauntlet'].includes(weaponEquipmentSource(w)?.n??''))?'Strike with a fist or gauntlet':undefined;
 const rows:readonly PublishedStrike[]=[
  {id:SWORD_LIGHT_WAVE,name:'Sword-Light Wave',cost:2,traits:['archetype'],needs:(a,t,w)=>(a.side==='enemy')===(t.side==='enemy')||w.isRanged||(!fist(w)&&(unarmed(w)||!(w.handsRequired===1||has(w,'agile')||has(w,'finesse'))))?'Requires an opposing creature and a one-handed, agile or finesse melee weapon, or fist':undefined,
   rest:{fixedRangedFt:60,allDamageType:'spirit'}},
@@ -57,9 +60,7 @@ const rows:readonly PublishedStrike[]=[
    ...(degree==='criticalFailure'?[{name:'Immobilized' as const,sourceId:a.id,durationRounds:1,expiresOnId:t.id,expiresAt:'end' as const}]:[])
   ]})}},
 
- {id:'feats:HtLFPJeL0QTDLEfq',name:'Shoulder Check',cost:1,traits:['guardian'],needs:(a,_t,w)=>
-  a.wornArmorCategory!=='medium'&&a.wornArmorCategory!=='heavy'?'Requires medium or heavy armor':
-  w.isRanged||!(unarmed(w)&&w.name==='Fist'||['Gauntlet','Spiked Gauntlet'].includes(weaponEquipmentSource(w)?.n??''))?'Strike with a fist or gauntlet':undefined,
+ {id:'feats:HtLFPJeL0QTDLEfq',name:'Shoulder Check',cost:1,traits:['guardian'],needs:(a,_t,w)=>armoredBlow(a,w),
   rest:{outcomeConditions:(a,t,degree)=>{
    if(degree==='failure')return [];
    const backfire=degree==='criticalFailure',lasting=degree!=='success';
@@ -71,6 +72,13 @@ const rows:readonly PublishedStrike[]=[
  {id:'feats:YHeKwgJq1zkdcV0p',name:'Proud Nail',cost:1,traits:['flourish','guardian'],needs:(a,t,w)=>
   w.isRanged?'Requires a melee Strike':proudNailStrikeExtraDice(a,t,'feats:YHeKwgJq1zkdcV0p')>0?undefined:'Requires a taunted enemy Off-Guard for ignoring your Taunt',
   rest:{damage:(a,_w,t)=>({extraDice:proudNailStrikeExtraDice(a,t,'feats:YHeKwgJq1zkdcV0p')})}},
+ {id:'feats:NMRBes7gGfGldOrn',name:'Ring Their Bell',cost:1,traits:['flourish','guardian','incapacitation'],
+  needs:(a,t,w)=>armoredBlow(a,w)??(ignoredTaunt(a,t)?undefined:'Requires a taunted enemy Off-Guard for ignoring your Taunt'),
+  rest:{hitSave:a=>({source:{id:'feats:NMRBes7gGfGldOrn',kind:'feat',name:'Ring Their Bell'},save:'fortitude',traits:['incapacitation'],needsDamage:true,
+   conditions:degree=>degree==='criticalSuccess'?[]:[{name:'Stunned',value:degree==='success'?1:degree==='failure'?2:3,sourceId:a.id}]})}},
+ {id:'feats:SiGvSOPQmZ0nyXVO',name:'Lock Down',cost:1,traits:['flourish','guardian'],
+  needs:(a,t,w)=>a.stanceState?.active?.id!=='feats:UKXaMhb9qlPYw1HD'?'You must be in Hampering Stance':w.isRanged?'Strike an enemy within your reach':(a.side==='enemy')===(t.side==='enemy')?'Lock Down requires an enemy':undefined,
+  rest:{onDamage:(a,_critical,w)=>w?[{name:'Locked Down',sourceId:a.id,staysWithin:{reachFt:meleeReachFt(a,w),weaponId:w.id,x:a.x,y:a.y},...untilYourNextTurn(a)}]:[]}},
  {id:'feats:Xik9lMAA4e5xFegM',name:'Shield Wallop',cost:1,traits:['flourish','guardian'],
   needs:(a,_t,w)=>!a.shield||a.shieldHeld!==true?'Wield a shield':w.isRanged||!['Shield Bash','Shield Boss','Shield Spikes'].includes(weaponEquipmentSource(w)?.n??'')?'Strike with your shield bash, boss, or spikes':undefined,
   rest:{onDamage:(a,critical)=>[{name:'Stupefied',value:(shieldCanTakeCover(a)?2:1)+(critical?1:0),sourceId:a.id,...untilYourNextTurn(a)}]}},

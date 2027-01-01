@@ -9,8 +9,8 @@ import {checkCreatureLine} from '../combat/visibility';
 import {areaCatches,type AreaVolume} from '../combat/areaGeometry';
 type Point={x:number;y:number;zFt?:number;size?:string;spaceSquares?:number}&ContainmentCarrier;
 type Shape='burst'|'cone'|'line'|'emanation';
-type GeometrySpell=Pick<SpellEntry,'targetType'|'rangeFt'|'areaRadiusFt'|'areaHeightFt'|'areaSquare'>&{/** The side on which a 10-foot-wide line has its second row. */secondRow?:1|-1};
-export interface SpellArea extends AreaVolume {origin:Point;aim:Point;cells:Set<string>}
+type GeometrySpell=Pick<SpellEntry,'targetType'|'rangeFt'|'areaRadiusFt'|'areaHeightFt'|'areaSquare'|'sparesCaster'>&{/** The side on which a 10-foot-wide line has its second row. */secondRow?:1|-1};
+export interface SpellArea extends AreaVolume {/** Safeguard Spell: the caster is unaffected even inside it. */sparesCaster?:true;origin:Point;aim:Point;cells:Set<string>}
 export function spellAreaShape(spell:GeometrySpell):Shape|undefined{
  switch(spell.targetType){
   case 'aoeBurst':return 'burst';
@@ -67,7 +67,7 @@ export function resolveSpellArea(spell:GeometrySpell,caster:Point,aim:Point|unde
  const floorFt=getTileElevationFt(aim.x,aim.y,tileMap);
  if(shape==='burst'){
    if(!validateSpellPoint(caster,aim,rangeFt,encounter,tileMap).ok)return;
-   return {shape,sizeFt,origin:aim,aim,floorFt,center:{from:placed(caster),rangeFt},...(spell.areaHeightFt?{tallFt:spell.areaHeightFt}:{}),cells:spell.areaSquare?new Set([aim.x+','+aim.y]):getBurstCells(aim.x,aim.y,sizeFt,encounter,tileMap)};
+   return {shape,sizeFt,origin:aim,aim,floorFt,...(spell.sparesCaster?{sparesCaster:true as const}:{}),center:{from:placed(caster),rangeFt},...(spell.areaHeightFt?{tallFt:spell.areaHeightFt}:{}),cells:spell.areaSquare?new Set([aim.x+','+aim.y]):getBurstCells(aim.x,aim.y,sizeFt,encounter,tileMap)};
  }
  const n=footprintWidth(caster);
  if(aim.x>=caster.x&&aim.x<caster.x+n&&aim.y>=caster.y&&aim.y<caster.y+n)return;
@@ -77,7 +77,7 @@ export function resolveSpellArea(spell:GeometrySpell,caster:Point,aim:Point|unde
 export function spellAreaTargets<T extends Pick<Combatant,'id'|'x'|'y'|'defeated'>&{size?:string;zFt?:number}>(area:SpellArea,actors:readonly T[],casterId:string,includeCaster=false):T[]{
  const seen=new Set<string>();
  return actors.filter(a=>{
-   if(a.defeated||seen.has(a.id)||(!includeCaster&&area.shape!=='burst'&&a.id===casterId)||!bodiesOf(a).some(b=>areaCatches(area,b,actors)))return false;
+   if(a.defeated||seen.has(a.id)||area.sparesCaster&&a.id===casterId||(!includeCaster&&area.shape!=='burst'&&a.id===casterId)||!bodiesOf(a).some(b=>areaCatches(area,b,actors)))return false;
    seen.add(a.id);return true;
  });
 }

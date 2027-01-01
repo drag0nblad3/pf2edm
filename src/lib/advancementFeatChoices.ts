@@ -29,7 +29,7 @@ import {reviewedSpecialistChoiceDedication,reviewedDirectSpecialistDedication,ap
 import {reviewedDomainInnateChoiceDedication,reviewedDomainInnateDirectDedication,applyDomainInnateDirectDedication,applyDomainInnateDirectFollowup,EYES_OF_NIGHT_MIDNIGHT_ID} from './archetypeDomainInnateFollowups';
 import {reviewedExpandedChoiceDedication,reviewedExpandedDirectDedication,applyExpandedDirectDedication} from './archetypeExpandedDedications';
 import {reviewedLevelFourFollowup,SPOT_TRANSLATE_ID} from './archetypeLevelFourFollowups';
-import {reviewedCombatUtilityDirectDedication,isCombatUtilityBatchChoice,applyCombatUtilityDirectDedication} from './archetypeCombatUtilityBatch';
+import {reviewedCombatUtilityDirectDedication,isCombatUtilityBatchChoice,applyCombatUtilityDirectDedication,withStanceAttacks} from './archetypeCombatUtilityBatch';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -109,11 +109,12 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
 /** A candidate the player could settle now, with any choice it needs. */
 const pickable=(c:AdvancementFeatCandidate)=>!!c.feat.sourceId&&(c.status==='eligible'||
   c.status==='choice-required'&&(!!c.parameterChoices?.options.length||!!c.parameterChoices?.allowNewLore));
-export const OPEN_FREE_ARCHETYPE_SLOT='Free Archetype slot left open: no supported option fits this campaign\'s limit';
-/** A restricted campaign can offer a character nothing for the bonus slot. That
- * slot stays open instead of blocking the whole level. */
+export const OPEN_FREE_ARCHETYPE_SLOT='Free Archetype slot left open: no archetype feat fits this character yet';
+/** A small archetype, or a restricted campaign, can offer a character nothing for the
+ * bonus slot: a Blessed One has no third feat by level 6, and another dedication is
+ * locked until then. That slot stays open instead of blocking the whole level. */
 export function freeArchetypeSlotUnfillable(character:CharacterSheet,freeArchetype:FreeArchetypeRule):boolean{
-  if(typeof freeArchetype==='boolean')return false;
+  if(!freeArchetype)return false;
   const index=advancementFeatSlots(character.className,character.level,freeArchetype)?.findIndex(s=>s.kind==='free-archetype')??-1;
   return index>=0&&!advancementFeatCandidates(character,index,undefined,freeArchetype).some(pickable);
 }
@@ -133,11 +134,12 @@ export function advancementFeatCandidates(
   return pool.flatMap(raw=>{
     if(slot.kind==='free-archetype'&&freeArchetypeRestriction(raw.n,freeArchetype))return [];
     const feat=additionalArchetypeFeat(raw,slot.kind==='free-archetype'?undefined:pc.className);
+    if(feat.l>pc.level)return [];
     const offered=advancementParameterOptions(pc,feat);
     const parameter=offered?{options:offered.options.filter(extra=>fitsSlot(pc,slot,feat,extra)),
       allowNewLore:offered.allowNewLore&&fitsSlot(pc,slot,feat,'Specific Lore')}:undefined;
     const fits=parameter?parameter.options.length>0||parameter.allowNewLore:fitsSlot(pc,slot,feat);
-    if(!fits||feat.l>pc.level||!parameter&&ownedNames.has(canonicalFeatName(feat.n))&&feat.sourceId!==generalRankSources.armor)return [];
+    if(!fits||!parameter&&ownedNames.has(canonicalFeatName(feat.n))&&feat.sourceId!==generalRankSources.armor)return [];
     if(feat.sourceId===generalRankSources.armor&&(pc.source!=='builder'||!(['light','medium','heavy'] as const).some(k=>pc.sheetDetails?.proficiencies?.armor?.[k]===0)))return [];
     if(feat.sourceId===generalRankSources.weapon&&!canAcquireGeneralMartialTraining(pc))return [];
     // The exact published Automatic Knowledge prerequisite is resolved by the
@@ -185,6 +187,9 @@ export function advancementFeatCandidates(
   }).sort((a,b)=>b.feat.l-a.feat.l||normalizeRulesName(a.feat.n).localeCompare(normalizeRulesName(b.feat.n)));
 }
 
+/** Every catalog row of one feat, so checking a pick does not weigh the whole catalog again. */
+const only=(pool:readonly CompendiumFeat[],sourceId:string)=>pool.filter(f=>f.sourceId===sourceId);
+
 /** Recheck the selected published identity against the current staged actor.
  * Exact name projections must be unambiguous because the existing classifier
  * consumes a name. Parameterized acquisitions are intentionally not admitted. */
@@ -194,7 +199,7 @@ export function validateAdvancementFeat(
 ):{ok:true;feat:CompendiumFeat;slot:AdvancementFeatEntitlement}|{ok:false;reason:string} {
   const slot=advancementFeatSlots(pc.className,pc.level,freeArchetype)?.[slotIndex];
   if(!slot||pc.level<2)return {ok:false,reason:'No such advancement feat slot'};
-  const matches=advancementFeatCandidates(pc,slotIndex,pool,freeArchetype).filter(c=>c.feat.sourceId===sourceId);
+  const matches=advancementFeatCandidates(pc,slotIndex,only(pool,sourceId),freeArchetype);
   if(matches.length!==1)return {ok:false,reason:'Feat is not uniquely eligible for this slot'};
   const {feat,status}=matches[0];
   if(status!=='eligible')return {ok:false,reason:status};
@@ -254,7 +259,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     if(!Number.isSafeInteger(pick.slotIndex)||!slots[pick.slotIndex]||!pick.sourceId)
       return {ok:false,reason:'Invalid advancement feat slot or source'};
     const slot=slots[pick.slotIndex];
-    const candidates=advancementFeatCandidates(character,pick.slotIndex,undefined,freeArchetype).filter(c=>c.feat.sourceId===pick.sourceId);
+    const candidates=advancementFeatCandidates(character,pick.slotIndex,only(listCompendiumFeats(),pick.sourceId),freeArchetype);
     const candidate=candidates.length===1?candidates[0]:undefined;
     const parameter=candidate&&advancementParameterKind(candidate.feat);
     let feat:CompendiumFeat,extra:string|undefined,choiceIdentity:string|undefined;
@@ -303,7 +308,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const domainDedicationProjected=expandedProjected&&applyDomainInnateDirectDedication(character,expandedProjected,feat);
     const domainFollowupProjected=domainDedicationProjected&&applyDomainInnateDirectFollowup(character,domainDedicationProjected,feat);
     const batchProjected=domainFollowupProjected&&applyCombatUtilityDirectDedication(character,domainFollowupProjected,feat);
-    const weaponProjected=batchProjected&&applyArchetypeWeaponAcquisition(character,batchProjected,feat);
+    const weaponProjected=batchProjected&&applyArchetypeWeaponAcquisition(character,withStanceAttacks(batchProjected,feat),feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
     const nextArmor=feat.sourceId===generalRankSources.armor?(['light','medium','heavy'] as const).find(k=>character.sheetDetails?.proficiencies?.armor?.[k]===0):undefined;
     const armorProjected=fistProjected&&(feat.sourceId===generalRankSources.armor?(nextArmor?reprojectVerifiedArmorRanks(fistProjected,{[nextArmor]:character.level>=13?4:2}):undefined):applyArchetypeArmorAcquisition(character,fistProjected,feat));
@@ -335,7 +340,7 @@ export function suggestAdvancementFeatChoices(staged:CharacterSheet,freeArchetyp
    if(index===slots!.length)return picks;
    if(budget<=0)return;
    const offered=advancementFeatCandidates(character,index,undefined,freeArchetype).filter(pickable);
-   if(!offered.length&&typeof freeArchetype!=='boolean'&&slots![index].kind==='free-archetype')return picks;
+   if(!offered.length&&slots![index].kind==='free-archetype')return picks;
    const candidates=offered.filter(c=>c.status==='eligible'||c.parameterChoices?.options.length)
     .sort((a,b)=>Number(featKind(a.feat)==='archetype')-Number(featKind(b.feat)==='archetype')||
      Number(a.status!=='eligible')-Number(b.status!=='eligible'));
@@ -370,9 +375,10 @@ export function nextAdvancementFeatOptions(staged:CharacterSheet,prefix:readonly
   if(!result.ok)return result;
   character=result.character;
  }
- const slotIndex=prefix.length,complete=slotIndex===slots.length||
-  slots[slotIndex].kind==='free-archetype'&&freeArchetypeSlotUnfillable(character,freeArchetype);
- return {ok:true,character,slotIndex,complete,candidates:complete?[]:advancementFeatCandidates(character,slotIndex,undefined,freeArchetype)};
+ const slotIndex=prefix.length;
+ const offered=slotIndex===slots.length?[]:advancementFeatCandidates(character,slotIndex,undefined,freeArchetype);
+ const complete=slotIndex===slots.length||slots[slotIndex].kind==='free-archetype'&&!!freeArchetype&&!offered.some(pickable);
+ return {ok:true,character,slotIndex,complete,candidates:complete?[]:offered};
 }
 
 /** Fill only the independently authorized bonus slot on an already projected

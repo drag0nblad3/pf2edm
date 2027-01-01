@@ -14,6 +14,7 @@ const answers:Readonly<Record<string,{prompt:string;options:readonly HeritageOpt
  'heritages:cKgxEWnRVazFPi3M':{prompt:'Tsukumogami Poppet — body',options:[{value:'fire',label:'Wood or cloth (weakness to fire)'},{value:'electricity',label:'Metal (weakness to electricity)'},{value:'cold',label:'Ceramic (weakness to cold)'}]},
  'heritages:nlhVoQDfLKYM3j1l':{prompt:'Swimming Animal — way of life',options:[{value:'aquatic',label:'Aquatic (breathes water, swim Speed 30 feet)'},{value:'water-dwelling',label:'Water-dwelling (swim and land Speed 20 feet)'}]},
  'heritages:wB8xiQB4RDbzOOvR':{prompt:'Monstrous Skeleton — unarmed attack',options:[{value:'claw',label:'Claw (1d6 slashing)'},{value:'horn',label:'Horn (1d6 piercing)'},{value:'tail',label:'Tail (1d6 bludgeoning)'},{value:'wing',label:'Wing (1d6 bludgeoning)'}]},
+ 'heritages:3aKeX3q9hRdxgP1J':{prompt:'Mottle-Coat Centaur — home terrain',options:[{value:'arctic',label:'Arctic'},{value:'desert',label:'Desert'},{value:'forest',label:'Forest'},{value:'mountain',label:'Mountain'},{value:'plain',label:'Plains'},{value:'swamp',label:'Swamp'}]},
  'heritages:0Iv6LfT3UEt8taj5':{prompt:'Warden Human — benefit',options:[{value:'hp',label:'4 more maximum Hit Points'},{value:'fortitude',label:'Expert in Fortitude saves'},{value:'armor',label:'Trained in medium armor'}]},
 };
 /** Heritages that give one feat of the player's choice. */

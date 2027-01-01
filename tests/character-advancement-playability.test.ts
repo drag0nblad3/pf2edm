@@ -155,7 +155,8 @@ for(const className of names){
   assert.equal(next.levelAdvancementDraft,undefined);
   assert.equal(next.levelHistory?.at(-1)?.level,target);
   assert.equal(upgraded.downtimeLog?.[0]?.activityType,'level_up');
-  assert.deepEqual(next.weapons.map(w=>[w.potency,w.striking]),actor.weapons.map(w=>[w.potency,w.striking]),className+' unintended rune progression');
+  // A stance feat taken at this level brings its own attack; every weapon already owned keeps its runes.
+  assert.deepEqual(next.weapons.filter(w=>actor.weapons.some(o=>o.id===w.id)).map(w=>[w.potency,w.striking]),actor.weapons.map(w=>[w.potency,w.striking]),className+' unintended rune progression');
   const slots=classAdvancementEntitlements(className,target)!.featSlots;
   for(const [index,slot] of slots.entries()){
    const label=advancementSlotLabel(target,index,slot);

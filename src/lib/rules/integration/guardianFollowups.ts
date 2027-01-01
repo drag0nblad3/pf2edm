@@ -213,32 +213,18 @@ export function proudNailExtraDice(guardian: Combatant, target: Combatant): numb
 }
 
 // --- Shielded Attrition (L4, 1 action) ---
-export function resolveShieldedAttrition(
-  state: readonly Combatant[],
-  guardianId: string,
-  threateningEnemyIds: readonly string[],
-): Combatant[] | undefined {
-  const guardian = state.find((c) => c.id === guardianId);
-  if (!guardian || !ownsGuardian(guardian, GUARDIAN_FEAT_IDS.shieldedAttrition, 'Shielded Attrition', 4)) return undefined;
-  if (shieldIssues(state, guardianId).some((i) => i.code !== 'already-raised')) return undefined;
-  const debit = planCombatActionDebit(state, guardianId, 1);
-  if (!debit) return undefined;
-  let next = settleCombatConditionGrants(applyCombatActionDebit(state, debit), guardianId, [
-    { name: 'Shield Raised', durationRounds: 1, expiresAt: 'start', expiresOnId: guardianId },
-  ]);
-  next = next.map((c) => {
-    if (!threateningEnemyIds.includes(c.id) || c.side === guardian.side) return c;
-    return {
-      ...c,
-      sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, SHIELDED_ATTRITION_SOURCE, {
-        targetId: guardianId,
-        option: 'no-move-reaction-vs-allies',
-        duration: { kind: 'turns', actorId: guardianId, boundary: 'start', remaining: 1 },
-      }),
-    };
-  });
-  return next;
-}
+/** These foes could react to the guardian's own movement, so they cannot react to the movement of the guardian's allies. */
+export const markShieldedAttrition = (state: readonly Combatant[], guardianId: string, threateningEnemyIds: readonly string[]): Combatant[] => state.map((c) => {
+  if (!threateningEnemyIds.includes(c.id) || c.side === state.find((g) => g.id === guardianId)?.side) return c;
+  return {
+    ...c,
+    sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, SHIELDED_ATTRITION_SOURCE, {
+      targetId: guardianId,
+      option: 'no-move-reaction-vs-allies',
+      duration: { kind: 'turns', actorId: guardianId, boundary: 'start', remaining: 1 },
+    }),
+  };
+});
 
 export function blockedFromAllyMoveReactions(enemy: Combatant): boolean {
   return !!exclusiveScopedEffect(enemy.sourceScopedEffects ?? [], enemy.id, SHIELDED_ATTRITION_SOURCE);

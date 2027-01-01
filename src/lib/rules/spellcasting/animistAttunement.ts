@@ -55,6 +55,8 @@ export function projectAnimistAttunement(owner:Owner,selection:AnimistAttunement
  const grants=new Map<string,SpellEntry>();
  for(const record of attuned)for(const grant of record.spells){
    if(grant.rank>Math.ceil(owner.level/2))continue;
+   // A spell on the do-not-implement list is left out; the rest of its apparition still plays.
+   const hit=lookupCompendiumSpell(grant.name);if(hit?.sourceId===grant.sourceId&&isDniCompendiumSpell(hit))continue;
    const entry=resolveApparitionGrant(grant,owner.level);
    // A spell the game deliberately leaves out costs only itself, not the whole apparition.
    if(!entry){const hit=lookupCompendiumSpell(grant.name);if(hit&&hit.sourceId===grant.sourceId&&isDniCompendiumSpell(hit))continue;return;}

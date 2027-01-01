@@ -11,6 +11,9 @@ import type {DieRoller} from '../resolution/checks';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {hasScopedEffect,refreshScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {THEORETICAL_ACUMEN,acumenAgainst,spendAcumen} from './theoreticalAcumen';
+import {TALON_SWEEP} from './ancestryActionIds';
+import {armMiss} from './conditionResponses';
+import {shiftIntoStance} from './classStanceActions';
 import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
 import {isNear} from '../combat/gridGeometry';
 import {classOrSpellDC,resolveCombatSkillCheck,resolveEffectiveSave,resolveRolledEffectSave} from '../combat/statistics';
@@ -41,6 +44,8 @@ export interface StrikeReactionFacts {
  vapor?:boolean;
  /** The defender stands in dim or bright light. */
  lit?:boolean;
+ /** The attacker flanks the defender. */
+ flanked?:boolean;
  distanceFt?:number;
 }
 interface ReactionRoll {total:number;dc:number;degree:DegreeOfSuccess;label:string}
@@ -56,7 +61,9 @@ interface PublishedReaction {
  /** Costs no reaction. */
  free?:true;
  when(defender:Combatant,facts:StrikeReactionFacts):boolean;
- after?:(defender:Combatant)=>Combatant;
+ after?:(defender:Combatant,attackerId:string)=>Combatant;
+ /** What using it makes ready, when nothing about this attack changes. */
+ readies?:{label:string};
  /** Resistance the rules publish on that action instead of the feat. */
  resistance?:(defender:Combatant)=>number;
  /** It resists only these damage types. */
@@ -129,6 +136,9 @@ const rows:readonly PublishedReaction[]=[
   when:(d,f)=>!!f.weapon?.isRanged&&physicalWeapon(f)&&f.aware&&!f.offGuard&&((d.freeHands??0)>=1||wieldsMelee(d))},
  {id:'feats:e7nTmdVOcaVkn2Q9',name:'Deflecting Jewel',window:'targeting',traits:['occult','sarangay'],per:'hour',
   when:(_d,f)=>!!f.weapon?.isRanged&&f.aware},
+ {id:TALON_SWEEP,name:'Talon Sweep',window:'targeting',traits:['archetype'],when:(_d,f)=>f.flanked===true,
+  readies:{label:'shift into Talon Stance; if this Strike misses, Strike a creature flanking you'},
+  after:(d,attackerId)=>armMiss(shiftIntoStance(d,'Talon Stance'),attackerId)},
  {id:'feats:qIppU9rZRmgEA5pX',name:'Verbose Distraction',window:'targeting',traits:['archetype','auditory'],
   when:(_d,f)=>!!f.weapon&&!f.weapon.isRanged&&physicalWeapon(f)&&!hasCondition(f.attacker,'Deafened')},
  {id:THINK_TWICE_IMMUNITY,name:'Think Twice',window:'targeting',traits:['auditory','concentrate','emotion','fear','fighter','gunslinger','mental'],per:'attacker-day',
@@ -237,7 +247,7 @@ function ready(r:PublishedReaction,d:Combatant,attackerId:string,clock:AbilityCl
 function effectOf(r:PublishedReaction,d:Combatant,weapon:WeaponAttack|undefined,packets?:readonly DamagePacket[]):{value:number;targetDc?:number;flatDc?:number}|undefined{
  if(r.dc)return {value:0,targetDc:r.dc.of(d)};
  if(r.flatDc)return {value:0,flatDc:r.flatDc};
- if(r.marks||r.gains||r.roll||r.strike)return {value:0};
+ if(r.marks||r.gains||r.roll||r.strike||r.readies)return {value:0};
  const value=published(r,d,weapon,packets);
  return value>0?{value}:undefined;
 }
@@ -259,7 +269,7 @@ export function publishedReactionLabel(actionId:string,defender?:Combatant):stri
  if(r?.dc)return r.name+' (the attack rolls against your '+r.dc.label+(defender?' of '+r.dc.of(defender):'')+' instead of your AC)';
  if(r?.flatDc)return r.name+' (the flat check to target you is '+r.flatDc+' harder)';
  if(r?.resistance)return r.name+' (resistance'+(defender?' '+r.resistance(defender):'')+(r.types?' to '+r.types.join(', ').replace(/, ([^,]+)$/,' or $1')+')':' to all of this damage)');
- if(r?.marks||r?.gains||r?.roll||r?.strike)return r.name+' ('+(r.marks??r.gains??r.roll??r.strike)!.label+')';
+ if(r?.marks||r?.gains||r?.roll||r?.strike||r?.readies)return r.name+' ('+(r.marks??r.gains??r.roll??r.strike??r.readies)!.label+')';
  return r&&r.name+(r.window==='targeting'?' (bonus to AC against this attack)':' (resistance against this attack)');
 }
 export function publishedReactionChanges(id:string,d:Combatant,actionId:string,eventId:string,attacker:Combatant,weapon:WeaponAttack|undefined,clock:AbilityClock,natural?:number,facts:{packets?:readonly DamagePacket[];turnOwnerId?:string;roll?:DieRoller}={}):StateChange[]{
@@ -283,7 +293,7 @@ export function publishedReactionResult(actionId:string,d:Combatant,attacker:Com
 export function applyPublishedReaction(state:readonly Combatant[],change:StateChange):Combatant[]{
  const r=rows.find(x=>x.id===change.source.id),d=state.find(c=>c.id===change.entityId),{eventId,attackerId,value,encounterId,round,nowSeconds,natural,degree,free}=change.data,attacker=state.find(c=>c.id===attackerId);
  if(change.type!==PUBLISHED_REACTION_PAYMENT||!r||!d||typeof eventId!=='string'||!eventId||!attacker||free!==r.free||
-  typeof value!=='number'||!(r.dc||r.flatDc||r.marks||r.gains||r.roll||r.strike?value===0:value>0)||typeof encounterId!=='string'||typeof round!=='number'||nowSeconds!==undefined&&typeof nowSeconds!=='number')throw Error('Invalid published reaction receipt');
+  typeof value!=='number'||!(r.dc||r.flatDc||r.marks||r.gains||r.roll||r.strike||r.readies?value===0:value>0)||typeof encounterId!=='string'||typeof round!=='number'||nowSeconds!==undefined&&typeof nowSeconds!=='number')throw Error('Invalid published reaction receipt');
  const clock:AbilityClock={encounterId,round,...(nowSeconds!==undefined?{nowSeconds}:{})};
  if(!ready(r,d,attacker.id,clock))throw Error('Published reaction unavailable');
  const rolled=r.roll&&typeof natural==='number'?r.roll.of(d,attacker,natural).degree:undefined;
@@ -291,7 +301,7 @@ export function applyPublishedReaction(state:readonly Combatant[],change:StateCh
  let paid=r.free?d:spendCombatReaction(d,actionOf(r,d));
  if(r.per==='hour'||r.per==='ten-minutes')paid=clock.encounterId?spendTimedAction(paid,r.id,clock,PERIOD[r.per]):{...paid,daily:spendAbsoluteAction(paid.daily,r.id,clock.nowSeconds!,PERIOD[r.per])};
  if(r.per==='day')paid={...paid,daily:{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],r.id]}};
- if(r.after)paid=r.after(paid);
+ if(r.after)paid=r.after(paid,attacker.id);
  if(r.gains)paid=applyCombatConditionGrants(paid,[r.gains.of(d,change.id)]);
  const next=state.map(c=>c.id===d.id?paid:c.id===attacker.id&&rolled&&r.roll!.settle?r.roll!.settle(c,d,rolled):c);
  // A clock on the attacker's own turn is written without knowing who that is.

@@ -5,6 +5,7 @@ import type {MutationPort} from '../core/transactions';
 import {computeReachableCells,type ReachableCell} from '../combat/reachability';
 import {tileKey,getTileElevationFt,diagonalSteps,countPathDiagonals} from '../combat/gridGeometry';
 import {jumpCells} from '../combat/jumping';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {planGroundMovement,projectGroundMove,type GroundGeometry,type GroundPlan} from './groundMovement';
 import {activityChildInvocation,movementChildFacts} from './activityChild';
 import {runSequentialActivity} from './sequentialActivity';
@@ -21,6 +22,7 @@ export const longJumpDefinition:ActionDefinition={
 const checkedLeap:ActionDefinition={id:LONG_JUMP_LEAP,source:longJumpDefinition.source,automation:'automated',
  traits:{action:[{id:'move'}]},costs:[],target:{min:0,max:0,kind:'self'},
  effects:[{id:LONG_JUMP_LEAP+':movement',type:'ground.move',data:{}}]};
+const SPRINGING_LEAPER='feats:3HuiLoQuJKLAh5rV';
 type Point={x:number;y:number};
 type Move=Extract<GroundPlan,{route:'resolver'}>;
 type Selection={actorId:string;x:number;y:number};
@@ -33,22 +35,29 @@ function ray(actor:Combatant,destination:Point){
  if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||Math.max(Math.abs(x),Math.abs(y))<=2||x&&y&&Math.abs(x)!==Math.abs(y))return;
  return [Math.sign(x),Math.sign(y)] as const;
 }
+/** Springing Leaper (feats:3HuiLoQuJKLAh5rV): the jump may leave the line of the run-up. */
+const turnsInAir=(actor:Combatant)=>ownsPublishedFeat(actor,SPRINGING_LEAPER,['Ancestry']);
+type RunUp=ReachableCell&{dx:number;dy:number};
 /** The ordinary grid slice chooses a straight two-square run-up, then a
- * legal horizontal landing in that same direction. No feat or fake Stride. */
-export function runUpJumpCells(actor:Combatant,encounter:CombatEncounterData,tiles:Map<string,GridTile>,state:readonly Combatant[]){
- const result=new Map<string,ReachableCell>();
+ * legal horizontal landing in that same direction. No feat or fake Stride.
+ * Where several run-ups reach a landing, the shortest movement is used, as for a Stride. */
+function runUps(actor:Combatant,encounter:CombatEncounterData,tiles:Map<string,GridTile>,state:readonly Combatant[]){
+ const result=new Map<string,RunUp>(),free=turnsInAir(actor);
  for(const [dx,dy] of dirs){
   const path=runway(actor,dx,dy),x=actor.x+2*dx,y=actor.y+2*dy;
   const first=computeReachableCells(actor,encounter,tiles,[...state],'stride',undefined,false,path).get(tileKey(x,y));
   if(!first||path.some(key=>{const t=tiles.get(key);return (t?.elevationFt??0)!==actor.zFt;}))continue;
   const projected={...actor,x,y,zFt:getTileElevationFt(x,y,tiles),diagonalStepsThisTurn:diagonalSteps(actor)+countPathDiagonals(path)};
   for(const [key,cell] of jumpCells(projected,'long_jump',encounter,tiles,state.map(c=>c.id===actor.id?projected:c))){
-   const [lx,ly]=key.split(',').map(Number),direction=ray(actor,{x:lx,y:ly});
-   if(!direction||direction[0]!==dx||direction[1]!==dy||Math.max(Math.abs(lx-actor.x),Math.abs(ly-actor.y))<=2)continue;
-   result.set(key,{cost:first.cost+cell.cost,path:[...path,...cell.path.slice(1)]});
+   const [lx,ly]=key.split(',').map(Number),direction=ray(actor,{x:lx,y:ly}),ahead=direction?.[0]===dx&&direction[1]===dy,cost=first.cost+cell.cost,known=result.get(key);
+   if(!ahead&&(!free||lx===actor.x&&ly===actor.y)||known&&known.cost<=cost)continue;
+   result.set(key,{cost,path:[...path,...cell.path.slice(1)],dx,dy});
   }
  }
  return result;
+}
+export function runUpJumpCells(actor:Combatant,encounter:CombatEncounterData,tiles:Map<string,GridTile>,state:readonly Combatant[]):Map<string,ReachableCell>{
+ return runUps(actor,encounter,tiles,state);
 }
 export function longJumpRequest(id:string,actorId:string,x:number,y:number):ActionRequest{
  return {id,actorId,actionId:LONG_JUMP,targetIds:[],choices:{x,y}};
@@ -56,9 +65,8 @@ export function longJumpRequest(id:string,actorId:string,x:number,y:number):Acti
 function plan(state:readonly Combatant[],s:Selection,geometry?:GroundGeometry){
  const actor=state.find(c=>c.id===s.actorId);
  if(!actor||!geometry?.movementConsequences||geometry.movementConsequences.turnOwnerId!==actor.id)return;
- const direction=ray(actor,s);if(!direction)return;
- const [dx,dy]=direction,path=runway(actor,dx,dy);
- if(!runUpJumpCells(actor,geometry.encounter,geometry.tileMap,state).has(tileKey(s.x,s.y)))return;
+ const way=runUps(actor,geometry.encounter,geometry.tileMap,state).get(tileKey(s.x,s.y));if(!way)return;
+ const {dx,dy}=way,path=runway(actor,dx,dy);
  const first=planGroundMovement(state,actor.id,'stride',actor.x+dx*2,actor.y+dy*2,geometry,path);
  if(first.route!=='resolver')return;
  const projected=projectGroundMove(state,actor.id,first,geometry);

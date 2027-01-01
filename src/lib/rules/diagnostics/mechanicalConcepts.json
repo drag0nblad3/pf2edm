@@ -5900,5 +5900,65 @@
     "integrationEvidence": [
       "Source-bound area save shared roll from held weapon die, grip, type and rank"
     ]
+  },
+  {
+    "id": "activity.route-reaction-mark",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/moveActivities.ts",
+      "symbol": "planMoveActivity"
+    },
+    "testCandidate": "tests/move-activities.test.ts",
+    "integrationEvidence": [
+      "Move activity that raises a shield and marks the foes who could react along its route (Shielded Attrition)"
+    ]
+  },
+  {
+    "id": "response.answering-maneuver",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/answeringActions.ts",
+      "symbol": "ANSWERING_ACTIONS"
+    },
+    "testCandidate": "tests/answering-feats.cases.ts",
+    "integrationEvidence": [
+      "Prompted maneuvers that answer a miss, a blocked blow or an intercepted blow"
+    ]
+  },
+  {
+    "id": "spell.ally-origin-relay",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/warpSpace.ts",
+      "symbol": "spellRelayAllies"
+    },
+    "testCandidate": "tests/party-l6.cases.ts",
+    "integrationEvidence": [
+      "Spell measured from a consenting ally who pays a reaction (Spell Relay)"
+    ]
+  },
+  {
+    "id": "aid.saving-throw",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/preparedAid.ts",
+      "symbol": "saveAiders"
+    },
+    "testCandidate": "tests/party-l6.cases.ts",
+    "integrationEvidence": [
+      "Prepared Aid that answers an ally's Reflex save (Graceful Guidance)"
+    ]
+  },
+  {
+    "id": "mounted.character-pair",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/mountedPair.ts",
+      "symbol": "characterPair"
+    },
+    "testCandidate": "tests/party-l6.cases.ts",
+    "integrationEvidence": [
+      "One player character rides another and both keep their own turns"
+    ]
   }
 ]

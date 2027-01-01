@@ -67,10 +67,10 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    const chosen=choices.find(c=>c.id===decision.choiceId);if(decision.windowId!==windowId||!chosen)throw Error('Damage recipient choice changed');
    return chosen.decisionTargetId;
   },
-  chooseSaveBeforeRoll(target:Combatant,actionIds:readonly string[]){
-   if(!actionIds.length||target.side!=='pc'||target.defeated)return null;
+  chooseSaveBeforeRoll(target:Combatant,actionIds:readonly string[],/** An ally who helps with it. */reactor:Combatant=target){
+   if(!actionIds.length||reactor.side!=='pc'||reactor.defeated)return null;
    if(actionIds.some(a=>!a.startsWith('reaction:')))throw Error('Invalid pre-save reaction alternatives');
-   return offerMany('save',target.id,actionIds,target.id,'check.before',{window:'ancestry-save',kind:'save'});
+   return offerMany('save',reactor.id,actionIds,target.id,'check.before',{window:'ancestry-save',kind:'save'});
   },
   chooseSaveFortuneBeforeRoll(target:Combatant,actionId:string){
    if(target.side!=='pc'||target.defeated||actionId!=='fortune:bit-of-luck')return false;
