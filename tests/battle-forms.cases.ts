@@ -31,8 +31,10 @@ export function battleFormCases(entries:readonly CompiledEntry[],docs:readonly S
   const run=(edit:(text:string)=>string)=>{const d=structuredClone(spell);d.system.description.value=edit(text);return (borrows?checkBorrowedForms(e,d,rng()):checkFormEntry(e,d,rng(),1,true)).failures.length;};
   assert.equal(run(t=>t),0,spell.name);
   if(borrows){
-   // Another lending spell, or the same one a rank later.
-   for(const [what,from,to] of [['lender',/Item\.Pest Form/,'Item.Insect Form'],['rank',/Heightened \(2nd\)/,'Heightened (3rd)']] as const){
+   // Another lending spell, or the same one a rank later; or another of the one spell's forms.
+   const edits=/you can only transform into/.test(text)?[['lender',/Item\.Insect Form/,'Item.Pest Form'],['form',/transform into a mantis/,'transform into a beetle']] as const:
+    [['lender',/Item\.Pest Form/,'Item.Insect Form'],['rank',/Heightened \(2nd\)/,'Heightened (3rd)']] as const;
+   for(const [what,from,to] of edits){
     assert.match(text,from);assert.ok(run(t=>t.replace(from,to)),spell.name+' '+what);
    }
    continue;

@@ -8,6 +8,7 @@ import {primitiveCastChoices} from '../src/lib/compendium/primitiveSpellDisplay'
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
+import {dmInterpretedEntry} from '../src/lib/compendium/contentDni';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
 import {grantSpellheart} from '../src/lib/rules/effects/spellhearts';
@@ -101,6 +102,8 @@ export function checkSpellheartEntry(entry:CompiledEntry|undefined,doc:SourceDoc
  must(!offered(loose.actor).length&&!offered(loose.sheet).length,'a loose heart casts');
  for(const {name,rank,daily,text} of expect.spells){
   const sheetOption=offered(worn.sheet).find(o=>o.spell.name===name),facts=lookupCompendiumSpell(name);
+  // A spell left to the DM is offered in live campaigns only.
+  if(!sheetOption&&dmInterpretedEntry(facts?.sourceId,name)){must(buildCastOptions(worn.sheet,true).some(o=>o.activationItemId===item.id&&o.spell.name===name),name+' is not offered in live campaigns');continue;}
   if(!sheetOption){must(name&&entry.unresolvedClauses.some(c=>c.startsWith('Not played: Activate')&&c.includes(name)),name+' is neither offered nor listed');continue;}
   const cantrip=facts!.r===0,want=cantrip?5:rank??facts!.r;
   must(daily!==cantrip,name+' has the wrong limit: '+text.slice(0,60));

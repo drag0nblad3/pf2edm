@@ -20,6 +20,9 @@ export interface StrikeSaveRiderRow {
  grants?:Partial<Readonly<Record<DegreeOfSuccess,readonly RiderGrant[]>>>;
  /** A critical success protects from this creature's rider for so long. */
  immunitySeconds?:number;
+ immunityOn?:'any'|'success';
+ increaseExisting?:{condition:'Sickened'|'Stupefied';maximum:number};
+ criticalHitValue?:{condition:'Stupefied'|'Clumsy'|'Enfeebled';value:number};
  /** The attacker chooses one of these with each Strike. */
  modes?:readonly RiderMode[];
  /** A failure rolls on the proteans' warpwave table. */
@@ -43,8 +46,12 @@ const readRows=():StrikeSaveRiderRow[]=>(raw as unknown as readonly Compact[]).f
  return found.length===1?found:[];
 });
 // Lazy: bestiary imports rule modules that import this one.
+let parsedRows:StrikeSaveRiderRow[]|undefined;
+const sourceRows=()=>parsedRows??=readRows();
+/** Compact source proof only; safe during maneuver catalog initialization. */
+export const sourceStrikeSaveRider=(root:string,weapon:string,effect:string)=>sourceRows().some(r=>r.root===root&&r.slug===effect&&r.weaponIds.includes(weapon));
 let cache:Map<string,StrikeSaveRiderRow>|undefined;
-const active=()=>cache??=new Map([...reviewed,...readRows()].filter(row=>{
+const active=()=>cache??=new Map([...reviewed,...sourceRows()].filter(row=>{
  const source=lookupCreature(row.root);
  if(!source||source.level!==row.level||(row.failurePenalty
     ?row.outcomes!==undefined||!Number.isInteger(row.failurePenalty.maximum)||row.failurePenalty.maximum<2||row.failurePenalty.maximum>4
@@ -53,8 +60,8 @@ const active=()=>cache??=new Map([...reviewed,...readRows()].filter(row=>{
  const strikes=source.strikes.filter(s=>s.attackEffects.includes(row.slug));
  return abilities.length===1&&abilities[0].action==='passive'&&abilities[0].actions===null&&abilities[0].text===row.text&&abilities[0].slug===row.slug&&
   JSON.stringify(abilities[0].traits)===JSON.stringify(row.traits)&&row.text.includes('@Check['+row.save+'|dc:'+row.dc)&&
-  strikes.length===row.weaponIds.length&&strikes.every(s=>row.weaponIds.includes(s.id)&&(!s.isRanged||!!row.growth)&&s.attackEffects.length===1)&&
-  (!row.growth||strikes.filter(s=>s.name.toLowerCase()===row.growth!.strike).length===1);
+  strikes.length===row.weaponIds.length&&strikes.every(s=>row.weaponIds.includes(s.id)&&(!s.isRanged||!!row.growth||sourceStrikeSaveRider(row.root,s.id,row.slug))&&s.attackEffects.filter(x=>x===row.slug).length===1)&&
+  (!row.growth||row.growth.strike==='melee'&&strikes.every(s=>!s.isRanged)||strikes.filter(s=>s.name.toLowerCase()===row.growth!.strike).length===1);
 }).map(row=>[row.root,row] as const));
 export const isPublishedStrikeSaveRiderRoot=(id:string)=>active().has(id);
 export const publishedStrikeSaveRiderRow=(id:string)=>active().get(id);

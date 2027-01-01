@@ -204,14 +204,16 @@ export function checkBorrowedForms(entry:CompiledEntry,doc:SourceDoc,random:Rand
  const {system}=doc,text=String(system.description.value),failures:string[]=[],seen=new Set<string>(),item='@UUID\\[Compendium\\.pf2e\\.spells-srd\\.Item\\.([^\\]]+)\\]';
  const lenders=[...new RegExp('You can polymorph into any form listed in '+item).exec(text)?.slice(1).map(name=>({name,rank:1}))??[],...[...text.matchAll(new RegExp('Heightened \\((\\d+)\\w\\w\\)(?:</strong>)?\\s*You can also transform into the forms listed in '+item,'g'))].map(m=>({name:m[2],rank:Number(m[1])})),
   // One form of a spell, in place of what the spell gives its caster in their own shape.
-  ...[...text.matchAll(new RegExp('Heightened \\((\\d+)\\w\\w\\)(?:</strong>)?\\s*You can choose to take on the (\\w+)(?: elemental)? battle form from '+item+' instead of gaining','g'))].map(m=>({name:m[3],rank:Number(m[1]),only:m[2]}))];
- const beside=lenders.some(l=>'only' in l);
+  ...[...text.matchAll(new RegExp('Heightened \\((\\d+)\\w\\w\\)(?:</strong>)?\\s*You can choose to take on the (\\w+)(?: elemental)? battle form from '+item+' instead of gaining','g'))].map(m=>({name:m[3],rank:Number(m[1]),only:m[2]})),
+  ...[...text.matchAll(new RegExp("You gain the effects of "+item+", heightened to [^,]+['’]s (?:level|rank), and you can only transform into an? ([a-z ]+)\\.",'g'))].map(m=>({name:m[1],rank:Number(doc.system.level.value),only:m[2].toLowerCase()}))];
+ const beside=lenders.some(l=>'only' in l)&&!/You gain the effects of /.test(text);
  // No form gains anything past rank 9, and a rank 10 slot has its own rules: rank 10 is held to rank 9.
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',nowSeconds:600} as unknown as StrikeGeometry;
  let ran=0,accepted=0;
  if(!lenders.length)failures.push(entry.sourceId+': no lending spell in its text');
- for(let rank=1;rank<=10;rank++){
-  const level=rank*2-(random.next()<.5&&rank<10?0:1),mine=resolveSpellEntry(doc.name,1,'focus',level,true),lentRank=Math.min(rank,9),open=lenders.filter(l=>l.rank<=rank).map(l=>({spell:resolveSpellEntry(l.name,lentRank,'primal',level),only:'only' in l?l.only:undefined}));
+ const minRank=Number(doc.system.level.value);
+ for(let rank=minRank;rank<=10;rank++){
+  const level=rank*2-(random.next()<.5&&rank<10?0:1),mine=resolveSpellEntry(doc.name,minRank,'focus',level,true),lentRank=Math.min(rank,9),open=lenders.filter(l=>l.rank<=rank).map(l=>({spell:resolveSpellEntry(l.name,lentRank,'primal',level),only:'only' in l?l.only:undefined}));
   const person1=(spell:SpellEntry,over:Partial<Combatant>={})=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:10,y:10,ac:31,speedFt:25,actionsRemaining:3,freeHands:2,attacksThisTurn:0,tempHp:0,playerAttributes:{str:4,dex:4,con:2,int:0,wis:4,cha:0},className:'Animist',skills:{athletics:2,acrobatics:2,stealth:2},
    weapons:[weapon({id:'fist',name:'Fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:3,traits:['unarmed','agile'],isRanged:false,reachFt:5})],conditions:[],focusSpells:spell.isFocus?[spell]:[],focusPointsCurrent:1,focusPointsMax:1,
    spellcasters:[{name:'Fuzz',tradition:'primal',castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{[lentRank]:1},slotsUsed:{},spells:spell.isFocus?[]:[spell]} as unknown as SpellcasterProfile],...over});
@@ -221,6 +223,7 @@ export function checkBorrowedForms(entry:CompiledEntry,doc:SourceDoc,random:Rand
   };
   const forms=open.flatMap(({spell,only})=>(battleFormChoices(spell)??[{key:undefined,sourceLabel:spell.name}]).filter(c=>!only||c.sourceLabel.toLowerCase()===only).map(c=>({spell,key:c.key,name:c.sourceLabel})));
   try{
+   if(lenders.some(l=>'only' in l)&&!beside&&!forms.length)throw Error('the lending spell has no such form');
    same('choices at rank '+rank,battleFormChoices(mine)?.filter(c=>c.key!==OWN_SHAPE).map(c=>c.sourceLabel),forms.length>(beside?0:1)?forms.map(f=>f.name):undefined);
    if(beside&&battleFormChoices(mine)?.some(c=>c.key===OWN_SHAPE)!==(forms.length?true:undefined))throw Error('the caster cannot keep their own shape');
    if(!forms.length){seen.add('rank '+rank);continue;}
@@ -233,14 +236,19 @@ export function checkBorrowedForms(entry:CompiledEntry,doc:SourceDoc,random:Rand
     for(const key of ['ac','size','speedFt','alternateSpeeds','weapons','skills','resistances','weaknesses','senseRanges','vision','tempHp','x','y'] as const)same(form.name+' '+key,a[key]??null,b[key]??null);
     same('Focus Points',a.focusPointsCurrent,0);same('actions',a.actionsRemaining,3-Number(system.time.value));
     if(battleFormCheckpointIssue(a))throw Error(battleFormCheckpointIssue(a));
-    // It lasts while Sustained, to a minute at most.
+    // Sustained borrowed forms last while Sustained; non-sustained forms last their stated duration without sustaining.
     let all:readonly Combatant[]=took.snapshot.state;
     const boundary=(phase:'start'|'end')=>{all=tickConditionDurations(all as Combatant[],['comb-pc-caster'],phase,{encounter,tileMap:new Map()}).combatants;},end=()=>boundary('end'),begin=()=>{boundary('start');all=all.map(c=>({...c,actionsRemaining:3}));};
     end();if(!all[0].battleForm)throw Error('ended with the turn it was cast');
-    begin();const [choice]=sustainConditionChoices(all,'comb-pc-caster');if(!choice)throw Error('it cannot be Sustained');
-    const kept=planNativeEffectLifecycle(all,'comb-pc-caster','comb-pc-caster',choice.targetId,choice.name,choice.applicationId,'sustain');if(!kept)throw Error('Sustain was refused');
-    end();if(all[0].battleForm)throw Error('went on without a Sustain');
-    all=kept;end();if(!all[0].battleForm)throw Error('ended although Sustained');
+    begin();
+    if(system.duration?.sustained){
+     const [choice]=sustainConditionChoices(all,'comb-pc-caster');if(!choice)throw Error('it cannot be Sustained');
+     const kept=planNativeEffectLifecycle(all,'comb-pc-caster','comb-pc-caster',choice.targetId,choice.name,choice.applicationId,'sustain');if(!kept)throw Error('Sustain was refused');
+     end();if(all[0].battleForm)throw Error('went on without a Sustain');
+     all=kept;end();if(!all[0].battleForm)throw Error('ended although Sustained');
+    }else{
+     end();if(!all[0].battleForm)throw Error('ended early without Sustain');
+    }
     seen.add('rank '+rank);
    }
    for(const [over,choice,said] of [[{actionsRemaining:0},undefined,'too few actions'],[{focusPointsCurrent:0},undefined,'no Focus Point'],[{conditions:[{name:'Enlarged' as const,sourceId:'x',durationRounds:5,sizeChange:{originalSize:'Medium' as const,reachBonusFt:5,meleeDamageBonus:2}}]},undefined,'already polymorphed'],[{},'no-such-form','no such form']] as const){
@@ -249,6 +257,6 @@ export function checkBorrowedForms(entry:CompiledEntry,doc:SourceDoc,random:Rand
    }
   }catch(error){failures.push(entry.sourceId+' rank '+rank+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...Array.from({length:10},(_,i)=>'rank '+(i+1)),'too few actions','no Focus Point','already polymorphed','no such form'];
+ const must=[...Array.from({length:11-minRank},(_,i)=>'rank '+(i+minRank)),'too few actions','no Focus Point','already polymorphed','no such form'];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }

@@ -6,13 +6,16 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
 import {packs as bestiaryPacks,revision as bestiaryRevision,convert} from './build-pf2e-bestiary.mjs';
-import {lookupCreature,instantiateCreature} from '../src/lib/bestiary';
+import {lookupCreature,instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {footprintWidth,normalizeCreatureSize,creatureDistanceFt} from '../src/lib/rules/combat/gridGeometry';
 import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
 import {bindReviewedFormula} from '../src/lib/rules/integration/reviewedPrimitiveValues';
+import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeaponCapability';
+import {embeddedEntries} from '../src/lib/rules/imports/compiledEntries';
+import {isDniMonsterAbility} from '../src/lib/monsterSpells';
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../src/types/pf2e';
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -135,7 +138,7 @@ export async function sweepStrikes(input:string,output:string){
    const target={...t,...strikeFixtureTargetPosition(attacker,weapon),reactionAvailable:false};
    const fixture={attackerSize:attacker.size,targetSize:target.size,distanceFt:creatureDistanceFt(attacker,target),meleeReachFt:weapon.isRanged?null:meleeReachFt(attacker,weapon)};
    const state=[attacker,target],snapshot=initialCombatantSnapshot(state);
-   const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id}};
+   const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:0,turnOwnerId:attacker.id}};
    const request=strikeRequest('strike:'+row.id,attacker.id,target.id,weapon.id);
    const preview=previewBasicAction(snapshot,request,geometry);
    if(preview.route!=='resolver'||!preview.result.allowed){add(row,'route',preview.route==='resolver'?preview.result.issues[0]?.message??'preview rejected':preview.route,{weaponTraits:weapon.traits,attackEffects:weapon.attackEffects??[],isRanged:weapon.isRanged,fixture});continue;}
@@ -173,4 +176,34 @@ export async function sweepStrikes(input:string,output:string){
  writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
  console.log('STRIKE_GAMEPLAY_SWEEP '+JSON.stringify({...result,sourceAudit:{groups:sourceAudit.groups.slice(0,30),parents:sourceAudit.details.length},rows:undefined,batches:result.batches.slice(0,25)}));
 }
-if(import.meta.main){const [,,input,output]=process.argv;if(!input||!output)throw Error('Expected content.jsonl output.json');await sweepStrikes(input,output);}
+/** Every shipped compact root, regardless of level. This deliberately
+ * reports static capability and compiled-name evidence, not gameplay
+ * certification. Each grouped issue retains the exact source weapon IDs. */
+export function catalogStrikeAdmission(output:string){
+ const rows=[];
+ const groups=new Map<string,{issue:string;mechanism:string;strikes:string[]}>();
+ for(const root of searchCreatures({limit:100000})){
+  try{
+   const e=instantiateCreature({compendiumId:root.id,id:'audit',spawnX:5,spawnY:5});
+   const encounter={id:'catalog-audit',title:'Audit',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:32,gridHeight:32,ambientLight:'bright',terrainTiles:[],pcSpawns:[],enemies:[e]} as CombatEncounterData;
+   const a=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy');
+   if(!a)throw Error('No instantiated combatant');
+   const compiled=embeddedEntries.get(root.id)??[];
+   const strikes=a.weapons.map(w=>({id:w.id,name:w.name,traits:w.traits,effects:w.attackEffects??[],ranged:w.isRanged,issues:strikeWeaponNativeIssues(a,w,encounter)}));
+   for(const w of strikes)for(const issue of w.issues){
+    const mechanisms=issue.includes('effect')&&w.effects.length?w.effects:issue==='Unsupported weapon trait'?w.traits:['(other)'];
+    for(const mechanism of new Set(mechanisms)){
+     const key=JSON.stringify([issue,mechanism]),g=groups.get(key)??{issue,mechanism,strikes:[]};
+     g.strikes.push(root.id+'/item:'+w.id);groups.set(key,g);
+    }
+   }
+   rows.push({id:root.id,name:root.name,level:root.level,strikes,abilities:e.abilities.map(v=>({name:v.name,slug:v.ruleSlug,dni:isDniMonsterAbility(root.id,v),compiledNameMatch:compiled.some(e=>e.actions.some(x=>x.source.name===v.name)||e.rules.some(r=>r.source.name===v.name))}))});
+  }catch(err){rows.push({id:root.id,name:root.name,level:root.level,error:String(err)});}
+ }
+ const strikes=rows.flatMap(r=>r.strikes??[]),abilities=rows.flatMap(r=>r.abilities??[]);
+ const summary={roots:rows.length,instantiated:rows.filter(r=>!r.error).length,strikes:strikes.length,blockedStrikes:strikes.filter(w=>w.issues.length).length,abilityOccurrences:abilities.length,compiledNameMatches:abilities.filter(a=>a.compiledNameMatch).length,dni:abilities.filter(a=>a.dni).length};
+ const result={schemaVersion:1,scope:'Static weapon gates only; grouped co-occurring traits are leads, not proven causes. Compiled name match is not runtime evidence.',summary,groups:[...groups.values()].sort((a,b)=>b.strikes.length-a.strikes.length||a.issue.localeCompare(b.issue)||a.mechanism.localeCompare(b.mechanism)),rows};
+ writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
+ console.log('CATALOG_ADMISSION '+JSON.stringify(summary));
+}
+if(import.meta.main){const [,,input,output]=process.argv;if(!input||!output)throw Error('Expected content.jsonl output.json or --catalog-admission output.json');if(input==='--catalog-admission')catalogStrikeAdmission(output);else await sweepStrikes(input,output);}
