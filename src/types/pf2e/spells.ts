@@ -83,6 +83,7 @@ export interface SpellCastVariant {
   targetCount?:SpellTargetCount;
   rangeFt:number;
   areaRadiusFt?:number;
+  areaSquare?:true;
   saveType?:SaveKey;
   isSpellAttack?:boolean;
   damageFormula?:string;

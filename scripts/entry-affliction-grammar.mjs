@@ -22,7 +22,10 @@ function stage(text,unplayed){
  if(/^(?:no effect|carrier(?: with no (?:ill )?effects?)?)$/.test(timed[1]))return out;
  // "Sickened 1 and the creature can't reduce its Sickened value below 1": the stage holds it there.
  const held=/^(.*\bsickened 1) and the creature can['’]t reduce its sickened value below 1$/.exec(timed[1]);
- for(const part of (held?held[1]:timed[1]).replace(/,?(?: (?:plus|and))+ /g,', ').split(', ')){
+ // The stage lasts a day or more, and nothing in a fight lessens drained.
+ const lasting=/^(.*\bdrained [1-4]) and can['’]t recover from the drained condition until the (?:disease|poison) is cured$/.exec(timed[1]);
+ if(lasting)unplayed.push("The creature can't recover from drained until it is cured.");
+ for(const part of (held?held[1]:lasting?lasting[1]:timed[1]).replace(/,?(?: (?:plus|and))+ /g,', ').split(', ')){
   const damage=new RegExp('^(?:@damage\\[('+dice+')\\[('+types+')\\](?:\\|traits:[a-z,]+)?\\]|('+dice+') ('+types+'))(?: (?:'+types+'))?(?: damage)?$').exec(part),condition=new RegExp('^(?:('+ranked+') ([1-4])|('+flat+'))$').exec(part);
   const slowed=/^[–-](5|10|15|20|25|30)-foot status penalty to (all speeds|speed)$/.exec(part);
   const bleed=new RegExp('^('+dice+') persistent bleed damage$').exec(part),blind=/^blinded for ([1-9][0-9]*) (round|minute)s?$/.exec(part);

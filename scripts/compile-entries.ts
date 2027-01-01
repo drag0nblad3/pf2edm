@@ -775,7 +775,7 @@ function onceSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]
  if('refused' in read)return;
  const kind=!('save' in read.data)?'ground':'on' in read.data?'area':'save';
  return {status:'partial',rules:[],triggers:[],resources:[],
-  unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...[...read.unplayed,...reviewed].map(c=>notPlayed+c)],
+  unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...[...read.unplayed,...afflicts?.unplayed??[],...reviewed].map(c=>notPlayed+c)],
   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},automation:'automated',
    costs:[{id:d.id+'/cost',resource:'actions',amount:Number(system.time.value)}],target:read.data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},
    effects:[{id:d.id+'/'+kind,type:'spell.'+kind,data:{...read.data,...(afflicts?{affliction:afflicts.affliction,...(afflicts.first?{first:afflicts.first}:{})}:{})} as unknown as EffectDefinition['data']}]}]};

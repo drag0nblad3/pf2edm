@@ -16,11 +16,12 @@ const formula=(v:unknown):v is string=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|
 const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
 const damageType=(v:unknown)=>typeof v==='string'&&damageTypes.includes(v);
 function validVariant(v:unknown):v is SpellCastVariant{
- if(!object(v)||!keys(v,['actions','traits','targetType','targetCount','rangeFt','areaRadiusFt','saveType','isSpellAttack','damageFormula','damageType','damageComponents','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','compiledEffect']))return false;
+ if(!object(v)||!keys(v,['actions','traits','targetType','targetCount','rangeFt','areaRadiusFt','areaSquare','saveType','isSpellAttack','damageFormula','damageType','damageComponents','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','compiledEffect']))return false;
  if(v.traits!==undefined&&(!Array.isArray(v.traits)||v.traits.length>32||!v.traits.every(t=>typeof t==='string'&&/^[a-z][a-z0-9-]*$/.test(t))||new Set(v.traits).size!==v.traits.length))return false;
  if(!costs.includes(v.actions as Cost)||typeof v.targetType!=='string'||!targets.includes(v.targetType)||!nonnegative(v.rangeFt))return false;
  const area=['aoeBurst','aoeCone','aoeLine','emanation'].includes(v.targetType);
  if(v.areaRadiusFt!==undefined&&(!area||!nonnegative(v.areaRadiusFt)||v.areaRadiusFt===0))return false;
+ if(v.areaSquare!==undefined&&(v.areaSquare!==true||v.targetType!=='aoeBurst'))return false;
  if(v.targetType==='aoeBurst'&&v.areaRadiusFt===undefined)return false;
  if(v.saveType!==undefined&&!['fortitude','reflex','will'].includes(String(v.saveType)))return false;
  if(v.isSpellAttack!==undefined&&typeof v.isSpellAttack!=='boolean')return false;
@@ -50,7 +51,7 @@ function validVariant(v:unknown):v is SpellCastVariant{
 /** Replace all variant-owned mechanics, including absent fields. Retain
  * spell identity, provenance, traits, resource flags and rank. */
 function materialize(base:SpellEntry,v:SpellCastVariant):SpellEntry{
- const {castVariants,actions,targetType,targetCount,rangeFt,areaRadiusFt,saveType,isSpellAttack,damageFormula,damageType,damageComponents,
+ const {castVariants,actions,targetType,targetCount,rangeFt,areaRadiusFt,areaSquare,saveType,isSpellAttack,damageFormula,damageType,damageComponents,
  healFormula,persistentDamage,saveOutcomes,saveModifiers,saveImmunity,conditionApplied,compiledEffect,...identity}=base;
  const resolved={...identity,...v};
  // Heal Companion's concentrate trait applies only to the two-action form.

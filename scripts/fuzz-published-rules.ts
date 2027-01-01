@@ -151,7 +151,7 @@ export function publishedExpected(rules:readonly Rule[],rank:number,level:number
    for(const on of named?['new']:JSON.stringify(r.predicate)==='["unarmed"]'?['fist']:['fist','sword'])put(diceRow(on,{count:value,sides:Number(r.dieSize.slice(1)),type:r.damageType,category:r.category??'ordinary',criticalOnly:r.critical===true}),1);
   }else if(r.selector==='damage')for(const on of ['fist','sword'])put('damage bonus '+on,value);
   else{
-   const said=JSON.stringify(r.predicate),to=[r.selector].flat().flatMap(s=>s==='saving-throw'?['fortitude','reflex']:s==='cha-based'?['deception','intimidation']:s==='skill-check'?checks.map(c=>c[0]):[s]);
+   const said=JSON.stringify(r.predicate),to=[r.selector].flat().flatMap(s=>s==='saving-throw'?['fortitude','reflex']:s==='cha-based'?['deception','intimidation']:s==='skill-check'?checks.map(c=>c[0]):said?.includes('"action:')?[s.replace(/-dc$/,'')]:[s]);
    const during=(action:string)=>said===undefined||said.includes('"action:'+action+'"');
    if(said===undefined&&to.some(s=>s==='attack'||s==='attack-roll'))for(const row of ['to hit with fist','to hit with sword','spell-attack'])add(row,value);
    for(const [skill,action] of checks)if(to.includes(skill)&&during(action))add('check '+skill+' '+action,value);

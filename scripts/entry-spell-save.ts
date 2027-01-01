@@ -301,7 +301,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
   if(area.details&&area.details!==area.value+'-foot-radius '+area.type&&area.details!==area.value+'-foot-radius '+area.type+' centered on you'||aim||!square&&!['burst','cone','line','emanation'].includes(area.type)||(area.type==='burst'||square)!==!!feet||range&&area.type!=='burst'&&!square)return {refused:'area'};
   target={kind:'area',shape:(square?'burst':area.type) as 'burst',rangeFt:area.type==='burst'||square?feet:area.value,...(area.heightFt?{heightFt:area.heightFt}:{}),...(square?{square:true as const}:{})};
  }else{
-  const who=/^(?:1|(\d+)|up to (\d+)) (living )?(?:creatures?|enem(?:y|ies))(?: with a land Speed greater than yours| that has a soul)?$/.exec(aim);
+  const who=/^(?:1|(\d+)|up to (\d+)) (living )?(?:creatures?|enem(?:y|ies))(?: with a land Speed greater than yours| that has a soul| with bones or a natural exoskeleton| or an undattended object of 2 Bulk or less)?$/.exec(aim);
   if(!who||!feet)return {refused:'target '+aim+' / '+range};
   living=!!who[3];most=Number(who[1]??who[2]??1);target={kind:'creature',rangeFt:feet};
  }
@@ -312,7 +312,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
  const lingering=saidPersistent(told,rises,system.damage);
  if(lingering&&height)height.damage={...height.damage,said:lingering.more};
  let last=10;
- const unplayed:string[]=[...(traits.includes('morph')?['Conflicts with other morph effects are not checked.']:[]),...(told.some(l=>l.includes(' and unsecured objects in the area move'))?['Unsecured objects are not moved.']:[]),...(told.some(l=>l.includes('; unattended objects automatically fail'))?['Unattended objects are not damaged or moved.']:[]),...(told.some(l=>l.includes('penalty to its checks and DCs'))?['Its spell and class DCs are not lowered.']:[])],targetSteps:(readonly [number,number])[]=[];
+ const unplayed:string[]=[...(/with bones or a natural exoskeleton$/.test(aim)?['The game does not check that the target has bones or a natural exoskeleton.']:[]),...(traits.includes('morph')?['Conflicts with other morph effects are not checked.']:[]),...(told.some(l=>l.includes(' and unsecured objects in the area move'))?['Unsecured objects are not moved.']:[]),...(told.some(l=>l.includes('; unattended objects automatically fail'))?['Unattended objects are not damaged or moved.']:[]),...(told.some(l=>l.includes('penalty to its checks and DCs'))?['Its spell and class DCs are not lowered.']:[])],targetSteps:(readonly [number,number])[]=[];
  let weaker:{readonly every:number;readonly by:number;readonly multiplied?:true}|undefined,wider:{readonly every:number;readonly by:number}|undefined,targetEvery:{readonly every:number;readonly by:number}|undefined;
  for(const printed of rises){
   if(left.includes(labelled(printed)))continue;

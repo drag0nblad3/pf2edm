@@ -3994,6 +3994,70 @@
     "The visions are personal to each foe in the area, and you can't use this spell to discern a murderer by guessing a name.",
     "A creature that truly knows no one who died with any sort of grievance to that creature is immune to this effect."
    ]
+  },
+  "spells:vUEkyqkjDwBDLMZZ": {
+   "flavor": [
+    "You conjure frigid water and douse an ally, fortifying their resolve."
+   ],
+   "unplayed": [
+    "The target can immediately attempt a Will save with a +2 circumstance bonus against an ongoing emotion effect or against the Frightened or Stupefied condition, suppressing the effect or condition for the duration on a success."
+   ]
+  },
+  "spells:MavAJJo6jhQfdBXW": {
+   "flavor": [
+    "A tiny, bone-white moth emerges from your open mouth.",
+    "It shakes itself off, spreads its wings, and flies toward your foe, brushing its wings against their exposed skin.",
+    "The moth carries a disease that causes a victim's bones to quickly grow soft and eventually melt."
+   ],
+   "restated": [
+    {
+     "printed": "The moth only briefly brushes its wings against the target. ",
+     "said": ""
+    },
+    {
+     "printed": "The moth lands on the target, kissing the spot with its fluttering. ",
+     "said": ""
+    },
+    {
+     "printed": "The moth lands on an open wound, targeting it with its kiss. ",
+     "said": ""
+    }
+   ]
+  },
+  "spells:lqxh1qgJG5ujSHXI": {
+   "flavor": [
+    "You conjure a magical hook and rope that hurtles toward the target and pulls them to you."
+   ],
+   "unplayed": [
+    "If the target is a willing ally or unattended object, they automatically fail the save."
+   ],
+   "restated": [
+    {
+     "printed": "The target is pulled to the nearest empty space adjacent to you.",
+     "said": "The target is pulled 15 feet toward you."
+    },
+    {
+     "printed": "As failure, and the target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] for 1 round.",
+     "said": "The target is pulled 15 feet toward you and is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] for 1 round."
+    }
+   ]
+  },
+  "spells:wsTUiEOkYIrKSFBY": {
+   "flavor": [
+    "You call forth the metal that flows through your veins, welding it together with the weapon you wield."
+   ],
+   "unplayed": [
+    "You can't drop your weapon."
+   ],
+   "printed": [
+    "says: you gain a your against attempts to you."
+   ],
+   "restated": [
+    {
+     "printed": "For the duration of this spell, you can't drop your weapon, and you gain",
+     "said": "You can't drop your weapon. You gain"
+    }
+   ]
   }
  }
 }
