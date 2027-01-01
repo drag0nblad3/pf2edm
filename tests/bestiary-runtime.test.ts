@@ -40,7 +40,15 @@ for (const c of searchCreatures({minLevel:-1,maxLevel:4}).filter(c=>c.strikes.le
  if(addedDagger)assert.deepEqual(instantiated.weapons[c.strikes.length],makeScavengerDagger());
  if(addedJavelin)assert.deepEqual(instantiated.weapons[c.strikes.length],makeOrcJavelin());
  if(addedBottle)assert.deepEqual(instantiated.weapons[c.strikes.length],makeDockhandBottle());
- for(let i=0;i<c.strikes.length;i++){assert.deepEqual(instantiated.weapons[i].damageComponents,c.strikes[i].damageComponents);assert.deepEqual(instantiated.weapons[i].attackEffects,c.strikes[i].attackEffects);} assert.equal(instantiated.abilities.length,c.abilities.length+c.spells.length);
+ for(let i=0;i<c.strikes.length;i++){assert.deepEqual(instantiated.weapons[i].damageComponents,c.strikes[i].damageComponents);assert.deepEqual(instantiated.weapons[i].attackEffects,c.strikes[i].attackEffects);}
+ // A Strike that names a maneuver the abilities leave out adds that one action, and nothing else does.
+ const added=instantiated.abilities.slice(c.abilities.length,instantiated.abilities.length-c.spells.length);
+ for(const ability of added){
+  assert.ok(c.strikes.some(w=>w.attackEffects.includes(ability.ruleSlug!)),c.name+' '+ability.name);
+  assert.ok(!c.abilities.some(a=>a.name===ability.name));
+ }
+ assert.equal(new Set(added.map(a=>a.name)).size,added.length);
+ assert.equal(instantiated.abilities.length,c.abilities.length+c.spells.length+added.length);
  for (const [i,ability] of c.abilities.entries()) assert.deepEqual(instantiated.abilities[i].traits,ability.traits);
  assert.deepEqual(instantiated.manualReview,c.notes.filter(n=>n!=='Large creature footprint requires adjudication.'));
  assert.equal(instantiated.size,normalizeCreatureSize(c.size));

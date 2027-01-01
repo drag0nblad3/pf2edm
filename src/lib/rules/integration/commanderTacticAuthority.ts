@@ -1,5 +1,5 @@
-import {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticIds';
-export {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticIds';
+import {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,trainingTacticName} from './commanderTacticIds';
+export {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,trainingTacticName} from './commanderTacticIds';
 import {COMMANDERS_COMPANION_SOURCE,ownsCommandersCompanion} from '../../pf2eCompanions';
 import {expandedCommanderTacticGranted} from '../../commanderTactics';
 import type {Combatant,CharacterSheet} from '../../../types/pf2e';
@@ -68,7 +68,6 @@ export function pincerCheckpointIssue(state:readonly Combatant[],owner:Combatant
 }
 
 export const trainingTactic=(id:string)=>id===NAVAL_TRAINING||id===MOUNTAINEERING_TRAINING;
-export const trainingTacticName=(id:string)=>id===NAVAL_TRAINING?'Naval Training':'Mountaineering Training';
 function validTrainingMark(actor:Combatant,e:NonNullable<Combatant['sourceScopedEffects']>[number]){
  return actor.side==='pc'&&trainingTactic(e.sourceId)&&isValidScopedEffect(e)&&e.ownerId===actor.id&&e.targetId===actor.id&&e.duration.kind==='turns'&&e.duration.actorId===e.option&&e.duration.boundary==='end'&&[1,2].includes(e.duration.remaining);
 }

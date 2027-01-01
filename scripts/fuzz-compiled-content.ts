@@ -1,3 +1,4 @@
+import {strikeListedManeuverDocs} from './compile-entries';
 // Headless verification of Unified IR (slice 3.2). Checks every compiled entry
 // against its pinned source, every passive rule against an independent reading,
 // and every executable action in the live engine. It reports three things and
@@ -163,7 +164,7 @@ export type GapKind='data'|'engine'|'harness';
 const dataGaps=new Set(['creature is not in the runtime bestiary','creature has no supported combat action','creature cannot be placed','creature has no ready melee Strike',
  'creature is placed without its shield','the only allowed attack is missing from the runtime bestiary','item has no live stock']);
 const engineGaps=new Set(['no live action plays these mechanics','no live action plays this defense','owner is not granted the live action',
- 'poison has no live delivery','no poisoned Strike','no poisoned Strike is native','no melee Strike lists it','a Strike that lists it is not native','a Strike it makes is not native','the ability it recharges has no live action']);
+ 'poison has no live delivery','no poisoned Strike','no poisoned Strike is native','no eligible Strike lists it','a Strike that lists it is not native','a Strike it makes is not native','the ability it recharges has no live action']);
 export const gapKind=(gap:string):GapKind=>dataGaps.has(gap)?'data':engineGaps.has(gap)||gap.startsWith('owner Strike not native: ')?'engine':'harness';
 const catalogRow=()=>({sources:0,dni:0,nonMechanical:0,eligible:0,started:0,textComplete:0,verified:0});
 
@@ -191,7 +192,7 @@ export interface EntryPlay{readonly trials:number;readonly accepted:number;reado
 const entryRandom=(seed:number,id:string)=>{let h=seed>>>0;for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return new SeededRandom(h);};
 export const effectDocs=(docs:readonly SourceDoc[])=>docs.filter(d=>d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'||String(d.system.usage?.value).startsWith('etched-onto-'));
 export const isExecutable=(e:CompiledEntry)=>e.actions.some(a=>a.automation==='automated');
-export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action')]:[d];
+export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action'),...strikeListedManeuverDocs(d)]:[d];
 /** Dice can miss a rare case, such as one critical success, in one short run.
  * An entry whose play was clean but left a case unmet is played for longer. */
 export function playEntry(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:readonly CompiledEntry[],effects:readonly SourceDoc[]):EntryPlay{

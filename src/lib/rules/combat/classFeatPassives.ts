@@ -17,6 +17,7 @@ import {exclusiveScopedEffect,isValidScopedEffect} from '../effects/sourceScoped
 import {isDniFeat} from '../../compendium/contentDni';
 import {isAirborne} from './groundContact';
 import {wornArmorInnovationId} from '../integration/inventorArmorInnovation';
+import {spatialCreatureCheckModifiers} from '../imports/ownedCheckRules';
 
 type Grant={id:string;name:string;classes:readonly string[];level:number;feature?:boolean};
 const rows={
@@ -299,7 +300,7 @@ export function despairAuraReaches(owner:Combatant,enemy:Combatant,unblocked:(a:
 /** The save caller must establish actual area targeting. Spatial bonuses
  * enter the ordinary typed stack, so overlapping guardians do not stack. */
 export function classFeatSpatialSaveModifiers(state:readonly Combatant[],recipient:Combatant,save:string,traits:readonly string[]|undefined,area:boolean,unblocked:(a:Combatant,b:Combatant)=>boolean):NumericModifier[]{
- const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
+ const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=save==='fortitude'||save==='reflex'||save==='will'?spatialCreatureCheckModifiers(recipient,{kind:'save',statistic:save,effectTraits:traits},state,unblocked,area):[];
  for(const owner of state){
   if(tags.has('fear')&&despairAuraReaches(owner,recipient,unblocked))
    out.push({source:despair.source+':'+owner.id,type:'circumstance',value:-1});

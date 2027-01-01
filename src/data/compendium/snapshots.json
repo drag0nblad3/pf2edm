@@ -28,8 +28,8 @@
       "upstreamRevision": null
     },
     "creatures.json": {
-      "count": 1376,
-      "sha256": "4fee7b3f29d3ba733a02b8e42c5bd7acb894ad7ee0b2e2d42f0bcc92b3f79687",
+      "count": 1377,
+      "sha256": "b248d69b01080e093fd731f362f16857425bc86fe7018f35c5c263b66d10649f",
       "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     },
     "equipment.json": {

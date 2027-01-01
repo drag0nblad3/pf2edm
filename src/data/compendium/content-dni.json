@@ -21371,6 +21371,69 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Player-chosen secret topic with GM-adjudicated social/interrogation checks."
+    },
+    {
+      "id": "spells:5z1700cfG8Ybm0e6",
+      "name": "False Nature",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Free-form illusion making an object appear as any player-stated nonspecific object."
+    },
+    {
+      "id": "spells:OM5NeD7a1CYNqy8S",
+      "name": "Liminal Doorway",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "10-minute cast opening an empty extradimensional chalk room shelter."
+    },
+    {
+      "id": "spells:WVc30DGbM7TRLLul",
+      "name": "Ghostly Tragedy",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "1-minute narrative ghostly reenactment of a past violent event."
+    },
+    {
+      "id": "spells:onjZCEHs3JJJRTD0",
+      "name": "Peaceful Bubble",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "10-minute 24-hour camping/rest shelter bubble."
+    },
+    {
+      "id": "spells:s7kVnr0EdljCamuR",
+      "name": "Cloud Current",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "1-minute cast creating a 10-mile-long overland sky wind current."
+    },
+    {
+      "id": "spells:ghIoycTH6gxxAw3w",
+      "name": "Reflected Beauty",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "1-hour realistic sensory disguise illusion copying another creature."
+    },
+    {
+      "id": "spells:vhe9DduqaivMs8FV",
+      "name": "Ghostly Transcription",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Floating-letter transcription of spoken or mouthed speech."
+    },
+    {
+      "id": "spells:ivKnEtI1z4UqEKIA",
+      "name": "Pulse of Civilization",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "8-hour settlement-scale zeitgeist sensing and Lore bonus."
+    },
+    {
+      "id": "spells:4LSf04FFvDgMyDk6",
+      "name": "Rune of Observation",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "1-hour remote invisible scrying eye sensor as Clairvoyance."
     }
   ],
   "clauseExclusions": [

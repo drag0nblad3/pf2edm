@@ -48,7 +48,7 @@ import {shadowStrikeLight,strikeDamageSource} from './strikeDamageSource';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import type {Predicate,RandomSource} from '../core/contracts';
 import {resolveRolledEffectSave} from '../combat/statistics';
-import {constantAbilityRules} from '../imports/creatureConstants';
+import {constantAbilityRules,ROUND_FIRST_HIT,spendConstantStrikeHit} from '../imports/creatureConstants';
 import {ALLY_REACTION_STRIKE_PREFIX,bindAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
 import {initializeCombatants} from '../combat/encounterInitialization';
 import {ownsOpeningDemoralize,settleOpeningDemoralize} from './openingDemoralize';
@@ -505,7 +505,15 @@ function constantAbilityIssues(actor:Combatant,ability:EnemyAbility,encounter:Co
   carried++;
   const gate=strikeGreenlightIssues(actor,w.id,encounter);
   if(gate.length){issues.add('Carrying Strike not greenlit: '+gate[0]);continue;}
-  const x=w.isRanged?3:2,cases:[string|undefined,number][]=[[undefined,0]];
+  const x=w.isRanged?3:2,limited=dice.filter(r=>optionsOf(r.predicate).includes(ROUND_FIRST_HIT));
+  if(limited.length){
+   const clock={encounterId:encounter.id,round:1},spent=spendConstantStrikeHit(a,w,clock);
+   const hit=strikeDamage(a,w,[],target(x),encounter),repeat=strikeDamage(spent,w,[],target(x),encounter);
+   const expected=limited.reduce((n,r)=>n+2*Number(r.data.count)*Number(r.data.sides),0);
+   if(typeof hit!=='number'||typeof repeat!=='number'||hit-repeat!==expected)issues.add(w.name+': first-hit damage mismatch ('+hit+' versus '+repeat+')');
+   continue;
+  }
+  const cases:[string|undefined,number][]=[[undefined,0]];
   for(const r of dice)for(const o of optionsOf(r.predicate).filter(o=>o.startsWith('target:')))cases.push([o,r.data.category==='persistent'?0:2*Number(r.data.count)*Number(r.data.sides)]);
   for(const [option,delta] of cases){
    const hit=strikeDamage(a,w,[],target(x,option),encounter),plain=strikeDamage(without,w,[],target(x,option),encounter);
