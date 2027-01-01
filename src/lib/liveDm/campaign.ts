@@ -19,7 +19,7 @@ import {KINDS,authoredActivity,inventActivity,type Activity,type ActivityFile,ty
 import {SPEECH_RULES,speechErrors,speechLine,strangerSpeech,type Speech} from './speech';
 import {FEASIBILITY_RULES,heroLine} from './feasibility';
 import {SUPPLY_RULES} from './supplies';
-import {PACING_RULES,pacingLine} from './pacing';
+import {PACING_RULES,PURPOSE_RULES,pacingLine,purposeOf,purposeLine,purposeNeedsRepair,purposeRepairPending,countPurposeReply,recordPurpose,resetPurpose,shiftPurposeLog,type ScenePurpose} from './pacing';
 import {closeNote,noteIndex,noteLine,recall,search,words,writeNote,type Note,type Notebook} from './notebook';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 
@@ -82,11 +82,13 @@ export interface CampaignRun extends TavernState {
   session?:{number:number;startTurn:number;logStart:number;startMilestones?:string[];recap?:string;leadOut?:string;leadIn?:string};
   downtime?:{number:number;days:number;reason:string;projects:boolean;status:'offered'|'open'|'closed'};
   elapsedDays?:number;
+  /** Player-visible local objective and grace period; narration only. */
+  purpose?:ScenePurpose;
 }
 /** Older saves start in session 1 without losing any existing story progress. */
 export const sessionOf=(run:CampaignRun):NonNullable<CampaignRun['session']>=>run.session??{number:1,startTurn:0,logStart:0};
 export function canEndSession(run:CampaignRun):boolean {
-  return !run.finished&&!sessionOf(run).recap&&!run.pendingCheck&&!run.pendingFight&&!run.lastRoll&&!run.activity&&!run.interpretationReply&&!run.lookup&&(!run.downtime||run.downtime.status==='closed');
+  return !run.finished&&!sessionOf(run).recap&&!run.pendingCheck&&!run.pendingFight&&!run.lastRoll&&!run.activity&&!run.interpretationReply&&!run.lookup&&!purposeRepairPending(run)&&(!run.downtime||run.downtime.status==='closed');
 }
 export function sessionRecapTurns(c:LiveCampaign,run:CampaignRun):DmTurn[] {
   const session=sessionOf(run);
@@ -203,7 +205,7 @@ function reach(c:LiveCampaign,run:CampaignRun,before:Pick<CampaignRun,'clues'>=r
     next={...next,milestones:[...next.milestones,m.id],log:[...next.log,{kind:'engine',tone:'good',text:`Milestone: ${m.title}.${!xp&&m.levelUp?' The party has earned a new level.':''}`}]};
     if(xp)next=earn(next,{key:'milestone-'+m.id,xp:m.xp??80,note:`Each hero gains ${m.xp??80} XP.`});
   }
-  return next;
+  return next.milestones.length>run.milestones.length?{...next,purpose:resetPurpose(next)}:next;
 }
 export const threatStopped=(c:LiveCampaign,run:Pick<CampaignRun,'clues'>,id:string)=>{const t=c.threats?.find(x=>x.id===id);return !!t?.stoppedBy?.length&&t.stoppedBy.every(k=>run.clues.includes(k));};
 function tick(c:LiveCampaign,run:CampaignRun,id:string):CampaignRun {
@@ -226,11 +228,19 @@ export function exitOpen(run:CampaignRun,exit:SceneFile['exits'][number]){return
 /** Campaign requests are settled here; checks, fights, attitudes and clues go to the shared referee. `roster` is today's sheets, used by a rest. */
 export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:readonly unknown[],after:'player'|'result'):CampaignRun {
   if(sessionOf(input).recap)return {...input,refusals:['Begin the next session before advancing the story.']};
+  if(purposeRepairPending(input)){
+    const markers=requests.filter((r):r is Record<string,unknown>=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='purpose');
+    const recorded=markers.length?recordPurpose(input,input.log,markers[0]):{purpose:purposeOf(input),issue:undefined};
+    return {...input,purpose:{...recorded.purpose,repair:'attempted'},refusals:[...(recorded.issue?[recorded.issue]:[]),...(requests.length!==markers.length?['A local-purpose correction is narration only.']:[])]};
+  }
+  input={...input,purpose:countPurposeReply(input,after,input.log)};
   if(after==='result'&&input.interpretationReply)return {...input,interpretationReply:false,observationReply:undefined,refusals:requests.length?['An interpretation result is narration only; wait for the player.']:[],lookup:null,picked:[],turn:input.turn+1};
   const interpreting=requests.some(r=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='interpret');
   if(interpreting&&(requests.length!==1||input.activity))return {...input,interpretationReply:false,refusals:['Resolve DM Interpreted abilities alone and outside an active challenge.']};
   if(input.downtime&&input.downtime.status!=='closed')return {...input,refusals:['Resolve the downtime offer before continuing the story.']};
   if(requests.some(r=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='downtime')&&requests.length!==1)return {...input,refusals:['Offer downtime on its own, before describing any elapsed time.']};
+  const purposeRequests=requests.filter((r):r is Record<string,unknown>=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='purpose');
+  requests=requests.filter(r=>!purposeRequests.includes(r as Record<string,unknown>));
   const mine=['note','close','recall','travel','rest','downtime','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
   let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),input.lookup?'player':after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
   const refuse=(why:string)=>{run={...run,refusals:[...run.refusals,why]};};
@@ -286,7 +296,7 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
       if(!exit||!exitOpen(run,exit)){refuse('There is no way to "'+String(r.scene).slice(0,40)+'" yet.');continue;}
       const next=c.scenes[exit.to],first=!run.visited.includes(next.id);
       run=finishCoercion(run,scene.id);
-      run={...run,scene:next.id,fightsDone:0,tried:[],goodwill:null,visited:first?[...run.visited,next.id]:run.visited,
+      run={...run,scene:next.id,purpose:resetPurpose(run,next.id),fightsDone:0,tried:[],goodwill:null,visited:first?[...run.visited,next.id]:run.visited,
         log:[...run.log,{kind:'engine',tone:'plain',text:'Scene: '+next.title+', '+next.place+'.'},...(first?[{kind:'dm' as const,text:next.opening,raw:next.opening}]:[])]};
     }else if(r.do==='downtime'){
       const days=r.days,reason=typeof r.reason==='string'?r.reason.trim().slice(0,240):'';
@@ -300,7 +310,13 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
     }else if(!scene.ending)refuse('The campaign ends only in its last scene.');
     else run={...run,finished:String(r.summary??'').slice(0,400)||'The campaign ends.'};
   }
-  const reached=reach(c,run,input);
+  let reached=reach(c,run,input);
+  if(purposeRequests.length&&run.scene===input.scene&&!run.lookup&&!run.interpretationReply&&!run.finished){
+    const recorded=recordPurpose(reached,input.log,purposeRequests[0]);
+    reached={...reached,purpose:recorded.purpose,refusals:recorded.issue?[...reached.refusals,recorded.issue]:reached.refusals};
+  }
+  if(purposeNeedsRepair(reached)&&!reached.pendingCheck&&!reached.pendingFight&&!reached.lastRoll&&!reached.activity&&!reached.lookup&&!reached.interpretationReply&&!reached.finished&&(!reached.downtime||reached.downtime.status==='closed'))
+    reached={...reached,purpose:{...purposeOf(reached),repair:'pending'}};
   return run.scene!==input.scene&&!reached.activity?queueSceneNotices(reached,worldOf(c,reached)):reached;
 }
 /** A player-confirmed montage. No rolls, rewards, travel or secrets are invented. */
@@ -360,7 +376,7 @@ export function buildCampaignFight(c:LiveCampaign,sceneId:string,id:string,foes:
   });
 }
 
-const CAMPAIGN_RULES=`You are the Dungeon Master of a live Pathfinder 2e campaign, talking with one player who controls a party of heroes. Improvise freely: invent people, places, jokes and side trouble, and follow the player anywhere. The central plot and the goal of the scene are there for the player to find, not for you to press on them.
+const CAMPAIGN_RULES=`You are the Dungeon Master of a live Pathfinder 2e campaign, talking with one player who controls a party of heroes. Improvise freely: invent people, places, jokes and side trouble, and follow the player anywhere. The central plot is there for the player to discover, not to press on them. Each scene still needs a communicated local purpose.
 
 A rules engine referees. It rolls all dice, sets all numbers and holds the secrets. Never state a roll, DC, modifier, damage or hit points, and never decide whether a risky action works. When an outcome is uncertain and matters, describe the attempt up to the moment of truth, stop, and request a check. Easy or purely conversational things need no check.
 
@@ -370,6 +386,8 @@ ${SPEECH_RULES}
 - When somebody you invented will come back, put how they talk in their person note.
 
 ${PACING_RULES}
+
+${PURPOSE_RULES}
 
 ${FEASIBILITY_RULES}
 
@@ -422,6 +440,7 @@ export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'res
   const list=(rows:string[],none:string)=>rows.length?rows.join('\n'):none;
   const tail=`RIGHT NOW: ${scene.title}, ${scene.place}
 ${pacingLine(run.log)}
+${purposeLine(run,after,!!run.interpretationReply)}
 Known elapsed days since the campaign began tracking time: ${run.elapsedDays??0}.
 Setting: ${scene.setting}
 GOALS
@@ -450,7 +469,7 @@ ${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; '
 ${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}From your notebook:
 ${list(notes.map(noteLine),'nothing that fits the moment.')}${run.lookup?`\nYou looked up "${run.lookup}":\n${list(found.map(noteLine),'no notes match. Treat it as new, or have people unsure.')}`:''}${run.refusals.length?`\nThe engine turned down part of your last request: ${run.refusals.join(' ')}`:''}
 
-${run.lookup?'Now answer the player using what you found.':after==='result'?run.observationReply?.length?'Follow the private scene observation instruction only.':'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.'}`;
+${purposeRepairPending(run)?'Perform only the local purpose correction specified above. No rolls, travel, rewards, reveal, or other requests.':run.lookup?'Now answer the player using what you found.':after==='result'?run.observationReply?.length?'Follow the private scene observation instruction only.':'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.'}`;
   return withTail(conversation(`${CAMPAIGN_RULES}\n\nCAMPAIGN: ${c.title}. Tone: ${c.tone}\nWhat everyone knows: ${c.premise}\nThe central plot, as far as you may know it: ${c.plot}\n\nThe latest part of play follows.`,recent),tail);
 }
 
@@ -504,7 +523,7 @@ export function foldRecap(c:LiveCampaign,run:CampaignRun,reply:string):CampaignR
   const kept=(['short','medium','long'] as const).flatMap(h=>fresh.filter(p=>p.horizon===h).slice(0,PLAN_LIMIT[h]));
   // The write-up replaces the old transcript; the screen keeps the last stretch.
   const drop=Math.max(0,run.log.length-80);
-  return {...run,session:{...sessionOf(run),logStart:Math.max(0,sessionOf(run).logStart-drop)},notebook:book,plans:kept.length?kept:run.plans,log:run.log.slice(drop),recapped:Math.max(0,run.log.length-8-drop)};
+  return {...run,purpose:shiftPurposeLog(run,drop),session:{...sessionOf(run),logStart:Math.max(0,sessionOf(run).logStart-drop)},notebook:book,plans:kept.length?kept:run.plans,log:run.log.slice(drop),recapped:Math.max(0,run.log.length-8-drop)};
 }
 
 function activityErrors(a:ActivityFile):string[] {
