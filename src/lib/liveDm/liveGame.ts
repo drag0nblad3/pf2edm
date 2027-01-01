@@ -29,7 +29,7 @@ export interface LiveGame<S extends TavernState> {
   /** Starting over is offered only where nothing outside the story depends on it. */
   canRestart:boolean;
   /** Full campaigns may pause between real-world sessions, without advancing game time. */
-  session?(state:S):{number:number;recap?:string};
+  session?(state:S):{number:number;recap?:string;leadOut?:string;leadIn?:string};
   canEndSession?(state:S):boolean;
   sessionRecap?(state:S):DmTurn[];
   endSession?(state:S,reply?:string):S;
