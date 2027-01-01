@@ -12,6 +12,11 @@ import {failureMessage} from '../src/lib/liveDm/connection';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {chooseActivity} from '../src/lib/liveDm/liveGame';
+import {HOLD_ROUNDS,aftermathNote,readStakes,withStakes} from '../src/lib/liveDm/stakes';
+import {applyObjectiveAttempt,objectiveAttemptIssue,rollObjective} from '../src/lib/combatObjectives';
+import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
+import {foeOutcomes,settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {exploringParty} from '../src/lib/rules/exploration/standingEffects';
 import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationSetup';
 import {heroLine} from '../src/lib/liveDm/feasibility';
@@ -473,4 +478,53 @@ test('the tavern remembers its strangers, promises and early play by itself',()=
   for(let i=0;i<16;i++)turn('We drink.','The fire pops.');
   const sent=TAVERN_GAME.turns(s,'player').at(-1)!.content;
   expect(sent).toContain('Earlier tonight');expect(sent).toContain('broken stool');
+});
+
+const brawl=(extra:Record<string,unknown>={})=>{
+  const state=act(start(),{do:'fight',foes:[{kind:'pirate',name:'Gaff'},'pirate'],...extra}),fight=state.pendingFight!;
+  const encounter=withStakes(buildTavernFight(fight.id,fight.foes,1,fight.reason),fight,1);
+  return {state,fight,encounter,fighters:initializeCombatants(state.party,encounter,[])};
+};
+const finish=(b:ReturnType<typeof brawl>,combatants:typeof b.fighters,done:string[]=[],battleOutcome:'victory'|'defeat'='victory')=>{
+  const r=settleEncounter({party:b.state.party,combatants,initialRestrictedAuthority:new Map(),encounter:b.encounter,completedObjectiveIds:done,battleOutcome,round:3,consumablesUsedByPc:{},adjudicationNotes:[]});
+  if(!r.ok)throw Error(r.reason);
+  return settleFight(b.state,r.payload);
+};
+const felled=(c:ReturnType<typeof brawl>['fighters'][number])=>({...c,currentHp:0,defeated:true});
+test('a beaten foe is not reported dead: each one leaves the fight in its own way',()=>{
+  const b=brawl(),gaff=b.fighters.find(c=>c.name==='Gaff')!;
+  const over=finish(b,b.fighters.map(c=>c.side!=='enemy'?c:c.id===gaff.id?{...felled(c),conditions:[{name:'Unconscious' as const}]}:felled(c)));
+  const said=over.log.at(-1)!.text;
+  expect(said).toContain('Knocked out, alive: Gaff.');expect(said).toMatch(/Beaten and down: \S/);expect(said).not.toMatch(/Killed|dead/);
+  const told=dmTurns(over,'result').at(-1)!.content;
+  expect(told).toContain('not dead');expect(told).toContain('Prisoners can talk');
+  expect(aftermathNote([...over.log,{kind:'dm',text:'The room falls quiet.'}])).toBe('');
+  const dead={...felled(gaff),conditions:[{name:'Dead' as const}]},bones={...felled(gaff),traits:['Undead']};
+  expect(foeOutcomes([dead,bones,gaff]).map(f=>f.fate)).toEqual(['dead','destroyed','standing']);
+});
+test('foes who are half beaten can be talked into yielding, and nobody has to fight on',()=>{
+  const b=brawl(),yieldTo=b.encounter.objectives!.find(o=>o.kind==='morale_surrender')!,pc=b.fighters.find(c=>c.side==='pc')!,ready={...pc,actionsRemaining:3};
+  const at=(share:number)=>b.fighters.map(c=>c.id===pc.id?ready:c.side==='enemy'?{...c,currentHp:Math.floor(c.maxHp*share)}:c);
+  expect(objectiveAttemptIssue(yieldTo,ready,at(1),1,[])).toBe('Enemies not yet broken');
+  expect(objectiveAttemptIssue(yieldTo,ready,at(.4),1,[])).toBeUndefined();
+  const tried=rollObjective(yieldTo,ready,0,20,1);
+  expect(tried.complete).toBe(true);
+  const after=applyObjectiveAttempt(at(.4),yieldTo,pc.id,true,1,tried.gain);
+  expect(encounterOutcome(after,b.encounter,[yieldTo.id])).toBe('victory');
+  expect(finish(b,after,[yieldTo.id]).log.at(-1)!.text).toMatch(/Surrendered: .*Gaff/);
+  const failed=applyObjectiveAttempt(at(.4),yieldTo,pc.id,false,1,0);
+  expect(objectiveAttemptIssue(yieldTo,failed.find(c=>c.id===pc.id),failed,1,[])).toBe('Already attempted this round');
+  expect(brawl({toTheDeath:true}).encounter.objectives).toBeUndefined();
+});
+test('a fight can be about more than beating the foes',()=>{
+  const reach=brawl({goal:'reach',prize:'cut the boatman loose.',skills:['thievery','juggling'],ambush:true}),goal=reach.encounter.objectives!.find(o=>o.kind==='interact_check')!;
+  expect(reach.encounter.isAmbush).toBe(true);expect(goal.title).toBe('Cut the boatman loose');expect(goal.skills).toEqual(['thievery']);
+  expect(reach.encounter.enemies.some(e=>e.spawnX===goal.x&&e.spawnY===goal.y)).toBe(true);
+  const freed=finish(reach,reach.fighters,[goal.id]).log.at(-1)!.text;
+  expect(freed).toContain('They managed to cut the boatman loose.');expect(freed).toMatch(/Still standing: .*Gaff/);
+  const hold=brawl({goal:'hold'}),last=hold.encounter.objectives!.find(o=>o.kind==='survive_rounds')!;
+  expect(last.requiredSuccesses).toBe(HOLD_ROUNDS+1);
+  const lost=finish(hold,hold.fighters,[],'defeat').log.find(e=>e.text.startsWith('The party lost the fight'))!.text;
+  expect(lost).toContain('Still standing');
+  expect(readStakes({goal:'reach'})).toEqual({});expect(readStakes({goal:'conquer',ambush:'yes'})).toEqual({});
 });

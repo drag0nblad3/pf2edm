@@ -33,6 +33,16 @@ For ordinary check requests, use `action` values `seek` or `sense-motive` for Pe
 
 A live campaign is an ordinary campaign save. It is started from Home, has its own roster, treasury, vault, shop, downtime and level-up, and is included in device backups.
 
+### What a fight is about, and what comes of it
+
+`stakes.ts` adds these to the encounter through the battle map's ordinary objectives:
+
+- **Goal.** By default the foes must be beaten. The DM can ask for `"goal":"hold"` (four full rounds) or `"goal":"reach"` with a `prize`, such as cutting a captive loose (two successes near the foe farthest from the party). Beating everyone always works too. All of these count as winning the fight.
+- **Nerve.** Once the foes are down to half their strength, a hero can offer them their lives (Intimidation or Diplomacy), or drive animals off (Intimidation or Nature), against the highest Will DC among them. Each hero can try once a round. It is the player's choice. Mindless foes never yield, nor do those the DM marks `"toTheDeath":true`. Regenerating foes don't offer it, because the reviewed regeneration mode runs without objectives.
+- **Ambush.** `"ambush":true` gives the foes the Stealth start that authored ambushes use. Heroes scout or avoid notice through their exploration activities.
+
+Afterwards the referee names how each foe ended: killed, destroyed (undead and constructs), knocked out, beaten and down, surrendered, driven off or still standing. **Defeated does not mean dead** (user, 2027-01-01): "beaten and down" is 0 Hit Points, and the DM is told to leave those foes' fate to the heroes. `settleEncounter` reports this as `foes` for every campaign. The record keeps it, so prisoners and escapees can return.
+
 ## Connection providers
 
 The DM interface remains provider-independent. Claude artifacts use the original sample connection; the experimental [native Android host](../tools/android-live-dm/README.md) uses official ChatGPT plan authorization and a native streaming bridge. Web apps without the native host still use Claude. All providers share the same authored campaigns, saved conversation and referee. The Android connection is not device-certified yet.
@@ -249,7 +259,7 @@ Authors only need good `tags` on scenes and NPCs. Saves live in the player's bro
 ## Building it
 `VITE_LIVE_DM=1 WAYFINDER_BASE=./ bunx vite build` makes the version for a Claude artifact. The page must be published with the `sample` capability, and only the art it needs has to be uploaded. `src/lib/liveDm/connection.ts` is the only file that knows about Claude; another AI service needs only another connection there.
 
-Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `chronicle.ts` (the game's own record of events and people), `agenda.ts` (next step, triggers, rhythm), `notebook.ts` (the DM's notes), `speech.ts` (how people talk), `pacing.ts` (how often the DM points to the plot), `feasibility.ts` (what heroes can try), `supplies.ts` (spells and items used in conversation), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
+Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `chronicle.ts` (the game's own record of events and people), `agenda.ts` (next step, triggers, rhythm), `notebook.ts` (the DM's notes), `speech.ts` (how people talk), `pacing.ts` (how often the DM points to the plot), `feasibility.ts` (what heroes can try), `supplies.ts` (spells and items used in conversation), `referee.ts` (checks, fights, attitudes), `stakes.ts` (what a fight is about and how it ends), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
 
 ## Known limits
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.

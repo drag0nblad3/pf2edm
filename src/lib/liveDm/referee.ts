@@ -2,6 +2,7 @@ import {spendFightSupplies} from './rewards';
 import type {CharacterSheet,SkillKey} from '../../types/pf2e';
 import type {DieRoller} from '../rules/resolution/checks';
 import {dieRollerFromRandom,resolveCheck,evaluateCheckDegree} from '../rules/resolution/checks';
+import {aftermath,readStakes,type FightStakes} from './stakes';
 import {levelBasedDC} from '../rules/resolution/levelBasedDC';
 import {challengeModifier,challengePerceptionModifier,resolveChallengeCheck} from '../campaigns/challengeChecks';
 import {ALL_SKILLS} from '../pf2eRules';
@@ -24,7 +25,7 @@ export type CheckSkill=SkillKey|'perception';
 export type Degree='criticalSuccess'|'success'|'failure'|'criticalFailure';
 export type Ease='easy'|'standard'|'hard'|'extreme';
 export interface PendingCheck {perceptionAction?:'seek'|'sense-motive';skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true;social?:SocialCheck}
-export interface PendingFight {id:string;foes:FoePick[];reason:string;xp:number}
+export interface PendingFight extends FightStakes {id:string;foes:FoePick[];reason:string;xp:number}
 export type LogEntry=
   |{kind:'dm';text:string;raw:string}
   |{kind:'player';hero:string;heroId?:string;text:string}
@@ -211,7 +212,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         const total=worldFoesXp(world,foes,level);
         if(total>cap){refuse('This fight exceeds the party budget. Signal the danger and offer a safe way around it.');break;}
         if(total<b.low){refuse('No tactical fight needed. Resolve minor opposition in narration. Preserve costs, secrets and separate objectives.');break;}
-        state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:fightAward(total,size)}};
+        state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:fightAward(total,size),...readStakes(r as Record<string,unknown>)}};
         break;
       }
       case 'break':{
@@ -330,7 +331,8 @@ export function settleFight(state:TavernState,payload:CombatCompletionPayload,wo
   const down=state.party.filter(pc=>(payload.survivingHp[pc.id]??1)<=0).map(p=>p.name);
   const text=payload.victory?`The party won the fight against ${names} in ${payload.rounds} rounds.${down.length?` ${down.join(' and ')} went down and was patched up to 1 HP.`:''}`
     :`The party lost the fight against ${names}. ${world.defeatText}`;
-  let next:TavernState={...state,party:party.map(p=>spendFightSupplies(p,payload)),pendingFight:null,fightsDone:state.fightsDone+1,log:[...state.log,{kind:'engine',tone:payload.victory?'good':'bad',text}]};
+  const fates=aftermath(fight,payload);
+  let next:TavernState={...state,party:party.map(p=>spendFightSupplies(p,payload)),pendingFight:null,fightsDone:state.fightsDone+1,log:[...state.log,{kind:'engine',tone:payload.victory?'good':'bad',text:fates?text+' '+fates:text}]};
   if(Number.isSafeInteger(payload.rounds)&&payload.rounds>0)next=advanceLiveTime(next,encounterMinutes(payload.rounds));
   // Losing moves the story on instead of ending it.
   if(!payload.victory)for(const id of world.defeatClues)if(!next.clues.includes(id))next=learn(world,next,id);

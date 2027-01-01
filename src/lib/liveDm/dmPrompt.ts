@@ -5,6 +5,7 @@ import {FEASIBILITY_RULES,focusOf,partyProfile} from './feasibility';
 import {INTERPRET_RULES,supplyRules} from './supplies';
 import {bridge,inventedLines,recordLines} from './chronicle';
 import {PACING_RULES,pacingLine} from './pacing';
+import {aftermathNote} from './stakes';
 import {fightOptions,npcPresent,partyLevel,type LogEntry,type TavernState} from './referee';
 
 /** One message list any chat model can answer, so the DM can run on another service unchanged. */
@@ -72,7 +73,7 @@ HOW TO ASK THE ENGINE
 After the prose, if you need the engine, add one last line: ${MARK} followed by a JSON array. Leave the line out when you need nothing. Never mention it in the prose. Requests:
 {"do":"check","skill":"diplomacy","difficulty":"easy|standard|hard|extreme","reason":"Calm Maren down","npc":"maren","clue":"fear","hero":"Name","trained":true}
   skill is any Pathfinder skill or "perception" (use it to read people or notice things). npc, clue, hero and trained are optional. Name a clue when success would uncover it.
-{"do":"fight","foes":[{"kind":"pirate","name":"Gaff Street Knife"}],"dangerous":false,"reason":"Hasp's crew draws steel"}
+{"do":"fight","foes":[{"kind":"pirate","name":"Gaff Street Knife"}],"dangerous":false,"reason":"Hasp's crew draws steel"} "goal" only when more than beating them is at stake: "hold" (last until help comes or a gate shuts), or "reach" with "prize":"cut the boatman loose" and "skills":["thievery"]. "ambush":true if they strike from hiding. "toTheDeath":true for foes who would never yield; others can be talked down once half beaten.
   Only when violence truly starts. Stop the prose as the first blow is about to land. The engine balances the numbers.
 ${supplyRules(casts)}${interpreted?'\n'+INTERPRET_RULES:''}
 {"do":"attitude","npc":"maren","change":1}  up only after a successful check aimed at that NPC; down whenever the party earns it.
@@ -92,7 +93,7 @@ function situation(state:TavernState,after:'player'|'result',profile:ReturnType<
   return `SITUATION RIGHT NOW
 ${telling?'':pacingLine(state.log)+'\n'}Heroes (level ${partyLevel(state.party)}):
 ${telling&&!state.interpretationReply?profile.brief:profile.text}
-${noticePrompt(state,TAVERN_WORLD,after)}
+${aftermathNote(state.log)}${noticePrompt(state,TAVERN_WORLD,after)}
 People: ${NPCS.filter(n=>npcPresent(state,n.id)).map(n=>`${n.name} (id ${n.id}), ${n.role}, ${state.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`).join('\n')}
 ${cast.length?'People you invented:\n'+cast.join('\n')+'\n':''}The next person you invent: ${speechLine(strangerSpeech(state.log.length))}
 Clues the party has: ${open.length?open.map(c=>`${c.id}: ${c.truth}`).join('\n'):'none yet.'}

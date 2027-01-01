@@ -79,7 +79,7 @@ export function remember<S extends TavernState>(before:S,after:S,at:Setting):{st
   const concerned=(text:string)=>[...at.npcs.filter(n=>saidIn(text,n.name)).map(n=>n.id),...Object.entries(people).filter(([,p])=>p.invented&&saidIn(text,p.name)).map(([k])=>k)];
   const file=(kind:DeedKind,text:string,who:readonly string[]=[])=>{
     const all=[...new Set([...who,...concerned(text)])];
-    deeds.push({turn,scene,kind,text:clip(text,220),...(all.length?{who:all}:{})});
+    deeds.push({turn,scene,kind,text:clip(text,kind==='fight'?420:220),...(all.length?{who:all}:{})});
   };
   const roll=before.lastRoll;
   if(roll&&!after.lastRoll){
