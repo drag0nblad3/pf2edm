@@ -4,7 +4,7 @@ import {canParticipate} from '../campaigns/challengeChecks';
 import {createSessionRecoveryActions} from '../campaigns/sessionRecovery';
 import {companionVitality,projectCompanionVitality} from '../campaigns/companionVitality';
 import {partyRecoveryToolkit,repairPractitionerEligible} from '../campaigns/recoveryToolkits';
-import {isFatiguedFromAwakeTime,DAILY_PREPARATION_MINUTES,advanceMinutes,canTreatWoundsTargets,gameTimeTicks,newRestClock,takeDailyRest,type RestClock} from '../restTracking';
+import {FATIGUE_THRESHOLD_MINUTES,isFatiguedFromAwakeTime,DAILY_PREPARATION_MINUTES,advanceMinutes,canTreatWoundsTargets,gameTimeTicks,newRestClock,takeDailyRest,type RestClock} from '../restTracking';
 import {advanceElapsedConditions} from '../rules/integration/elapsedConditions';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
@@ -30,6 +30,13 @@ function settleTime<S extends TavernState>(state:S,clock:RestClock):S{
   });
   // The scene log already owns the player-visible receipts.
   return {...state,party,portableEffects:Object.keys(portableEffects).length?portableEffects:undefined,restClock:{...clock,log:[]}};
+}
+export function fatigueAhead(run:TavernState,minutes:number){
+  const clock=run.restClock;
+  return run.party.some(pc=>{
+    const awake=clock?.awakeMinutesByPc?.[pc.id]??clock?.minutesSinceDailyPrep??0;
+    return awake<FATIGUE_THRESHOLD_MINUTES&&awake+minutes>=FATIGUE_THRESHOLD_MINUTES;
+  });
 }
 export function advanceLiveTime<S extends TavernState>(s:S,minutes:number):S{
   return settleTime(s,advanceMinutes(recoveryClock(s),minutes));

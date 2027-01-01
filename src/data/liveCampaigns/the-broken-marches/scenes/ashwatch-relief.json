@@ -29,6 +29,7 @@
     {
       "to": "war-council",
       "travelMinutes": 180,
+      "terrain": "normal",
       "label": "The Council of Banners"
     }
   ],

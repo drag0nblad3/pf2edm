@@ -36,6 +36,7 @@
     {
       "to": "ironhold-audience",
       "travelMinutes": 120,
+      "terrain": "normal",
       "label": "An Audience at Ironhold",
       "needs": [
         "cargo-claims-lead"

@@ -31,11 +31,13 @@
     {
       "to": "eastmere",
       "travelMinutes": 90,
+      "terrain": "normal",
       "label": "The Eastmere Assembly"
     },
     {
       "to": "treaty-escort",
       "travelMinutes": 45,
+      "terrain": "normal",
       "label": "The Crossroads Convoy",
       "needs": [
         "cargo-claims-lead"

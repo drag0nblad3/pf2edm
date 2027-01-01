@@ -36,11 +36,13 @@
     {
       "to": "welcome",
       "travelMinutes": 90,
+      "terrain": "normal",
       "label": "Welcome to Briarbridge"
     },
     {
       "to": "tollhouse",
       "travelMinutes": 30,
+      "terrain": "normal",
       "label": "The Broken Tollhouse",
       "needs": [
         "pine-camp-lead"

@@ -29,6 +29,7 @@
     {
       "to": "hunters-trail",
       "travelMinutes": 45,
+      "terrain": "normal",
       "label": "The Hunter’s Trail"
     },
     {

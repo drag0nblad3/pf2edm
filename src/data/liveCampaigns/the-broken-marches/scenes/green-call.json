@@ -31,11 +31,14 @@
     {
       "to": "wood-haunts",
       "travelMinutes": 45,
+      "terrain": "difficult",
+      "waypoint": "the trail dips into cold water. Press on through the reeds?",
       "label": "The Drowned Path"
     },
     {
       "to": "barrow-echo",
       "travelMinutes": 60,
+      "terrain": "normal",
       "label": "Voices at the Old Barrows"
     }
   ],

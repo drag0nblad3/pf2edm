@@ -44,6 +44,7 @@
     {
       "to": "quarry-dispute",
       "travelMinutes": 90,
+      "terrain": "normal",
       "label": "Stones and Claims"
     }
   ],

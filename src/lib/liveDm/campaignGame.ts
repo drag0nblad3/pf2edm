@@ -1,6 +1,6 @@
 import {purposeRepairPending} from './pacing';
 import type {LiveGame} from './liveGame';
-import {applyCampaignRequests,beginNextSession,canEndSession,endSession,sessionOf,sessionRecapTurns,settleDowntimeOffer,resumeDowntime,buildCampaignFight,campaignTurns,declineActivity,settleActivity,foldPick,foldRecap,mapLibrary,pickTurns,recapTurns,settleCampaignFight,settleCampaignRoll,startCampaign,worldOf,type CampaignRun,type LiveCampaign} from './campaign';
+import {waitInSafety,resolveJourney,applyCampaignRequests,beginNextSession,canEndSession,endSession,sessionOf,sessionRecapTurns,settleDowntimeOffer,resumeDowntime,buildCampaignFight,campaignTurns,declineActivity,settleActivity,foldPick,foldRecap,mapLibrary,pickTurns,recapTurns,settleCampaignFight,settleCampaignRoll,startCampaign,worldOf,type CampaignRun,type LiveCampaign} from './campaign';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
 
 export function campaignGame(c:LiveCampaign,saveId:string):LiveGame<CampaignRun> {
@@ -16,9 +16,11 @@ export function campaignGame(c:LiveCampaign,saveId:string):LiveGame<CampaignRun>
     turns:(s,after)=>campaignTurns(c,safe(s),after),apply:(s,r,after)=>applyCampaignRequests(c,safe(s),r,after),
     settleRoll:s=>settleCampaignRoll(c,safe(s)),settleFight:(s,p)=>settleCampaignFight(c,safe(s),p),
     buildFight:(s,f,level)=>buildCampaignFight(c,s.scene,f.id,f.foes,level,f.reason),
-    wantsFollowUp:s=>!!(s.lookup||s.interpretationReply||purposeRepairPending(s)),recap:s=>recapTurns(c,safe(s)),foldRecap:(s,reply)=>foldRecap(c,safe(s),reply),
+    wantsFollowUp:s=>!s.journey&&!!(s.lookup||s.interpretationReply||purposeRepairPending(s)),recap:s=>recapTurns(c,safe(s)),foldRecap:(s,reply)=>foldRecap(c,safe(s),reply),
     pick:s=>pickTurns(c,safe(s)),foldPick,memory:s=>({deep:s.memory==='deep',lookups:s.lookups}),setMemory:(s,deep)=>({...s,memory:deep?'deep':'fast',picked:[]}),
     editNote:(s,id,keep)=>({...s,notebook:keep?s.notebook.map(n=>n.id===id?{...n,pinned:!n.pinned}:n):s.notebook.filter(n=>n.id!==id)}),
+    wait:(s,minutes)=>waitInSafety(c,s,minutes),
+    journey:s=>s.journey,resolveJourney:(s,onward)=>resolveJourney(c,s,onward),
     safeBreak:s=>!!c.scenes[s.scene]?.safe&&canEndSession(s),
     session:sessionOf,canEndSession,sessionRecap:s=>sessionRecapTurns(c,safe(s)),endSession:(s,reply)=>endSession(c,safe(s),reply),beginNextSession,
     downtime:s=>s.downtime,settleDowntimeOffer:(s,accept)=>settleDowntimeOffer(c,safe(s),accept),resumeDowntime,
