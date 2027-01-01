@@ -3,8 +3,8 @@ import {expect,test} from 'bun:test';
 import {searchCreatures} from '../src/lib/bestiary';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {OPENING,TAVERN_WORLD,TAVERN_TILES,buildTavernFight,type FoePick} from '../src/lib/liveDm/tavernStory';
-import {applyDmRequests,newTavern,rollCheck,settleRoll,liveCheckModifier,type TavernState} from '../src/lib/liveDm/referee';
-import {dmTurns,parseDmReply,proseLines,proseOf} from '../src/lib/liveDm/dmPrompt';
+import {fightBudget,fightOptions,applyDmRequests,newTavern,rollCheck,settleRoll,liveCheckModifier,type TavernState} from '../src/lib/liveDm/referee';
+import {recordUsage,dmTurns,parseDmReply,proseLines,proseOf} from '../src/lib/liveDm/dmPrompt';
 import {failureMessage} from '../src/lib/liveDm/connection';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -40,7 +40,7 @@ test('a failed approach stays failed, and a clue cannot be made easier',()=>{
   expect(applyDmRequests(s,[{do:'check',skill:'deception',clue:'salvage'}],'player').pendingCheck).not.toBeNull();
 });
 test('fights are held to the budget',()=>{
-  const s=applyDmRequests(start(),[{do:'fight',foes:Array(9).fill({kind:'bosun',name:'Ogre King'})}],'player');
+  const s=applyDmRequests(start(),[{do:'fight',foes:Array(9).fill({kind:'bosun'})}],'player');
   expect(s.pendingFight!.xp).toBeLessThanOrEqual(90);
   expect(applyDmRequests(start(),[{do:'fight',foes:['pirate','pirate','pirate']}],'player').pendingFight!.foes.map(f=>f.kind)).toEqual(['pirate','dockhand']);
   expect(applyDmRequests(start(),[{do:'fight',foes:['dragon']}],'player').pendingFight).toBeNull();
@@ -60,7 +60,60 @@ test('a scene with no affordable foe or only zero-XP opposition never starts a b
     expect(result.refusals).toHaveLength(1);
   }
   expect(ask(4,true).pendingFight?.xp).toBe(120);
-  expect(ask(11,false).pendingFight?.xp).toBe(10);
+  expect(ask(11,false).pendingFight).toBeNull();
+});
+test('Live DM encounter boundaries scale, awards stay normalized and the level ceiling is independent',()=>{
+  const setup=(size:number,level:number,count=1,dangerous=true,climax=true)=>{
+    const s=start(),foe=searchCreatures({minLevel:level,maxLevel:level,limit:1})[0];
+    s.party=Array.from({length:size},(_,i)=>({...s.party[0],id:String(i),level:1}));
+    const world={...TAVERN_WORLD,weakest:'solo',foes:{solo:{id:foe.id,name:foe.name}}};
+    const result=applyDmRequests(s,[{do:'fight',foes:Array(count).fill('solo'),dangerous,climax}],'player',world);
+    return {fight:result.pendingFight,options:fightOptions(world,s.party)};
+  };
+  expect(fightBudget(4)).toEqual({low:60,normal:90,severe:120,extreme:160});
+  expect(setup(4,1).fight).toBeNull();
+  expect(setup(4,2).fight?.xp).toBe(60);
+  expect(setup(4,5,1,true,false).fight).toBeNull();
+  expect(setup(4,5,1,false,true).fight).toBeNull();
+  expect(setup(4,5).fight?.xp).toBe(160);
+  expect(setup(4,3,3).fight?.foes).toHaveLength(2);
+  expect(setup(3,1).fight?.xp).toBe(60);
+  expect(setup(3,4).fight?.xp).toBe(160);
+  expect(setup(3,5).fight).toBeNull();
+  expect(setup(5,2).fight).toBeNull();
+  expect(setup(5,3).fight?.xp).toBe(60);
+  expect(setup(5,1,5).fight?.xp).toBe(160);
+  expect(setup(5,7)).toEqual({fight:null,options:'none in range'});
+});
+test('targeted social rolls use the present NPC defense and respect authored clue floors',()=>{
+  const s=start(),world={...TAVERN_WORLD,npcs:TAVERN_WORLD.npcs.map(n=>({...n,willDc:19,perceptionDc:12}))};
+  const ask=(action:string,skill:string,npc='maren',clue?:string)=>applyDmRequests(s,[{do:'check',action,skill,npc,clue,difficulty:'easy',dc:1}],'player',world).pendingCheck;
+  expect(ask('lie','deception')?.dc).toBe(12);
+  expect(ask('make-impression','diplomacy')?.dc).toBe(19);
+  expect(ask('coerce','intimidation')?.dc).toBe(19);
+  expect(ask('lie','deception','absent')).toBeNull();
+  s.attitudes.maren='friendly';
+  expect(ask('lie','deception','maren','salvage')?.dc).toBe(15);
+  expect(ask('other','diplomacy','maren','salvage')?.dc).toBe(15);
+});
+test('Perception only uses the requested action context',()=>{
+  for(const action of ['seek','sense-motive','unknown',undefined]){
+    const s=applyDmRequests(start(),[{do:'check',skill:'perception',action}],'player');
+    const rolled=rollCheck(s,s.party[0].id,()=>10);
+    expect(rolled.lastRoll!.check.perceptionAction).toBe(action==='unknown'?undefined:action);
+  }
+});
+test('oversized groups cannot silently replace named opponents',()=>{
+  const s=applyDmRequests(start(),[{do:'fight',foes:[{kind:'bosun',name:'Captain'},{kind:'bosun',name:'Mate'}]}],'player');
+  expect(s.pendingFight).toBeNull();
+});
+test('usage keeps old totals and separates replies from housekeeping without storing prose',()=>{
+  const s={...start(),calls:3,chars:120};
+  const input=[{role:'user' as const,content:'secret'}];
+  for(const kind of ['player','recap','player'] as const)Object.assign(s,recordUsage(s,kind,input,'ok'));
+  expect(s.calls).toBe(6);
+  expect(s.chars).toBe(144);
+  expect(s.usage).toEqual({player:{calls:2,input:12,output:4},recap:{calls:1,input:6,output:2}});
 });
 test('replies parse while streaming and when malformed',()=>{
   const raw='Rain.\n[Maren Tull] "Hm."\n@@ [{"do":"note","text":"a"}]';
