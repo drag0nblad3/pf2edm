@@ -116,7 +116,7 @@ const split=(tiles:Tiles,x:number,y:number,n:number)=>{
   return false;
 };
 /** Whether a space steps clear of raised walls. One that a wall already runs through may get off it either way. */
-const stepClear=(tiles:Tiles,n:number,from:{x:number;y:number},to:{x:number;y:number})=>{
+export const stepClear=(tiles:Tiles,n:number,from:{x:number;y:number},to:{x:number;y:number})=>{
   if(n>1&&split(tiles,from.x,from.y,n))return true;
   for(let dy=0;dy<n;dy++)for(let dx=0;dx<n;dx++)if(wallsCrossed(tiles,from.x+dx,from.y+dy,to.x+dx,to.y+dy).length)return false;
   return true;

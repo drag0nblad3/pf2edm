@@ -7,7 +7,8 @@ import { MANEUVER_FLURRY, maneuverFlurryRequest, ownsManeuverFlurry, type Flurry
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { BLUNT_SHOT, projectWeaponInnovation, weaponModificationChoices } from '../src/lib/rules/integration/inventorInnovation';
 import type { GroundGeometry } from '../src/lib/rules/integration/groundMovement';
-import { graspable, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, swapPartners, type MoveActivitySelection, type MoveKind } from '../src/lib/rules/integration/moveActivities';
+import { graspable, moveActivityLeapRoutes, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, swapPartners, type MoveActivitySelection, type MoveKind } from '../src/lib/rules/integration/moveActivities';
+import { longJumpRequest } from '../src/lib/rules/integration/runUpJump';
 
 const row = (name: string) => MOVE_ACTIVITIES.find((a) => a.name === name)!;
 const tileMap = new Map<string, GridTile>();
@@ -15,7 +16,7 @@ for (let x = 0; x < 12; x++) for (let y = 0; y < 5; y++) tileMap.set(`${x},${y}`
 const encounter: CombatEncounterData = { id: 'moves', title: '', subtitle: '', description: '', severity: 'Low', xpReward: 0, gridWidth: 12, gridHeight: 5,
   terrainTiles: [], pcSpawns: [{ x: 1, y: 2 }], ambientLight: 'bright', enemies: [] };
 const g: GroundGeometry = { encounter, tileMap, strike: { encounter, tileMap, lightSources: [], darknessZones: [], turnOwnerId: 'hero', round: 1, nowSeconds: 1000, outcomeWindows: true },
-  movementConsequences: { turnOwnerId: 'hero', hazardsDisabled: true } as unknown as GroundGeometry['movementConsequences'] };
+  movementConsequences: { turnOwnerId: 'hero', hazardsDisabled: true, encounterLevel: 4 } as unknown as GroundGeometry['movementConsequences'] };
 const weapon = (o: Partial<WeaponAttack>) => ({ id: 'sword', name: 'Longsword', attackBonus: 12, damageDice: 1, damageDie: 8, damageBonus: 4, damageType: 'slashing', isRanged: false, reachFt: 5, traits: [], propertyRunes: [], ...o }) as unknown as WeaponAttack;
 const fist = weapon({ id: 'fist', name: 'Fist', damageDie: 6, damageType: 'bludgeoning', traits: ['unarmed', 'agile'] });
 const hero = (className: string, name: string, o: Partial<Combatant> = {}): Combatant => ({
@@ -387,6 +388,27 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   const done = play(state, { actorId: 'hero', actionId: id, move: 'stride-step', path });
   assert.deepEqual([done.hero.x, done.hero.actionsRemaining, done.hero.conditions.length], [7, 1, 0]);
   tileMap.clear(); for (const [k, v] of saved) tileMap.set(k, v);
+}
+// Swan Dive: off a ledge into the water 20 feet below without a scratch, then a Swim of up to your Speed.
+{
+  const id = row('Swan Dive').id, sw = hero('Swashbuckler', 'Swan Dive', { level: 2, feats: [{ ...hero('Swashbuckler', 'Swan Dive').feats![0], level: 2 } as ImportedFeat] }), state = [sw, foe({ x: 11, y: 0 })], saved = new Map(tileMap);
+  for (let x = 2; x < 9; x++) for (let y = 0; y < 5; y++) tileMap.set(`${x},${y}`, { x, y, terrain: 'water', elevationFt: -20 });
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'leap-swim', path: [...moveActivityRoutes(state, 'hero', 'leap-swim', g, row('Swan Dive')).find((r) => r.path.at(-1) === '3,2')!.path] };
+  assert.ok(moveActivityLeapRoutes(state, s, g).includes('8,2') && !moveActivityLeapRoutes(state, s, g).includes('9,2'), 'the Swim covers the full Speed, in the water');
+  const swum = play(state, { ...s, leapTo: '8,2' });
+  assert.deepEqual([swum.hero.x, swum.hero.zFt, swum.hero.currentHp, swum.hero.actionsRemaining], [8, -20, 40, 2]);
+  assert.ok(swum.hero.conditions.some((c) => c.name === 'Panache') && !swum.hero.activityLeap && !swum.hero.conditions.some((c) => c.name === 'Prone'));
+  assert.equal(play(state, s).hero.x, 3, 'the Swim is optional');
+  assert.ok(!moveActivityRoutes(state, 'hero', 'leap', g).some((r) => r.path.at(-1) === '3,2'), 'an ordinary Leap does not end in the water');
+  tileMap.clear(); for (const [k, v] of saved) tileMap.set(k, v);
+}
+// Springing Leaper: a Long Jump may leave the line of its run-up.
+{
+  const cat = hero('Swashbuckler', 'Flying Kick', { level: 5, feats: [{ id: 'feats:3HuiLoQuJKLAh5rV', publishedFeatSourceId: 'feats:3HuiLoQuJKLAh5rV', name: 'Springing Leaper', category: 'Ancestry', level: 5, summary: '', ruleStatus: 'resolved' } as ImportedFeat] });
+  const state = [cat, foe({ x: 11, y: 4 })], lands = (c: Combatant) => moveActivityRoutes([c, state[1]], 'hero', 'long-jump', g).some((r) => r.path.at(-1) === '4,1');
+  assert.ok(lands(cat) && !lands({ ...cat, feats: [] }));
+  const r = dispatchCombatAction(initialCombatantSnapshot(state), longJumpRequest('turning-jump', 'hero', 4, 1), 0, g, rolls(18));
+  assert.deepEqual([r.snapshot.state[0].x, r.snapshot.state[0].y, r.snapshot.state[0].actionsRemaining], [4, 1, 1]);
 }
 console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap, Black Powder Boost, Skirmish Strike, Rallying Charge, Running Tackle and Goring Charge in play');
 

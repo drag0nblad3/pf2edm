@@ -233,7 +233,7 @@ export interface Combatant {
   /** Crosses enemies' spaces without Tumbling Through; it still cannot stop in one. */
   passesThroughEnemies?: true;
   /** How far the jump now being made goes (Explosive Leap, Black Powder Boost). */
-  activityLeap?: {readonly setFt?:number;readonly bonusFt?:number};
+  activityLeap?: {readonly setFt?:number;readonly bonusFt?:number;readonly intoWater?:true};
   /** Voluntary diagonal movement count; reset at the turn boundary. */
   diagonalStepsThisTurn?: number;
   conditions: ConditionInstance[];

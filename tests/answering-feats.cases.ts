@@ -18,6 +18,8 @@ import { promptedReactionNote } from '../src/lib/rules/integration/promptedReact
 
 // Feats that answer a trigger, or follow a Strike: Clawdancer, Bastion, guardian and swashbuckler.
 const tileMap = new Map<string, GridTile>();
+import { availableHands, interactHands } from '../src/lib/playerEquipmentRules';
+import { changeOrdinaryHeldItem } from '../src/lib/combatCarriedItems';
 for (let x = 0; x < 10; x++) for (let y = 0; y < 6; y++) tileMap.set(`${x},${y}`, { x, y, terrain: 'open' });
 const encounter = { id: 'answers', gridWidth: 10, gridHeight: 6, ambientLight: 'bright', terrainTiles: [], enemies: [], pcSpawns: [] } as unknown as CombatEncounterData;
 const geo = (turnOwnerId: string) => ({ encounter, tileMap, strike: { encounter, tileMap, lightSources: [], darknessZones: [], round: 1, turnOwnerId, nowSeconds: 1000, defensiveWindows: true, outcomeWindows: true },
@@ -30,7 +32,7 @@ const hero = (className: string, feats: string[], o: Partial<Combatant> = {}): C
   id: 'hero', name: 'Pat', side: 'pc', level: 6, className, currentHp: 90, maxHp: 90, tempHp: 0, ac: 22, speedFt: 25, x: 3, y: 2, zFt: 0, attacksThisTurn: 0, freeHands: 1, heldWeaponHands: { sword: 1 },
   actionsRemaining: 3, reactionAvailable: true, defeated: false, saves: { fortitude: 12, reflex: 12, will: 12 }, conditions: [], traits: ['humanoid'], heroPoints: 0, sneakAttackDice: 0,
   playerAttributes: { str: 3, dex: 4, con: 2, int: 0, wis: 1, cha: 2 }, skills: { athletics: 14 }, skillRanks: { athletics: 4 }, perception: 10, classDC: 22, sourceCharacterId: 'sheet',
-  feats: feats.map((n) => feat(n, className === 'Guardian' && !/Disarming Block/.test(n) || n === 'Fight or Flight' ? 'Class' : 'Archetype')), weapons: [weapon({}), fist, ...claws], sourceScopedEffects: [], ...o,
+  feats: feats.map((n) => feat(n, className === 'Guardian' && !/Disarming Block/.test(n) || n === 'Fight or Flight' || n === 'Combination Finisher' ? 'Class' : 'Archetype')), weapons: [weapon({}), fist, ...claws], sourceScopedEffects: [], ...o,
 }) as unknown as Combatant;
 const foe = (o: Partial<Combatant> = {}): Combatant => ({ ...hero('', []), id: 'foe', name: 'Ogre', side: 'enemy', className: undefined, sourceCharacterId: undefined, x: 4, ac: 18, currentHp: 200, maxHp: 200, initiative: 20, feats: [], weapons: [weapon({ id: 'axe', name: 'Axe', attackBonus: 15 })], ...o }) as Combatant;
 const of = (s: readonly Combatant[], id = 'hero') => s.find((c) => c.id === id)!;
@@ -177,3 +179,31 @@ for (const name of ['Claw Snag', 'Talon Sweep', 'Fight or Flight', 'Disarming Bl
   assert.equal(of(s.state).actionsRemaining, 1);
 }
 console.log('Claw Snag, Talon Sweep, Abscission Shards, Fight or Flight, Disarming Block and Intercept, Ring Their Bell, Lock Down and Stomp Ground play.');
+// Combination Finisher: only finishers lose less to the multiple attack penalty.
+{
+  const penalty = (feats: string[], id: string, w: string, attacks: number) => {
+    const a = hero('Swashbuckler', feats, { attacksThisTurn: attacks, conditions: [{ name: 'Panache' }], weapons: [weapon({ traits: ['finesse'] }), { ...fist }] });
+    const r = run([a, foe()], id === 'basic:strike' ? strikeRequest('m' + ++n, 'hero', 'foe', w) : strikeVariantRequest('m' + ++n, 'hero', id, 'foe', w), 'hero', dice(10));
+    assert.ok(r.ok, r.why);
+    return (JSON.parse(r.events) as { type: string; data: { kind?: string; bonus: number } }[]).find((e) => e.type === 'check.before' && e.data.kind === 'attack')!.data.bonus - 15;
+  };
+  const feats = ['Combination Finisher'], finisher = 'class:confident-finisher';
+  const all = (f: string[], id: string) => [1, 2].flatMap((k) => ['sword', 'fist'].map((w) => penalty(f, id, w, k)));
+  assert.deepEqual(all(feats, finisher), [-4, -3, -8, -6]);
+  assert.deepEqual(all(feats, 'basic:strike'), [-5, -4, -10, -8]);
+  assert.deepEqual(all([], finisher), [-5, -4, -10, -8]);
+}
+// Nimble Shield Hand: the shield's hand draws and holds one object, but nothing is grabbed or wielded with it.
+{
+  const shield = { name: 'Steel Shield', hardness: 5, currentHp: 20, maxHp: 20, acBonus: 2 }, item = (id: string) => ({ id, name: id, hands: 1, drawAllowed: true });
+  const made = (o: Partial<Combatant> = {}) => hero('Guardian', [], { shieldHeld: true, shield, feats: [feat('Nimble Shield Hand', 'Archetype')], carriedItems: [item('lens'), item('rope')], heldItemHands: {}, freeHands: 0, ...o } as Partial<Combatant>);
+  const holding = made(), drawn = changeOrdinaryHeldItem(holding, 'lens', true)!;
+  assert.deepEqual([availableHands(holding), interactHands(holding)], [0, 1]);
+  assert.deepEqual([drawn.heldItemHands, drawn.freeHands], [{ lens: 1 }, 0]);
+  assert.equal(interactHands({ ...holding, ...drawn }), 0);
+  assert.equal(changeOrdinaryHeldItem({ ...holding, ...drawn }, 'rope', true), null, 'only one object');
+  assert.equal(changeOrdinaryHeldItem(made({ feats: [] }), 'lens', true), null);
+  assert.equal(changeOrdinaryHeldItem(made({ shield: { ...shield, name: 'Tower Shield' } }), 'lens', true), null);
+  const open = made({ heldWeaponHands: {} });
+  assert.equal(availableHands({ ...open, ...changeOrdinaryHeldItem(open, 'lens', true)! }), 1, 'the object shares the shield hand');
+}

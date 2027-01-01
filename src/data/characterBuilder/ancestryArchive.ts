@@ -11,7 +11,7 @@ const byName=new Map(ARCHIVE_ANCESTRIES.map(a=>[a.name.toLowerCase(),a]));
 const aliases:Record<string,string>={gnoll:'kholo',grippli:'tripkee',ysoki:'ratfolk',popppet:'poppet'};
 export function archiveAncestry(name:string|undefined){const key=(name??'').trim().toLowerCase();return byName.get(aliases[key]??key);}
 
-export interface HeritagePassive {sourceId:string;ancestry:string|null;heritage:string;size?:AncestrySize;landSpeed?:number;hp?:{mode:'upgrade'|'override';value:number};resistances?:{type:string;value:number|'half'|'half-min1'}[];skills?:{skill:SkillKey;replacement:boolean}[];feats?:string[]}
+export interface HeritagePassive {sourceId:string;ancestry:string|null;heritage:string;size?:AncestrySize;landSpeed?:number;landSpeedBonus?:number;hp?:{mode:'upgrade'|'override';value:number};resistances?:{type:string;value:number|'half'|'half-min1'}[];skills?:{skill:SkillKey;replacement:boolean}[];feats?:string[]}
 export const HERITAGE_PASSIVES=passives as HeritagePassive[];
 const heritageNameKey=(name:string)=>(name??'').trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' ');
 export function heritagePassive(ancestry:string,heritage:string):HeritagePassive|undefined{
@@ -19,4 +19,4 @@ export function heritagePassive(ancestry:string,heritage:string):HeritagePassive
  return HERITAGE_PASSIVES.find(p=>(p.ancestry===null||heritageNameKey(p.ancestry)===heritageNameKey(a))&&heritageNameKey(p.heritage)===h);
 }
 export function archiveHeritageSize(ancestry:string,heritage:string):AncestrySize|undefined{return heritagePassive(ancestry,heritage)?.size;}
-export function archiveHeritageLandSpeed(ancestry:string,heritage:string,base:number):number{return heritagePassive(ancestry,heritage)?.landSpeed??base;}
+export function archiveHeritageLandSpeed(ancestry:string,heritage:string,base:number):number{const own=heritagePassive(ancestry,heritage);return (own?.landSpeed??base)+(own?.landSpeedBonus??0);}

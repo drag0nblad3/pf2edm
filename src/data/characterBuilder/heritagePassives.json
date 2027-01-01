@@ -188,6 +188,12 @@
     ]
   },
   {
+    "sourceId": "heritages:z16zRyLCeTXan0Ae",
+    "ancestry": "Centaur",
+    "heritage": "Fleetwind Centaur",
+    "landSpeedBonus": 5
+  },
+  {
     "sourceId": "heritages:QZv2taQQAdeR8Vmg",
     "ancestry": "Awakened Animal",
     "heritage": "Flying Animal",
@@ -419,6 +425,12 @@
     }
   },
   {
+    "sourceId": "heritages:7wdeVadvchdM0aPK",
+    "ancestry": "Azarketi",
+    "heritage": "Mistbreath Azarketi",
+    "landSpeedBonus": 5
+  },
+  {
     "sourceId": "heritages:skc2OqEYWJhi0crH",
     "ancestry": "Gremlin",
     "heritage": "Mitflit Gremlin",
@@ -618,12 +630,24 @@
     ]
   },
   {
+    "sourceId": "heritages:hTl3uc6y1kTuo9ac",
+    "ancestry": "Leshy",
+    "heritage": "Seaweed Leshy",
+    "landSpeedBonus": -5
+  },
+  {
     "sourceId": "heritages:GvtOzLp4kIuYfx1R",
     "ancestry": "Wayang",
     "heritage": "Shadow of the Courtier",
     "feats": [
       "Impressive Performance"
     ]
+  },
+  {
+    "sourceId": "heritages:fcsYmaIfMR9iXv06",
+    "ancestry": "Wayang",
+    "heritage": "Shadow of the Wanderer",
+    "landSpeedBonus": 5
   },
   {
     "sourceId": "heritages:tarfuEXmi0E0Enfy",
@@ -701,6 +725,12 @@
         "value": "half-min1"
       }
     ]
+  },
+  {
+    "sourceId": "heritages:WxcbLvufI6JBpLt0",
+    "ancestry": "Anadi",
+    "heritage": "Spindly Anadi",
+    "landSpeedBonus": 5
   },
   {
     "sourceId": "heritages:tYrb9KOv1etjE5wK",

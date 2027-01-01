@@ -18,7 +18,7 @@ import { EXPLOSIVE_LEAP, UNSTABLE_EFFECT } from './inventorInnovation';
 import { unstableBinding } from './inventorUnstable';
 import { cannotAct } from '../combat/conditionState';
 import { canShareFootprint, creatureDistanceFt, footprintsOverlap, tileKey,isNear} from '../combat/gridGeometry';
-import { computeReachableCells, movementAllowanceFt } from '../combat/reachability';
+import { computeReachableCells, movementAllowanceFt, type ReachableCell } from '../combat/reachability';
 import { jumpCells } from '../combat/jumping';
 import { getEffectiveSave, resolveTargetedCombatSkillCheck } from '../combat/statistics';
 import { ownedSkillDegree } from '../imports/ownedCheckRules';
@@ -53,10 +53,14 @@ import type { DegreeOfSuccess } from '../../../types/pf2e';
  * Strike and the skill action are the ordinary registered ones; a row only
  * says how you move and what may follow. */
 export type MoveKind = 'stride' | 'half-stride' | 'step' | 'barrel' | 'leap' | 'long-jump' | 'stride-leap' | 'climb-leap' | 'swim-leap' | 'fly-leap'
+  /** Leap into water, then Swim. */
+  | 'leap-swim'
   /** No move at all. */
   | 'stay' | 'tumble' | 'vexing' | 'two-steps' | 'stride-step' | 'step-stride';
-export const moveThenLeap=(kind:MoveKind)=>kind.endsWith('-leap');
-const firstMove=(kind:MoveKind):'step'|'stride'|'climb'|'swim'|'fly'|'tumble'=>kind==='tumble'?'tumble':kind==='climb-leap'?'climb':kind==='swim-leap'?'swim':kind==='fly-leap'?'fly':kind==='step'?'step':'stride';
+/** What follows the first move as a move of its own, to `leapTo`. */
+const secondMove=(kind:MoveKind):'leap'|'swim'|undefined=>kind==='leap-swim'?'swim':kind.endsWith('-leap')?'leap':undefined;
+export const moveThenLeap=(kind:MoveKind)=>!!secondMove(kind);
+const firstMove=(kind:MoveKind):'leap'|'step'|'stride'|'climb'|'swim'|'fly'|'tumble'=>kind==='leap-swim'?'leap':kind==='tumble'?'tumble':kind==='climb-leap'?'climb':kind==='swim-leap'?'swim':kind==='fly-leap'?'fly':kind==='step'?'step':'stride';
 export function canUseActivityMovement(a:Combatant,kind:MoveKind,now?:number){
  const mode=firstMove(kind);
  return mode==='climb'?reviewedClimbSpeed(a)!==undefined||derivedSpeedFraction(a,'climb')!==undefined:mode==='swim'?reviewedSwimSpeed(a)!==undefined||derivedSpeedFraction(a,'swim')!==undefined:mode==='fly'?reviewedFlySpeed(a,now)!==undefined:true;
@@ -106,7 +110,7 @@ export interface MoveActivity {
   /** You must end next to an ally, and trade places before what follows. */
   swaps?: true;
   /** The jump covers a set distance, or more than usual. */
-  leap?: { setFt?: number; bonusFt?: number };
+  leap?: { setFt?: number; bonusFt?: number; /** It ends in water, however far below, and a Swim then covers your Speed. */ intoWater?: true };
   /** No reactions to the move, and foes' spaces don't stop it. */
   ghostly?: true;
   /** No reactions to the move. */
@@ -194,6 +198,9 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:9CXQhg4YprPhqzoL', name: 'Vexing Tumble', classes: ['swashbuckler'], level: 6, cost: 1, traits: ['bravado', 'swashbuckler'],
     moves: [{ kind: 'vexing', label: 'Stride up to half Speed' }], then: { kind: 'nothing' },
     text: 'Stride up to half your Speed with one Acrobatics check against the Reflex DC of each foe whose reach you start in or enter. On a success that foe gets no reactions to it; on a critical success it is also off-guard to you until the end of your turn.' },
+  { id: 'feats:UwsQi1YLzU66Txy9', name: 'Swan Dive', classes: ['swashbuckler'], level: 2, cost: 1, traits: ['bravado', 'swashbuckler'], leap: { intoWater: true },
+    moves: [{ kind: 'leap-swim', label: 'Leap into water, then Swim' }], then: { kind: 'nothing' },
+    text: 'Leap into water, however far below, without falling damage, then Swim up to your Speed.' },
   { id: 'feats:etaixAdHNlHnLH0i', name: 'Guarded Advance', classes: ['guardian'], level: 6, cost: 1, traits: ['guardian'], raisesShield: true,
     moves: [{ kind: 'two-steps', label: 'Step twice' }], then: { kind: 'nothing' },
     text: 'Raise your shield and Step twice.' },
@@ -274,9 +281,9 @@ export function moveActivityRoutes(from: readonly Combatant[], actorId: string, 
   if (!actor) return [];
   const now = g.strike?.nowSeconds ?? g.nowSeconds;
   if(!canUseActivityMovement(actor,kind,now))return [];
-  if(moveThenLeap(kind)&&kind!=='stride-leap'){
+  if(moveThenLeap(kind)&&kind!=='stride-leap'&&kind!=='leap-swim'){
    const mode=firstMove(kind);
-   const cells=mode==='fly'?reviewedHorizontalFlightCells(actor,g.encounter,g.tileMap,state,undefined,now):computeReachableCells(actor,g.encounter,g.tileMap,[...state],mode,undefined,false,undefined,5,now);
+   const cells=mode==='fly'?reviewedHorizontalFlightCells(actor,g.encounter,g.tileMap,state,undefined,now):mode==='leap'?new Map<string,ReachableCell>():computeReachableCells(actor,g.encounter,g.tileMap,[...state],mode,undefined,false,undefined,5,now);
    return [...cells.values()].filter(c=>c.path.length>1).flatMap(c=>{const to=point(c.path.at(-1)!);return planGroundMovement(state,actorId,mode,to.x,to.y,g,c.path).route==='resolver'?[{path:c.path,foes:[]}]:[];});
   }
   if (kind === 'stay') return [{ path: [tileKey(actor.x, actor.y)], foes: [] }];
@@ -291,7 +298,7 @@ export function moveActivityRoutes(from: readonly Combatant[], actorId: string, 
     }
     return [...found.values()].map((path) => ({ path, foes: [] }));
   }
-  if (kind === 'leap') return [...jumpCells(actor, 'leap', g.encounter, g.tileMap, state, false, now).values()].map((c) => ({ path: c.path, foes: [] }));
+  if (kind === 'leap' || kind === 'leap-swim') return [...jumpCells(actor, 'leap', g.encounter, g.tileMap, state, false, now).values()].map((c) => ({ path: c.path, foes: [] }));
   if (kind === 'long-jump') return [...runUpJumpCells(actor, g.encounter, g.tileMap, state).values()].map((c) => ({ path: c.path, foes: [] }));
   if (kind === 'step') return [...computeReachableCells(actor, g.encounter, g.tileMap, [...state], 'step', undefined, false, undefined, 5, now).values()].filter((c) => c.path.length > 1).map((c) => ({ path: c.path, foes: [] }));
   const max = kind === 'half-stride' || kind === 'vexing' ? movementAllowanceFt(actor, state, 'stride', undefined, 5, now) / 2 : Infinity;
@@ -316,11 +323,13 @@ function strikeIssue(state: readonly Combatant[], s: MoveActivitySelection, row:
   if (row.then.held && !holds(a, t)) return 'You must be holding the creature';
   return strikePilotIssues(state, a.id, t.id, w.id, g.strike, 'subordinate', 0, false, STRIKE, true).join('; ') || undefined;
 }
-export function moveActivityLeapRoutes(state:readonly Combatant[],s:MoveActivitySelection,g:GroundGeometry){
- if(!moveThenLeap(s.move)||s.path.length<2)return [];
+export function moveActivityLeapRoutes(from:readonly Combatant[],s:MoveActivitySelection,g:GroundGeometry){
+ const mode=secondMove(s.move),row=moveActivity(s.actionId),state=row?ridden(from,s.actorId,row):from;
+ if(!mode||s.path.length<2)return [];
  const first=stridePlan(state,s,s.path,g);
  if(first.route!=='resolver')return [];
  const projected=projectGroundMove(state,s.actorId,first,g),a=projected.find(c=>c.id===s.actorId);
+ if(a&&mode==='swim')return [...computeReachableCells(a,g.encounter,g.tileMap,[...projected],'swim',undefined,false,undefined,5,g.strike?.nowSeconds??g.nowSeconds).values()].filter(c=>c.path.length>1).map(c=>c.path.at(-1)!);
  return a?[...jumpCells(a,'leap',g.encounter,g.tileMap,projected,false,g.strike?.nowSeconds??g.nowSeconds).values()].map(c=>c.path.at(-1)!):[];
 }
 const tackleManeuvers = (row:MoveActivity) => row.then.kind==='tackle'?(row.then.maneuvers??[GRAPPLE,'basic:shove']):[];
@@ -388,7 +397,7 @@ export function planMoveActivity(state: readonly Combatant[], s: MoveActivitySel
   const needed = needIssue(actor, row);
   if (needed) return no(needed);
   if (!row.moves.some((m) => m.kind === s.move) || s.path.length < (s.move === 'stay' ? 1 : 2) || s.path[0] !== tileKey(actor.x, actor.y)) return no('Choose where to move');
-  if (moveThenLeap(s.move) ? !s.leapTo||!moveActivityLeapRoutes(state,s,g).includes(s.leapTo) : s.leapTo!==undefined) return no('Choose a legal Leap landing');
+  if (moveThenLeap(s.move) ? s.leapTo ? !moveActivityLeapRoutes(state,s,g).includes(s.leapTo) : s.move !== 'leap-swim' : s.leapTo!==undefined) return no('Choose a legal '+(s.move==='leap-swim'?'square to Swim to':'Leap landing'));
   if (row.fires ? !activityFirearms(actor).some((w) => w.id === s.firearmId) : s.firearmId !== undefined) return no('You need a loaded firearm');
   if (row.traits.includes('unstable') && !unstableBinding(state, actor, g.strike.turnOwnerId)) return no('Your innovation is not working');
   if (row.then.kind === 'nothing' ? s.strike || s.maneuver || s.at !== undefined
@@ -409,10 +418,11 @@ export function planMoveActivity(state: readonly Combatant[], s: MoveActivitySel
     const first=stridePlan(projected,s,s.path,g);
     if(first.route!=='resolver')return no(first.reason);
     projected=projectGroundMove(projected,actor.id,first,g);moves.push(first);
-    const to=point(s.leapTo!);
-    const second=planGroundMovement(projected,actor.id,'leap',to.x,to.y,g);
-    if(second.route!=='resolver')return no(second.reason);
-    projected=projectGroundMove(projected,actor.id,second,g);moves.push(second);
+    if(s.leapTo){
+      const to=point(s.leapTo),second=planGroundMovement(projected,actor.id,secondMove(s.move)!,to.x,to.y,g);
+      if(second.route!=='resolver')return no(second.reason);
+      projected=projectGroundMove(projected,actor.id,second,g);moves.push(second);
+    }
     if(s.maneuver){const issue=maneuverIssue(projected,s);if(issue)return no(issue);}
   } else if (s.move === 'long-jump') {
     const to = point(s.path.at(-1)!);
@@ -532,7 +542,7 @@ export function applyMoveRider(state: readonly Combatant[], change: StateChange,
     return next;
   }
   if (!row || !actor || (phase !== 'start' && phase !== 'end')) throw Error('Invalid move activity rider');
-  if (phase === 'end') return passing(state, actor.id).map((c) => { if (c.id !== actor.id) return c; const { activityLeap: _, unprovokedIds: _ids, ...rest } = c; return row.quickFooted ? { ...rest, conditions: rest.conditions.filter((k) => !(k.name === 'Quick Footed' && k.sourceId === row.id)) } : rest; });
+  if (phase === 'end') return passing(state, actor.id).map((c) => { if (c.id !== actor.id) return c; const { activityLeap: _, unprovokedIds: _ids, ...rest } = c; if (row.leap?.intoWater) return { ...rest, conditions: panacheAfterBravado(rest.conditions, 'success', c.id) }; return row.quickFooted ? { ...rest, conditions: rest.conditions.filter((k) => !(k.name === 'Quick Footed' && k.sourceId === row.id)) } : rest; });
   return ridden(state, actor.id, row).map((c) => c.id !== actor.id ? c : { ...c, ...(row.recharges ? { spellstrikeSpent: false } : {}), ...(row.fires ? { weapons: c.weapons.map((w) => (w.id === firearmId && w.reload > 0 ? { ...w, loaded: false } : w)) } : {}) });
 }
 const hasRider = (row: MoveActivity) => !!(row.leap || row.ghostly || row.recharges || row.fires || row.quickFooted);
@@ -563,7 +573,7 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
       ...(row.stands ? ['stand'] : [])];
   };
   const actionOf = (s: MoveActivitySelection, step: string, nth: number) => step === 'strike' || step === 'again' || step === 'bite' ? STRIKE : step === 'swap' ? SWAP : step === 'push' ? 'activity.move-push' : step === 'stance' ? 'activity.shift-stance' : step === 'stand' ? STAND : step === 'shield' ? RAISE_SHIELD
-    : step === 'maneuver' ? s.maneuver?.actionId ?? GRAPPLE : step === 'leap' || s.move === 'leap' ? 'basic:leap' : s.move === 'long-jump' ? LONG_JUMP : 'basic:' + (parts(s)[nth]?.mode ?? firstMove(s.move));
+    : step === 'maneuver' ? s.maneuver?.actionId ?? GRAPPLE : step === 'leap' ? 'basic:' + secondMove(s.move)! : s.move === 'leap' ? 'basic:leap' : s.move === 'long-jump' ? LONG_JUMP : 'basic:' + (parts(s)[nth]?.mode ?? firstMove(s.move));
   /** Which of the route's moves this step is. */
   const nthMove = (s: MoveActivitySelection, index: number) => steps(s).slice(0, index).filter((step) => step === 'move').length;
   const program = (s: MoveActivitySelection) => ({ id: s.actionId, mapTiming: 'sequential' as const, steps: steps(s).map((step, index) => ({ actionId: actionOf(s, step, nthMove(s, index)), optional: true })) });
@@ -662,9 +672,10 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
         if (step === 'maneuver' && row.then.kind === 'tackle' && row.then.passed) { const a = working.find((c) => c.id === s.actorId); if (!a || tileKey(a.x, a.y) !== s.path.at(-1)) return 'skip'; }
         if (step === 'maneuver') return maneuverIssue(working,s)||effects.effectSupport!(working, invocation(json([parent.id, index]), index).action).length ? 'skip' : 'ready';
         if(step==='leap'){
-          const a=working.find(c=>c.id===s.actorId),to=point(s.leapTo!);
+          if(!s.leapTo)return 'skip';
+          const a=working.find(c=>c.id===s.actorId),to=point(s.leapTo);
           if(!a||tileKey(a.x,a.y)!==s.path.at(-1))return 'interrupt';
-          const move=planGroundMovement(working,s.actorId,'leap',to.x,to.y,g);
+          const move=planGroundMovement(working,s.actorId,secondMove(s.move)!,to.x,to.y,g);
           if(move.route!=='resolver')return 'interrupt';
           saved.move=move;return 'ready';
         }

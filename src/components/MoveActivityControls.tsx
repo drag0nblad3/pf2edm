@@ -48,8 +48,8 @@ function MoveActivityPanel({ row, context }: { row: MoveActivity; context: Tacti
       <option value="">Move to</option>
       {routes.map((r) => <option key={r.path.join(' ')} value={r.path.join(' ')}>Square {r.path.at(-1)}{r.foes.length ? ' through ' + r.foes.map((f) => f.name).join(', ') : ''}</option>)}
     </select>}
-    {moved&&moveThenLeap(moveKind)&&<select aria-label={row.name+' Leap landing'} className={select} value={leapTo} onChange={e=>{setLeapTo(e.target.value);setFollowKey('');}}>
-      <option value="">Leap to</option>
+    {moved&&moveThenLeap(moveKind)&&<select aria-label={row.name+(moveKind==='leap-swim'?' Swim destination':' Leap landing')} className={select} value={leapTo} onChange={e=>{setLeapTo(e.target.value);setFollowKey('');}}>
+      <option value="">{moveKind==='leap-swim'?'Do not Swim farther':'Leap to'}</option>
       {moveActivityLeapRoutes(state,moved,g).map(key=><option key={key} value={key}>Square {key}</option>)}
     </select>}
     {path&&row.then.kind==='tackle'&&<select aria-label={row.name+' follow-up'} className={select} value={followKey} onChange={e=>setFollowKey(e.target.value)}>

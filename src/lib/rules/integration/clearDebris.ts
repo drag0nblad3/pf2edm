@@ -9,7 +9,7 @@ import {getPf2eDistanceFt,footprintCells,getTileElevationFt} from '../combat/gri
 import {checkLineAndCover} from '../combat/visibility';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {rootManipulateReactionIssue} from './manipulateReactionDriver';
-import {availableHands} from '../../playerEquipmentRules';
+import {interactHands} from '../../playerEquipmentRules';
 
 /** One ordinary Interact clears one reachable square: of the barriers a spell
  * raised there (Earthworks), or else of loose debris.
@@ -19,7 +19,7 @@ export const clearDebrisDefinition:ActionDefinition={id:CLEAR_DEBRIS,source:debr
 export function clearDebrisRequest(id:string,actorId:string,x:number,y:number):ActionRequest{return {id,actorId,actionId:CLEAR_DEBRIS,targetIds:[],choices:{x,y}};}
 function plan(state:readonly Combatant[],actorId:string,x:unknown,y:unknown,g:GroundGeometry|undefined){
  const actor=state.find(a=>a.id===actorId);
- if(!g?.strike||g.strike.turnOwnerId!==actorId||!actor||actor.defeated||actor.currentHp<=0||actor.mountedOnId||actor.mountedRiderId||availableHands(actor)<1||
+ if(!g?.strike||g.strike.turnOwnerId!==actorId||!actor||actor.defeated||actor.currentHp<=0||actor.mountedOnId||actor.mountedRiderId||interactHands(actor)<1||
   actor.conditions.some(c=>['Grabbed','Confused','Fleeing','Controlled'].includes(c.name))||combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||
   typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||rootManipulateReactionIssue(state,actor,g))return;
  const barriers=hasBarriers(state,x,y),zFt=actor.zFt??getTileElevationFt(actor.x,actor.y,g.tileMap);

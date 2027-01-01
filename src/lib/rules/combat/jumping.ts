@@ -10,8 +10,9 @@ import {timedConsumableLeapDistance} from '../integration/timedConsumableEffects
 import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
 import {movementAllowanceFt} from './reachability';
 import {mayMoveTo} from './conditionState';
+import {waterFootprint} from './waterMovement';
 import {combatActionRestrictions} from '../integration/combatConditionProjection';
-import {canPlaceFootprint,footprintStepFits,footprintWidth,occupiedSquareKeys,diagonalSteps,getTileElevationFt,tileKey} from './gridGeometry';
+import {canPlaceFootprint,footprintFits,footprintStepFits,stepClear,footprintWidth,occupiedSquareKeys,diagonalSteps,getTileElevationFt,tileKey} from './gridGeometry';
 import type {ReachableCell} from './reachability';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {gustLeapFt} from '../integration/sustainedGifts';
@@ -97,6 +98,14 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
    for(let step=1;step<=Math.ceil(max/5);step++){
      const x=actor.x+dx*step,y=actor.y+dy*step,next={...actor,x,y};
      cost+=dx&&dy&&++diags%2===0?10:5;
+     if(actor.activityLeap?.intoWater){
+       // Swan Dive: over level ground, water or a drop, and down into the water below.
+       const below=getTileElevationFt(x,y,tiles);
+       if(cost>max||below>actor.zFt||!footprintFits(next,encounter,tiles,true)||!stepClear(tiles,1,from,next))break;
+       path=[...path,tileKey(x,y)];
+       if(waterFootprint({...next,zFt:below},tiles)&&canPlaceFootprint({...next,zFt:below},encounter,tiles,actors)&&(!held||mayMoveTo(actor,next,actors)))result.set(tileKey(x,y),{cost,path});
+       from=next;continue;
+     }
      if(cost>max||!footprintStepFits(from,next,encounter,tiles)||!canPlaceFootprint(next,encounter,tiles,actors)||
        occupiedSquareKeys(next).some(key=>{const t=tiles.get(key);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='water';}))break;
      path=[...path,tileKey(x,y)];

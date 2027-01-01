@@ -176,7 +176,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
       ? alternate===undefined?climbMovementAllowance(actor,speed,'criticalSuccess'):Math.max(speed,skillMovementHasFullSpeed(actor,'climb')?movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds,movementPenaltyFt):0)
-      : mode==='swim'&&alternate===undefined?swimMovementAllowance(actor,speed,'criticalSuccess')
+      : mode==='swim'&&alternate===undefined&&!actor.activityLeap?.intoWater?swimMovementAllowance(actor,speed,'criticalSuccess')
       : speed;
 
   return Math.max(maxCost,derivedSpeed??0);
