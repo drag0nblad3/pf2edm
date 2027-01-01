@@ -14,6 +14,7 @@ import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
 import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
 import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
+import { GRACEFUL_GUIDANCE, prepareSaveAid } from './preparedAid';
 import { ABLATION_ENERGY } from './spellshapes';
 import { canTellMonsterHunter } from './monsterHunter';
 import { dealtDamageThisTurn } from '../combat/dealtDamage';
@@ -1015,6 +1016,15 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const rank = r.actor.skillRanks?.athletics ?? 0, bonus = Math.max(1, rank / 2);
       r.note({ detail: `+${bonus} to ${target.name}'s jump this turn, and 5 feet farther on a success`, targetId: target.id });
       return patch(patch(r.state, r.actor.id, (c) => spendCombatReaction(c, bounceAction())), target.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, BOUNCE_BOOST, { targetId: r.actor.id, option: String(bonus), duration: turns(c.id, 'end', 1) }) }));
+    },
+  },
+  [GRACEFUL_GUIDANCE]: {
+    run(r) {
+      const target = targetOf(r);
+      owned(r, 'Ancestry');
+      need(target.id !== r.actor.id && !target.defeated, 'Choose an ally to encourage');
+      r.note({ detail: `Encourages ${target.name}: ready to Aid their next Reflex save until the start of your next turn`, targetId: target.id });
+      return patch(r.state, r.actor.id, (c) => prepareSaveAid(c, target.id));
     },
   },
   [DIVERTING_VORTEX]: {

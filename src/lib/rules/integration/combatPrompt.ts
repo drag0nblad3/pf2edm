@@ -75,6 +75,7 @@ const labels:Record<string,string>={
  'fortune:hero-point':'Spend Hero Point — reroll',
  'fortune:bit-of-luck':'Bit of Luck — roll twice, keep higher',
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
+ 'reaction:save-aid':'Aid (reaction) — Acrobatics to help your ally with this save',
  'reaction:amped-guidance':'Guidance (Amp) (reaction, 1 Focus Point) — turns this failure',
  'reaction:recognize-spell':'Recognize Spell — secret check',
  'reaction:stalwart-song':'Stalwart Song',

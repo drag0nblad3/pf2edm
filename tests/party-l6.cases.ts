@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cast, creature, encounter, geometry, hero, rolls, tileMap } from './support/castingBoard';
+import { act, cast, creature, encounter, endTurn, geometry, hero, rolls, tileMap } from './support/castingBoard';
 import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
 import { buildCastOptions } from '../src/lib/spellcasting';
 import type { Combatant } from '../src/types/pf2e';
@@ -7,6 +7,12 @@ import { initialCombatantSnapshot } from '../src/lib/rules/integration/basicComb
 import { areaSaveSpellRequest, directSaveSpellRequest, executeDirectSaveSpell, shapedSaveSpellRequest } from '../src/lib/rules/integration/atomicSpellSave';
 import { relayPoint, type WarpPoint } from '../src/lib/rules/integration/warpSpace';
 import type { SpellshapeChoice } from '../src/lib/rules/integration/spellshapes';
+import { l4ClassFeatRequest } from '../src/lib/rules/integration/l4ClassFeatActions';
+import { GRACEFUL_GUIDANCE, SAVE_AID } from '../src/lib/rules/integration/preparedAid';
+import { applyNativeSaveResponses, resolveNativeSaveResponses, saveResponseData } from '../src/lib/rules/integration/nativeSaveResponses';
+import { encounterHideShelter, hideRequest } from '../src/lib/rules/integration/combatHide';
+import { coverStealthBonus, sheltered } from '../src/lib/rules/combat/stealthDetection';
+import { mountRequest } from '../src/lib/rules/integration/mountAction';
 import { shapeSpell } from '../src/lib/rules/integration/spellshapes';
 import { resolveSpellArea, spellAreaTargets } from '../src/lib/rules/integration/spellTargeting';
 
@@ -60,5 +66,49 @@ function save(state: Combatant[], name: string, o: { aim?: { x: number; y: numbe
   }
   const scared = cast([caster, relay, { ...beyond, x: 15 }], 'Fear', ['foe'], { d20: 2, from: relayPoint(relay) });
   assert.ok(scared.at('foe').conditions.some((c) => c.name === 'Frightened') && !scared.at('relay').reactionAvailable);
+}
+{
+  // Graceful Guidance: an encouraged ally's Reflex save gets Acrobatics Aid when it comes.
+  const guide = hero('Swashbuckler', 6, { ancestryName: 'Catfolk' }, { id: 'guide', x: 6, y: 6 });
+  guide.feats = [...guide.feats!, { ...owned('Graceful Guidance', 5), id: GRACEFUL_GUIDANCE, publishedFeatSourceId: GRACEFUL_GUIDANCE, category: 'Ancestry' }];
+  const friend = primal({}, { id: 'friend' }), encouraged = act([guide, friend, creature()], l4ClassFeatRequest('aid', 'guide', GRACEFUL_GUIDANCE, ['friend']));
+  assert.equal(encouraged.me.actionsRemaining, 2);
+  const asked: string[] = [], dice = [12, 15];
+  const windows = { chooseSaveBeforeRoll: (_t: Combatant, ids: readonly string[], who?: Combatant) => { asked.push(...ids.map((i) => i + '@' + (who?.id ?? 'own'))); return ids.includes(SAVE_AID) ? SAVE_AID : null; }, chooseSaveFortuneBeforeRoll: () => false, chooseSaveAfterRoll: () => null } as never;
+  const roll = (save: 'reflex' | 'will') => resolveNativeSaveResponses(encouraged.at('friend'), { save, traits: [], magical: false }, (_a, natural, extra) => ({ natural, rollTotal: natural + extra.reduce((n, m) => n + m.value, 0), dc: 15, degree: 'success' as const }), () => dice.shift()!, windows, true, encouraged.state);
+  const aided = roll('reflex');
+  assert.deepEqual([aided.saveAid?.aiderId, aided.natural, aided.rollTotal - aided.natural], ['guide', 15, aided.saveAid!.value]);
+  assert.ok(aided.saveAid!.value >= 1 && asked.includes(SAVE_AID + '@guide'));
+  const paid = applyNativeSaveResponses(encouraged.state, 'friend', { save: 'reflex', traits: [], magical: false }, saveResponseData(aided), true);
+  assert.equal(paid.find((c) => c.id === 'guide')!.reactionAvailable, false);
+  assert.throws(() => applyNativeSaveResponses(paid, 'friend', { save: 'reflex', traits: [], magical: false }, saveResponseData(aided), true), /Aid/);
+  dice.push(9);
+  assert.equal(roll('will').saveAid, undefined, 'only Reflex saves');
+}
+{
+  // Pride Hunter: an ally between the catfolk and a foe is enough to Hide behind, with no bonus.
+  const prowler = hero('Swashbuckler', 6, { ancestryName: 'Catfolk' }), screen = primal({}, { id: 'screen', x: 7 }), foe = creature();
+  const hunter = { ...prowler, feats: [...prowler.feats!, { ...owned('Pride Hunter', 5), id: 'feats:uQGo33E4haaFNg6u', publishedFeatSourceId: 'feats:uQGo33E4haaFNg6u', category: 'Ancestry' as const }] };
+  const g = geometry('hero').strike!, shelter = (me: Combatant, mode?: 'sneak') => encounterHideShelter([me, screen, foe], me, g, mode)(foe);
+  assert.equal(sheltered(shelter(prowler)), false);
+  assert.deepEqual([sheltered(shelter(hunter)), coverStealthBonus(shelter(hunter)), sheltered(shelter(hunter, 'sneak'))], [true, 0, false]);
+  assert.equal(sheltered(encounterHideShelter([hunter, { ...screen, y: 9 }, foe], hunter, g)(foe)), false);
+  assert.ok(act([hunter, screen, foe], hideRequest('hide', 'hero'), { d20: 20 }).me.conditions.some((c) => c.name === 'Hidden'));
+}
+{
+  // One hero rides another: two actions each, or three for the rider of an Accommodating Mount.
+  const rider = hero('Swashbuckler', 6, { ancestryName: 'Catfolk' }, { id: 'rider', sourceCharacterId: 'rider' }), centaur = hero('Guardian', 6, { ancestryName: 'Centaur' }, { id: 'mount', sourceCharacterId: 'mount', x: 6 });
+  const steady = { ...centaur, feats: [...centaur.feats!, { ...owned('Accommodating Mount', 5), id: 'feats:v1jdgQuqFtMJoo6w', publishedFeatSourceId: 'feats:v1jdgQuqFtMJoo6w', category: 'Ancestry' as const }] };
+  assert.equal(centaur.size, 'Large');
+  for (const [mount, riderActions] of [[centaur, 2], [steady, 3]] as const) {
+    const up = act([rider, mount, creature()], mountRequest('up', 'rider', 'mount', false));
+    assert.deepEqual([up.me.mountedOnId, up.at('mount').mountedRiderId, up.me.x, up.me.actionsRemaining], ['mount', 'rider', 6, 2]);
+    const afterRider = endTurn(up.state, 'rider'), mounted = afterRider.find((c) => c.id === 'mount')!;
+    assert.equal(mounted.actionsRemaining, 2);
+    const moved = act(afterRider, { id: 'walk', actorId: mounted.id, actionId: 'basic:stride', targetIds: [], choices: { x: 6, y: 9 } }, {});
+    assert.deepEqual([moved.at('rider').x, moved.at('rider').y, moved.at('mount').y], [6, 9, 9]);
+    const back = endTurn(endTurn(moved.state, 'mount'), 'foe');
+    assert.equal(back.find((c) => c.id === 'rider')!.actionsRemaining, riderActions);
+  }
 }
 console.log('Level 6 party: in play');

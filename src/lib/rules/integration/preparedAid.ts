@@ -14,6 +14,8 @@ import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {recallsTeachings} from './psychicActions';
 import {overtureForSkill,overtureAidDegree} from './bardComposition';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {panacheAfterBravado} from '../../playerRules';
 
 /** One for All (feats:bCizH4ByTwbLcYA1) marks its ally on the aider. */
@@ -118,4 +120,19 @@ export function settlePreparedAid(state:readonly Combatant[],helpedId:string,aid
   preparedAidAssuranceSkill:overture?c.preparedAidAssuranceSkill:undefined,
   conditions:bravadoDegree?panacheAfterBravado(kept,bravadoDegree,c.id):kept},skill,outcome);
  });
+}
+
+/** Graceful Guidance (catfolk level 5): Aid an ally's Reflex save. The ally is encouraged with an action first,
+ * and the aider shows them how to twist away with Acrobatics when the save comes. */
+export const GRACEFUL_GUIDANCE='feats:2IO2W09IvwGHvatH',SAVE_AID='reaction:save-aid';
+const guides=(aider:Combatant,helpedId:string)=>({ownerId:aider.id,sourceId:GRACEFUL_GUIDANCE,targetId:helpedId,option:'prepared'});
+const SAVE_AID_ACTION={id:SAVE_AID,traits:[],reaction:true};
+/** Everyone who encouraged this creature and can still react to its save. */
+export const saveAiders=(state:readonly Combatant[],helped:Combatant,save:string):Combatant[]=>save!=='reflex'?[]:state.filter(a=>a.id!==helped.id&&a.side===helped.side&&!a.defeated&&a.currentHp>0&&
+ hasScopedEffect(a.sourceScopedEffects??[],guides(a,helped.id))&&ownsPublishedFeat(a,GRACEFUL_GUIDANCE,['Ancestry'])&&!cannotAct(a)&&!hasCondition(a,'Confused')&&combatReactionEligible(a,SAVE_AID_ACTION));
+export const prepareSaveAid=(aider:Combatant,helpedId:string):Combatant=>({...aider,sourceScopedEffects:refreshScopedEffect((aider.sourceScopedEffects??[]).filter(e=>e.sourceId!==GRACEFUL_GUIDANCE),guides(aider,helpedId),{kind:'turns',actorId:aider.id,boundary:'start',remaining:1})});
+export function paySaveAid(state:readonly Combatant[],aiderId:unknown,helpedId:string,save:string):Combatant[]{
+ const helped=state.find(a=>a.id===helpedId),aider=helped&&saveAiders(state,helped,save).find(a=>a.id===aiderId);
+ if(!aider)throw Error('Aid to this save is unavailable');
+ return state.map(a=>a.id===aider.id?{...spendCombatReaction(a,SAVE_AID_ACTION),sourceScopedEffects:a.sourceScopedEffects?.filter(e=>e.sourceId!==GRACEFUL_GUIDANCE)}:a);
 }

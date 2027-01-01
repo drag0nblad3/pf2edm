@@ -1,3 +1,4 @@
+import {characterPair} from '../combat/mountedPair';
 import {closeMovementJunction} from './kineticistJunctions';
 import {noteCast} from './recentCasts';
 import {endWarpedStrides,isWarpedMove,spendWarpedStride} from '../combat/warpStep';
@@ -47,7 +48,7 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  if(actor.companionKind==='eidolon'&&actor.masterCombatantId)mapIds.add(actor.masterCombatantId);
  else for(const c of state)if(c.companionKind==='eidolon'&&c.masterCombatantId===actor.id)mapIds.add(c.id);
  const mounted=actor.mountedOnId??actor.mountedRiderId;
- if(mounted&&state.some(c=>c.id===mounted&&c.side===actor.side))mapIds.add(mounted);
+ if(mounted&&state.some(c=>c.id===mounted&&c.side===actor.side&&!characterPair(actor,c)&&!characterPair(c,actor)))mapIds.add(mounted);
  return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind,...(warped?{warped:true as const}:{}),...(weaponId===undefined?{}:{weaponId}),...(gift?{gift}:{})};
 }
 /** Saoc Astrology helps only the next action: that one takes the bonus up, and the one after it finds it gone. */

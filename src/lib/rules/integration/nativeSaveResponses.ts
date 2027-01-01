@@ -1,6 +1,7 @@
 import {SPELL_RETALIATION,spellRetaliationReady,spellRetaliationOwnerReady,CAPTURE_MAGIC,captureMagicOwnerReady,captureMagicAmplificationReady,amplifyCapturedMagic} from './magusFollowups';
 import {PUT_OFF_CHOICE,type PutOffEffect} from '../combat/suppressedEffects';
 import {AMPED_GUIDANCE,ampedGuidanceBonus,ampedGuidanceCasters,payAmpedGuidance} from './ampedGuidance';
+import {SAVE_AID,paySaveAid,planSkillAid,saveAiders} from './preparedAid';
 import {spendNextSave} from './monsterHunter';
 import {openVessel} from './emptyVessel';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
@@ -53,6 +54,8 @@ export interface SaveResponseReceipt {
  charmedLife?:true;
  divineAegis?:true;
  inspiringResilience?:true;
+ /** The ally who Aided this save, and what that was worth. */
+ saveAid?:{aiderId:string;value:number};
  bloodRising?:string;
  ancestrySaveReaction?:AncestryMagicSaveReaction;
  ancestrySaveLuck?:AncestryLuckName;
@@ -282,6 +285,12 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
  tileMap?:ReadonlyMap<string,GridTile>):C&SaveResponseReceipt{
  let actor=target,twice=false,borrowed:NumericModifier|undefined;
  const extra:NumericModifier[]=[],receipt:SaveResponseReceipt={heroPointSpent:false};
+ if(enabled&&windows&&target.side==='pc')for(const aider of saveAiders(around,target,context.save)){
+  if(windows.chooseSaveBeforeRoll(target,[SAVE_AID],aider)!==SAVE_AID)continue;
+  const {value}=planSkillAid(around,aider,target,'acrobatics',()=>roll(20));
+  extra.push({source:'Aid',type:'circumstance',value});receipt.saveAid={aiderId:aider.id,value};
+  break;
+ }
  const ward=rootMagicSaveBonus(actor,rootMagicKind(context));
  if(ward){extra.push({source:'feats:22P7IFyhrF7Fbw8B',type:'circumstance',value:ward});receipt.rootMagicSpent=true;}
  if(enabled&&windows){
@@ -403,7 +412,7 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
 }
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
- return {...charmed,...(receipt.spellRetaliationDegree?{spellRetaliationDegree:receipt.spellRetaliationDegree}:{}),...(receipt.captureMagicDegree?{captureMagicDegree:receipt.captureMagicDegree}:{}),...(receipt.savePrepared?{savePrepared:receipt.savePrepared}:{}),...(receipt.saveAnswer?{saveAnswer:{...receipt.saveAnswer},saveAnswerDegree:receipt.degree!}:{}),...(receipt.counteractNatural?{counteractNatural:receipt.counteractNatural}:{}),...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.recognizeSpellQuick?{recognizeSpellQuick:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...charmed,...(receipt.spellRetaliationDegree?{spellRetaliationDegree:receipt.spellRetaliationDegree}:{}),...(receipt.captureMagicDegree?{captureMagicDegree:receipt.captureMagicDegree}:{}),...(receipt.savePrepared?{savePrepared:receipt.savePrepared}:{}),...(receipt.saveAid?{saveAid:{...receipt.saveAid}}:{}),...(receipt.saveAnswer?{saveAnswer:{...receipt.saveAnswer},saveAnswerDegree:receipt.degree!}:{}),...(receipt.counteractNatural?{counteractNatural:receipt.counteractNatural}:{}),...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.recognizeSpellQuick?{recognizeSpellQuick:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction,...(receipt.ancestrySaveReaction==='Unwavering Resilience'&&receipt.degree==='criticalSuccess'?{ancestrySaveTempHp:true}:{}),...(receipt.ancestrySaveReaction==='Orc Superstition'&&receipt.degree==='criticalSuccess'?{spellSurvivor:true}:{})}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -439,6 +448,10 @@ function applySaveResponses(state:readonly Combatant[],targetId:string,context:S
  if(spent!==undefined){
   if(typeof spent!=='string')throw Error('Invalid next-save receipt');
   state=state.map(a=>a.id===targetId?spendNextSave(a,spent):a);
+ }
+ if(data.saveAid!==undefined){
+  if(!enabled)throw Error('Invalid Aid receipt');
+  state=paySaveAid(state,(data.saveAid as {aiderId?:unknown}|null)?.aiderId,targetId,context.save);
  }
  const prepared=data.savePrepared;
  if(prepared!==undefined){

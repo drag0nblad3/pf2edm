@@ -1,4 +1,5 @@
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {independentRideMount} from '../integration/creatureForms';
 import {panic} from '../integration/mountCommand';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
@@ -6,8 +7,18 @@ import {canPlaceFootprint,creatureSizeRank,footprintWidth,getTileElevationFt} fr
 
 /** An animal companion, or an eidolon whose summoner has Steed Form. */
 export const bodyToRide=(r:Combatant,m:Combatant)=>m.companionKind==='animal_companion'||m.companionKind==='eidolon'&&acquiredClassFeat(r,'summoner','steed form',2);
+/** One player character riding another, a size larger and willing. Each keeps their own turn, actions, reactions
+ * and multiple attack penalty, and spends an action of it on staying together (mountedTurnCost). */
+export const characterPair=(r:Combatant,m:Combatant)=>r.id!==m.id&&[r,m].every(c=>c.side==='pc'&&!!c.sourceCharacterId&&!c.sourceEnemyId&&!c.masterCombatantId&&!c.companionKind&&!c.isSummoned)&&creatureSizeRank(m.size)>creatureSizeRank(r.size);
+const ACCOMMODATING_MOUNT='feats:v1jdgQuqFtMJoo6w';
+/** Actions a riding pair loses as each of their turns starts. Accommodating Mount spares the rider. */
+export function mountedTurnCost(state:readonly Combatant[],c:Combatant):0|1{
+ const m=state.find(x=>x.id===c.mountedOnId),r=state.find(x=>x.id===c.mountedRiderId);
+ return r&&characterPair(r,c)||m&&characterPair(c,m)&&!ownsPublishedFeat(m,ACCOMMODATING_MOUNT,['Ancestry'])?1:0;
+}
 export function rideable(r:Combatant,m:Combatant){
- return r.id!==m.id&&!r.sourceEnemyId&&!r.masterCombatantId&&!r.companionKind&&r.side==='pc'&&m.side===r.side&&
+ return characterPair(r,m)?!r.mountedOnId&&!r.mountedRiderId&&!m.mountedOnId&&!m.mountedRiderId&&
+  ![r,m].some(c=>c.defeated||c.currentHp<=0||c.conditions.some(k=>['Prone','Unconscious','Dying'].includes(k.name))):r.id!==m.id&&!r.sourceEnemyId&&!r.masterCombatantId&&!r.companionKind&&r.side==='pc'&&m.side===r.side&&
   bodyToRide(r,m)&&m.masterCombatantId===r.id&&!m.sourceCharacterId&&!m.isSummoned&&
   !r.mountedOnId&&!r.mountedRiderId&&!m.mountedOnId&&!m.mountedRiderId&&creatureSizeRank(m.size)>creatureSizeRank(r.size)&&
   ![r,m].some(c=>c.defeated||c.currentHp<=0||c.conditions.some(k=>['Prone','Unconscious','Dying'].includes(k.name)));
@@ -15,7 +26,7 @@ export function rideable(r:Combatant,m:Combatant){
 /** Source-authorized hostile ride: a physical pair, not a controlled minion.
  * Its two actors retain their own initiative, actions, reactions and MAP. */
 export function independentRidePair(r:Combatant,m:Combatant){
- return r.side!==m.side&&r.side==='pc'&&!r.masterCombatantId&&!r.companionKind&&independentRideMount(m);
+ return characterPair(r,m)||r.side!==m.side&&r.side==='pc'&&!r.masterCombatantId&&!r.companionKind&&independentRideMount(m);
 }
 export function independentPassenger(m:Combatant,state:readonly Combatant[]){
  return !!m.mountedRiderId&&state.some(r=>r.id===m.mountedRiderId&&r.mountedOnId===m.id&&independentRidePair(r,m));
@@ -60,7 +71,7 @@ export function reconcileMounts(state:Combatant[],before:readonly Combatant[]){
   const m=state.find(c=>c.id===r.mountedOnId);
   const old=before.find(c=>c.id===r.id);
   const displaced=old?.mountedOnId===r.mountedOnId&&(old.x!==r.x||old.y!==r.y||old.zFt!==r.zFt);
-  const separated=!m||m.mountedRiderId!==r.id||m.sourceCharacterId||(!independentRidePair(r,m)&&((m.side!==r.side||m.side==='pc'&&!bodyToRide(r,m)||m.side==='enemy'&&(!r.sourceEnemyId||!m.sourceEnemyId))||m.masterCombatantId!==r.id))||
+  const separated=!m||m.mountedRiderId!==r.id||m.sourceCharacterId&&!characterPair(r,m)||(!independentRidePair(r,m)&&((m.side!==r.side||m.side==='pc'&&!bodyToRide(r,m)||m.side==='enemy'&&(!r.sourceEnemyId||!m.sourceEnemyId))||m.masterCombatantId!==r.id))||
    creatureSizeRank(m.size)<=creatureSizeRank(r.size)||displaced&&(r.x!==m.x||r.y!==m.y||r.zFt!==m.zFt);
   const fallen=!separated&&[r,m!].some(c=>c.defeated||c.currentHp<=0||c.conditions.some(k=>k.name==='Prone'||k.name==='Unconscious'));
   if(separated||fallen){
