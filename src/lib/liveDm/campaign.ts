@@ -78,6 +78,41 @@ export interface CampaignRun extends TavernState {
   memory:'fast'|'deep';picked:string[];lookups:number;
   /** A challenge waiting to be played, and how earlier ones went. */
   activity:Activity|null;played:Record<string,boolean>;
+  /** Optional for older saves. A session boundary is a real-world pause, not game time. */
+  session?:{number:number;startTurn:number;logStart:number;startMilestones?:string[];recap?:string};
+  downtime?:{number:number;days:number;reason:string;projects:boolean;status:'offered'|'open'|'closed'};
+  elapsedDays?:number;
+}
+/** Older saves start in session 1 without losing any existing story progress. */
+export const sessionOf=(run:CampaignRun):NonNullable<CampaignRun['session']>=>run.session??{number:1,startTurn:0,logStart:0};
+export function canEndSession(run:CampaignRun):boolean {
+  return !run.finished&&!sessionOf(run).recap&&!run.pendingCheck&&!run.pendingFight&&!run.lastRoll&&!run.activity&&!run.interpretationReply&&!run.lookup&&(!run.downtime||run.downtime.status==='closed');
+}
+export function sessionRecapTurns(c:LiveCampaign,run:CampaignRun):DmTurn[] {
+  const session=sessionOf(run);
+  const earlier=run.notebook.filter(n=>n.kind==='recap'&&n.turn>=session.startTurn&&!n.title.startsWith('Session '));
+  const log=run.log.slice(session.logStart).slice(-36).map(e=> (e.kind==='dm'?'DM':e.kind==='player'?e.hero:'Engine')+': '+e.text).join('\n');
+  return [{role:'user',content:`Write a player-facing recap of session ${session.number} of "${c.title}" in at most 550 characters. Summarize actual events, completed objectives and unresolved leads from the record below. Never invent outcomes, reveal hidden information, advance the plot, or give instructions. Reply only with the recap as plain text.
+Earlier play summaries:
+${earlier.slice(-12).map(noteLine).join('\n')}
+Completed milestones this session: ${c.milestones.filter(m=>run.milestones.includes(m.id)&&!session.startMilestones?.includes(m.id)).map(m=>m.title).join('; ')||'none'}
+Recent play:
+${log}`}];
+}
+export function endSession(c:LiveCampaign,run:CampaignRun,reply?:string):CampaignRun {
+  if(!canEndSession(run))return run;
+  const session=sessionOf(run),scene=c.scenes[run.scene];
+  const completed=c.milestones.filter(m=>run.milestones.includes(m.id)&&!session.startMilestones?.includes(m.id)).map(m=>'Milestone: '+m.title+'.').join(' ');
+  const last=run.log.slice(session.logStart).filter(e=>e.kind==='player').at(-1);
+  const fallback=`Paused at ${scene.title}, ${scene.place}.${completed?' '+completed:''}${last?' Last party action: '+last.text:''}`;
+  const recap=(reply?.trim()||fallback).replace(/\s+/g,' ').slice(0,550);
+  const notebook=writeNote(run.notebook,{kind:'recap',title:`Session ${session.number} recap`,text:recap,weight:3,tags:scene.tags??[]},{scene:run.scene,turn:run.turn}).book;
+  return {...run,session:{...session,recap},notebook,log:[...run.log,{kind:'engine',tone:'plain',text:`Session ${session.number} ended. ${recap}`}]};
+}
+export function beginNextSession(run:CampaignRun):CampaignRun {
+  const session=sessionOf(run);
+  if(!session.recap||run.finished)return run;
+  return {...run,session:{number:session.number+1,startTurn:run.turn+1,logStart:run.log.length+1,startMilestones:[...run.milestones]},log:[...run.log,{kind:'engine',tone:'plain',text:`Session ${session.number+1} begins.`}]};
 }
 export type Horizon='short'|'medium'|'long';
 export interface Plan {horizon:Horizon;title:string;text:string;turn:number}
@@ -180,10 +215,13 @@ export function exitOpen(run:CampaignRun,exit:SceneFile['exits'][number]){return
 
 /** Campaign requests are settled here; checks, fights, attitudes and clues go to the shared referee. `roster` is today's sheets, used by a rest. */
 export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:readonly unknown[],after:'player'|'result'):CampaignRun {
+  if(sessionOf(input).recap)return {...input,refusals:['Begin the next session before advancing the story.']};
   if(after==='result'&&input.interpretationReply)return {...input,interpretationReply:false,observationReply:undefined,refusals:requests.length?['An interpretation result is narration only; wait for the player.']:[],lookup:null,picked:[],turn:input.turn+1};
   const interpreting=requests.some(r=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='interpret');
   if(interpreting&&(requests.length!==1||input.activity))return {...input,interpretationReply:false,refusals:['Resolve DM Interpreted abilities alone and outside an active challenge.']};
-  const mine=['note','close','recall','travel','rest','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
+  if(input.downtime&&input.downtime.status!=='closed')return {...input,refusals:['Resolve the downtime offer before continuing the story.']};
+  if(requests.some(r=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='downtime')&&requests.length!==1)return {...input,refusals:['Offer downtime on its own, before describing any elapsed time.']};
+  const mine=['note','close','recall','travel','rest','downtime','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
   let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),input.lookup?'player':after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
   const refuse=(why:string)=>{run={...run,refusals:[...run.refusals,why]};};
   for(const raw of requests.filter(isMine).slice(0,8)){
@@ -240,16 +278,38 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
       run=finishCoercion(run,scene.id);
       run={...run,scene:next.id,fightsDone:0,tried:[],goodwill:null,visited:first?[...run.visited,next.id]:run.visited,
         log:[...run.log,{kind:'engine',tone:'plain',text:'Scene: '+next.title+', '+next.place+'.'},...(first?[{kind:'dm' as const,text:next.opening,raw:next.opening}]:[])]};
+    }else if(r.do==='downtime'){
+      const days=r.days,reason=typeof r.reason==='string'?r.reason.trim().slice(0,240):'';
+      if(!scene.safe||run.lastRoll||!Number.isSafeInteger(days)||(days as number)<1||(days as number)>14||!reason){refuse('Downtime requires a safe scene, no unresolved actions, a reason and 1–14 whole days.');continue;}
+      run={...run,downtime:{number:(run.downtime?.number??0)+1,days:days as number,reason,projects:r.projects===true,status:'offered'}};
     }else if(r.do==='rest'){
       if(!scene.safe){refuse('It is not safe to rest here.');continue;}
       run=finishCoercion(run,scene.id,true);
       for(const t of c.threats??[])if(t.onRest)run=tick(c,run,t.id);
-      run={...run,party:run.party.map(restHero),log:[...run.log,{kind:'engine',tone:'good',text:'The party sleeps, recovers and prepares for a new day.'}]};
+      run={...run,elapsedDays:(run.elapsedDays??0)+1,party:run.party.map(restHero),log:[...run.log,{kind:'engine',tone:'good',text:'The party sleeps, recovers and prepares for a new day.'}]};
     }else if(!scene.ending)refuse('The campaign ends only in its last scene.');
     else run={...run,finished:String(r.summary??'').slice(0,400)||'The campaign ends.'};
   }
   const reached=reach(c,run,input);
   return run.scene!==input.scene&&!reached.activity?queueSceneNotices(reached,worldOf(c,reached)):reached;
+}
+/** A player-confirmed montage. No rolls, rewards, travel or secrets are invented. */
+export function settleDowntimeOffer(c:LiveCampaign,run:CampaignRun,accept:boolean):CampaignRun {
+  const window=run.downtime;
+  if(!window||window.status!=='offered')return run;
+  if(!accept)return {...run,downtime:{...window,status:'closed'},log:[...run.log,{kind:'engine',tone:'plain',text:'The party declines the downtime offer. No time passes.'}]};
+  if(!c.scenes[run.scene]?.safe||run.pendingCheck||run.pendingFight||run.activity||run.lastRoll||!Number.isSafeInteger(window.days)||window.days<1||window.days>14)return run;
+  let next=run;
+  for(let day=0;day<window.days;day++){
+    next=finishCoercion(next,run.scene,true);
+    for(const t of c.threats??[])if(t.onRest)next=tick(c,next,t.id);
+    next={...next,party:next.party.map(p=>p.currentHp>0&&!(p.persistentConditions??[]).some(x=>x.name==='Dying'||x.name==='Unconscious'||x.name==='Petrified')?restHero(p):p)};
+  }
+  return {...next,elapsedDays:(run.elapsedDays??0)+window.days,downtime:{...window,status:window.projects?'open':'closed'},log:[...next.log,{kind:'engine',tone:'good',text:`${window.days} day(s) pass. The party rests and makes daily preparations each night. ${window.reason}`}]};
+}
+export function resumeDowntime(run:CampaignRun,projects:readonly string[]):CampaignRun {
+  if(run.downtime?.status!=='open')return run;
+  return {...run,downtime:{...run.downtime,status:'closed'},log:[...run.log,...projects.map(text=>({kind:'engine' as const,tone:'plain' as const,text})),{kind:'engine',tone:'plain',text:'Downtime ends. Resume the adventure at the next meaningful moment.'}]};
 }
 export const settleCampaignRoll=(c:LiveCampaign,run:CampaignRun):CampaignRun=>reach(c,{...run,...settleRoll(run,worldOf(c,run))},run);
 export function settleCampaignFight(c:LiveCampaign,run:CampaignRun,payload:CombatCompletionPayload):CampaignRun {
@@ -294,7 +354,7 @@ const CAMPAIGN_RULES=`You are the Dungeon Master of a live Pathfinder 2e campaig
 
 A rules engine referees. It rolls all dice, sets all numbers and holds the secrets. Never state a roll, DC, modifier, damage or hit points, and never decide whether a risky action works. When an outcome is uncertain and matters, describe the attempt up to the moment of truth, stop, and request a check. Easy or purely conversational things need no check.
 
-WRITING: two to five short paragraphs or lines, for a phone. Never act, speak or decide for the heroes. Narration is plain text. Each line of speech goes on its own line, starting with the speaker's name in square brackets: [Name] "Like so." No headings, lists, bold or menus of options. Stop where the player can act; it need not be a question or a lead.
+WRITING: two to five short paragraphs or lines, for a phone. Never act, speak or decide for the heroes. Narration is plain text. Each line of speech goes on its own line, starting with the speaker's name in square brackets: [Name] "Like so." No headings, lists, bold or menus of options. Stop where the player can act; it need not be a question or a lead. Condense uneventful travel, ordinary meals and routine preparations rather than playing them out line by line.
 
 ${SPEECH_RULES}
 - When somebody you invented will come back, put how they talk in their person note.
@@ -314,6 +374,7 @@ ${SUPPLY_RULES}
 {"do":"reveal","clue":"id"}  when a Friendly or Helpful NPC simply tells the party.
 {"do":"travel","scene":"id"}  when the party leaves by an open exit. The engine supplies the arrival text, so end your prose at the departure.
 {"do":"rest"}  when the party sleeps somewhere safe. Time passes and threats may move.
+{"do":"downtime","days":3,"reason":"...","projects":true}  propose a 1–14 day montage in a safe scene, as the sole request. Use it at natural lulls, between major objectives or when the party wants recovery, preparation or personal projects. Do not play out routine days or narrate time passing before the player accepts. The engine applies nightly recovery and advances threats; set projects true only where appropriate jobs, facilities and supplies are available. The player can decline. On return, summarize only meaningful changes and resume at the next interesting decision. Never force downtime, repeat a declined offer without a meaningful change, or skip unresolved dangers.
 {"do":"loot","cache":"id"}  when the party takes a treasure listed for this scene. The engine tells everyone what was inside; do not guess.
 {"do":"reward","gold":10,"item":"Minor Healing Potion"}  for pay, gifts, bribes or pockets you improvised. Gold, an item, or both. The engine limits the amount and refuses unsuitable items, so stay modest and let people haggle.
 {"do":"advance","threat":"id"}  when time or the party's choices let a threat move. Rarely.
@@ -351,6 +412,7 @@ export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'res
   const list=(rows:string[],none:string)=>rows.length?rows.join('\n'):none;
   const tail=`RIGHT NOW: ${scene.title}, ${scene.place}
 ${pacingLine(run.log)}
+Known elapsed days since the campaign began tracking time: ${run.elapsedDays??0}.
 Setting: ${scene.setting}
 GOALS
 Long: the central plot above. Next milestones: ${c.milestones.filter(m=>!run.milestones.includes(m.id)).slice(0,2).map(m=>m.title).join('; ')||'none left'}.
@@ -432,7 +494,7 @@ export function foldRecap(c:LiveCampaign,run:CampaignRun,reply:string):CampaignR
   const kept=(['short','medium','long'] as const).flatMap(h=>fresh.filter(p=>p.horizon===h).slice(0,PLAN_LIMIT[h]));
   // The write-up replaces the old transcript; the screen keeps the last stretch.
   const drop=Math.max(0,run.log.length-80);
-  return {...run,notebook:book,plans:kept.length?kept:run.plans,log:run.log.slice(drop),recapped:Math.max(0,run.log.length-8-drop)};
+  return {...run,session:{...sessionOf(run),logStart:Math.max(0,sessionOf(run).logStart-drop)},notebook:book,plans:kept.length?kept:run.plans,log:run.log.slice(drop),recapped:Math.max(0,run.log.length-8-drop)};
 }
 
 function activityErrors(a:ActivityFile):string[] {

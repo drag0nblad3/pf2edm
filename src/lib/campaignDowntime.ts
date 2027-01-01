@@ -19,8 +19,10 @@ export const DOWNTIME_PROJECTS = ['Research', 'Crafting', 'Retraining', 'Learn a
 export type DowntimeProject = typeof DOWNTIME_PROJECTS[number];
 
 export function getDowntimeBudget(campaign: CampaignState, pc?: CharacterSheet) {
-  const sessionNumber = Math.max(0, ...campaign.completedSessions.map(record => record.sessionNumber));
-  const total = sessionNumber ? campaign.sessions.find(s => s.sessionNumber === sessionNumber)?.downtimeDays ?? 8 : 0;
+  const window=campaign.downtimeWindow;
+  const valid=window&&Number.isSafeInteger(window.number)&&window.number>0&&Number.isSafeInteger(window.days)&&window.days>=1&&window.days<=14;
+  const sessionNumber = window ? valid&&window.open===true?window.number:0 : Math.max(0, ...campaign.completedSessions.map(record => record.sessionNumber));
+  const total = window ? sessionNumber?window.days:0 : sessionNumber ? campaign.sessions.find(s => s.sessionNumber === sessionNumber)?.downtimeDays ?? 8 : 0;
   const used = !pc ? 0 : pc.downtimeUsage?.sessionNumber === sessionNumber ? pc.downtimeUsage.days
     : pc.downtimeCompletedSession === sessionNumber ? total : 0;
   const spent=Math.min(total,Math.max(0,used));
@@ -44,6 +46,8 @@ export function recoverDuringDowntime(pc:CharacterSheet,days:number):CharacterSh
 export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeActivityRecord,expectedUsed:number,reconstruction?:{companionId:string;natural:number},study?:{allyId:string;natural:number}):CampaignState{
  if(record.activityType!=='earn_income'&&record.activityType!=='downtime_project')return campaign;
  if(record.projectKind!==undefined&&!DOWNTIME_PROJECTS.includes(record.projectKind))return campaign;
+ // Narrative downtime already settles each night's recovery; it cannot be charged twice.
+ if(campaign.downtimeWindow&&record.projectKind==='Recovery')return campaign;
  const actor=campaign.roster.find(c=>c.id===record.characterId);
  const days=record.daysSpent??0,gold=record.goldDeltaGp??0;
  if(campaign.activeSessionId||!actor||!Number.isSafeInteger(days)||days<1||!Number.isFinite(gold)||gold<0||
@@ -88,7 +92,7 @@ export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeAct
  * captured budget guards the commit against stale UI events. */
 export function prepareDowntimeProject(campaign:CampaignState,pcId:string,kind:DowntimeProject,days:number,description:string){
  const pc=campaign.roster.find(c=>c.id===pcId);
- if(!pc||campaign.activeSessionId||(kind==='Reconstruct Construct'||kind==='Bargain Hunt'||kind==='Invent Formula'||kind==='Reconfigure Innovation'||kind==='Acupuncture')||!DOWNTIME_PROJECTS.includes(kind)||!Number.isSafeInteger(days)||days<1)return;
+ if(!pc||campaign.activeSessionId||(campaign.downtimeWindow&&kind==='Recovery')||(kind==='Reconstruct Construct'||kind==='Bargain Hunt'||kind==='Invent Formula'||kind==='Reconfigure Innovation'||kind==='Acupuncture')||!DOWNTIME_PROJECTS.includes(kind)||!Number.isSafeInteger(days)||days<1)return;
  const budget=getDowntimeBudget(campaign,pc);
  if(!budget.sessionNumber||days>budget.remaining||(kind==='Recovery'?recoverDuringDowntime(pc,days)===pc:!description.trim()))return;
  const entry:DowntimeActivityRecord={
