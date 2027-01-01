@@ -25,7 +25,6 @@ import { enemyCreatureSize, lookupCreature } from '../../bestiary';
 import { getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
 import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
-import { hasCondition } from './conditionState';
 import type {RandomSource} from '../core/contracts';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {dieRollerFromRandom} from '../resolution/checks';
@@ -188,25 +187,30 @@ export function applyPostSpawnExploration(
     });
   }
 
-  // A single secret check per eligible observer against nearby ambushers.
-  // Use the existing 15-foot Seek area. Search has its own encounter pass.
-  if(startingAmbushers.size){
-    const observers=combatants.filter(a=>a.side==='pc'&&!a.masterCombatantId&&!a.defeated);
-    for(const a of observers){
-      if(!ownedArchetypeGrant(a,'observantExplorer')||party.some(pc=>pc.id===a.sourceCharacterId&&pc.explorationActivity==='Search'))continue;
-      let natural:number|undefined;
-      combatants=combatants.map(t=>{
-        if(t.side!=='enemy'||t.defeated||!Number.isFinite(t.skills?.stealth)||!isNear(a,t,15)||
-           detectionFor(t.conditions,a.id)!=='undetected')return t;
-        const precise=preciseSightPossible(a,t,encounter,tiles,lights,encounter.darknessZones??[]);
-        if(!precise&&!impreciseArchetypeSense(a,t,tiles))return t;
-        natural??=(d20??rollD20)();
-        const check=resolveRolledPerceptionCheck(a,natural,10+getEffectiveSkill(t,'stealth'),{againstActorId:t.id,targetTraits:t.traits,hearingBased:false,visionOnlyPrecise:precise});
-        const next=seekOutcome('undetected',check.degree);
-        if(next==='undetected')return t;
-        return {...t,conditions:setDetectionFor(t.conditions,a.id,precise?next:'hidden',observers.map(o=>o.id))};
-      });
-    }
+  // Search and Observant Explorer share one secret Seek roll per observer.
+  // A failed sweep says nothing about whether the area is safe.
+  const observers=combatants.filter(a=>a.side==='pc'&&!a.masterCombatantId&&!a.defeated);
+  const observerIds=combatants.filter(a=>a.side==='pc').map(a=>a.id);
+  for(const a of observers){
+    const pc=party.find(p=>p.id===a.sourceCharacterId);
+    const search=pc?.explorationActivity==='Search';
+    if(!search&&(!startingAmbushers.size||!ownedArchetypeGrant(a,'observantExplorer')))continue;
+    let natural:number|undefined;
+    combatants=combatants.map(t=>{
+      if(t.side!=='enemy'||t.defeated||!Number.isFinite(t.skills?.stealth)||!isNear(a,t,15))return t;
+      const before=detectionFor(t.conditions,a.id);
+      if(before==='observed'||!search&&before!=='undetected')return t;
+      const precise=preciseSightPossible(a,t,encounter,tiles,lights,encounter.darknessZones??[]);
+      if(!precise&&!impreciseArchetypeSense(a,t,tiles))return t;
+      natural??=(d20??rollD20)();
+      const check=resolveRolledPerceptionCheck(a,natural,10+getEffectiveSkill(t,'stealth'),{againstActorId:t.id,targetTraits:t.traits,hearingBased:false,visionOnlyPrecise:precise});
+      const outcome=seekOutcome(before,check.degree);
+      const next=!precise&&outcome==='observed'?'hidden':outcome;
+      if(next===before)return t;
+      if(search)explorationLogs.push({actorName:a.name,summary:'Exploration · Search',
+        detail:next==='observed'?a.name+' spots '+t.name+'.':a.name+' locates a hidden presence nearby.'});
+      return {...t,conditions:setDetectionFor(t.conditions,a.id,next,observerIds)};
+    });
   }
 
   // Quiet Allies uses an independent detection check, never the individual
@@ -275,12 +279,13 @@ export function applyPostSpawnExploration(
   }
 
   // 2. Investigate: Free Round-0 Organized Play Recall Knowledge check against highest-level enemy!
-  const leadEnemy = [...spawnedEnemies].sort((a, b) => b.level - a.level)[0];
-  if (leadEnemy) {
+  if (spawnedEnemies.length) {
     for (const pc of party.filter((p) => p.explorationActivity === 'Investigate' || ownsOngoingInvestigation(p))) {
       const pcComb = combatants.find((c) => c.id === `comb-pc-${pc.id}`);
-      const targetComb = combatants.find((c) => c.id === leadEnemy.id);
-      if (!pcComb || !targetComb) continue;
+      if(!pcComb)continue;
+      const targetComb=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&detectionFor(c.conditions,pcComb.id)==='observed'&&
+        preciseSightPossible(pcComb,c,encounter,tiles,lights,encounter.darknessZones??[])).sort((a,b)=>b.level-a.level)[0];
+      if(!targetComb)continue;
       const skillOpts = getRecallSkillOptions(pcComb,targetComb,0,combatants,tiles);
       const bestOpt = skillOpts[0];
       if (!bestOpt) continue;
@@ -300,60 +305,21 @@ export function applyPostSpawnExploration(
     }
   }
 
-  // 3. Search: Reveal Hidden enemies & warn of battlefield hazards!
-  const hazardTiles = encounter.terrainTiles.filter((t) => t.terrain === 'hazard');
-  for (const pc of party.filter((p) => p.explorationActivity === 'Search')) {
-    const isUnseen = (c: Combatant) => hasCondition(c, 'Hidden') || hasCondition(c, 'Undetected');
-    const hiddenEnemies = combatants.filter((c) => c.side === 'enemy' && isUnseen(c));
-    if (hiddenEnemies.length > 0) {
-      combatants = combatants.map((c) =>
-        c.side === 'enemy' && isUnseen(c)
-          ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected') }
-          : c
-      );
-      explorationLogs.push({
-        actorName: pc.name,
-        summary: `Exploration · Search (Exposed ${hiddenEnemies.length} Hidden Foe${hiddenEnemies.length > 1 ? 's' : ''})`,
-        detail: `${pc.name}’s sharp sweep spots hidden ambusher(s) (${hiddenEnemies.map((e) => e.name).join(', ')}) immediately!`,
-      });
-    } else if (hazardTiles.length > 0) {
-      explorationLogs.push({
-        actorName: pc.name,
-        summary: `Exploration · Search (${hazardTiles.length} Hazard Square${hazardTiles.length > 1 ? 's' : ''} Marked)`,
-        detail: `${pc.name} spots ${hazardTiles.length} dangerous terrain hazard square(s) on the Flip-Mat before initiative.`,
-      });
-    } else {
-      // Grant +1 circumstance bonus to Perception / spot enemy starting positions & vision
-      if (leadEnemy) {
-        combatants = updateCombatantsWithEnemyIntel(combatants, leadEnemy.id, (intel) => ({
-          ...intel,
-          knownVision: true,
-          observedWeapons: Array.from(
-            new Set([...intel.observedWeapons, ...leadEnemy.weapons.map((w) => w.name)])
-          ),
-        }));
-      }
-      explorationLogs.push({
-        actorName: pc.name,
-        summary: 'Exploration · Search (Tactical Sweep)',
-        detail: `${pc.name} scans the room for ambushes & traps — confirms no hidden snares and sizes up ${leadEnemy?.name ?? 'enemy'} armament.`,
-      });
-    }
-  }
-
   // 4. Detect Magic: Sense magical auras on magical creatures/constructs & reveal magical traits!
   const magicTraitKeys = ['arcane', 'divine', 'primal', 'occult', 'construct', 'fey', 'fiend', 'undead', 'magical'];
   for (const pc of party.filter((p) => p.explorationActivity === 'Detect Magic')) {
     const rank=detectMagicExplorationRank(pc);
     if(!rank)continue;
+    const observer=combatants.find(c=>c.id==='comb-pc-'+pc.id);
+    if(!observer)continue;
     const magicalEnemies = combatants.filter(
       (c) =>
-        c.side === 'enemy' &&
+        c.side === 'enemy' && isNear(observer,c,30)&&
         ((c.traits ?? []).some((t) => magicTraitKeys.includes(t.toLowerCase())) ||
           (c.abilities ?? []).some((a) => a.type === 'aoe' || a.type === 'debuff'))
     );
     if (magicalEnemies.length > 0) {
-      if(rank<3){
+      if(rank<3||magicalEnemies.some(t=>detectionFor(t.conditions,observer.id)!=='observed'||!preciseSightPossible(observer,t,encounter,tiles,lights,encounter.darknessZones??[]))){
         explorationLogs.push({actorName:pc.name,summary:'Exploration · Detect Magic (Magic Sensed)',detail:pc.name+' senses magic nearby, without learning its location or identity.'});
         continue;
       }
@@ -368,12 +334,6 @@ export function applyPostSpawnExploration(
         actorName: pc.name,
         summary: `Exploration · Detect Magic (${magicalEnemies.length} Aura${magicalEnemies.length > 1 ? 's' : ''} Sensed)`,
         detail: `${pc.name} detects active magical signatures radiating from ${magicalEnemies.map((e) => e.name).join(', ')}.`,
-      });
-    } else {
-      explorationLogs.push({
-        actorName: pc.name,
-        summary: 'Exploration · Detect Magic (No Active Auras)',
-        detail: `${pc.name} sweeps the chamber with Detect Magic — confirms no active magical auras on nearby foes.`,
       });
     }
   }

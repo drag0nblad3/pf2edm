@@ -58,6 +58,7 @@ export interface SceneFile {
   /** Id of an existing encounter whose map and terrain this scene borrows. Leave out where nobody can fight. */
   map?:string;
   foes?:Record<string,{creature:string;name:string}>;
+  isAmbush?:boolean;hasSpectators?:boolean;
   maxFights?:number;defeat?:string;defeatClues?:string[];
   loot?:LootCache[];
   /** Influence, chase, infiltration and hazard scenes that can happen here. */
@@ -439,7 +440,7 @@ export const declineActivity=(run:CampaignRun):CampaignRun=>({...run,activity:nu
 export function buildCampaignFight(c:LiveCampaign,sceneId:string,id:string,foes:readonly FoePick[],level:number,reason:string):CombatEncounterData {
   const scene=c.scenes[sceneId],map=mapLibrary().get(scene.map!)!,seen:Record<string,number>={};
   return compileEncounterSpec({
-    id,title:scene.title,subtitle:reason,description:reason,intendedPartyLevel:level,gridWidth:map.gridWidth,gridHeight:map.gridHeight,ambientLight:map.ambientLight,
+    id,isAmbush:scene.isAmbush===true,hasSpectators:scene.hasSpectators===true,title:scene.title,subtitle:reason,description:reason,intendedPartyLevel:level,gridWidth:map.gridWidth,gridHeight:map.gridHeight,ambientLight:map.ambientLight,
     terrainTiles:map.terrainTiles,pcSpawns:map.pcSpawns,lightSources:map.lightSources,darknessZones:map.darknessZones,backgroundMapUrl:map.backgroundMapUrl,naturalRegion:map.naturalRegion,
     creatures:foes.map((f,i)=>{
       const foe=scene.foes![f.kind],n=seen[f.kind]=(seen[f.kind]??0)+1,spot=map.enemies[i],many=foes.filter(x=>x.kind===f.kind).length>1;
@@ -658,6 +659,8 @@ export function checkCampaign(c:LiveCampaign):{errors:string[];warnings:string[]
       if(k.teller)need(s.people.includes(k.teller),at+`clue ${k.id}: its teller is not in the scene.`);
     }
     for(const k of s.defeatClues??[])need(s.clues.some(x=>x.id===k),at+`defeatClues names "${k}", which is not one of its clues.`);
+    for(const key of ['isAmbush','hasSpectators'] as const)
+      need(s[key]===undefined||typeof s[key]==='boolean'&&!!s.map,at+key+' requires a boolean and a combat map.');
     need(s.maxFights===undefined||Number.isSafeInteger(s.maxFights)&&s.maxFights>=0,at+'maxFights must be a nonnegative integer.');
     const foes=Object.entries(s.foes??{});
     if(s.map){need(mapLibrary().has(s.map),at+`no map called "${s.map}".`);need(foes.length,at+'has a map but no foes.');}

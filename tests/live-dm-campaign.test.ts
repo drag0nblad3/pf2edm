@@ -433,6 +433,13 @@ test('live DM borrows staple map data into the real encounter compiler',()=>{
   custom.scenes.causeway.map='staple2-canyon-rope-bridge';
   const r=applyCampaignRequests(custom,start(),[{do:'fight',foes:['cutthroat','lookout'],reason:'Bridge ambush'}],'player');
   const fight=buildCampaignFight(custom,'causeway','staple-fight',r.pendingFight!.foes,1,'Bridge ambush');
+  expect(fight.isAmbush).not.toBe(true);
+  expect(fight.hasSpectators).not.toBe(true);
+  custom.scenes.causeway.isAmbush=true;
+  custom.scenes.causeway.hasSpectators=true;
+  const authored=buildCampaignFight(custom,'causeway','authored',r.pendingFight!.foes,1,'Battle');
+  expect(authored.isAmbush).toBe(true);
+  expect(authored.hasSpectators).toBe(true);
   const source=mapLibrary().get('staple2-canyon-rope-bridge')!;
   expect(fight.gridWidth).toBe(36);
   expect(fight.gridHeight).toBe(18);

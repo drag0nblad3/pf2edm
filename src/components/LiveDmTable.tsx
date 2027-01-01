@@ -252,7 +252,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     </section>
     <details>
       <summary className="min-h-[44px] flex items-center cursor-pointer text-sm">Exploration and recovery</summary>
-      <p className="text-xs text-[#9CA3AF]">Activities stay on each hero and carry into combat. The DM handles exploration clues.</p>
+      <p className="text-xs text-[#9CA3AF]">Activities stay on each hero and carry into combat. Choose an expert using Avoid Notice before Follow the Expert. Gladiator initiative requires spectators.</p>
       {heroes.map(pc=><label key={pc.id} className="flex items-center justify-between gap-2 py-1 text-sm">
         {pc.name}
         <select className="min-h-[44px] max-w-[60%] rounded bg-[#1A1F2B] px-2 text-[#E5B85C]" value={pc.explorationActivity}
@@ -262,7 +262,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
             const next=chooseActivity(state,pc.id,choice);
             if(next!==state)commit({...saved,state:next});
           }}>
-          {EXPLORATION_ACTIVITIES.map(a=><option key={a} disabled={!canChooseActivity(pc,a)}>{a}</option>)}
+          {EXPLORATION_ACTIVITIES.map(a=><option key={a} disabled={!canChooseActivity(pc,a,heroes)}>{a}</option>)}
         </select>
       </label>)}
       {!!state.restClock?.minutesSinceDailyPrep&&<p className="text-xs text-[#9CA3AF]">
