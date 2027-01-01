@@ -1,5 +1,5 @@
 import type {DmConnection,DmFailure} from './connection';
-import type {DmTurn} from './dmPrompt';
+import type {DmTurn,TokenReport} from './dmPrompt';
 
 export interface AndroidDmProfile {id:string;label:string;authorized:boolean}
 export interface AndroidDmStatus {active:string|null;profiles:AndroidDmProfile[]}
@@ -63,11 +63,19 @@ export class AndroidDmClient {
   connection(model:string):DmConnection {
     return {label:'ChatGPT',ask:async(turns:DmTurn[],{signal,onText})=>{
       let whole='';
-      await this.rpc('ask',{model,turns},signal,delta=>{whole+=delta;onText(whole);});
+      const counted=await this.rpc<unknown>('ask',{model,turns},signal,delta=>{whole+=delta;onText(whole);});
       if(!whole.trim())throw {code:'empty_completion'};
-      return {text:whole,truncated:false};
+      const tokens=tokenReport(counted);
+      return {text:whole,truncated:false,...(tokens?{tokens}:{})};
     }};
   }
+}
+
+/** An older app build reports nothing, and a service may leave counts out. */
+function tokenReport(value:unknown):TokenReport|undefined {
+  const v=(value&&typeof value==='object'?value:{}) as Record<string,unknown>,count=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)&&x>=0?Math.round(x):0;
+  const input=count(v.input);
+  return input?{input,cached:Math.min(input,count(v.cached)),output:count(v.output),marks:v.marks==='sent'||v.marks==='refused'?v.marks:'none'}:undefined;
 }
 
 let cached:AndroidDmClient|undefined;

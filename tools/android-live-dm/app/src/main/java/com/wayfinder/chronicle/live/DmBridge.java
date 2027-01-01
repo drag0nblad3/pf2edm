@@ -7,6 +7,7 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.HttpsURLConnection;
@@ -68,7 +69,7 @@ final class DmBridge {
                         case "connect":result=session.connect(req.isNull("profile")?null:req.getString("profile"),req.isNull("issuedClientId")?null:req.getString("issuedClientId"),new ChatGptSession.AuthOptions(req.optJSONObject("options")),()->job.cancelled);break;
                         case "signout":result=session.signOut();break;
                         case "models":result=session.listModels();break;
-                        case "ask":ask(req,job,reply,id);result=JSONObject.NULL;break;
+                        case "ask":result=ask(req,job,reply,id);break;
                         default:throw new ChatGptSession.Failure("connection_failed");
                     }
                     job.check();send(reply,id,"done",result,null);
@@ -88,22 +89,30 @@ final class DmBridge {
             activity.runOnUiThread(()->{if(!closed)try{reply.postMessage(raw);}catch(RuntimeException ignored){}});
         }catch(Exception ignored){}
     }
-    private void ask(JSONObject req,Job job,JavaScriptReplyProxy reply,String id) throws Exception {
+    /** Models that turned our markers for repeated text down. Kept until the app restarts. */
+    private final Set<String> marksRefused=ConcurrentHashMap.newKeySet();
+    private JSONObject ask(JSONObject req,Job job,JavaScriptReplyProxy reply,String id) throws Exception {
         String model=req.getString("model");if(!session.allowedModel(model))throw new ChatGptSession.Failure("model_unavailable");
-        JSONArray turns=req.getJSONArray("turns"),input=new JSONArray();
+        JSONArray turns=req.getJSONArray("turns");
         if(turns.length()==0||turns.length()>128)throw new ChatGptSession.Failure("prompt_too_large");
-        for(int i=0;i<turns.length();i++){
-            JSONObject t=turns.getJSONObject(i);String role=t.getString("role");
-            if(!"user".equals(role)&&!"assistant".equals(role))throw new ChatGptSession.Failure("connection_failed");
-            input.put(new JSONObject().put("role",role).put("content",t.getString("content")));
-        }
-        String body=new JSONObject().put("model",model).put("input",input).put("store",false).put("stream",true).toString();
+        boolean marked=PromptRequest.takesMarks(model)&&PromptRequest.hasFixed(turns),refused=marked&&marksRefused.contains(model);
+        if(refused)marked=false;
         String token=session.access();job.check();
-        HttpsURLConnection c=ChatGptSession.http(ChatGptSession.API+"/responses",token,"application/json",body);
-        job.connection=c;
+        HttpsURLConnection c=post(job,token,PromptRequest.body(model,turns,marked));
         try {
             job.check();int status=c.getResponseCode();
+            if(status==400&&marked) {
+                // The markers are documented for the API but not for plan sign-in. A refused request wrote nothing, so ask once more without them.
+                ChatGptSession.Failure why=ChatGptSession.httpError(status,ChatGptSession.read(c.getErrorStream(),65536));
+                if(!"connection_failed".equals(why.code))throw why;
+                c.disconnect();job.check();
+                marked=false;
+                c=post(job,token,PromptRequest.body(model,turns,false));
+                job.check();status=c.getResponseCode();
+                if(status==200){refused=true;marksRefused.add(model);}
+            }
             if(status!=200)throw ChatGptSession.httpError(status,ChatGptSession.read(c.getErrorStream(),65536));
+            JSONObject counted=null;
             boolean complete=false;int output=0;
             try(BufferedReader in=new BufferedReader(new InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8))){
                 String line;StringBuilder event=new StringBuilder();
@@ -118,7 +127,7 @@ final class DmBridge {
                         String delta=e.getString("delta");output+=delta.length();
                         if(output>200000)throw new ChatGptSession.Failure("incomplete");
                         send(reply,id,"delta",delta,null);
-                    }else if("response.completed".equals(type)){complete=true;break;}
+                    }else if("response.completed".equals(type)){complete=true;counted=PromptRequest.tokens(e,marked?"sent":refused?"refused":"none");break;}
                     else if("response.incomplete".equals(type))throw new ChatGptSession.Failure("incomplete");
                     else if("response.refusal.delta".equals(type)||"response.refusal.done".equals(type))throw new ChatGptSession.Failure("refused");
                     else if("response.failed".equals(type)||"error".equals(type)){
@@ -130,7 +139,12 @@ final class DmBridge {
             }
             if(!complete)throw new ChatGptSession.Failure("incomplete");
             if(output==0)throw new ChatGptSession.Failure("empty_completion");
+            return counted;
         }finally{job.connection=null;c.disconnect();}
+    }
+    private static HttpsURLConnection post(Job job,String token,String body) throws Exception {
+        HttpsURLConnection c=ChatGptSession.http(ChatGptSession.API+"/responses",token,"application/json",body);
+        job.connection=c;return c;
     }
     void close(){closed=true;session.close();for(Job j:jobs.values())j.cancel();worker.shutdownNow();}
 }

@@ -65,6 +65,8 @@ export interface TavernState {
   calls:number;
   chars:number;
   usage?:Partial<Record<'player'|'result'|'memory'|'recap'|'session',{calls:number;input:number;output:number}>>;
+  /** Token counts from the service itself, where it gives them. `cached` is the part of `input` it recognised as a repeat. */
+  reported?:{calls:number;input:number;cached:number;output:number;last:{input:number;cached:number};marks:'sent'|'refused'|'none'};
 }
 
 export function newTavern(party:readonly CharacterSheet[],opening:string,run:string):TavernState {

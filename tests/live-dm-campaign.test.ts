@@ -527,3 +527,19 @@ test('one person keeps one note, and indirect mentions and forgotten threads com
   const run={...start(),notebook:b,turn:14};
   expect(sent(run)).toContain('An unfinished matter that could return in passing, only if it fits: The stolen ledger');expect(sent({...run,turn:15})).not.toContain('An unfinished matter');
 });
+test('text that repeats is sent apart from text that changes, in the same words',()=>{
+  const marches=readCampaign('the-broken-marches'),game=campaignGame(marches,'m'),start=game.fresh(party,'m'),there=Object.keys(marches.scenes).filter(id=>id!==start.scene);
+  const fixed=(r:CampaignRun,after:'player'|'result'='player')=>game.turns(r,after).filter(t=>t.fixed).map(t=>t.content);
+  const [rules,allowed]=fixed(start);
+  // Moving on changes only the short second part.
+  for(const scene of there)expect(fixed({...start,scene})[0]).toBe(rules);
+  expect(new Set(there.map(scene=>fixed({...start,scene})[1])).size).toBeGreaterThan(1);
+  expect(rules).toContain('SECRETS');expect(rules).not.toContain('"do":"travel"');expect(allowed.length).toBeLessThan(rules.length/2);
+  // Play never joins the end of the fixed parts, whoever spoke first in the window.
+  for(const kind of ['player','dm'] as const){
+    const log=Array.from({length:3},(_,i)=>kind==='player'?{kind,hero:'Kyra',text:'line '+i}:{kind,text:'line '+i,raw:'line '+i});
+    const turns=game.turns({...start,log} as CampaignRun,'player');
+    expect(turns.slice(0,2).map(t=>t.content)).toEqual([rules,allowed]);expect(turns.slice(2).some(t=>t.fixed)).toBe(false);expect(turns.at(-1)!.role).toBe('user');
+  }
+  expect(fixed(start,'result')[0].length).toBeLessThan(rules.length/2);
+});

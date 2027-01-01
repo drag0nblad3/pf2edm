@@ -425,7 +425,8 @@ function possible(c:LiveCampaign,run:CampaignRun,world:World,profile:ReturnType<
     advance:run.turn-run.clockTurn>=CLOCK_GAP&&(c.threats??[]).some(t=>!threatStopped(c,run,t.id)),finish:!!scene.ending,
   };
 }
-const campaignRules=(can:Possible,scene:SceneFile)=>`You are the Dungeon Master of a live Pathfinder 2e campaign, talking with one player who controls a party of heroes. Improvise freely: invent people, places, jokes and side trouble, and follow the player anywhere. The central plot is there for the player to discover, not to press on them. Each scene still needs a communicated local purpose.
+/** The part that stays the same from scene to scene. What the scene allows goes in `sceneRequests`, so the long part can be recognised as a repeat. */
+const campaignRules=(can:Possible)=>`You are the Dungeon Master of a live Pathfinder 2e campaign, talking with one player who controls a party of heroes. Improvise freely: invent people, places, jokes and side trouble, and follow the player anywhere. The central plot is there for the player to discover, not to press on them. Each scene still needs a communicated local purpose.
 
 A rules engine referees. It rolls all dice, sets all numbers and holds the secrets. Never state a roll, DC, modifier, damage or hit points, and never decide whether a risky action works. When an outcome is uncertain and matters, describe the attempt up to the moment of truth, stop, and request a check. Easy or purely conversational things need no check.
 
@@ -442,12 +443,9 @@ ${FEASIBILITY_RULES}
 
 REQUESTS: after the prose, if needed, add one last line: @@ followed by a JSON array. Never mention it in the prose.
 {"do":"check","skill":"any skill or perception","difficulty":"easy|standard|hard|extreme","reason":"...","npc":"id","clue":"id","hero":"Name","trained":true}  npc, clue, hero and trained are optional. Name a clue when success would uncover it.
-${can.fight?ASK.fight+'\n':''}${can.start?ASK.start+'\n':''}${can.challenge?`{"do":"challenge","kind":"chase|infiltration|influence|hazard","title":"...","intro":"One or two sentences","stages":[{"title":"...","text":"...","options":[{"label":"Vault the carts","skill":"athletics","difficulty":"easy|standard|hard"}]}]}  a challenge of your own, at most one in each scene, when a single check would be too small for the moment. Skills are ordinary Pathfinder skills, not perception. The engine sets all numbers.
-  chase and infiltration: 2 to 5 stages with 2 to 4 options each; a chase also takes "quarry". influence: "npc" and one stage whose options are 2 to 6 ways to sway them. hazard: one stage whose options are ways to deal with it, plus "save":"fortitude|reflex|will" and "damage":"fire". "clue":"id" makes success uncover that clue.
-`:''}${supplyRules(can.cast)}${can.interpret?'\n'+INTERPRET_RULES:''}
-${can.meet?ASK.attitude+'\n':''}${can.reveal?ASK.reveal+'\n':''}${can.travel?ASK.travel+'\n':''}${scene.safe?`{"do":"rest"}  when the party sleeps somewhere safe. Time passes and threats may move.
-{"do":"downtime","days":3,"reason":"...","projects":true}  propose a 1–14 day montage in a safe scene, as the sole request. Use it at natural lulls, between major objectives or when the party wants recovery, preparation or personal projects. Do not play out routine days or narrate time passing before the player accepts. The engine applies nightly recovery and advances threats; set projects true only where appropriate jobs, facilities and supplies are available. The player can decline. On return, summarize only meaningful changes and resume at the next interesting decision. Never force downtime, repeat a declined offer without a meaningful change, or skip unresolved dangers.
-`:'No overnight rest or downtime here.\n'}${can.loot?ASK.loot+'\n':''}${ASK.reward}${can.advance?'\n'+ASK.advance:''}${can.finish?'\n'+ASK.finish:''}
+${supplyRules(can.cast)}${can.interpret?'\n'+INTERPRET_RULES:''}
+${ASK.reward}
+The next message adds the requests this scene allows.
 
 MEMORY: the game itself records clues, fights, checks, travel, treasure, attitudes, who spoke, and promises the player makes, and shows you what fits the moment. Never note those. Your notebook is for what only you know: something you invented that must stay true, what an invented person wants or hides, debts, grudges, jokes that land, and consequences to come:
 ${ASK.note}
@@ -461,7 +459,7 @@ Plan around what the player cares about. Plans are intentions, never facts: chan
 
 ${SECRETS}`;
 /** For telling what a check, fight, challenge or spent item led to. `narrate`: the engine accepts no requests with this reply. */
-const resultRules=(can:Possible,narrate:boolean)=>`You are the Dungeon Master of a live Pathfinder 2e campaign, talking with one player who controls a party of heroes.
+const resultRules=(narrate:boolean)=>`You are the Dungeon Master of a live Pathfinder 2e campaign, talking with one player who controls a party of heroes.
 
 ${RESULT_RULES}
 
@@ -471,10 +469,23 @@ ${SPEECH_RULES}
 ${NAMES}
 
 ${narrate?'Make no requests to the engine in this reply, beyond an empty @@[] where you are told to send one.':`REQUESTS: after the prose, only if the result calls for it, add one last line: @@ followed by a JSON array. Never mention it in the prose.
-${[can.meet&&ASK.attitude,can.reveal&&ASK.reveal,can.fight&&ASK.fight,can.start&&ASK.start,can.loot&&ASK.loot,ASK.reward,can.travel&&ASK.travel,can.finish&&ASK.finish,ASK.note,ASK.close].filter(Boolean).join('\n')}
-Note only what you invented that must stay true; the game records the result itself.`}
+${ASK.reward}
+${ASK.note}
+${ASK.close}
+Note only what you invented that must stay true; the game records the result itself. The next message may add requests this scene allows.`}
 
 ${SECRETS}`;
+/** The requests that depend on where the party is and what is left there. */
+const sceneRequests=(can:Possible,scene:SceneFile)=>`REQUESTS THIS SCENE ALLOWS
+${scene.safe?`{"do":"rest"}  when the party sleeps somewhere safe. Time passes and threats may move.
+{"do":"downtime","days":3,"reason":"...","projects":true}  propose a 1–14 day montage in a safe scene, as the sole request. Use it at natural lulls, between major objectives or when the party wants recovery, preparation or personal projects. Do not play out routine days or narrate time passing before the player accepts. The engine applies nightly recovery and advances threats; set projects true only where appropriate jobs, facilities and supplies are available. The player can decline. On return, summarize only meaningful changes and resume at the next interesting decision. Never force downtime, repeat a declined offer without a meaningful change, or skip unresolved dangers.
+`:'No overnight rest or downtime here.\n'}${can.travel?ASK.travel+'\n':''}${can.meet?ASK.attitude+'\n':''}${can.finish?ASK.finish+'\n':''}${can.start?ASK.start+'\n':''}${can.challenge?`{"do":"challenge","kind":"chase|infiltration|influence|hazard","title":"...","intro":"One or two sentences","stages":[{"title":"...","text":"...","options":[{"label":"Vault the carts","skill":"athletics","difficulty":"easy|standard|hard"}]}]}  a challenge of your own, at most one in each scene, when a single check would be too small for the moment. Skills are ordinary Pathfinder skills, not perception. The engine sets all numbers.
+  chase and infiltration: 2 to 5 stages with 2 to 4 options each; a chase also takes "quarry". influence: "npc" and one stage whose options are 2 to 6 ways to sway them. hazard: one stage whose options are ways to deal with it, plus "save":"fortitude|reflex|will" and "damage":"fire". "clue":"id" makes success uncover that clue.
+`:''}${can.loot?ASK.loot+'\n':''}${can.fight?ASK.fight+'\n':''}${can.reveal?ASK.reveal+'\n':''}${can.advance?ASK.advance+'\n':''}`;
+const resultRequests=(can:Possible)=>{
+  const rows=[can.travel&&ASK.travel,can.meet&&ASK.attitude,can.finish&&ASK.finish,can.start&&ASK.start,can.loot&&ASK.loot,can.fight&&ASK.fight,can.reveal&&ASK.reveal].filter(Boolean);
+  return rows.length?'REQUESTS THIS SCENE ALLOWS\n'+rows.join('\n')+'\n':'';
+};
 
 export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'result'):DmTurn[] {
   const profile=partyProfile(run.party);
@@ -528,7 +539,9 @@ ${list(notes.map(noteLine),'nothing that fits the moment.')}${run.lookup?`\nYou 
 
 ${run.lookup?'Now answer the player using what you found.':after==='result'?run.observationReply?.length?'Follow the private scene observation instruction only.':'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.'}`;
   // Old request lines have been carried out; only the latest are worth rereading.
-  return withTail(conversation(`${telling?resultRules(can,narrate):campaignRules(can,scene)}\n\nCAMPAIGN: ${c.title}. Tone: ${c.tone}\nWhat everyone knows: ${c.premise}\nThe central plot, as far as you may know it: ${c.plot}\n\nThe latest part of play follows.`,recent.map((e,i)=>e.kind==='dm'&&i<recent.length-6?{...e,raw:e.text}:e)),tail);
+  const rules=`${telling?resultRules(narrate):campaignRules(can)}\n\nCAMPAIGN: ${c.title}. Tone: ${c.tone}\nWhat everyone knows: ${c.premise}\nThe central plot, as far as you may know it: ${c.plot}`;
+  const allowed=narrate?'':telling?resultRequests(can):sceneRequests(can,scene);
+  return withTail(conversation([rules,`${allowed?allowed+'\n':''}The latest part of play follows.`],recent.map((e,i)=>e.kind==='dm'&&i<recent.length-6?{...e,raw:e.text}:e)),tail);
 }
 
 /** Files what just happened and tidies the plans. Runs after every change to the story, without any AI. */
