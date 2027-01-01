@@ -69,6 +69,7 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
     if((reactor.side==='enemy')===(actor.side==='enemy')||
       reactor.side==='pc'&&reactor.reserveReactiveStrike||unseenStateFor(actor,reactor)==='undetected'||!clearLine(reactor,from))continue;
     if(phase==='departure'||phase==='stationary'){
+      if(actor.unprovokedIds?.includes(reactor.id))continue;
       const attrition=exclusiveScopedEffect(reactor.sourceScopedEffects??[],reactor.id,SHIELDED_ATTRITION_SOURCE);
       if(attrition&&attrition.targetId&&attrition.targetId!==actor.id){
         const guardian=combatants.find(c=>c.id===attrition.targetId);

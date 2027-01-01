@@ -113,6 +113,8 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  'feats:qpoE2KhsPbF1ZDsx':{actions:['basic:grapple'],part:true},
  'feats:wz2edbLFnDKDNWWZ':{actions:['basic:grapple','basic:shove','basic:trip'],part:true},
  'feats:A981119DMdqE9Pg1':{actions:['basic:grapple','basic:shove'],part:true},
+ // Wheeling Grab.
+ 'feats:XlagOGG88w6D3G3Z':{actions:['basic:grapple'],part:true},
  // Flying Tackle, as a literal: the import cycle may reach this table first.
  'feats:zEvU1ZlqSsXNPghw':{actions:['basic:trip'],part:'tackle'},
  [SLAM_DOWN]:{actions:['basic:trip'],part:'slam'},

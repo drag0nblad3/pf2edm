@@ -1292,7 +1292,7 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   const catfolkFtr=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),ancestryName:'Catfolk',heritageName:'Clawed Catfolk',selectedFeats:[],freeArchetypeFeats:[]});
   const clawPick=acquireAdvancementFeat(catfolkFtr,{slotIndex:freeIndex,sourceId:lookupCompendiumFeat('Clawdancer Dedication')!.sourceId!},true);
   assert.ok(clawPick.ok,JSON.stringify(clawPick));
-  assert.ok(clawPick.character.specials.includes('Claw Stance')&&clawPick.character.specials.includes('Talon Stance'));
+  assert.deepEqual(clawPick.character.weapons.filter(w=>w.requiresStance).map(w=>[w.name,w.damageDie,w.requiresStance]),[['Frenzied Claw',6,'Claw Stance'],['Spinning Talon',8,'Talon Stance']]);
   const clawL4:CharacterSheet={...clawPick.character,level:4};
   assert.ok(acquireAdvancementFeat(clawL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Claw Snag')!.sourceId!},true).ok);
   assert.ok(acquireAdvancementFeat(clawL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Dashing Pounce')!.sourceId!},true).ok);

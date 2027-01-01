@@ -228,6 +228,8 @@ export interface Combatant {
   attacksThisTurn: number;
   /** Foes whose spaces this creature may move through until its current activity ends (Barreling Charge). */
   barrelsThroughIds?: string[];
+  /** Foes whose reactions this creature's movement does not trigger until its current activity ends (Vexing Tumble). */
+  unprovokedIds?: string[];
   /** Crosses enemies' spaces without Tumbling Through; it still cannot stop in one. */
   passesThroughEnemies?: true;
   /** How far the jump now being made goes (Explosive Leap, Black Powder Boost). */

@@ -1,4 +1,4 @@
-import {MONK_STANCES,isArchetypeStance} from '../earlyClassFeatures';
+import {MONK_STANCES,isArchetypeStance,stancesFromFeat} from '../earlyClassFeatures';
 import type { ConditionName, ImportedFeat, WeaponGroup } from '../../types/pf2e';
 import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
@@ -106,6 +106,11 @@ function classifyFeatDisplay(
   if(stance){
     const source=lookupCompendiumFeat(name),attack=stance[1].attack!;
     return {id,name,category,level,extra,actions:1,summary:`Enter stance to use ${attack.name} (1d${attack.die} ${attack.damageType}); see stance rules for additional benefits.`,rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
+  }
+  const granted=category==='Class'||category==='Archetype'?stancesFromFeat(name).filter(s=>s.toLowerCase()!==norm):[];
+  if(granted.length){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:granted.map(s=>{const a=MONK_STANCES[s as keyof typeof MONK_STANCES].attack!;return s+': only '+a.name.toLowerCase()+' Strikes (1d'+a.die+' '+a.damageType+', '+a.traits.filter(t=>t!=='Unarmed').join(', ').toLowerCase()+').';}).join(' '),rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
   }
   if((category==='Class'||category==='Archetype')&&isArchetypeStance(name)){
     const source=lookupCompendiumFeat(name);

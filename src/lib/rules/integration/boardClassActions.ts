@@ -39,7 +39,7 @@ import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from '
 import {createBoardBlast} from './boardElementalBlast';
 import {expireCombatTemporaryHp} from './combatTemporaryHp';
 import {exploitRequest} from './thaumaturgeActions';
-import {isClassStance,stanceStrikeProblem} from '../../earlyClassFeatures';
+import {activeClassStance,stancesFromFeat,stanceStrikeProblem} from '../../earlyClassFeatures';
 import {classStanceRequest} from './classStanceActions';
 import {consumeFeintAttackEffects} from './feintAttackEffects';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -460,9 +460,12 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     }
     if(key==='class_stance'){
       // Monk stances and Arcane Cascade: 1 action, stance trait, mutually exclusive, until the encounter ends.
-      const stance=feat.name;
-      if(!isClassStance(stance)||!canPay(activeCombatant,1))return;
-      dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
+      const stances=stancesFromFeat(feat.name);
+      if(!stances.length||!canPay(activeCombatant,1))return;
+      const enter=(stance:typeof stances[number])=>dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
+      const open=stances.filter(s=>activeClassStance(activeCombatant)!==s);
+      if(stances.length===1)enter(stances[0]);
+      else setBoardChoice?.({title:feat.name,options:open.map(label=>({label})),onPick:i=>enter(open[i])});
       return;
     }
     if(key==='poison_weapon'){

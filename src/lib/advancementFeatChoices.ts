@@ -29,7 +29,7 @@ import {reviewedSpecialistChoiceDedication,reviewedDirectSpecialistDedication,ap
 import {reviewedDomainInnateChoiceDedication,reviewedDomainInnateDirectDedication,applyDomainInnateDirectDedication,applyDomainInnateDirectFollowup,EYES_OF_NIGHT_MIDNIGHT_ID} from './archetypeDomainInnateFollowups';
 import {reviewedExpandedChoiceDedication,reviewedExpandedDirectDedication,applyExpandedDirectDedication} from './archetypeExpandedDedications';
 import {reviewedLevelFourFollowup,SPOT_TRANSLATE_ID} from './archetypeLevelFourFollowups';
-import {reviewedCombatUtilityDirectDedication,isCombatUtilityBatchChoice,applyCombatUtilityDirectDedication} from './archetypeCombatUtilityBatch';
+import {reviewedCombatUtilityDirectDedication,isCombatUtilityBatchChoice,applyCombatUtilityDirectDedication,withStanceAttacks} from './archetypeCombatUtilityBatch';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -303,7 +303,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const domainDedicationProjected=expandedProjected&&applyDomainInnateDirectDedication(character,expandedProjected,feat);
     const domainFollowupProjected=domainDedicationProjected&&applyDomainInnateDirectFollowup(character,domainDedicationProjected,feat);
     const batchProjected=domainFollowupProjected&&applyCombatUtilityDirectDedication(character,domainFollowupProjected,feat);
-    const weaponProjected=batchProjected&&applyArchetypeWeaponAcquisition(character,batchProjected,feat);
+    const weaponProjected=batchProjected&&applyArchetypeWeaponAcquisition(character,withStanceAttacks(batchProjected,feat),feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
     const nextArmor=feat.sourceId===generalRankSources.armor?(['light','medium','heavy'] as const).find(k=>character.sheetDetails?.proficiencies?.armor?.[k]===0):undefined;
     const armorProjected=fistProjected&&(feat.sourceId===generalRankSources.armor?(nextArmor?reprojectVerifiedArmorRanks(fistProjected,{[nextArmor]:character.level>=13?4:2}):undefined):applyArchetypeArmorAcquisition(character,fistProjected,feat));

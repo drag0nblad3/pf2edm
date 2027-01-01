@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
 import { dispatchCombatAction, initialCombatantSnapshot, previewBasicAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
+import { classStanceState } from '../src/lib/earlyClassFeatures';
 import { MANEUVER_FLURRY, maneuverFlurryRequest, ownsManeuverFlurry, type FlurryStep } from '../src/lib/rules/integration/maneuverFlurry';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { BLUNT_SHOT, projectWeaponInnovation, weaponModificationChoices } from '../src/lib/rules/integration/inventorInnovation';
@@ -29,7 +30,7 @@ function play(state: Combatant[], s: MoveActivitySelection, d20 = 15) {
   let r = dispatchCombatAction(initialCombatantSnapshot(state), moveActivityRequest('move', s), 0, g, rolls(d20));
   for (let n = 0, prompt = pendingCombatPrompt(r.snapshot); prompt && n < 10; n++, prompt = pendingCombatPrompt(r.snapshot))
     r = resumeCombatAction(r.snapshot, combatPromptDecision(prompt, null), r.snapshot.revision, g, rolls(d20));
-  assert.ok(r.route.route === 'resolver' && r.route.result.status === 'completed', JSON.stringify(r.route).slice(0, 900));
+  assert.ok(r.route.route === 'resolver' && (r.route.result.status === 'completed' || r.route.result.status === 'disrupted' && d20 === 1), JSON.stringify(r.route.route === 'resolver' ? { ...r.route.result, snapshot: undefined } : r.route).slice(0, 900));
   return { state: r.snapshot.state, hero: r.snapshot.state.find((c) => c.id === 'hero')!, foe: r.snapshot.state.find((c) => c.id === 'foe')!, events: r.route.result.receipt.events };
 }
 const denied = (state: Combatant[], s: MoveActivitySelection) => { const p = previewBasicAction(initialCombatantSnapshot(state), moveActivityRequest('no', s), g); assert.ok(p.route === 'resolver' && !p.result.allowed); };
@@ -291,6 +292,101 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   const hit5 = play([minotaur, nearFoe], shortCharge, 18);
   assert.equal(hit5.foe.conditions.some((c) => c.name === 'Persistent Damage' && c.damageType === 'bleed'), false, '<20 ft charge does not inflict bleed');
   denied([minotaur, farFoe], { ...longCharge, strike: { targetId: 'foe', weaponId: 'sword' } });
+}
+// Clawdancer: stance shifts, two Strikes, falling prone, standing up, letting go.
+{
+  const claw = weapon({ id: 'claw', name: 'Frenzied Claw', damageDie: 6, traits: ['Agile', 'Finesse', 'Grapple', 'Unarmed'], requiresStance: 'Claw Stance', attackHands: 1 });
+  const talon = weapon({ id: 'talon', name: 'Spinning Talon', damageDie: 8, traits: ['Finesse', 'Sweep', 'Unarmed'], requiresStance: 'Talon Stance' });
+  const dancer = (name: string, o: Partial<Combatant> = {}) => {
+    const r = row(name), made = hero('Swashbuckler', name, { level: 6, skills: { athletics: 12, acrobatics: 14 }, skillRanks: { athletics: 2, acrobatics: 4 }, weapons: [fist, claw, talon], freeHands: 2, ...o });
+    return { ...made, feats: [{ ...made.feats![0], id: r.feat ?? r.id, publishedFeatSourceId: r.feat ?? r.id, name: r.featName ?? r.name, category: 'Archetype', level: r.level } as ImportedFeat] };
+  };
+  const stance = (c: Combatant) => c.stanceState?.active?.id;
+  // Dashing Pounce
+  {
+    const id = row('Dashing Pounce').id, cat = dancer('Dashing Pounce', { stanceState: classStanceState('Claw Stance') }), target = foe({ x: 4, y: 2 }), state = [cat, target];
+    const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'leap', path: route(state, 'leap', '3,2'), strike: { targetId: 'foe', weaponId: 'claw' } };
+    assert.deepEqual(moveActivityStrikes(state, s, g).map((x) => x.weaponId), ['claw']);
+    const hit = play(state, s, 15), once = 40 - play([{ ...cat, feats: cat.feats }, target], s, 15).foe.currentHp;
+    assert.deepEqual([hit.hero.x, hit.hero.actionsRemaining, hit.hero.attacksThisTurn, hit.hero.flourishUsed, hit.hero.conditions.some((c) => c.name === 'Prone')], [3, 1, 2, true, false]);
+    assert.ok(once > 10, 'both Strikes deal damage');
+    assert.equal(play(state, s, 1).hero.conditions.some((c) => c.name === 'Prone'), true, 'both miss: prone');
+    denied([{ ...cat, stanceState: undefined }, target], s);
+    denied([{ ...cat, freeHands: 1 }, target], s);
+  }
+  // Hindquarter Kick
+  {
+    const id = row('Hindquarter Kick').id, cat = dancer('Hindquarter Kick', { stanceState: classStanceState('Claw Stance') }), free = foe({ x: 2, y: 2, currentHp: 90, maxHp: 90 }), held = { ...free, conditions: [{ name: 'Grabbed' as const, sourceId: 'hero', combatGrabHold: true as const }] };
+    const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'stay', path: ['1,2'], strike: { targetId: 'foe', weaponId: 'talon' } };
+    assert.deepEqual(moveActivityStrikes([cat, held], { ...s, strike: undefined }, g).map((x) => x.weaponId), ['talon']);
+    const kick = play([cat, held], s, 15);
+    assert.deepEqual([kick.hero.actionsRemaining, kick.hero.attacksThisTurn, stance(kick.hero), kick.foe.conditions.some((c) => c.name === 'Grabbed')], [2, 2, classStanceState('Talon Stance').active!.id, false]);
+    assert.ok(kick.foe.currentHp < 75);
+    denied([cat, free], s);
+    denied([cat, held], { ...s, strike: undefined });
+  }
+  // Spinning Stand
+  {
+    const one = row('Spinning Stand').id, two = row('Spinning Stand (two Strikes)').id, cat = dancer('Spinning Stand', { conditions: [{ name: 'Prone' }] });
+    const near = foe({ x: 2, y: 2, reactionAvailable: true }), other = foe({ id: 'other', name: 'Orc', x: 1, y: 1 }), s: MoveActivitySelection = { actorId: 'hero', actionId: one, move: 'stay', path: ['1,2'], strike: { targetId: 'foe', weaponId: 'talon' } };
+    const up = play([cat, near, other], s, 15);
+    assert.deepEqual([up.hero.actionsRemaining, up.hero.attacksThisTurn, stance(up.hero), up.hero.conditions.some((c) => c.name === 'Prone')], [2, 1, classStanceState('Talon Stance').active!.id, false]);
+    // +12 on a 3 is 15, the foe's AC, so the prone penalty must not apply.
+    assert.ok(play([cat, near, other], s, 3).foe.currentHp < 40, 'no prone penalty');
+    const both = play([cat, near, other], { ...s, actionId: two, second: { targetId: 'other', weaponId: 'talon' } }, 15);
+    assert.deepEqual([both.hero.actionsRemaining, both.hero.attacksThisTurn, both.state.find((c) => c.id === 'other')!.currentHp < 40], [1, 2, true]);
+    denied([cat, near, other], { ...s, actionId: two, second: { targetId: 'foe', weaponId: 'talon' } });
+    denied([{ ...cat, conditions: [] }, near, other], s);
+  }
+  // Wheeling Grab
+  {
+    const id = row('Wheeling Grab').id, cat = dancer('Wheeling Grab'), target = foe({ x: 3, y: 2 }), state = [cat, target];
+    const path = [...moveActivityRoutes(state, 'hero', 'tumble', g).find((r) => r.path.at(-1) === '4,2' && r.foes.length === 1)!.path];
+    const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'tumble', path, at: path.length - 1, maneuver: { targetId: 'foe', actionId: 'basic:grapple' } };
+    const grab = play(state, s, 15);
+    assert.deepEqual([grab.hero.x, grab.hero.actionsRemaining, grab.hero.attacksThisTurn, stance(grab.hero), grab.hero.flourishUsed], [4, 2, 1, classStanceState('Claw Stance').active!.id, true]);
+    assert.ok(grab.foe.conditions.some((c) => (c.name === 'Grabbed' || c.name === 'Restrained') && c.sourceId === 'hero'));
+    const failed = play(state, s, 1);
+    assert.deepEqual([failed.hero.x < 4, failed.hero.attacksThisTurn], [true, 0], 'no Grapple without passing through');
+  }
+}
+// Vexing Tumble: one Acrobatics check, and reactions only from foes it failed against.
+{
+  const id = row('Vexing Tumble').id, reactive = [{ id: 'rs', name: 'Reactive Strike', category: 'Class', level: 1, summary: '', combatActionKey: 'reactive_strike' } as ImportedFeat];
+  const sw = hero('Swashbuckler', 'Vexing Tumble', { level: 6, speedFt: 40, skills: { acrobatics: 14 }, skillRanks: { acrobatics: 4 } }), target = foe({ x: 2, y: 2, weapons: [weapon({ id: 'axe', attackBonus: 30 })], reactionAvailable: true, feats: reactive });
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'vexing', path: route([sw, target], 'vexing', '3,1') };
+  const ok = play([sw, target], s, 8);
+  assert.deepEqual([ok.hero.x, ok.hero.actionsRemaining, ok.hero.currentHp, ok.hero.unprovokedIds, ok.hero.conditions.some((c) => c.name === 'Panache'), ok.foe.conditions.some((c) => c.name === 'Off-Guard')], [3, 2, 40, undefined, true, false]);
+  const great = play([sw, target], s, 19);
+  assert.ok(great.foe.conditions.some((c) => c.name === 'Off-Guard' && c.vsId === 'hero'));
+  assert.equal(play([sw, { ...target, saves: { ...target.saves, reflex: 24 } }], s, 2).hero.x, 1, 'critical failure in reach: you do not move');
+}
+// Guarded Advance: the shield comes up, then two Steps.
+{
+  const id = row('Guarded Advance').id, shield = { name: 'Steel Shield', hardness: 5, currentHp: 20, maxHp: 20, acBonus: 2 }, guard = hero('Guardian', 'Guarded Advance', { level: 6, shield, shieldHeld: true } as Partial<Combatant>), state = [guard, foe({ x: 9, y: 2 })];
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'two-steps', path: route(state, 'two-steps', '3,2') };
+  const done = play(state, s);
+  assert.deepEqual([done.hero.x, done.hero.actionsRemaining, done.hero.conditions.some((c) => c.name === 'Shield Raised')], [3, 2, true]);
+  denied([{ ...guard, shieldHeld: false }, state[1]], s);
+}
+// Retaliating Rescue: a push out of reach helps the Strike.
+{
+  const id = row('Retaliating Rescue').id, guard = hero('Guardian', 'Retaliating Rescue', { level: 6 }), friend = { ...foe({ id: 'friend', name: 'Friend', x: 5, y: 2 }), side: 'pc' as const }, target = foe({ x: 5, y: 3, ac: 29, weapons: [weapon({ id: 'axe' })] }), state = [guard, friend, target];
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'stride', path: route(state, 'stride', '4,3'), swapWithId: 'friend', pushTo: '5,1', strike: { targetId: 'foe', weaponId: 'sword' } };
+  // 12 + 15 = 27 misses AC 29; the +2 makes it a hit.
+  const saved = play(state, s, 15);
+  assert.deepEqual([saved.state.find((c) => c.id === 'friend')!.y, saved.hero.actionsRemaining, saved.foe.currentHp < 40], [1, 1, true]);
+  assert.equal(play(state, { ...s, pushTo: undefined }, 15).foe.currentHp, 40, 'no push, no bonus');
+  denied([guard, friend, { ...target, x: 9 }], { ...s, strike: undefined });
+}
+// Light Paws: difficult ground costs nothing extra, and the Step works there too.
+{
+  const id = row('Light Paws').id, made = hero('Swashbuckler', 'Light Paws', { level: 6 }), cat = { ...made, feats: [{ ...made.feats![0], category: 'Ancestry', level: 5 } as ImportedFeat] }, state = [cat, foe({ x: 11, y: 0 })], saved = new Map(tileMap);
+  for (let x = 2; x < 10; x++) for (let y = 0; y < 5; y++) tileMap.set(`${x},${y}`, { x, y, terrain: 'difficult' });
+  const path = [...moveActivityRoutes(state, 'hero', 'stride-step', g, row('Light Paws')).find((r) => r.path.at(-1) === '7,2')!.path];
+  const done = play(state, { actorId: 'hero', actionId: id, move: 'stride-step', path });
+  assert.deepEqual([done.hero.x, done.hero.actionsRemaining, done.hero.conditions.length], [7, 1, 0]);
+  tileMap.clear(); for (const [k, v] of saved) tileMap.set(k, v);
 }
 console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap, Black Powder Boost, Skirmish Strike, Rallying Charge, Running Tackle and Goring Charge in play');
 
