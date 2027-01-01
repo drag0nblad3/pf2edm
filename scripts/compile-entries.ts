@@ -830,6 +830,35 @@ function readGlossary(key:string,html:string,flavor?:readonly string[]):Reading|
  return {name,activation:'reaction',triggers:parsed,effects:found,...settledBeforeFalling(parsed,found)};
 }
 
+/** A published Strike may itself list a standard maneuver even if the
+ * upstream NPC has no separate action item for it. Use the real Strike
+ * source ID, never fabricate an embedded item ID. A custom action that
+ * references the glossary owns that variant instead. The action-view is
+ * just a compiler input carrying the original attackEffects for verification. */
+export function strikeListedManeuverDocs(root:SourceDoc):SourceDoc[]{
+ if(root.type!=='npc'||isExcluded(root))return [];
+ const compact=creatureRows.get(root.id);
+ if(!compact)return [];
+ const actions=(root.items??[]).filter(d=>d.type==='action');
+ const seen=new Set<string>(),result:SourceDoc[]=[];
+ for(const d of root.items??[]){
+  if(d.type!=='melee'||isExcluded(d,root)||clauses.has(d.id))continue;
+  const effects=d.system.attackEffects?.value;
+  if(!Array.isArray(effects))continue;
+  const listed=effects.filter((v:string)=>/^(improved-)?(grab|knockdown)$/.test(v));
+  if(listed.length!==1)continue;
+  const effect=listed[0] as string;
+  if(seen.has(effect)||!compact.strikes.some(w=>w.id===d.sourceId&&(w.attackEffects as string[]).includes(effect)))continue;
+  const name=effect.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '),key=name.replace(/ /g,'');
+  if(actions.some(a=>(a.name.toLowerCase()===name.toLowerCase()||a.name.toLowerCase().startsWith(name.toLowerCase()+' ('))||String(a.system.description?.value??'').includes('PF2E.NPC.Abilities.Glossary.'+key+']')||
+    new RegExp('\\.Item\\.'+name+'(?:\\]|\\})','i').test(String(a.system.description?.value??''))))continue;
+  const free=effect.startsWith('improved-');
+  seen.add(effect);
+  result.push({...d,type:'action',name,system:{attackEffects:d.system.attackEffects,actionType:{value:free?'free':'action'},actions:{value:free?null:1},traits:{value:[]},rules:[],description:{value:'<p>@Localize[PF2E.NPC.Abilities.Glossary.'+key+']</p>'}}});
+ }
+ return result;
+}
+
 /** Roots plus the abilities embedded in creatures and hazards. Their embedded
  * gear, spells and Strikes are copies owned by other compilers. */
 export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides={},glossary:Glossary={},glossaryOverrides:GlossaryOverrides={}):CompiledEntry[]{
@@ -863,7 +892,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
  };
  for(const d of docs){
   add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),spellEffectsOf(d),effects,areaOf,spellNamed));
-  if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read,glossary));
+  if(d.type==='npc'||d.type==='hazard')for(const item of [...(d.items??[]).filter(i=>i.type==='action'),...strikeListedManeuverDocs(d)])add(compileEntry(item,d,overrides[item.id],read,glossary));
  }
  const orphan=Object.keys(overrides).find(id=>!seen.has(id));
  if(orphan)throw Error('Correction without a source: '+orphan);
@@ -890,10 +919,15 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','save.death','strike.series','creature.split','creature.guard','creature.trail','creature.rush','creature.cloud','creature.smoke-vision','creature.water-aversion','creature.spell-answer','strike.landing','creature.adhesive','creature.dust-form','creature.engulf','creature.extra-reactions','strike.attached-young','creature.weakness-answer','creature.interpose','creature.rally','strike.guild-duty','strike.critical-recoil','strike.critical-ward','strike.focused','strike.held','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
 const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
-/** A maneuver plays when one of the creature's melee Strikes lists it. */
+/** Push may also be explicitly listed by an ordinary ranged Strike. */
 function listsManeuver(e:CompiledEntry):boolean{
  const effect=maneuverAbility(e)?.effect;
- return !!effect&&!!creatureRows.get(e.sourceId.split('/item:')[0])?.strikes.some(w=>!w.isRanged&&(w.attackEffects as string[]).includes(effect));
+ const root=e.sourceId.split('/item:')[0],rows=creatureRows.get(root)?.strikes??[];
+ const implicit=rows.some(w=>e.sourceId===root+'/item:'+w.id);
+ // A Strike-listed free-hand weapon still needs a general NPC hand owner.
+ // Keep its parsed rule outside the verified runtime until that owner exists.
+ return !!effect&&rows.some(w=>(!w.isRanged||effect==='push'||effect==='improved-push')&&(w.attackEffects as string[]).includes(effect))&&
+  (!implicit||!rows.some(w=>(w.attackEffects as string[]).includes(effect)&&(w.traits as string[]).includes('free-hand')));
 }
 // How a Strike names an ability that prints no slug.
 const sluggify=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');

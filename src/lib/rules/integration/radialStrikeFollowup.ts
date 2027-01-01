@@ -9,8 +9,9 @@ import type {StrikeGeometry} from './atomicStrike';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {getEffectiveSkill,maneuverDefenseDC} from '../combat/statistics';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
-import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
+import {withinCreatureReach,creatureSizeRank,creatureDistanceFt} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
+import {rangedStrikeLimitFt} from '../combat/weaponRange';
 import {settleRadialForcedMovement,forcedMovementPermission} from '../combat/legacyBoardMovement';
 import {publishedPushDistance,maneuverAthleticsActor,maneuverAthleticsBase} from './publishedManeuverSources';
 import {settleTorchContact} from './innerFireContact';
@@ -56,7 +57,11 @@ function read(state:readonly Combatant[],actorId:string,targetId:string,id:strin
   maneuverAthleticsBase(a)===undefined||!Number.isFinite(t.saves?.fortitude)||creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||
   forcedMovementPermission(state,t).status!=='allowed'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon'))return;
  const w=a.weapons.find(w=>w.id===a.lastStrikeHit?.weaponId&&a.lastStrikeHit.targetId===t.id),feet=w&&distances(a,w,id);
- if(!w||!feet||!withinCreatureReach(a,t,meleeReachFt(a,w))||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w),true).blocked)return;
+ if(!w||!feet)return;
+ // The source's carrying Strike establishes the hit. A ranged Push is
+ // not an ordinary adjacent Shove: use its own legal line and range.
+ const reach=w.isRanged?rangedStrikeLimitFt(w,w.rangeIncrementFt):meleeReachFt(a,w);
+ if((w.isRanged?reach<=0||creatureDistanceFt(a,t)>reach:!withinCreatureReach(a,t,reach))||checkCreatureLine(a,t,g.tileMap,reach,!w.isRanged).blocked)return;
  const direction=directionFor(id);
  const trial=settleRadialForcedMovement(state,a.id,t.id,{direction,feet:feet.success},g.encounter,g.tileMap);
  if(trial.status==='manual')return;

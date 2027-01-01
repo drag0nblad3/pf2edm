@@ -4,15 +4,18 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import raw from '../../../data/compendium/creatures.json';
 import {creatureSourceFacts} from '../../../data/compendium/creature-facts';
 import dni from '../../../data/compendium/content-dni.json';
+import {ownedConstantStrikeEffect,publishedConstantStrikeEffect} from '../imports/creatureConstants';
 import {embeddedEntries} from '../imports/compiledEntries';
 import {maneuverAbility,type ManeuverEffect} from '../imports/maneuverAbility';
+import {sourceStrikeSaveRider} from './strikeSaveRiderSources';
+import {rangedStrikeLimitFt} from '../combat/weaponRange';
 type ManeuverSource={
- parentId:string;weaponId:string;effect:ManeuverEffect;abilityName:string;free:boolean;distanceFt?:number;name:string;reachFt:number;attackBonus:number;
+ parentId:string;weaponId:string;effect:ManeuverEffect;abilityName:string;free:boolean;distanceFt?:number;name:string;reachFt:number;isRanged:boolean;rangeIncrementFt?:number;attackBonus:number;
  damageDice:number;damageDie:number;damageBonus:number;damageType:string;traits:readonly string[];
  packets:readonly {formula:string;type:string;category?:string}[];attackEffects:readonly string[];
 };
 type CompactSource={id:string;level:number;skills:Partial<Record<string,number>>;abilities:readonly {name:string;slug?:string;action:string;actions:number|null;traits:readonly string[];text:string}[];
- strikes:readonly (Pick<WeaponAttack,'id'|'name'|'isRanged'|'reload'|'reachFt'|'attackBonus'|'damageDice'|'damageDie'|'damageBonus'|'damageType'|'traits'|'attackEffects'|'damageComponents'>)[]};
+ strikes:readonly (Pick<WeaponAttack,'id'|'name'|'isRanged'|'rangeIncrementFt'|'reload'|'reachFt'|'attackBonus'|'damageDice'|'damageDie'|'damageBonus'|'damageType'|'traits'|'attackEffects'|'damageComponents'>)[]};
 /** An effect that matters only to objects: a Strike with it ignores half of their Hardness. */
 export const HALVES_HARDNESS='boat-breaker';
 /** The compiled entries say what each ability does and costs. This owner proves
@@ -33,11 +36,14 @@ function deriveManeuverSources():ManeuverSource[]{
   const venoms=c.abilities.filter(a=>a.action==='passive'&&a.traits.length===1&&a.traits[0]==='poison'&&/\bStage 1\b/.test(a.text)).map(a=>a.slug??a.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-'));
   const rows=strikes.flatMap(w=>{
    const packets=w.damageComponents??[],primary=packets[0],own=w.attackEffects??[];
-   const mixed=own.every(x=>(effects as string[]).includes(x)||x===HALVES_HARDNESS)||effect==='grab'&&own.length===2&&own.every(x=>x===effect||venoms.includes(x));
-   if(w.isRanged||w.reload!==0||!Number.isInteger(w.reachFt)||!mixed||!primary||primary.category||
+   const mixed=own.every(x=>(effects as string[]).includes(x)||x===HALVES_HARDNESS||publishedConstantStrikeEffect(c.id,w,x)||sourceStrikeSaveRider(c.id,w.id,x))||effect==='grab'&&own.length===2&&own.every(x=>x===effect||venoms.includes(x));
+   // A ranged Push is explicitly attached to the projectile. Grab and
+   // Knockdown retain their existing melee admission.
+   if(w.isRanged&&(!['push','improved-push'].includes(effect)||!Number.isSafeInteger(w.rangeIncrementFt)||w.rangeIncrementFt!<=0||!rangedStrikeLimitFt(w,w.rangeIncrementFt))||
+      w.reload!==0||!Number.isInteger(w.reachFt)||!mixed||!primary||primary.category||
       primary.type!==w.damageType||primary.formula.replace(/\s+/g,'')!==w.damageDice+'d'+w.damageDie+(w.damageBonus?(w.damageBonus>0?'+':'')+w.damageBonus:''))return [];
    return [{parentId:c.id,weaponId:w.id,effect,abilityName:ability.name,free:ability.free,...(ability.distanceFt===undefined?{}:{distanceFt:ability.distanceFt}),
-    name:w.name,reachFt:w.reachFt!,attackBonus:w.attackBonus,damageDice:w.damageDice,damageDie:w.damageDie,damageBonus:w.damageBonus,damageType:w.damageType,
+    name:w.name,reachFt:w.reachFt!,isRanged:w.isRanged,rangeIncrementFt:w.rangeIncrementFt,attackBonus:w.attackBonus,damageDice:w.damageDice,damageDie:w.damageDie,damageBonus:w.damageBonus,damageType:w.damageType,
     traits:w.traits,packets,attackEffects:own}];
   });
   // Do not admit a partial or ambiguous limb census.
@@ -70,7 +76,7 @@ export function publishedManeuverWeapon(a:Combatant,w:WeaponAttack,effect:Maneuv
  const delta=w.attackBonus-p.attackBonus,packets=w.damageComponents;
  const cohort=records.filter(r=>r.parentId===root.parentId&&r.effect===effect),owned=a.weapons.filter(v=>v.attackEffects?.includes(effect));
  return a.weapons.filter(v=>v.id===w.id).length===1&&owned.length===cohort.length&&cohort.every(r=>owned.filter(v=>v.id===r.weaponId).length===1)&&
-  w.name===p.name&&!w.isRanged&&w.reload===0&&w.reachFt===p.reachFt&&verifiedTemplateModifier(a.effectiveCreatureTemplate,delta)!==undefined&&
+  w.name===p.name&&w.isRanged===p.isRanged&&w.rangeIncrementFt===p.rangeIncrementFt&&w.reload===0&&w.reachFt===p.reachFt&&verifiedTemplateModifier(a.effectiveCreatureTemplate,delta)!==undefined&&
   w.damageDice===p.damageDice&&w.damageDie===p.damageDie&&w.damageBonus===p.damageBonus+delta&&w.damageType===p.damageType&&
   w.traits.length===p.traits.length&&new Set(w.traits).size===p.traits.length&&p.traits.every(t=>w.traits.includes(t))&&
   JSON.stringify(w.attackEffects)===JSON.stringify(p.attackEffects)&&!w.propertyRunes.length&&
@@ -87,8 +93,8 @@ export function publishedPushDistance(a:Combatant,w:WeaponAttack,effect:'push'|'
 export const publishedManeuverStrike=(a:Combatant,w:WeaponAttack):boolean=>publishedManeuverRecords(a.monsterSaveRoot?.parentId??'').some(r=>r.weaponId===w.id&&publishedManeuverWeapon(a,w,r.effect));
 
 /** A hit effect that is not one of this Strike's maneuvers needs its own owner. */
-export function publishedMixedManeuver(a:Combatant,w:WeaponAttack):boolean{
- return publishedManeuverStrike(a,w)&&!w.attackEffects!.every(x=>x===HALVES_HARDNESS||publishedManeuverRecords(a.monsterSaveRoot!.parentId).some(r=>r.weaponId===w.id&&r.effect===x));
+export function publishedMixedManeuver(a:Combatant,w:WeaponAttack,coveredEffect?:string):boolean{
+ return publishedManeuverStrike(a,w)&&!w.attackEffects!.every(x=>x===coveredEffect||x===HALVES_HARDNESS||ownedConstantStrikeEffect(a,w,x)||publishedManeuverRecords(a.monsterSaveRoot!.parentId).some(r=>r.weaponId===w.id&&r.effect===x&&publishedManeuverWeapon(a,w,r.effect)));
 }
 
 /** Monster Core: unlisted skills are untrained; use the corresponding

@@ -4,7 +4,10 @@ import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/co
 import type {StrikeGeometry} from './atomicStrike';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {lookupCreature} from '../../bestiary';
-import {templateDC} from '../core/creatureTemplate';
+import {templateDC,templateStrike} from '../core/creatureTemplate';
+import {publishedManeuverRecords,publishedManeuverWeapon} from './publishedManeuverSources';
+import {ownedConstantStrikeEffect} from '../imports/creatureConstants';
+import {exactPublishedPlacement,samePublishedRangedWeapon} from './strikeTraitAdmission';
 import {publishedStrikeSaveRiderRow,type StrikeSaveRiderRow} from './strikeSaveRiderSources';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
@@ -16,6 +19,7 @@ import {resolveRolledEffectSave} from '../combat/statistics';
 import {applyIncapacitation,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
 import {isLiving} from '../../spellEffects';
+import {getConditionValue} from '../combat/conditionState';
 import {movementSaveContext} from './deadweightMutagenRules';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 
@@ -29,7 +33,13 @@ export interface StrikeSaveRiderPlan {sourceItemId:string;weaponId:string;dc:num
 export function ownedStrikeSaveRider(a:Combatant,w:WeaponAttack):StrikeSaveRiderRow|undefined{
  const root=a.monsterSaveRoot,row=root&&publishedStrikeSaveRiderRow(root.parentId);
  if(!row||a.side!=='enemy'||root.actorId!==a.id||!root.placementId||root.placementId!==a.sourceEnemyId||monsterSaveOwnershipIssue(a))return;
- if(!row.weaponIds.includes(w.id)||w.isRanged&&!row.growth||a.weapons.filter(v=>v.id===w.id).length!==1||JSON.stringify(w.attackEffects??[])!==JSON.stringify([row.slug]))return;
+ if(!row.weaponIds.includes(w.id)||a.weapons.filter(v=>v.id===w.id).length!==1||!w.attackEffects?.includes(row.slug))return;
+ const pinned=lookupCreature(row.root)?.strikes.find(s=>s.id===w.id);
+ if(!pinned||JSON.stringify(pinned.attackEffects)!==JSON.stringify(w.attackEffects))return;
+ if(w.attackEffects.length!==1||w.isRanged&&!row.growth){
+  if(!samePublishedRangedWeapon(templateStrike(pinned,a.effectiveCreatureTemplate??'none'),w)||
+    !w.attackEffects.every(x=>x===row.slug||ownedConstantStrikeEffect(a,w,x)||publishedManeuverRecords(row.root).some(r=>r.weaponId===w.id&&r.effect===x&&publishedManeuverWeapon(a,w,r.effect))))return;
+ }
  const owned=a.abilities?.filter(v=>v.name===row.name)??[];
  if(owned.length!==1||owned[0].type!=='passive'||owned[0].actions!=='free'||owned[0].ruleSlug!==row.slug||owned[0].description!==prefix+row.text||JSON.stringify(owned[0].traits??[])!==JSON.stringify(row.traits))return;
  return row;
@@ -43,13 +53,14 @@ export const strikeRiderMode=(a:Combatant,w:WeaponAttack,t:Combatant)=>{const ro
 /** Monster Core weak and elite templates shift every DC by 2. */
 export function planStrikeSaveRider(a:Combatant,w:WeaponAttack,g:StrikeGeometry,critical=false,t?:Combatant):StrikeSaveRiderPlan|undefined{
  const row=ownedStrikeSaveRider(a,w);
- if(!row||!Array.isArray(g.encounter.enemies))return;
+ if(!row||!Array.isArray(g.encounter.enemies)||requiresElapsedRiderClock(row)&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0)||w.isRanged&&!row.growth&&!exactPublishedPlacement(a,w,g.encounter))return;
  const root=lookupCreature(row.root),projection=root&&projectEnemyTemplate(a,g.encounter,root.level);
  if(!projection||projection.placed.compendiumId!==row.root)return;
  const mode=row.modes&&t?chosenMode(row,t):undefined;
  return {sourceItemId:row.item,weaponId:w.id,dc:templateDC(projection.template,mode===undefined?row.dc:row.modes![mode].dc),...(mode===undefined?{}:{mode}),...(critical?{critical}:{}),...(Number.isSafeInteger(g.nowSeconds)&&g.nowSeconds!>=0?{nowSeconds:g.nowSeconds}:{})};
 }
 // Match the source trait convention used by published native save abilities.
+const requiresElapsedRiderClock=(row:StrikeSaveRiderRow)=>Object.values(row.outcomes??{}).some(outcome=>outcome.conditions.some(c=>(c.durationRounds??0)>=600));
 const magicalRider=(row:StrikeSaveRiderRow)=>row.traits.some(t=>['magical','arcane','divine','occult','primal'].includes(t));
 function saveFor(t:Combatant,a:Combatant,row:StrikeSaveRiderRow,dc:number,natural:number,nowSeconds?:number){
  // The complete reviewed branches describe the possible conditions before
@@ -73,11 +84,11 @@ function warp(state:readonly Combatant[],a:Combatant,t:Combatant,worse:boolean,a
  const cleared=state.map(c=>c.id===t.id?{...c,conditions:c.conditions.filter(k=>!k.applicationId?.endsWith(WARPWAVE)),tempHp:Math.max(c.tempHp,vigor.reduce((n,x)=>n+x,0))}:c);
  return explicitConditionImmunity(t,condition)?cleared:settleCombatConditionGrants(cleared,t.id,[{...condition,sourceId:a.id,applicationId:applicationId+WARPWAVE,...(forGood?{}:{durationRounds:rounds,expiresOnId:a.id,expiresAt:'start' as const})}],undefined,false,nowSeconds);
 }
-function outcomeState(state:readonly Combatant[],a:Combatant,t:Combatant,row:StrikeSaveRiderRow,degree:DegreeOfSuccess,applicationId:string,turnOwnerId:string|undefined,now:unknown,special:{dc:number;mode?:number;dice:readonly number[];encounterId?:string}){
+function outcomeState(state:readonly Combatant[],a:Combatant,t:Combatant,row:StrikeSaveRiderRow,degree:DegreeOfSuccess,applicationId:string,turnOwnerId:string|undefined,now:unknown,special:{dc:number;criticalHit?:boolean;mode?:number;dice:readonly number[];encounterId?:string}){
  const nowSeconds=typeof now==='number'?now:undefined;
- if(degree==='criticalSuccess'&&row.immunitySeconds){
+ if(row.immunitySeconds&&(degree==='criticalSuccess'||row.immunityOn==='any'||row.immunityOn==='success'&&degree==='success')){
   const clock={encounterId:special.encounterId,nowSeconds},duration:EffectDuration=nowSeconds===undefined?{kind:'encounter',encounterId:special.encounterId??''}:{kind:'elapsed',expiresAtSeconds:nowSeconds+row.immunitySeconds};
-  return state.map(c=>c.id===t.id?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],riderImmunity(row),t.id,a.id,duration,clock)}:c);
+  state=state.map(c=>c.id===t.id?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],riderImmunity(row),t.id,a.id,duration,clock)}:c);
  }
  if(row.warpwave)return degree==='failure'||degree==='criticalFailure'?warp(state,a,t,degree==='criticalFailure',applicationId,special.dice,nowSeconds):[...state];
  const grants=row.modes?row.modes[special.mode??0].grants:row.grants;
@@ -99,8 +110,23 @@ function outcomeState(state:readonly Combatant[],a:Combatant,t:Combatant,row:Str
   return state.map(c=>c.id===t.id?{...c,conditions:[...c.conditions.filter(v=>v!==prior),curse]}:c);
  }
  const held=heldGrowth(a,t,row),outcome=resolveExplicitSaveOutcome(row.outcomes,degree,[],{originId:a.id,targetId:t.id});
+ // An hour is elapsed campaign time, not 600 initiative ticks. The
+ // normal condition clock handles this across encounters and exploration.
+ if(requiresElapsedRiderClock(row)){
+  if(nowSeconds===undefined)throw Error('Missing elapsed Strike rider clock');
+  outcome.conditions=outcome.conditions.map(c=>{
+   if((c.durationRounds??0)<600)return c;
+   const {durationRounds,expiresOnId,expiresAt,...rest}=c;
+   return {...rest,expiresAtSeconds:nowSeconds+durationRounds!*6,persistsAcrossEncounters:true};
+  });
+ }
+ if(row.criticalHitValue&&special.criticalHit)outcome.conditions=outcome.conditions.map(c=>c.name===row.criticalHitValue!.condition?{...c,value:row.criticalHitValue!.value}:c);
+ if(row.increaseExisting&&(degree==='failure'||degree==='criticalFailure')){
+  const {condition,maximum}=row.increaseExisting,prior=getConditionValue(t,condition);
+  outcome.conditions=outcome.conditions.flatMap(c=>c.name!==condition?[c]:prior>=maximum?[]:[{...c,value:Math.min(maximum,prior+1)}]);
+ }
  if(held)outcome.conditions=outcome.conditions.map(c=>c.name===held.name?{...c,value:Math.min(row.growth!.maximum,(held.value??0)+1)}:c);
- return settleSaveOutcome(state,outcome,{originId:a.id,targetId:t.id,applicationId,turnOwnerId,fallbackDamageType:'untyped',criticalDamage:false,magical:magicalRider(row)},()=>{throw Error('Unexpected Strike save rider dice');}).state;
+ return settleSaveOutcome(state,outcome,{originId:a.id,targetId:t.id,applicationId,turnOwnerId,nowSeconds,fallbackDamageType:'untyped',criticalDamage:false,magical:magicalRider(row)},()=>{throw Error('Unexpected Strike save rider dice');}).state;
 }
 const rowDC=(row:StrikeSaveRiderRow,mode:unknown)=>typeof mode==='number'?row.modes?.[mode]?.dc??row.dc:row.dc;
 export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:StateChange):Combatant[]{
@@ -109,25 +135,25 @@ export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:Sta
  if(!a||!t||!row||change.type!==STRIKE_SAVE_RIDER||change.source.id!==row.item||change.source.kind!=='creature'||d.reaction!==undefined&&d.reaction!==true||d.reaction!==true&&(a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit.weaponId!==w!.id)||
     typeof d.dc!=='number'||(a.effectiveCreatureTemplate!==undefined?d.dc!==templateDC(a.effectiveCreatureTemplate,rowDC(row,d.mode)):![0,2].includes(Math.abs(d.dc-rowDC(row,d.mode))))||typeof d.natural!=='number'||!Number.isSafeInteger(d.natural)||d.natural<1||d.natural>20||d.nowSeconds!==undefined&&(typeof d.nowSeconds!=='number'||!Number.isSafeInteger(d.nowSeconds)||d.nowSeconds<0))throw Error('Invalid Strike save rider receipt');
  const mode=typeof d.mode==='number'?d.mode:undefined,dice=Array.isArray(d.dice)?d.dice as number[]:[];
- if((row.modes?mode===undefined||!row.modes[mode]:mode!==undefined)||dice.some((n,i)=>!Number.isSafeInteger(n)||n<1||n>(i===0?8:i===1?4:6)))throw Error('Invalid Strike save rider choice');
+ if(d.criticalHit!==undefined&&(d.criticalHit!==true||!row.criticalHitValue)||(row.modes?mode===undefined||!row.modes[mode]:mode!==undefined)||dice.some((n,i)=>!Number.isSafeInteger(n)||n<1||n>(i===0?8:i===1?4:6)))throw Error('Invalid Strike save rider choice');
  const check=saveFor(t,a,row,d.dc,d.natural,typeof d.nowSeconds==='number'?d.nowSeconds:undefined);
  if(dice.length!==(row.warpwave&&(check.degree==='failure'||check.degree==='criticalFailure')?dice[0]===2?6:2:0))throw Error('Invalid warpwave dice');
  if(check.degree!==d.degree||check.total!==d.total)throw Error('Strike save rider differs from live check');
  // Monster Warden is already spent on the preceding Strike check, not
  // a second time on a subsequent rider save.
- return outcomeState(state,a,t,row,check.degree,change.id,typeof d.turnOwnerId==='string'?d.turnOwnerId:undefined,d.nowSeconds,{dc:d.dc,...(mode===undefined?{}:{mode}),dice,...(typeof d.encounterId==='string'?{encounterId:d.encounterId}:{})});
+ return outcomeState(state,a,t,row,check.degree,change.id,typeof d.turnOwnerId==='string'?d.turnOwnerId:undefined,d.nowSeconds,{dc:d.dc,...(d.criticalHit===true?{criticalHit:true}:{}),...(mode===undefined?{}:{mode}),dice,...(typeof d.encounterId==='string'?{encounterId:d.encounterId}:{})});
 }
 export function settleStrikeSaveRider(state:readonly Combatant[],instance:ActionInstance,targetId:string,plan:StrikeSaveRiderPlan,random:RandomSource,turnOwnerId:string,damageDealt=0,encounterId?:string){
  const a=state.find(c=>c.id===instance.actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(v=>v.id===plan.weaponId),row=a&&w&&ownedStrikeSaveRider(a,w);
  if(!a||!t||!row||row.item!==plan.sourceItemId)throw Error('Unbound Strike save rider plan');
- const met=(row.on!=='critical'||plan.critical===true)&&(row.on!=='damage'||damageDealt>0)&&(!row.living||isLiving(t))&&(!row.growth||w!.name.toLowerCase()===row.growth.strike||!!heldGrowth(a,t,row));
+ const met=(row.on!=='critical'||plan.critical===true)&&(row.on!=='damage'||damageDealt>0)&&(!row.living||isLiving(t))&&(!row.growth||(row.growth.strike==='melee'&&!w!.isRanged)||w!.name.toLowerCase()===row.growth.strike||!!heldGrowth(a,t,row));
  // A reaction hit leaves no lastStrikeHit, because it is not the attacker's action.
  const reaction=instance.mode==='reaction';
  if(!met||t.defeated||!reaction&&a.lastStrikeHit?.targetId!==t.id||explicitEffectTraitImmunities(t,row.traits,'limited').length||
   row.immunitySeconds&&temporaryImmunityActivity(t.sourceScopedEffects??[],riderImmunity(row),t.id,a.id,{encounterId,nowSeconds:plan.nowSeconds})!==false)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
  const roll=dieRollerFromRandom(random),natural=roll(20),check=saveFor(t,a,row,plan.dc,natural,plan.nowSeconds),id=instance.id+':save-rider:'+targetId;
  const dice=row.warpwave&&(check.degree==='failure'||check.degree==='criticalFailure')?warpDice(roll):undefined;
- const change:StateChange={id,type:STRIKE_SAVE_RIDER,source:{id:row.item,kind:'creature',name:row.name},entityId:t.id,data:{attackerId:a.id,weaponId:plan.weaponId,dc:plan.dc,natural,total:check.total,degree:check.degree,turnOwnerId,...(reaction?{reaction:true}:{}),...(plan.mode===undefined?{}:{mode:plan.mode}),...(dice?{dice}:{}),...(row.immunitySeconds&&encounterId?{encounterId}:{}),...(plan.nowSeconds===undefined?{}:{nowSeconds:plan.nowSeconds})}};
+ const change:StateChange={id,type:STRIKE_SAVE_RIDER,source:{id:row.item,kind:'creature',name:row.name},entityId:t.id,data:{attackerId:a.id,weaponId:plan.weaponId,dc:plan.dc,natural,total:check.total,degree:check.degree,turnOwnerId,...(row.criticalHitValue&&plan.critical?{criticalHit:true}:{}),...(reaction?{reaction:true}:{}),...(plan.mode===undefined?{}:{mode:plan.mode}),...(dice?{dice}:{}),...(row.immunitySeconds&&encounterId?{encounterId}:{}),...(plan.nowSeconds===undefined?{}:{nowSeconds:plan.nowSeconds})}};
  const event:RuleEvent={id:id+':save',type:'check.degree',transactionId:instance.rootId,actorId:t.id,actionId:row.item,targetIds:[t.id],data:{natural,dc:plan.dc,total:check.total,degree:check.degree,saveType:row.save,label:row.name}};
  return {state:applyStrikeSaveRiderChange(state,change),changes:[change],events:[event]};
 }

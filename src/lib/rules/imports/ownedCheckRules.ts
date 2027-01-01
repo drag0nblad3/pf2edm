@@ -1,6 +1,7 @@
 import type {Combatant,DegreeOfSuccess,SaveKey,SkillKey,WeaponAttack} from '../../../types/pf2e';
 import type {RuleContext,RuleElement,RuleSource} from '../core/contracts';
-import {isDniFeat} from '../../compendium/contentDni';
+import {isDniFeat,isDniEmbeddedAbility} from '../../compendium/contentDni';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {relinquishedControl} from '../../animistPractices';
 import {RuleRegistry} from '../core/ruleRegistry';
 import type {DegreeAdjustment,MAPCandidate} from '../resolution/checks';
@@ -426,6 +427,25 @@ export function liveUntrainedLevel(owner:OwnedCheckOwner,check:OwnedCheck):numbe
  * so a feat that also has a native rule still counts once. */
 export function ownedCheckModifiers(owner:OwnedCheckOwner,check:OwnedCheck):NumericModifier[]{
  return ownedModifiers(owner,check,ownedRules(owner).filter(r=>(r.rule.key==='FlatModifier'||r.rule.key==='AdjustModifier')&&reaches(r,check)).filter(r=>r.rule.key!=='FlatModifier'||outsideSheetTotal(r.record.id)||Array.isArray(r.rule.predicate)&&r.rule.predicate.length>0));
+}
+/** Board-derived toggles for published conditional defenses. Foundry supplies
+ * the modifiers and selectors; the board supplies the live option, never an
+ * invented feat, cached condition, or guessed toggle from the ability name. */
+export function spatialCreatureCheckModifiers(owner:Combatant,check:OwnedCheck,state:readonly Combatant[],unblocked:(a:Combatant,b:Combatant)=>boolean,area=false):NumericModifier[]{
+ if(owner.side!=='enemy'||owner.defeated)return [];
+ const records=creatureRuleRecords(owner).filter(record=>
+  !isDniEmbeddedAbility(record.id.split('/item:')[0],record.name)&&
+  record.system.rules.some(r=>r.key==='RollOption'&&r.option==='formation'&&r.toggleable===true&&r.ignored!==true));
+ if(!records.length)return [];
+ // The pinned formation toggle means adjacent to at least two OTHER allies.
+ // Only distinct, present combatants count; movement recomputes this each roll.
+ const adjacent=new Set(state.filter(a=>a.id!==owner.id&&a.side===owner.side&&!a.defeated&&!a.mergedFamiliar&&
+  creatureDistanceFt(owner,a)<=5&&unblocked(owner,a)).map(a=>a.id));
+ if(adjacent.size<2)return [];
+ const sources=new Set(records.map(r=>r.id));
+ const active=new Set([...check.active??[],'formation',...(area?['area-effect']:[])]);
+ return ownedModifiers(owner,{...check,active},creatureRules(owner).filter(r=>sources.has(r.record.id)&&reaches(r,check)&&
+  Array.isArray(r.rule.predicate)&&r.rule.predicate.includes('formation')));
 }
 function ownedModifiers(owner:OwnedCheckOwner,check:OwnedCheck,rules:readonly OwnedRule[]):NumericModifier[]{
  return rules.flatMap(r=>{
