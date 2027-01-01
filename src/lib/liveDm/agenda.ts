@@ -63,6 +63,13 @@ export function clueUse(c:LiveCampaign,run:Known,id:string):string {
   return uses.length?` Leads to ${[...new Set(uses)].join(', ')}.`:'';
 }
 
+/** What the scene offers the party now: its own goal while something here still leads somewhere, and after that the way on. */
+export function scenePurpose(c:LiveCampaign,run:Known):{target:string;isGoal:boolean} {
+  const scene=c.scenes[run.scene],next=nextStep(c,run);
+  const open=scene.clues.some(k=>!run.clues.includes(k.id)&&clueUse(c,run,k.id));
+  return next&&'go' in next.step&&!open&&scene.clues.some(k=>run.clues.includes(k.id))?{target:'the way on: '+next.step.label,isGoal:false}:{target:scene.goal,isGoal:true};
+}
+
 const SHORT_LIFE=20;
 /** A plan with a trigger waits for it. Others lapse by themselves: short ones with time, medium ones with their arc. */
 export function tidyPlans(c:LiveCampaign,run:CampaignRun):CampaignRun {

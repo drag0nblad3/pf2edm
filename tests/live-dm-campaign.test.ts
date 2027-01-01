@@ -7,7 +7,7 @@ import {readCampaign} from '../scripts/live-campaign';
 import { applyCampaignRequests, beginNextSession, canEndSession, endSession, sessionOf, sessionRecapTurns, settleDowntimeOffer, resumeDowntime, buildCampaignFight, campaignTurns, checkCampaign, earnedLevel, foldPick, foldRecap, pickTurns, recapTurns, settleActivity, settleCampaignRoll, declineActivity, startCampaign, worldOf, type CampaignRun, mapLibrary } from '../src/lib/liveDm/campaign';
 import {getDowntimeBudget,prepareDowntimeProject,settleDowntimeActivity} from '../src/lib/campaignDowntime';
 import {rollCheck} from '../src/lib/liveDm/referee';
-import {purposeOf,purposeRepairPending,PURPOSE_WITHIN} from '../src/lib/liveDm/pacing';
+import {purposeOf} from '../src/lib/liveDm/pacing';
 import {nextStep} from '../src/lib/liveDm/agenda';
 import {campaignGame} from '../src/lib/liveDm/campaignGame';
 import {parseDmReply} from '../src/lib/liveDm/dmPrompt';
@@ -297,57 +297,50 @@ test('campaigns let the player lead, with a reminder allowed only now and then',
 });
 
 
-test('local purposes are due within three player exchanges, independently of plot nudges',()=>{
-  let r=start();
-  const tail=(run:CampaignRun,after:'player'|'result'='player')=>campaignTurns(c,run,after).at(-1)!.content;
-  const dm=(run:CampaignRun,text:string):CampaignRun=>({...run,log:[...run.log,{kind:'dm',text,raw:text}]});
-  expect(PURPOSE_WITHIN).toBe(3);
-  for(let n=1;n<=2;n++){
-    r=say(r,'Look around.');
-    expect(tail(r)).toContain(`Local purpose not yet recorded (${n}/3`);
-    r=applyCampaignRequests(c,r,[],'player');
-    r=applyCampaignRequests(c,r,[],'result');
-    expect(purposeOf(r).prompts).toBe(n);
-  }
-  r=JSON.parse(JSON.stringify(r));
-  expect(tail(say(r,'Look around some more.'))).toContain('Local purpose DUE NOW');
-  expect(tail(r,'result')).not.toContain('Local purpose DUE NOW');
-  const invisible=applyCampaignRequests(c,say(r,'Look around more.'),[{do:'purpose',text:'Find the secret that has not been communicated'}],'player');
-  expect(purposeOf(invisible).active).toBeUndefined();expect(invisible.refusals.join()).toContain('visible in this scene');
-  expect(purposeRepairPending(invisible)).toBe(true);expect(campaignGame(c,'test').wantsFollowUp?.(invisible)).toBe(true);expect(tail(invisible,'result')).toContain('Perform only the local purpose correction');
-  const corrected=applyCampaignRequests(c,dm(invisible,'Find a safe route across the causeway.'),[{do:'purpose',text:'Find a safe route across the causeway'},{do:'rest'}],'result');
-  expect(purposeOf(corrected).active).toBe('Find a safe route across the causeway');
-  expect(corrected.party).toBe(invisible.party);expect(corrected.elapsedDays).toBe(invisible.elapsedDays);
-  expect(corrected.refusals.join()).toContain('narration only');expect(purposeRepairPending(corrected)).toBe(false);expect(campaignGame(c,'test').wantsFollowUp?.(corrected)).toBe(false);
-  const failedCorrection=applyCampaignRequests(c,invisible,[],'result');
-  expect(purposeRepairPending(failedCorrection)).toBe(false);
-  expect(purposeRepairPending(applyCampaignRequests(c,say(failedCorrection,'Still looking.'),[],'player'))).toBe(false);
-  const text='Find a safe route across the causeway';
-  r=applyCampaignRequests(c,dm(r,'You could '+text.toLowerCase()+' before deciding what to do at the lighthouse.'),[{do:'purpose',text}],'player');
-  expect(purposeOf(r).active).toBe(text);expect(tail(r)).toContain('Local purpose already communicated');
-  for(let n=0;n<8;n++)r=applyCampaignRequests(c,say(r,'We keep exploring.'),[],'player');
-  expect(tail(r)).not.toContain('Local purpose DUE NOW');expect(purposeOf(r).prompts).toBe(0);
-  const closed=applyCampaignRequests(c,dm(r,'The party has decided to abandon that route.'),[{do:'purpose',done:true}],'player');
-  expect(purposeOf(closed)).toMatchObject({scene:r.scene,prompts:0,previous:text});
-  expect(tail(closed)).toContain('Prior purpose no longer active');
-  const repeated=applyCampaignRequests(c,closed,[{do:'purpose',text}],'player');
-  expect(purposeOf(repeated).active).toBeUndefined();
-  let waiting=closed;
-  for(let n=0;n<2;n++)waiting=applyCampaignRequests(c,say(waiting,'What else is here?'),[],'player');
-  expect(tail(waiting)).toContain('Local purpose DUE NOW');
-  const nextText='Ask Sela what she knows about the lighthouse';
-  const changed=applyCampaignRequests(c,dm(r,nextText),[{do:'purpose',done:true,text:nextText}],'player');
-  expect(purposeOf(changed).active).toBe(nextText);
-  expect(changed.party).toBe(r.party);expect(changed.earned).toEqual(r.earned);expect(changed.clues).toEqual(r.clues);
-  const milestone=applyCampaignRequests(c,{...changed,clues:c.milestones[0].needs},[],'player');
-  expect(milestone.milestones).toContain(c.milestones[0].id);
-  expect(purposeOf(milestone).active).toBeUndefined();expect(purposeOf(milestone).previous).toBe(nextText);
-  expect(purposeOf(milestone).prompts).toBe(0);
-  const arrived=applyCampaignRequests(c,{...changed,clues:['safe-path','keeper-debt']},[{do:'travel',scene:'lamp-room'}],'player');
-  expect(arrived.scene).toBe('lamp-room');expect(purposeOf(arrived).active).toBeUndefined();
-  expect(purposeOf(arrived).prompts).toBe(0);
-  const stale=applyCampaignRequests(c,arrived,[{do:'purpose',text:nextText}],'player');
-  expect(purposeOf(stale).active).toBeUndefined();
+test('the game follows the purpose of a scene by itself, and never spends a reply on it',()=>{
+  const game=campaignGame(c,'t'),tail=(run:CampaignRun)=>campaignTurns(c,run,'player').at(-1)!.content,goal=c.scenes.causeway.goal;
+  const quiet=(run:CampaignRun,n=1)=>{for(let i=0;i<n;i++)run=play(game,run,'Look around.','The wind blows.');return run;};
+  let r=game.fresh(party,'t');expect(tail(r)).toContain('Make it clear within 3 replies');
+  r=quiet(r,2);expect(purposeOf(r)).toMatchObject({prompts:2});expect(tail(r)).toContain('Scene purpose DUE NOW');
+  // A result is not a player exchange, and a reload keeps the count.
+  r=game.apply(JSON.parse(JSON.stringify(r)),[],'result');expect(purposeOf(r).prompts).toBe(2);
+  // Being told once is enough: no correction call follows, whatever the reply said.
+  r=quiet(r);expect(purposeOf(r).active).toBe(goal);expect(game.wantsFollowUp!(r)).toBe(false);expect(tail(r)).toContain('already clear');
+  // Somebody saying it early counts at once.
+  const early=play(game,game.fresh(party,'t'),'Hello.','[Sela] "Get past the lookouts to the lighthouse, and watch the keeper."');
+  expect(purposeOf(early).active).toBe(goal);
+  // A party with its own aim is left to it.
+  const own=play(game,quiet(game.fresh(party,'t'),2),'We want to find a boat first.','There is one.');
+  expect(purposeOf(own)).toMatchObject({prompts:0});expect(purposeOf(own).active).toBeUndefined();
+  // What an older conversation still reports is passed over quietly, and an older save is not stuck on a correction.
+  const stale=play(game,{...game.fresh(party,'t'),purpose:{scene:'causeway',prompts:3,repair:'pending'} as never},'Hi.','Hi.',[{do:'purpose',text:'whatever'}]);
+  expect(stale.refusals).toEqual([]);expect(game.wantsFollowUp!(stale)).toBe(false);
+  // Once the scene has given what it had, the way on becomes the purpose, with a fresh grace period.
+  const done={...r,clues:['keeper-debt','safe-path'],milestones:['culprit']};
+  expect(tail(done)).toContain('the way on: '+c.scenes.causeway.exits[0].label);
+  expect(purposeOf(play(game,done,'Hm.','Hm.'))).toMatchObject({prompts:1});
+  const moved=game.apply(r,[{do:'travel',scene:'lamp-room'}],'player');
+  expect(purposeOf(moved)).toMatchObject({scene:'lamp-room',prompts:0});expect(purposeOf(moved).active).toBeUndefined();
+});
+test('telling a result takes a much shorter prompt that keeps what matters',()=>{
+  const game=campaignGame(c,'t');let r=play(game,game.fresh(party,'t'),'I read her face.','You look closely.',[{do:'check',skill:'perception',reason:'Read the clerk',npc:'sela',clue:'keeper-debt'}]);
+  r=game.settleRoll(rollCheck(r,r.party[0].id,()=>20) as CampaignRun);
+  const all=(after:'player'|'result',run=r)=>campaignTurns(c,run,after).map(t=>t.content).join('\n'),full=all('player'),short=all('result');
+  expect(short.length).toBeLessThan(full.length*.6);
+  expect(short).toContain(c.scenes.causeway.clues.find(k=>k.id==='keeper-debt')!.truth);
+  for(const kept of ['HOW PEOPLE TALK','SECRETS','"do":"attitude"','Locked clues','Sela Marsh',`${party[0].currentHp}/${party[0].maxHp} HP`])expect(short).toContain(kept);
+  for(const gone of ['"do":"check"','"do":"cast"','"do":"challenge"','CAN THEY DO IT','YOUR PLANS','Trained:'])expect(short).not.toContain(gone);
+  // A look-up answers the player, so it keeps every rule. A private receipt takes no requests at all.
+  expect(all('result',{...r,lookup:'bakers'})).toContain('"do":"check"');
+  const receipt=all('result',{...r,interpretationReply:true});expect(receipt).toContain('Make no requests');expect(receipt).not.toContain('{"do":');
+});
+test('only requests that could be granted are described',()=>{
+  const r=start(),has=(run:CampaignRun,what:string)=>sent(run).includes(`{"do":"${what}"`);
+  for(const w of ['fight','start','cast','attitude','loot','challenge'])expect(has(r,w)).toBe(true);
+  expect(has({...r,fightsDone:1},'fight')).toBe(false);expect(has({...r,looted:['lookout-purse']},'loot')).toBe(false);
+  expect(has({...r,played:{'race-the-tide':true,'rotten-stair':true,'own:causeway':true}},'start')).toBe(false);
+  expect(has({...r,party:[party.find(p=>p.className==='Fighter')!]},'cast')).toBe(false);
+  expect(has({...r,clockTurn:r.turn},'advance')).toBe(false);expect(has({...r,clockTurn:r.turn-8},'advance')).toBe(true);
 });
 
 test('interpreted scene arrival is automatic and re-entry does not repeat the observation',()=>{

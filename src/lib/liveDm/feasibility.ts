@@ -90,12 +90,13 @@ function heroProfile(pc:CharacterSheet){
     ...(interpreted.size?['  DM Interpreted (narrative only): '+[...interpreted.values()].join(' | ')]:[]),
     ...(pc.feats?.length?[`  Feats: ${listed(pc.feats.map(f=>f.name),16)}.`]:[]),
   ].join('\n');
-  return {text,interpreted:interpreted.size>0};
+  return {text,interpreted:interpreted.size>0,casts:ready.some(o=>o.kind!=='cantrip')};
 }
 export const heroLine=(pc:CharacterSheet)=>heroProfile(pc).text;
 export function partyProfile(party:readonly CharacterSheet[]){
   const profiles=party.map(heroProfile);
-  return {text:profiles.map(p=>p.text).join('\n'),interpreted:profiles.some(p=>p.interpreted)};
+  return {text:profiles.map(p=>p.text).join('\n'),/** Who they are and how they are doing, without what they can do. */brief:profiles.map(p=>p.text.split('\n')[0]).join('\n'),
+    interpreted:profiles.some(p=>p.interpreted),casts:profiles.some(p=>p.casts)};
 }
 /** Whether this hero may attempt a check at all. */
 export function canTry(pc:CharacterSheet,check:{skill:string;trained?:boolean}):boolean {

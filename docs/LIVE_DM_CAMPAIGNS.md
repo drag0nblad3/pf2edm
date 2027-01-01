@@ -181,7 +181,14 @@ The game does the structural planning itself (`agenda.ts`), from your milestones
 - About 100 to 250 words for `opening` and `setting` together. Everything in the current scene is sent with every reply.
 
 ## How hard the DM steers
-The player leads. A local objective is distinct from the overarching plot: in full campaigns, communicate a concrete available goal within three player exchanges of entering a scene or completing/abandoning a goal. It can be the party’s own aim, an NPC request, a choice, an investigation or an exploration opportunity. Record its already-visible phrase once and keep it until it is resolved or superseded; a milestone or scene transition resets the grace period. Private receipts and result narration do not consume it. Do not repeat the same goal, invent urgency, or expose locked clues. Allow genuine quiet moments with an available direction for later. The DM may still drop one light reminder of the overarching plot every six player messages. If the deadline is missed and no check, fight, activity or private receipt is pending, one automatic narration-only correction can record an existing purpose without repeating it, or supply a brief new direction. It does not repeat the correction for the same interval. The game counts these separately in `pacing.ts` (`PURPOSE_WITHIN` and `REMINDER_EVERY`).
+The player leads. Each scene also has a purpose, separate from the overarching plot: one concrete thing the party could do here. The game follows it itself (`trackPurpose` in `pacing.ts`), so the DM reports nothing and no extra AI reply is spent on it.
+
+- The purpose is the scene's `goal` while a clue here still leads somewhere, and after that the exit that leads on. Write `goal` as something the heroes could be asked to do.
+- It counts as clear once somebody has put it into words, or once the DM has been told to make it clear. That happens on the third player message at the latest (`PURPOSE_WITHIN`).
+- When the player states an aim of their own ("we want to…", "let's…"), the count starts again.
+- A new scene or a milestone starts afresh. Results and private receipts do not count.
+
+The DM may still drop one light reminder of the overarching plot every six player messages (`REMINDER_EVERY`).
 
 - Do not write urging into `voice`, `setting` or `goal` ("keeps asking for help", "time is running out"). It is sent with every reply and comes out in every reply.
 - Put urgency in `threats`, which move on their own.
@@ -198,6 +205,13 @@ Authors: say in `setting` what makes the obvious plans hard or impossible, such 
 Full live campaigns have numbered play sessions independent of arcs and milestones. The quiet **End Session** action lives in the Scene menu, away from Send. Once outstanding actions are settled, the DM produces a factual journal recap, a short closing passage and a grounded opening passage for next time in one narration-only call. Read the closing and choose **Return Home**; reenter the campaign to read the recap and opening, then **Begin Next Session**. The opening is added to the transcript. If the DM reply is unavailable or malformed, local location-based narration keeps the transition usable. No game time, health, XP, rewards or story progress change merely because a real-world session ends. Older saves begin at Session 1.
 
 At natural lulls the DM may propose a 1–14 day montage in a safe scene. The player explicitly accepts or declines; acceptance applies normal nightly recovery/preparations for each day and advances rest-triggered threats and social days. The DM may offer a project window when appropriate facilities and jobs are available. Each hero gets that number of days in the existing Home → Downtime & Vault system, with its normal costs, checks, ownership and per-character day ledger. Recovery is already settled during the montage, so a second Recovery project is not available. Finish Downtime & Resume closes the window, returns recorded project summaries to the DM and moves straight to the next meaningful moment. Unspent days expire. Ending a real-world session does not grant a project window. Narrative-only project reservations still need adjudication; the live montage does not yet certify exact absolute elapsed-time mechanics for afflictions or spell-learning cooldowns.
+
+## What is sent when
+- **A player's message** gets the full rules, but only the requests that could be granted now. A scene with no fight left says nothing about fights, and a party with nothing to cast says nothing about casting (`possible` in `campaign.ts`).
+- **A result** (a check, fight, challenge or spent item) gets a short prompt: no rules for judging attempts, no plans, and hero lines cut down to who they are and how they are doing. Locked clues, people and speech rules stay. It is about a third of the full size.
+- **A private receipt** allows no requests. **A look-up** answers the player, so it gets the full rules.
+
+When you add a request, describe it in `ASK` and give it a condition in `possible`. Add it to `resultRules` only if a result can lead straight to it.
 
 ## How the DM remembers
 The DM starts every reply knowing only what is put in front of it.
