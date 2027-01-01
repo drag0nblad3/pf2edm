@@ -30,10 +30,12 @@
   "exits": [
     {
       "to": "blackgate-muster",
+      "travelMinutes": 10,
       "label": "The Muster at Blackgate"
     },
     {
       "to": "isolation",
+      "travelMinutes": 5,
       "label": "The Three Stations",
       "needs": [
         "blackgate-wall-lead"

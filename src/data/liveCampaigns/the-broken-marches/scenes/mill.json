@@ -28,6 +28,7 @@
   "exits": [
     {
       "to": "welcome",
+      "travelMinutes": 45,
       "label": "Welcome to Briarbridge"
     }
   ],

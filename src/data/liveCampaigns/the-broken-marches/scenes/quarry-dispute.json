@@ -30,10 +30,12 @@
   "exits": [
     {
       "to": "eastmere",
+      "travelMinutes": 90,
       "label": "The Eastmere Assembly"
     },
     {
       "to": "treaty-escort",
+      "travelMinutes": 45,
       "label": "The Crossroads Convoy",
       "needs": [
         "cargo-claims-lead"

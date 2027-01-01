@@ -28,10 +28,12 @@
   "exits": [
     {
       "to": "green-call",
+      "travelMinutes": 45,
       "label": "The Greenward’s Call"
     },
     {
       "to": "greenward-circle",
+      "travelMinutes": 45,
       "label": "The Covenant Circle",
       "needs": [
         "barrow-echo-lead"

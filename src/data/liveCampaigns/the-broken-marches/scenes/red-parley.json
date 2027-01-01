@@ -38,10 +38,12 @@
   "exits": [
     {
       "to": "war-council",
+      "travelMinutes": 240,
       "label": "The Council of Banners"
     },
     {
       "to": "armistice",
+      "travelMinutes": 240,
       "label": "The Road to Peace",
       "needs": [
         "red-parley-lead"

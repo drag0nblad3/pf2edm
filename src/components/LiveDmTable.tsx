@@ -1,11 +1,12 @@
+import {battleParty,checkParty,liveEffects} from '../lib/liveDm/effects';
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Brain,Dices,RotateCcw,Send,Square,Swords} from 'lucide-react';
 import type {CharacterSheet} from '../types/pf2e';
 import type {FoePick,StoryNpc,World} from '../lib/liveDm/tavernStory';
 import {EXPLORATION_ACTIVITIES} from './sessionExplorationActivities';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
-import {recoveryOptions,recoveryClock,liveSeconds,type RecoveryChoice} from '../lib/liveDm/recovery';
-import {treatWoundsCooldown,formatDuration} from '../lib/restTracking';
+import {recoveryDetails,recoveryOptions,recoveryClock,liveSeconds,type RecoveryChoice} from '../lib/liveDm/recovery';
+import {FATIGUE_WARNING_MINUTES,treatWoundsCooldown,formatDuration} from '../lib/restTracking';
 import {takeLiveBreak,bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,rollCheck,skillLabel} from '../lib/liveDm/referee';
 import type {TavernState} from '../lib/liveDm/referee';
 import {canChooseActivity,chooseActivity,type LiveGame} from '../lib/liveDm/liveGame';
@@ -63,7 +64,10 @@ const foeSummary=(world:World,foes:readonly FoePick[])=>{
 function RecoveryMenu({state,disabled,onTake}:{state:TavernState;disabled:boolean;onTake:(choice?:RecoveryChoice)=>void}){
   const options=useMemo(()=>recoveryOptions(state),[state]);
   const [selected,select]=useState('');
+  const [extra,setExtra]=useState<string[]>([]);
+  const [assured,setAssured]=useState(false);
   const picked=options.find(o=>JSON.stringify(o.choice)===selected);
+  const info=picked&&recoveryDetails(state,picked.choice,options);
   const clock=recoveryClock(state);
   return <div className="space-y-2 pt-2">
     {state.party.map(p=>{
@@ -71,13 +75,25 @@ function RecoveryMenu({state,disabled,onTake}:{state:TavernState;disabled:boolea
       return wait>0?<p className="text-xs text-[#9CA3AF]" key={p.id}>{p.name} can receive Treat Wounds in {formatDuration(wait)}.</p>:null;
     })}
     <select aria-label="Recovery activity" className="min-h-[44px] w-full rounded bg-[#1A1F2B] px-2 text-sm" disabled={disabled}
-      value={selected} onChange={e=>select(e.target.value)}>
+      value={selected} onChange={e=>{select(e.target.value);setExtra([]);setAssured(false);}}>
       <option value="">Rest together · 10 min</option>
       {options.map(({choice,label})=><option key={JSON.stringify(choice)} value={JSON.stringify(choice)}>{label}</option>)}
     </select>
+    {info&&info.others.length>0&&<fieldset disabled={disabled}>
+      <legend className="text-sm">Ward Medic · {1+extra.length} of {info.capacity} patients</legend>
+      {info.others.map(p=><label key={p.id} className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" checked={extra.includes(p.id)} disabled={!extra.includes(p.id)&&extra.length+1>=info.capacity}
+          onChange={e=>setExtra(e.target.checked?[...extra,p.id]:extra.filter(id=>id!==p.id))}/>
+        {p.name} · {p.currentHp}/{p.maxHp} HP
+      </label>)}
+    </fieldset>}
+    {info?.fixed!==undefined&&<label className="flex min-h-[44px] items-center gap-2 text-sm">
+      <input type="checkbox" checked={assured} disabled={disabled} onChange={e=>setAssured(e.target.checked)}/>
+      Use Assurance · fixed result {info.fixed}
+    </label>}
     <p className="text-xs text-[#9CA3AF]">{picked?'A critical failure can cause damage. Other heroes recover during a full ten-minute interval.':'Eligible heroes Refocus and replenish vials. Treatment and repair require an eligible hero, a valid target and suitable tools.'}</p>
     <button type="button" className={`${QUIET} min-h-[44px] px-3 text-sm`} disabled={disabled||!!selected&&!picked}
-      onClick={()=>onTake(picked?.choice)}>{picked?'Roll and apply':'Take a break'}</button>
+      onClick={()=>onTake(picked?{...picked.choice,additional:extra,assured}:undefined)}>{picked?(assured?'Apply Assurance':'Roll and apply'):'Take a break'}</button>
   </div>;
 }
 
@@ -171,11 +187,11 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     if(!onParty||fighting||playing||party.length!==4)return;
     const now=latest.current;
     if(now.state.party.length===4&&party.every((p,i)=>now.state.party[i]===p))return;
-    const next={...now,state:{...now.state,party}};latest.current=next;setSaved(next);
+    const next={...now,state:{...now.state,party,portableEffects:liveEffects(now.state,party)}};latest.current=next;setSaved(next);
   },[party,onParty,fighting,playing]);
   useEffect(()=>{onState?.(state);},[state,onState]);
   const busy=stream!==null||writing;
-  const heroes=state.party,ready=heroes.length===4&&(!onParty||party.length===4);
+  const heroes=useMemo(()=>checkParty(state),[state]),ready=heroes.length===4&&(!onParty||party.length===4);
   const speaker=heroes.find(p=>p.id===speakerId);
   const say=()=>{
     const text=draft.trim();
@@ -195,7 +211,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
 
   const fight=state.pendingFight,level=partyLevel(heroes);
   const encounter=useMemo(()=>fight?game.buildFight(latest.current.state,fight,level):null,[game,fight,level]);
-  const fighters=useMemo(()=>exploringParty(heroes),[heroes]);
+  const fighters=useMemo(()=>fight?exploringParty(battleParty(state)):state.party,[fight,state]);
   const check=state.pendingCheck,rerollable=state.lastRoll;
   const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canRollLiveCheck(p,check))??(check.social?heroes.find(p=>canRollLiveCheck(p,check)):bestHero(heroes,check.skill,check.trained,check.perceptionAction)));
   const people=world.npcs.filter(n=>npcPresent(state,n.id,world)),facts=game.facts(state);
@@ -247,6 +263,10 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
           {EXPLORATION_ACTIVITIES.map(a=><option key={a} disabled={!canChooseActivity(pc,a)}>{a}</option>)}
         </select>
       </label>)}
+      {!!state.restClock?.minutesSinceDailyPrep&&<p className="text-xs text-[#9CA3AF]">
+        Recorded awake time · {formatDuration(state.restClock.minutesSinceDailyPrep)}
+        {state.restClock.minutesSinceDailyPrep>=FATIGUE_WARNING_MINUTES?' · Consider resting':''}
+      </p>}
       {!!state.breakMinutes&&<p className="text-xs text-[#9CA3AF]">Recorded breaks since last rest · {formatDuration(state.breakMinutes)}</p>}
       {game.safeBreak?.(state)?<RecoveryMenu state={state} disabled={!mayPrepare||!!draft.trim()} onTake={choice=>{
           if(latest.current!==saved||control.current||!mayPrepare||!game.safeBreak?.(state))return;

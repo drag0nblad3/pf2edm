@@ -40,10 +40,12 @@
   "exits": [
     {
       "to": "keeper",
+      "travelMinutes": 15,
       "label": "The Keeper of Ashwatch"
     },
     {
       "to": "marches-awaken",
+      "travelMinutes": 180,
       "label": "The Marches Awaken",
       "needs": [
         "fort-future-lead"

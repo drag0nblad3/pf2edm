@@ -30,6 +30,7 @@
   "exits": [
     {
       "to": "war-council",
+      "travelMinutes": 60,
       "label": "The Council of Banners"
     }
   ],

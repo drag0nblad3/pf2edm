@@ -30,10 +30,12 @@
   "exits": [
     {
       "to": "eastmere",
+      "travelMinutes": 90,
       "label": "The Eastmere Assembly"
     },
     {
       "to": "free-accord",
+      "travelMinutes": 180,
       "label": "The Free Accord",
       "needs": [
         "treaty-escort-lead"

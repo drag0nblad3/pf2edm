@@ -39,10 +39,12 @@
   "exits": [
     {
       "to": "green-call",
+      "travelMinutes": 90,
       "label": "The Greenward’s Call"
     },
     {
       "to": "stonewild",
+      "travelMinutes": 90,
       "label": "The Stonewild Crossing",
       "needs": [
         "greenward-circle-lead"

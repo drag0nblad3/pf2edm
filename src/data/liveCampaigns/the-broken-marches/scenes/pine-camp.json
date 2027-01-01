@@ -35,10 +35,12 @@
   "exits": [
     {
       "to": "welcome",
+      "travelMinutes": 90,
       "label": "Welcome to Briarbridge"
     },
     {
       "to": "tollhouse",
+      "travelMinutes": 30,
       "label": "The Broken Tollhouse",
       "needs": [
         "pine-camp-lead"
