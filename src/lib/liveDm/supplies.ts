@@ -5,15 +5,13 @@ import {isOrdinaryHealingConsumable} from '../rules/integration/healingConsumabl
 import {remainingConsumable} from '../campaigns/sessionInventory';
 import {canParticipate} from '../campaigns/challengeChecks';
 import {ordinaryCombatItems} from '../combatCarriedItems';
-import {refocusCursebound} from '../oracleClass';
-import {isAlchemist,regainVials,refocusGain} from '../dailyResources';
 import {reconcileConsumableInventory} from '../inventorySynthesis';
 import {lookupCompendiumFeat,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
 import {effectiveSpellRank} from '../rules/integration/spellChecks';
 import {preparesFromFullList} from '../rules/spellcasting/preparation';
 import {planCastResources} from '../rules/integration/spellCastResources';
 import {isReviewedAmountFormula,rollReviewedFormula} from '../rules/integration/reviewedPrimitiveValues';
-import {restClearsWounded,projectSessionVitality,sessionVitality,settleSessionHealing} from '../rules/integration/sessionVitality';
+import {projectSessionVitality,sessionVitality,settleSessionHealing} from '../rules/integration/sessionVitality';
 import type {DieRoller} from '../rules/resolution/checks';
 import {buildCastOptions,type CastOption} from '../rules/spellcasting/castOptions';
 import {wandUseKey} from '../rules/spellcasting/scrollCasting';
@@ -83,28 +81,6 @@ const swap=(party:readonly CharacterSheet[],pc:CharacterSheet)=>party.map(p=>p.i
 
 /** `text` is shown to the player; `refused` also goes back to the DM. */
 export interface Spent {party:CharacterSheet[];text:string;refused?:true}
-export function recoverParty(party:CharacterSheet[]){
-  const gains:string[]=[];
-  const next=party.map(pc=>{
-    if(!canParticipate(pc))return pc;
-    const points=refocusGain(pc,pc.daily,pc.focusPointsCurrent);
-    const focus=pc.focusPointsMax>0;
-    const clearsWounded=restClearsWounded(pc,pc.currentHp,pc.persistentConditions??[],10);
-    const curse=focus&&pc.persistentConditions?.some(c=>c.name==='Cursebound');
-    const vials=isAlchemist(pc)&&pc.daily?.vials&&pc.daily.vials.current<pc.daily.vials.max;
-    const psychic=focus&&pc.className.toLowerCase()==='psychic'&&pc.daily?.psychicNonClassFocusSpent!==false;
-    if(!points&&!curse&&!vials&&!psychic&&!clearsWounded)return pc;
-    const conditions=curse?refocusCursebound({conditions:pc.persistentConditions??[]}).conditions:pc.persistentConditions;
-    const daily=vials?regainVials(pc.daily):pc.daily;
-    const notes=[clearsWounded&&'clears Wounded',points&&'+'+points+' Focus',curse&&'Cursebound −1',vials&&'+'+(daily!.vials!.current-pc.daily!.vials!.current)+' vials'].filter(Boolean);
-    if(notes.length)gains.push(pc.name+' '+notes.join(', '));
-    return {...pc,focusPointsCurrent:pc.focusPointsCurrent+points,
-      daily:psychic?{...daily,psychicNonClassFocusSpent:false}:daily,
-      persistentConditions:clearsWounded?conditions?.filter(c=>c.name!=='Wounded'):conditions};
-  });
-  return {party:next,text:'Ten minutes pass.'+(gains.length?' '+gains.join('; ')+'.':'')};
-}
-
 export function spend(party:CharacterSheet[],r:Record<string,unknown>,die:DieRoller):Spent {
   const no=(text:string):Spent=>({party,text,refused:true}),word=(v:unknown)=>typeof v==='string'?v.trim().slice(0,60):'';
   const named=(v:unknown)=>party.find(p=>p.name.toLowerCase()===word(v).toLowerCase()),hero=named(r.hero);

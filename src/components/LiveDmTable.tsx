@@ -4,6 +4,8 @@ import type {CharacterSheet} from '../types/pf2e';
 import type {FoePick,StoryNpc,World} from '../lib/liveDm/tavernStory';
 import {EXPLORATION_ACTIVITIES} from './sessionExplorationActivities';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
+import {recoveryOptions,recoveryClock,liveSeconds,type RecoveryChoice} from '../lib/liveDm/recovery';
+import {treatWoundsCooldown,formatDuration} from '../lib/restTracking';
 import {takeLiveBreak,bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,rollCheck,skillLabel} from '../lib/liveDm/referee';
 import type {TavernState} from '../lib/liveDm/referee';
 import {canChooseActivity,chooseActivity,type LiveGame} from '../lib/liveDm/liveGame';
@@ -58,6 +60,27 @@ const foeSummary=(world:World,foes:readonly FoePick[])=>{
 };
 
 /** The live DM screen. `game` supplies the story; the tavern and every campaign share this one. */
+function RecoveryMenu({state,disabled,onTake}:{state:TavernState;disabled:boolean;onTake:(choice?:RecoveryChoice)=>void}){
+  const options=useMemo(()=>recoveryOptions(state),[state]);
+  const [selected,select]=useState('');
+  const picked=options.find(o=>JSON.stringify(o.choice)===selected);
+  const clock=recoveryClock(state);
+  return <div className="space-y-2 pt-2">
+    {state.party.map(p=>{
+      const wait=treatWoundsCooldown(clock,p.id);
+      return wait>0?<p className="text-xs text-[#9CA3AF]" key={p.id}>{p.name} can receive Treat Wounds in {formatDuration(wait)}.</p>:null;
+    })}
+    <select aria-label="Recovery activity" className="min-h-[44px] w-full rounded bg-[#1A1F2B] px-2 text-sm" disabled={disabled}
+      value={selected} onChange={e=>select(e.target.value)}>
+      <option value="">Rest together · 10 min</option>
+      {options.map(({choice,label})=><option key={JSON.stringify(choice)} value={JSON.stringify(choice)}>{label}</option>)}
+    </select>
+    <p className="text-xs text-[#9CA3AF]">{picked?'A critical failure can cause damage. Other heroes recover during a full ten-minute interval.':'Eligible heroes Refocus and replenish vials. Treatment and repair require an eligible hero, a valid target and suitable tools.'}</p>
+    <button type="button" className={`${QUIET} min-h-[44px] px-3 text-sm`} disabled={disabled||!!selected&&!picked}
+      onClick={()=>onTake(picked?.choice)}>{picked?'Roll and apply':'Take a break'}</button>
+  </div>;
+}
+
 export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,onParty,onState,purse,notice,downtimeProjects}:{game:LiveGame<S>;party:CharacterSheet[];onExit:()=>void;exitLabel:string;
   /** Given when the heroes belong to a campaign save: every change to a sheet goes back there, and changes made there arrive here. */
   onParty?:(sheets:readonly CharacterSheet[])=>void;onState?:(state:S)=>void;purse?:string;notice?:ReactNode;downtimeProjects?:(number:number)=>readonly string[]}) {
@@ -224,12 +247,13 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
           {EXPLORATION_ACTIVITIES.map(a=><option key={a} disabled={!canChooseActivity(pc,a)}>{a}</option>)}
         </select>
       </label>)}
-      {!!state.breakMinutes&&<p className="text-xs text-[#9CA3AF]">Recorded breaks since last rest · {state.breakMinutes} min</p>}
-      {game.safeBreak?.(state)?<button type="button" className={`${QUIET} min-h-[44px] px-3 text-sm`} disabled={!mayPrepare||!!draft.trim()}
-        onClick={()=>{
+      {!!state.breakMinutes&&<p className="text-xs text-[#9CA3AF]">Recorded breaks since last rest · {formatDuration(state.breakMinutes)}</p>}
+      {game.safeBreak?.(state)?<RecoveryMenu state={state} disabled={!mayPrepare||!!draft.trim()} onTake={choice=>{
           if(latest.current!==saved||control.current||!mayPrepare||!game.safeBreak?.(state))return;
-          commit({...saved,state:takeLiveBreak(state)});close();
-        }}>Take 10 minutes to Refocus and replenish vials</button>
+          const next=takeLiveBreak(state,choice);
+          if(next===state){setProblem('This recovery action is unavailable. No time passed.');close();return;}
+          commit({...saved,state:next});close();
+        }}/>
         :<p className="text-xs text-[#9CA3AF]">Outside safe areas, ask the DM for a quiet ten minutes.</p>}
     </details>
     {purse&&<p className="text-sm">Party purse: {purse}. Shop, hand out loot and train on Home.</p>}
@@ -263,12 +287,12 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
 
   const activity=game.activity?.(state)??null;
   if(playing&&activity)return <>{bar}<div className="max-w-[1100px] mx-auto px-1.5 sm:px-4 py-2 pb-6"><SceneErrorBoundary sceneKey={activity.id}>
-    <LiveDmActivity key={activity.id} activity={activity} party={heroes} storageKey={SAVE+':'+state.run+':'+activity.id} die={die} onDone={result=>{
+    <LiveDmActivity clock={recoveryClock(state)} key={activity.id} activity={activity} party={heroes} storageKey={SAVE+':'+state.run+':'+activity.id} die={die} onDone={result=>{
       if(game.activity!(latest.current.state)?.id!==activity.id)return;
       setPlaying(false);commit({state:game.settleActivity!(latest.current.state,result),owed:'result'});void ask('result');
     }}/></SceneErrorBoundary></div></>;
   if(fighting&&encounter)return <>{bar}<div className="max-w-[1440px] mx-auto px-1.5 sm:px-4 py-1 pb-1.5">
-    <SceneErrorBoundary key={encounter.id} sceneKey={encounter.id}><TacticalCombatBoard key={encounter.id} encounter={encounter} party={fighters} worldFlags={[]} encounterStartSeconds={0} checkpointKey={SAVE+':'+encounter.id}
+    <SceneErrorBoundary key={encounter.id} sceneKey={encounter.id}><TacticalCombatBoard key={encounter.id} encounter={encounter} party={fighters} worldFlags={[]} encounterStartSeconds={liveSeconds(state)} checkpointKey={SAVE+':'+encounter.id}
       victoryNarration={game.victory} onComplete={payload=>{
         if(latest.current.state.pendingFight?.id!==encounter.id)return;
         setFighting(false);commit({state:game.settleFight(latest.current.state,payload),owed:'result'});void ask('result');

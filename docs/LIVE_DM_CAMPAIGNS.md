@@ -8,7 +8,9 @@ A live campaign is a skeleton the AI DM improvises around. You write JSON; no co
 
 Open **Exploration and recovery** in the scene menu to choose each hero's standing activity between actions. The sheet carries it into combat and the DM receives the activity name. Repeated Detect Magic requires at-will access. The picker cannot authorize GM-only deception. A stance alone never opens a clue.
 
-Safe campaign scenes offer a local ten-minute break without an AI call. Elsewhere the DM can confirm a quiet interval using a single `break` request. The same resolver handles Refocus, Cursebound, versatile vials and clearing Wounded after sufficient rest at full HP. The recorded minutes count breaks since rest or downtime, not all elapsed time. These breaks do not perform Treat Wounds, repair equipment, grant daily preparations or advance every timed effect.
+In a safe campaign scene, open **Exploration and recovery** and select a group break, Treat Wounds on one patient, or Repair on a damaged shield. Confirm the roll before spending time. Both checks can cause damage on a critical failure. The menu lists eligible actors and targets and shows treatment cooldowns. Outside safe scenes the DM can confirm a quiet ten-minute group break using a single `break` request. These local actions use the ordinary session recovery handlers. Other eligible heroes recover in parallel during a full ten-minute interval.
+
+The saved recovery clock advances for breaks, treatment, repair, completed combat rounds, overnight rest and accepted downtime. Combat and hazards start from that clock. Conditions with supported absolute expirations advance with it. Turn-based effects stay with combat. Old saves start tracking at the first recorded interval after upgrade. The clock does not estimate time from narration or travel. The menu counts recovery time since the last overnight rest or downtime separately.
 
 Improvised challenges cap difficulty at hard and retain at least one option at standard or easier per stage. Authored DCs remain unchanged. Improvised influence uses recorded NPC Perception and Will defenses when available.
 

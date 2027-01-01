@@ -1,3 +1,4 @@
+import {sleepLive} from './recovery';
 import {noticePrompt,queueSceneNotices,finishCoercion} from './socialInterpretation';
 import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../../data/stapleBattleMaps';
 import {stapleBattleMapTerrain} from '../../data/stapleBattleMapTerrain';
@@ -12,7 +13,7 @@ import {resolveBattlemapUrl} from '../../data/battlemapIndexAssets';
 import {type Attitude,type Clue,type FoePick,type StoryNpc,type World} from './tavernStory';
 import {fightOptions,applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
 import {conversation,withTail,type DmTurn} from './dmPrompt';
-import {improvisedBudget,giftNamed,priceOf,restHero,spendFightSupplies,levelTreasure,type Reward} from './rewards';
+import {improvisedBudget,giftNamed,priceOf,restHero,levelTreasure,type Reward} from './rewards';
 import {lookupEquipment} from '../equipmentCompendium';
 import {ALL_SKILLS} from '../pf2eRules';
 import {KINDS,authoredActivity,inventActivity,type Activity,type ActivityFile,type ActivityResult} from './activities';
@@ -308,6 +309,7 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
       if(!scene.safe){refuse('It is not safe to rest here.');continue;}
       run=finishCoercion(run,scene.id,true);
       for(const t of c.threats??[])if(t.onRest)run=tick(c,run,t.id);
+      run=sleepLive(run);
       run={...run,elapsedDays:(run.elapsedDays??0)+1,breakMinutes:0,party:run.party.map(restHero),log:[...run.log,{kind:'engine',tone:'good',text:'The party sleeps, recovers and prepares for a new day.'}]};
     }else if(!scene.ending)refuse('The campaign ends only in its last scene.');
     else run={...run,finished:String(r.summary??'').slice(0,400)||'The campaign ends.'};
@@ -329,6 +331,7 @@ export function settleDowntimeOffer(c:LiveCampaign,run:CampaignRun,accept:boolea
   if(!c.scenes[run.scene]?.safe||run.pendingCheck||run.pendingFight||run.activity||run.lastRoll||!Number.isSafeInteger(window.days)||window.days<1||window.days>14)return run;
   let next=run;
   for(let day=0;day<window.days;day++){
+    next=sleepLive(next,true);
     next=finishCoercion(next,run.scene,true);
     for(const t of c.threats??[])if(t.onRest)next=tick(c,next,t.id);
     next={...next,party:next.party.map(p=>p.currentHp>0&&!(p.persistentConditions??[]).some(x=>x.name==='Dying'||x.name==='Unconscious'||x.name==='Petrified')?restHero(p):p)};
@@ -342,8 +345,9 @@ export function resumeDowntime(run:CampaignRun,projects:readonly string[]):Campa
 export const settleCampaignRoll=(c:LiveCampaign,run:CampaignRun):CampaignRun=>reach(c,{...run,...settleRoll(run,worldOf(c,run))},run);
 export function settleCampaignFight(c:LiveCampaign,run:CampaignRun,payload:CombatCompletionPayload):CampaignRun {
   const fight=run.pendingFight;
+  if(!fight)return run;
   let next:CampaignRun={...run,...settleFight(run,payload,worldOf(c,run))};
-  next={...next,party:next.party.map(p=>spendFightSupplies(p,payload)),won:payload.victory?[...new Set([...run.won,run.scene])]:run.won};
+  next={...next,won:payload.victory?[...new Set([...run.won,run.scene])]:run.won};
   if(payload.victory&&fight&&c.advancement==='xp')next=earn(next,{key:'fight-'+fight.id,xp:fight.xp,note:`Each hero gains ${fight.xp} XP.`});
   return reach(c,next,run);
 }
@@ -467,7 +471,7 @@ Clues known here:
 ${list(known.map(k=>`${k.id}: ${k.truth}`),'none yet.')}
 Locked clues:
 ${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; the party can move on whenever they choose.')}
-Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' It is safe to rest here.':''}
+Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' Safe to rest. Players can use Exploration and recovery for Treat Wounds or shield Repair. Never grant those results in prose.':''}
 ${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${world.maxFights?fightOptions(world,run.party)+` Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
 ${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}From your notebook:
 ${list(notes.map(noteLine),'nothing that fits the moment.')}${run.lookup?`\nYou looked up "${run.lookup}":\n${list(found.map(noteLine),'no notes match. Treat it as new, or have people unsure.')}`:''}${run.refusals.length?`\nThe engine turned down part of your last request: ${run.refusals.join(' ')}`:''}

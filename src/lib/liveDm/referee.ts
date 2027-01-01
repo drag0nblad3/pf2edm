@@ -1,3 +1,4 @@
+import {spendFightSupplies} from './rewards';
 import type {CharacterSheet,SkillKey} from '../../types/pf2e';
 import type {DieRoller} from '../rules/resolution/checks';
 import {dieRollerFromRandom,resolveCheck,evaluateCheckDegree} from '../rules/resolution/checks';
@@ -9,7 +10,9 @@ import {applyCombatCarrySettlement} from '../combatCarriedItems';
 import {creatureXp} from '../pf2eRules';
 import {lookupCreature} from '../bestiary';
 import {canTry} from './feasibility';
-import {recoverParty,spend} from './supplies';
+import {advanceLiveTime,recoverLive} from './recovery';
+import {encounterMinutes,type RestClock} from '../restTracking';
+import {spend} from './supplies';
 import {npcDefenseDc,planSocialInterpretation,settleSocialInterpretation,socialModifier,ownsInterpretedFeat,type SocialCheck,type SocialOutcome,type CoercionAftermath,type CoercionImmunity} from './socialInterpretation';
 import {dmInterpretedEntry} from '../compendium/contentDni';
 import {SeededRandom} from '../rules/core/transactionSupport';
@@ -54,6 +57,7 @@ export interface TavernState {
   coercionAftermath?:CoercionAftermath[];
   coercionImmunity?:CoercionImmunity[];
   socialDay?:number;
+  restClock?:RestClock;
   breakMinutes?:number;
   calls:number;
   chars:number;
@@ -118,13 +122,7 @@ export function learn(world:World,state:TavernState,id:string):TavernState {
   return {...state,clues:[...state.clues,id],log:[...state.log,{kind:'engine',tone:'good',text:'Learned: '+clue.known}]};
 }
 
-// Both a confirmed quiet interval and a local break use the same settlement.
-// This tracks only completed breaks, never total time awake or a free daily reset.
-export function takeLiveBreak<S extends TavernState>(state:S):S{
-  if(state.finished||state.pendingCheck||state.pendingFight||state.lastRoll||state.interpretationReply)return state;
-  const {party,text}=recoverParty(state.party);
-  return {...state,party,breakMinutes:(state.breakMinutes??0)+10,log:[...state.log,{kind:'engine',tone:'plain',text}]};
-}
+export const takeLiveBreak=recoverLive;
 
 /** Applies what the DM asked for, in order. Anything outside the rules is dropped and explained to the DM next turn. */
 export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result',world:World=TAVERN_WORLD,die:DieRoller=dieRollerFromRandom(new SeededRandom(crypto.getRandomValues(new Uint32Array(1))[0]))):TavernState {
@@ -318,7 +316,8 @@ export function settleFight(state:TavernState,payload:CombatCompletionPayload,wo
   const down=state.party.filter(pc=>(payload.survivingHp[pc.id]??1)<=0).map(p=>p.name);
   const text=payload.victory?`The party won the fight against ${names} in ${payload.rounds} rounds.${down.length?` ${down.join(' and ')} went down and was patched up to 1 HP.`:''}`
     :`The party lost the fight against ${names}. ${world.defeatText}`;
-  let next:TavernState={...state,party,pendingFight:null,fightsDone:state.fightsDone+1,log:[...state.log,{kind:'engine',tone:payload.victory?'good':'bad',text}]};
+  let next:TavernState={...state,party:party.map(p=>spendFightSupplies(p,payload)),pendingFight:null,fightsDone:state.fightsDone+1,log:[...state.log,{kind:'engine',tone:payload.victory?'good':'bad',text}]};
+  if(Number.isSafeInteger(payload.rounds)&&payload.rounds>0)next=advanceLiveTime(next,encounterMinutes(payload.rounds));
   // Losing moves the story on instead of ending it.
   if(!payload.victory)for(const id of world.defeatClues)if(!next.clues.includes(id))next=learn(world,next,id);
   return next;
