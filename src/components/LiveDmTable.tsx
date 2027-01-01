@@ -76,6 +76,8 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const [writing,setWriting]=useState(false);
   const [unsaved,setUnsaved]=useState(false);
   const [confirmRestart,setConfirmRestart]=useState(false);
+  const [closingHere,setClosingHere]=useState(false);
+  const [wrappingSession,setWrappingSession]=useState(false);
   const control=useRef<AbortController|null>(null);
   const latest=useRef(saved);
 
@@ -183,7 +185,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const finishSession=async()=>{
     if(!mayEnd||control.current||!game.endSession||!game.canEndSession?.(latest.current.state))return;
     const ctl=control.current=new AbortController();
-    setWriting(true);setProblem('');
+    setWriting(true);setWrappingSession(true);setProblem('');
     let reply:string|undefined;
     try{
       const turns=game.sessionRecap?.(latest.current.state);
@@ -195,13 +197,12 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
         if(!ctl.signal.aborted)commit(next);
       }
     }catch{/* A disconnected DM need not prevent a real-world pause. */}
-    finally{if(control.current===ctl)control.current=null;setWriting(false);}
+    finally{if(control.current===ctl)control.current=null;setWriting(false);setWrappingSession(false);}
     if(ctl.signal.aborted)return;
     const current=latest.current,next=game.endSession(current.state,reply);
-    if(next!==current.state&&commit({...current,state:next}))await savedHome();
+    if(next!==current.state){setClosingHere(true);commit({...current,state:next});}
   };
   const menu=(close:()=>void)=><>
-    {session&&!session.recap&&<PlayMenuRow icon={<Square className="w-4 h-4"/>} label="End Session" disabled={!mayEnd} note="Save a recap and return Home. Settle outstanding actions first. No in-world time passes." onClick={()=>{close();void finishSession();}}/>}
     <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">Your party</h3>
       {heroes.map(p=><p key={p.id} className="flex justify-between text-sm"><span>{p.name}</span><span className="text-[#9CA3AF]">{p.currentHp}/{p.maxHp} HP · {p.heroPoints} Hero {p.heroPoints===1?'Point':'Points'}</span></p>)}
     </section>
@@ -221,6 +222,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
       {game.memory&&<p className="text-xs text-[#9CA3AF]">Times the DM had to look something up: {game.memory(state).lookups}</p>}
     </section>}
     <p className="text-xs text-[#9CA3AF]">AI replies so far: {state.calls}, about {Math.round(state.chars/4/1000)}k tokens read and written, not counting its thinking.</p>
+    {session&&!session.recap&&<PlayMenuRow icon={<Square className="w-4 h-4"/>} label="End Session" tone="text-[#9CA3AF]" disabled={!mayEnd} note="Wrap up this session when outstanding actions are settled. No in-world time passes." onClick={()=>{close();void finishSession();}}/>}
     {!game.canRestart?null:confirmRestart?<div className="flex gap-2"><button type="button" className={`${GOLD} min-h-[44px] flex-1 text-sm`} onClick={()=>{close();restart();}}>Erase and restart</button><button type="button" className={`${QUIET} min-h-[44px] flex-1 text-sm`} onClick={()=>setConfirmRestart(false)}>Keep playing</button></div>
       :<PlayMenuRow icon={<RotateCcw className="w-4 h-4"/>} label="Start the scene again" note="Uses the four heroes now deployed in your Roster." onClick={()=>setConfirmRestart(true)}/>}
   </>;
@@ -248,7 +250,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
           {state.log.map((e,i)=>e.kind==='dm'?<DmProse key={i} text={e.text} npcs={game.allNpcs}/>
             :e.kind==='player'?<div key={i} className="ml-8 rounded-lg bg-[#D4A24C]/12 border border-[#D4A24C]/30 px-3 py-2"><div className="text-xs font-semibold text-[#E5B85C]">{e.hero}</div><p className="text-[15px] leading-relaxed text-[#F3F4F6] whitespace-pre-line">{e.text}</p></div>
             :<p key={i} className={`rounded-lg px-3 py-2 text-sm ${e.tone==='good'?'bg-[#62C38E]/12 text-[#8FD9AE]':e.tone==='bad'?'bg-[#E26A66]/12 text-[#F09A97]':'bg-white/5 text-[#D1D5DB]'}`}>{e.text}</p>)}
-          {busy&&(stream?<DmProse text={stream} npcs={world.npcs}/>:<p role="status" className="text-sm italic text-[#9CA3AF]">{writing?'The DM is writing up notes…':'The DM is thinking…'}</p>)}
+          {busy&&(stream?<DmProse text={stream} npcs={world.npcs}/>:<p role="status" className="text-sm italic text-[#9CA3AF]">{wrappingSession?'The DM is closing the session…':writing?'The DM is writing up notes…':'The DM is thinking…'}</p>)}
         </div>
         {/* Keep long settings, notices and action choices reachable inside the fixed-height scene. */}
         <div role="region" aria-label="Scene controls" tabIndex={0} className="shrink-0 min-h-0 max-h-[75%] overflow-y-auto overscroll-y-contain border-t border-white/10 p-2.5 space-y-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
@@ -259,7 +261,18 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
           {!ready?<p className="text-sm text-[#F09A97]">This needs exactly four heroes. {onParty?'Choose four in the Roster.':'Deploy four in the Roster, then start the scene again from the menu.'}</p>
           :busy?<button type="button" onClick={()=>control.current?.abort()} className={`${QUIET} w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-sm`}><Square className="w-4 h-4"/>Stop</button>
           :state.finished?<div className="space-y-2"><p className="text-sm text-[#8FD9AE]">{state.finished}</p><p className="text-sm text-[#9CA3AF]">The end.</p>{game.canRestart&&<button type="button" onClick={restart} className={`${GOLD} w-full min-h-[44px] text-sm`}>Play it again</button>}</div>
-          :session?.recap?<div className="space-y-2"><p className="text-sm font-semibold text-[#E5B85C]">Previously · Session {session.number}</p><p className="text-sm text-[#D1D5DB]">{session.recap}</p><button type="button" className={`${GOLD} w-full min-h-[44px] text-sm`} onClick={()=>{if(game.beginNextSession)commit({...latest.current,state:game.beginNextSession(latest.current.state)});}}>Begin Next Session · {session.number+1}</button>{unsaved&&<button type="button" className={`${QUIET} w-full min-h-[44px] text-sm`} onClick={()=>void savedHome()}>Retry save and return Home</button>}</div>
+          :session?.recap?<div className="space-y-3">
+            {closingHere?<><p className="text-sm font-semibold text-[#E5B85C]">Session {session.number} · Closing</p>
+              <p className="text-sm leading-relaxed text-[#F3F4F6]">{session.leadOut??session.recap}</p>
+              <button type="button" className={`${GOLD} w-full min-h-[44px] text-sm`} onClick={()=>void savedHome()}>Return Home</button>
+            </>:<><p className="text-sm font-semibold text-[#E5B85C]">Previously · Session {session.number}</p>
+              <p className="text-sm text-[#D1D5DB]">{session.recap}</p>
+              <p className="text-sm font-semibold text-[#E5B85C]">Session {session.number+1} · Opening</p>
+              <p className="text-sm leading-relaxed text-[#F3F4F6]">{session.leadIn??'We pick up where we left off. What do the heroes want to do next?'}</p>
+              <button type="button" className={`${GOLD} w-full min-h-[44px] text-sm`} onClick={()=>{if(game.beginNextSession)commit({...latest.current,state:game.beginNextSession(latest.current.state)});}}>Begin Next Session · {session.number+1}</button>
+              {unsaved&&<button type="button" className={`${QUIET} w-full min-h-[44px] text-sm`} onClick={()=>void savedHome()}>Retry save and return Home</button>}
+            </>}
+          </div>
           :downtime?.status==='offered'?<div className="space-y-2">
             <p className="text-sm"><b>Downtime: {downtime.days} {downtime.days===1?'day':'days'}</b>. {downtime.reason}</p>
             <p className="text-xs text-[#9CA3AF]">Nightly recovery and preparations apply; threats may advance. {downtime.projects?'Each hero may also use these days on Home for available projects.':''}</p>
@@ -304,7 +317,6 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
                 className="flex-1 min-w-0 resize-none rounded-lg bg-[#11141B] border border-white/15 px-3 py-2 text-base text-[#F3F4F6] placeholder:text-[#9CA3AF]"/>
               <button type="button" onClick={say} disabled={!draft.trim()} aria-label="Send" className={`${GOLD} w-12 h-12 grid place-items-center shrink-0`}><Send className="w-5 h-5"/></button>
             </div>
-            {session&&<button type="button" disabled={!mayEnd} onClick={()=>void finishSession()} className={`${QUIET} w-full min-h-[44px] text-sm`}>End Session</button>}
           </div>}
         </div>
       </div>
