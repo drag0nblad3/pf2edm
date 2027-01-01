@@ -71,7 +71,7 @@ export const TAVERN_GAME:LiveGame<TavernState>={
   title:()=>'The Tilted Keg',subtitle:s=>`Live DM · ${s.clues.length} of ${CLUES.length} clues`,image:()=>FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap,
   fresh:(party,run)=>queueSceneNotices({...newTavern(exploringParty(party),OPENING,run),chronicle:newChronicle(TAVERN_WORLD.sceneId!)},TAVERN_WORLD),world:()=>TAVERN_WORLD,
   facts:s=>CLUES.filter(c=>s.clues.includes(c.id)).map(c=>c.known),
-  wantsFollowUp:s=>!!s.interpretationReply,turns:dmTurns,apply:(s,r,after)=>kept(s,applyDmRequests(s,r,after)),settleRoll:s=>kept(s,settleRoll(s)),settleFight:(s,p)=>kept(s,settleFight(s,p)),
+  wantsFollowUp:s=>!!(s.interpretationReply||s.settled),turns:dmTurns,apply:(s,r,after)=>kept(s,applyDmRequests(s,r,after)),settleRoll:s=>kept(s,settleRoll(s)),settleFight:(s,p)=>kept(s,settleFight(s,p)),
   history:s=>historyLines(s.chronicle),
   buildFight:(_,f,level)=>withStakes(buildTavernFight(f.id,f.foes,level,f.reason),f,level),
 };

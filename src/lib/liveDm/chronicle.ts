@@ -42,7 +42,7 @@ const clip=(s:string,n:number)=>{const t=s.trim().replace(/\s+/g,' ');return t.l
 
 /** The referee's own wording tells what kind of event a line is. Null for lines that only matter at the table. */
 export function deedKind(text:string):DeedKind|null {
-  if(/^Session \d+ (ended|begins)|^Downtime ends|^Each hero gains \d+ XP/.test(text)||/^.{1,80}? (rolls [A-Z]|rerolls with a Hero Point)/.test(text))return null;
+  if(/^Session \d+ (ended|begins)|^Downtime ends|^Each hero gains \d+ XP/.test(text)||/^.{1,80}? (rolls [A-Z]|rerolls with a Hero Point|Aids:)|^(That has already failed|As things stand)/.test(text))return null;
   if(text.startsWith('Learned: '))return 'clue';
   if(text.startsWith('Milestone: '))return 'milestone';
   if(text.startsWith('Scene: '))return 'scene';

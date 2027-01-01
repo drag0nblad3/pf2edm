@@ -5,6 +5,7 @@ import {FEASIBILITY_RULES,focusOf,partyProfile} from './feasibility';
 import {INTERPRET_RULES,supplyRules} from './supplies';
 import {bridge,inventedLines,recordLines} from './chronicle';
 import {PACING_RULES,pacingLine} from './pacing';
+import {CHECK_RULES,measuredLine} from './checks';
 import {aftermathNote} from './stakes';
 import {fightOptions,npcPresent,partyLevel,type LogEntry,type TavernState} from './referee';
 
@@ -73,6 +74,7 @@ HOW TO ASK THE ENGINE
 After the prose, if you need the engine, add one last line: ${MARK} followed by a JSON array. Leave the line out when you need nothing. Never mention it in the prose. Requests:
 {"do":"check","skill":"diplomacy","difficulty":"easy|standard|hard|extreme","reason":"Calm Maren down","npc":"maren","clue":"fear","hero":"Name","trained":true}
   skill is any Pathfinder skill or "perception" (use it to read people or notice things). npc, clue, hero and trained are optional. Name a clue when success would uncover it.
+${CHECK_RULES}
 {"do":"fight","foes":[{"kind":"pirate","name":"Gaff Street Knife"}],"dangerous":false,"reason":"Hasp's crew draws steel"} "goal" only when more than beating them is at stake: "hold" (last until help comes or a gate shuts), or "reach" with "prize":"cut the boatman loose" and "skills":["thievery"]. "ambush":true if they strike from hiding. "toTheDeath":true for foes who would never yield; others can be talked down once half beaten.
   Only when violence truly starts. Stop the prose as the first blow is about to land. The engine balances the numbers.
 ${supplyRules(casts)}${interpreted?'\n'+INTERPRET_RULES:''}
@@ -99,7 +101,7 @@ ${cast.length?'People you invented:\n'+cast.join('\n')+'\n':''}The next person y
 Clues the party has: ${open.length?open.map(c=>`${c.id}: ${c.truth}`).join('\n'):'none yet.'}
 Locked clues: ${locked.length?locked.map(c=>{const ready=!c.needs||state.clues.includes(c.needs);return `${c.id}: ${c.topic}${ready?'':' (not reachable yet)'}${state.tried.filter(t=>t.startsWith(c.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`;}).join('\n'):'none; the party can leave for the lighthouse whenever they choose.'}
 Foes you may use: ${fightOptions(TAVERN_WORLD,state.party)} Fights so far: ${state.fightsDone} of 2.
-${record.length?'On record from before:\n'+record.join('\n')+'\n':''}${between.length?'Earlier tonight, before the messages above:\n'+between.join('\n')+'\n':''}Your notes: ${state.notes.length?state.notes.join(' | '):'none.'}${state.refusals.length?`\nThe engine turned down part of your last request: ${state.refusals.join(' ')}`:''}`;
+${record.length?'On record from before:\n'+record.join('\n')+'\n':''}${between.length?'Earlier tonight, before the messages above:\n'+between.join('\n')+'\n':''}${after==='player'?measuredLine(state,TAVERN_WORLD):''}Your notes: ${state.notes.length?state.notes.join(' | '):'none.'}${state.refusals.length?`\nThe engine turned down part of your last request: ${state.refusals.join(' ')}`:''}`;
 }
 const asTurn=(e:LogEntry):DmTurn=>e.kind==='dm'?{role:'assistant',content:e.raw}
   :e.kind==='player'?{role:'user',content:`${e.hero}: ${e.text}`}:{role:'user',content:`[Engine] ${e.text}`};

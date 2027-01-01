@@ -33,6 +33,19 @@ For ordinary check requests, use `action` values `seek` or `sense-motive` for Pe
 
 A live campaign is an ordinary campaign save. It is started from Home, has its own roster, treasury, vault, shop, downtime and level-up, and is included in device backups.
 
+### How checks are set
+
+`checks.ts` decides how hard a check is. The DM describes; it never gives a number (user, 2027-01-01).
+
+- **Things** (`target`, `quality`) use the simple DCs: crude 10, ordinary 15, fine 20, superb 30, legendary 40, with easy, hard or extreme circumstances on top. A thing without a quality gets a level-based DC once.
+- **People** resist with Perception (Stealth, Thievery, Deception) or Will (Diplomacy, Intimidation, Performance). Named NPCs use `perceptionDc` and `willDc` where written, otherwise the level-based DC from when they were first tested. Foes from the scene's list use their own statistics.
+- **Numbers hold.** The save remembers each thing by scene and name. A later try can be easier, never harder. Locked clues still keep their authored floor.
+- **Odds first.** If only a natural 20 would do for the best hero, no roll is offered and the DM is told to offer leverage, preparation or another route. If a hero fails only on a natural 1 and the DM has not marked the check `risky`, it succeeds without a roll.
+- **No retry loops.** The same skill on the same thing, or for the same purpose, is refused after a failure. Learning a clue, a fight, time passing, a changed attitude or leaving the scene lifts that. So does a `changed` the DM gives.
+- **Aid.** The player may pick one hero to help. It uses the battle map's Aid rules (DC 15, same feats and bonus) through `challengeAid.ts`. Interpreted social feats take no help.
+
+Listed and improvised challenges keep their own numbers.
+
 ### What a fight is about, and what comes of it
 
 `stakes.ts` adds these to the encounter through the battle map's ordinary objectives:
@@ -259,7 +272,7 @@ Authors only need good `tags` on scenes and NPCs. Saves live in the player's bro
 ## Building it
 `VITE_LIVE_DM=1 WAYFINDER_BASE=./ bunx vite build` makes the version for a Claude artifact. The page must be published with the `sample` capability, and only the art it needs has to be uploaded. `src/lib/liveDm/connection.ts` is the only file that knows about Claude; another AI service needs only another connection there.
 
-Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `chronicle.ts` (the game's own record of events and people), `agenda.ts` (next step, triggers, rhythm), `notebook.ts` (the DM's notes), `speech.ts` (how people talk), `pacing.ts` (how often the DM points to the plot), `feasibility.ts` (what heroes can try), `supplies.ts` (spells and items used in conversation), `referee.ts` (checks, fights, attitudes), `stakes.ts` (what a fight is about and how it ends), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
+Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `chronicle.ts` (the game's own record of events and people), `agenda.ts` (next step, triggers, rhythm), `notebook.ts` (the DM's notes), `speech.ts` (how people talk), `pacing.ts` (how often the DM points to the plot), `feasibility.ts` (what heroes can try), `supplies.ts` (spells and items used in conversation), `referee.ts` (checks, fights, attitudes), `checks.ts` (how hard things are), `stakes.ts` (what a fight is about and how it ends), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
 
 ## Known limits
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.

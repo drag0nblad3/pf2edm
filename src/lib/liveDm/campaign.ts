@@ -11,6 +11,7 @@ import {LIVE_CAMPAIGN_PORTRAITS} from './portraitCatalog';
 import {BATTLEMAP_INDEX,type BattlemapIndexEntry} from '../../data/battlemapIndexMetadata';
 import {resolveBattlemapUrl} from '../../data/battlemapIndexAssets';
 import {type Attitude,type Clue,type FoePick,type StoryNpc,type World} from './tavernStory';
+import {CHECK_RULES,measuredLine} from './checks';
 import {aftermathNote} from './stakes';
 import {fightOptions,applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
 import {RESULT_RULES,conversation,withTail,type DmTurn} from './dmPrompt';
@@ -92,7 +93,7 @@ export interface CampaignRun extends TavernState {
 /** Older saves start in session 1 without losing any existing story progress. */
 export const sessionOf=(run:CampaignRun):NonNullable<CampaignRun['session']>=>run.session??{number:1,startTurn:0,logStart:0};
 export function canEndSession(run:CampaignRun):boolean {
-  return !run.finished&&!sessionOf(run).recap&&!run.pendingCheck&&!run.pendingFight&&!run.lastRoll&&!run.activity&&!run.interpretationReply&&!run.lookup&&(!run.downtime||run.downtime.status==='closed');
+  return !run.finished&&!sessionOf(run).recap&&!run.pendingCheck&&!run.pendingFight&&!run.lastRoll&&!run.activity&&!run.interpretationReply&&!run.settled&&!run.lookup&&(!run.downtime||run.downtime.status==='closed');
 }
 export function sessionRecapTurns(c:LiveCampaign,run:CampaignRun):DmTurn[] {
   const session=sessionOf(run);
@@ -251,6 +252,7 @@ export function exitOpen(run:CampaignRun,exit:SceneFile['exits'][number]){return
 /** Campaign requests are settled here; checks, fights, attitudes and clues go to the shared referee. `roster` is today's sheets, used by a rest. */
 export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:readonly unknown[],after:'player'|'result'):CampaignRun {
   if(sessionOf(input).recap)return {...input,refusals:['Begin the next session before advancing the story.']};
+  input={...input,settled:false};
   // Older conversations still show the DM reporting purposes itself; the game follows them now.
   requests=requests.filter(r=>(r as {do?:unknown}|null)?.do!=='purpose');
   if(after==='result'&&input.interpretationReply)return {...input,interpretationReply:false,observationReply:undefined,refusals:requests.length?['An interpretation result is narration only; wait for the player.']:[],lookup:null,picked:[],turn:input.turn+1};
@@ -316,7 +318,7 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
       if(!exit||!exitOpen(run,exit)){refuse('There is no way to "'+String(r.scene).slice(0,40)+'" yet.');continue;}
       const next=c.scenes[exit.to],first=!run.visited.includes(next.id);
       run=finishCoercion(run,scene.id);
-      run={...run,scene:next.id,purpose:resetPurpose(run,next.id),fightsDone:0,tried:[],goodwill:null,visited:first?[...run.visited,next.id]:run.visited,
+      run={...run,scene:next.id,purpose:resetPurpose(run,next.id),fightsDone:0,tried:[],checks:run.checks&&{...run.checks,failed:[]},goodwill:null,visited:first?[...run.visited,next.id]:run.visited,
         log:[...run.log,{kind:'engine',tone:'plain',text:'Scene: '+next.title+', '+next.place+'.'},...(first?[{kind:'dm' as const,text:next.opening,raw:next.opening}]:[])]};
       if(first)run=stirThreats(c,run);
     }else if(r.do==='downtime'){
@@ -334,7 +336,7 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
   }
   let reached=reach(c,run,input);
   // Only the reply just given is judged; a scene or milestone reached in it starts afresh.
-  if(reached.scene===input.scene&&reached.milestones.length===input.milestones.length&&!reached.lookup&&!reached.interpretationReply)
+  if(reached.scene===input.scene&&reached.milestones.length===input.milestones.length&&!reached.lookup&&!reached.interpretationReply&&!reached.settled)
     reached={...reached,purpose:trackPurpose(input,input.log,scenePurpose(c,input).target,input.lookup?'player':after)};
   return run.scene!==input.scene&&!reached.activity?queueSceneNotices(reached,worldOf(c,reached)):reached;
 }
@@ -444,6 +446,7 @@ ${FEASIBILITY_RULES}
 
 REQUESTS: after the prose, if needed, add one last line: @@ followed by a JSON array. Never mention it in the prose.
 {"do":"check","skill":"any skill or perception","difficulty":"easy|standard|hard|extreme","reason":"...","npc":"id","clue":"id","hero":"Name","trained":true}  npc, clue, hero and trained are optional. Name a clue when success would uncover it.
+${CHECK_RULES}
 ${supplyRules(can.cast)}${can.interpret?'\n'+INTERPRET_RULES:''}
 ${ASK.reward}
 The next message adds the requests this scene allows.
@@ -533,7 +536,7 @@ Clues known here:
 ${list(known.map(k=>`${k.id}: ${k.truth}`),'none yet.')}
 Locked clues:
 ${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${telling?'':clueUse(c,run,k.id)}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; the party can move on whenever they choose.')}
-Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' Safe to rest. Players can use Exploration and recovery for Treat Wounds or shield Repair. Never grant those results in prose.':''}
+${telling?'':measuredLine(run,world)}Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' Safe to rest. Players can use Exploration and recovery for Treat Wounds or shield Repair. Never grant those results in prose.':''}
 ${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${world.maxFights?fightOptions(world,run.party)+` Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
 ${record.length?'On record from before:\n'+record.join('\n')+'\n':''}${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}${between.length?'Since then, before the messages above:\n'+between.join('\n')+'\n':''}${old&&!telling?`An unfinished matter that could return in passing, only if it fits: ${old.title}: ${old.text}\n`:''}From your notebook:
 ${list(notes.map(noteLine),'nothing that fits the moment.')}${run.lookup?`\nYou looked up "${run.lookup}":\n${list(found.map(noteLine),'no notes match. Treat it as new, or have people unsure.')}`:''}${run.refusals.length?`\nThe engine turned down part of your last request: ${run.refusals.join(' ')}`:''}

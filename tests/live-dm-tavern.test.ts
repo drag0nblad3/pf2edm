@@ -17,6 +17,9 @@ import {applyObjectiveAttempt,objectiveAttemptIssue,rollObjective} from '../src/
 import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
 import {foeOutcomes,settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
+import {challengeAidModifier} from '../src/lib/campaigns/challengeAid';
+import {aiders} from '../src/lib/liveDm/referee';
+import {lookupCreature} from '../src/lib/bestiary';
 import {exploringParty} from '../src/lib/rules/exploration/standingEffects';
 import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationSetup';
 import {heroLine} from '../src/lib/liveDm/feasibility';
@@ -105,7 +108,7 @@ test('targeted social rolls use the present NPC defense and respect authored clu
   expect(ask('lie','deception','absent')).toBeNull();
   s.attitudes.maren='friendly';
   expect(ask('lie','deception','maren','salvage')?.dc).toBe(15);
-  expect(ask('other','diplomacy','maren','salvage')?.dc).toBe(15);
+  expect(ask('other','diplomacy','maren','salvage')?.dc).toBe(17);
 });
 test('Perception only uses the requested action context',()=>{
   for(const action of ['seek','sense-motive','unknown',undefined]){
@@ -527,4 +530,66 @@ test('a fight can be about more than beating the foes',()=>{
   const lost=finish(hold,hold.fighters,[],'defeat').log.find(e=>e.text.startsWith('The party lost the fight'))!.text;
   expect(lost).toContain('Still standing');
   expect(readStakes({goal:'reach'})).toEqual({});expect(readStakes({goal:'conquer',ambush:'yes'})).toEqual({});
+});
+
+const tryIt=(s:TavernState,more:Record<string,unknown>)=>applyDmRequests(s,[{do:'check',reason:'Open the cellar lock',risky:true,...more}],'player');
+const levelled=(s:TavernState,level:number):TavernState=>({...s,party:s.party.map(p=>({...p,level}))});
+const lock={skill:'thievery',target:'cellar lock',quality:'ordinary'};
+test('a thing is as hard as it is made, and its number holds',()=>{
+  const first=tryIt(start(),lock);
+  expect(first.pendingCheck!.dc).toBe(15);
+  const later=levelled({...first,pendingCheck:null},9);
+  expect(tryIt(later,lock).pendingCheck!.dc).toBe(15);
+  // Nothing the DM says later makes it harder, under any name for the same thing.
+  expect(tryIt(later,{...lock,target:'the lock',quality:'superb',difficulty:'extreme'}).pendingCheck!.dc).toBe(15);
+  expect(tryIt(later,{...lock,difficulty:'easy'}).pendingCheck!.dc).toBe(13);
+  expect(dmTurns(later,'player').at(-1)!.content).toContain('cellar lock');
+  // Without a quality it goes by level, once.
+  const wall=tryIt(start(),{skill:'athletics',target:'harbour wall',reason:'Climb'});
+  expect(tryIt(levelled({...wall,pendingCheck:null},9),{skill:'athletics',target:'harbour wall',reason:'Climb'}).pendingCheck!.dc).toBe(wall.pendingCheck!.dc);
+});
+test('people resist with their own defenses, whoever the party has become',()=>{
+  const first=tryIt(start(),{skill:'stealth',npc:'hasp',reason:'Slip past'}),dc=first.pendingCheck!.dc;
+  expect(tryIt(levelled({...first,pendingCheck:null},9),{skill:'stealth',npc:'hasp',reason:'Slip past'}).pendingCheck!.dc).toBe(dc);
+  const pirate=lookupCreature(TAVERN_WORLD.foes.pirate.id)!;
+  expect(tryIt(start(),{skill:'stealth',npc:'pirate',reason:'Slip past'}).pendingCheck!.dc).toBe(10+pirate.perception);
+  expect(tryIt(start(),{skill:'intimidation',npc:'pirate',action:'coerce',reason:'Lean on him'}).pendingCheck!.dc).toBe(10+pirate.saves.will);
+});
+test('the odds are checked before anyone is asked to roll',()=>{
+  const beyond=tryIt(start(),{...lock,quality:'legendary'});
+  expect(beyond.pendingCheck).toBeNull();expect(beyond.refusals[0]).toContain('real chance');expect(beyond.log.at(-1)!.text).toContain('beyond everyone');
+  const strong=start(),able=strong.party[0];able.skills={...able.skills,thievery:{...able.skills.thievery,modifier:20,profRank:2}};
+  const simple={...lock,hero:able.name,risky:undefined},done=tryIt(strong,simple);
+  expect(done.pendingCheck).toBeNull();expect(done.settled).toBe(true);expect(done.lastRoll).toBeNull();
+  expect(done.log.at(-1)!.text).toBe(`${able.name} manages it without a roll: Open the cellar lock.`);
+  expect(TAVERN_GAME.wantsFollowUp!(done)).toBe(true);expect(applyDmRequests(done,[],'result').settled).toBe(false);
+  // Danger always gets its roll.
+  expect(tryIt(strong,{...simple,risky:true}).pendingCheck).not.toBeNull();
+  const clue=tryIt(strong,{...simple,clue:'fear',reason:'Search'});
+  expect(clue.clues).toEqual(['fear']);expect(clue.log.at(-1)!.text).toStartWith('Learned: ');
+});
+test('a failure stands until something changes',()=>{
+  const miss=(s:TavernState)=>settleRoll(rollCheck(s,s.party[0].id,()=>2)),failed=miss(tryIt(start(),lock));
+  const again=tryIt(failed,lock);
+  expect(again.pendingCheck).toBeNull();expect(again.log.at(-1)!.text).toContain('already failed');
+  expect(tryIt(failed,{...lock,skill:'athletics',reason:'Break it'}).pendingCheck).not.toBeNull();
+  expect(tryIt(failed,{...lock,target:'strongbox'}).pendingCheck).not.toBeNull();
+  expect(tryIt(failed,{...lock,changed:'They found the spare key, bent'}).pendingCheck).not.toBeNull();
+  expect(tryIt({...failed,fightsDone:1},lock).pendingCheck).not.toBeNull();
+  const asked=miss(tryIt(start(),{skill:'diplomacy',npc:'maren',reason:'Ask for a free room'}));
+  expect(tryIt(asked,{skill:'diplomacy',npc:'maren',reason:'Beg for a free room tonight'}).pendingCheck).toBeNull();
+  expect(tryIt(asked,{skill:'diplomacy',npc:'maren',reason:'Borrow her rowing boat'}).pendingCheck).not.toBeNull();
+});
+test('one hero can Aid another, and the player picks who',()=>{
+  const s=tryIt(start(),lock),[a,b]=s.party,check=s.pendingCheck!,own=liveCheckModifier(a,check);
+  expect(aiders(s.party,a.id,check).some(p=>p.id===a.id)).toBe(false);
+  const dice=(...n:number[])=>()=>n.shift()!,need=15-challengeAidModifier(b,a,'thievery');
+  const helped=rollCheck(s,a.id,dice(need,10),false,b.id);
+  expect(helped.log.at(-2)!.text).toContain(b.name+' Aids: 15 against DC 15, success. +1');
+  expect(helped.log.at(-1)!.text).toContain(`= ${10+own+1} against`);
+  // A Hero Point rerolls the check and keeps the help.
+  const ready={...helped,party:helped.party.map(p=>({...p,heroPoints:1}))};
+  expect(rollCheck(ready,a.id,dice(12),true).log.at(-1)!.text).toContain(`= ${12+own+1} against`);
+  expect(rollCheck(s,a.id,dice(1,10),false,b.id).log.at(-1)!.text).toContain(`= ${10+own-1} against`);
+  expect(rollCheck(s,a.id,dice(10),false,a.id).log).toHaveLength(s.log.length+1);
 });
