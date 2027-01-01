@@ -20,6 +20,12 @@ Reuse notebook retrieval and existing lookups. Send relevant abilities, current 
 
 **Implemented:** the game files events, people, voices and player promises itself, works out the next story step, holds plans until their trigger and lets old ones lapse. Play between the last write-up and the visible messages is sent as a digest instead of being lost. Write-ups run every 48 entries instead of 36. See [how the DM remembers](LIVE_DM_CAMPAIGNS.md#how-the-dm-remembers). The game follows each scene's purpose itself, results get a prompt about a third of the full size, and only requests that could be granted are described ([what is sent when](LIVE_DM_CAMPAIGNS.md#what-is-sent-when)). **Next:** shorter hero sheets for heroes who are not acting, and set lines instead of an AI reply where nothing happened.
 
+**Repeated text (looked into 2027-01-01, not built):** in a steady scene about 60% of a player message (14,400 of 24,000 characters, the rules and premise) matches the message before. From one scene to the next only about 9,700 match, because request lines that depend on the scene sit in the middle of the rules.
+
+- Claude: `sample` has no setting for prompt caching and reports no usage. Its `cache` option replays a whole answer, so `cache:false` is right for play.
+- ChatGPT: [cached input is charged at 5–10% of the normal rate in credits](https://learn.chatgpt.com/docs/pricing?surface=app). OpenAI does not say whether the included allowance of a signed-in app counts it the same way. GPT-5.6 and later match at message ends or [marked breakpoints](https://developers.openai.com/api/docs/guides/prompt-caching), so the rules need to be a message of their own with a marker. The [sign-in route's limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) do not say whether the marker is accepted.
+- First step if built: have the Android bridge report `cached_tokens` from `response.completed`, so the saving is measured and not assumed.
+
 ## 3. Connect existing systems
 
 [Exploration choices and renewable recovery](LIVE_DM_CAMPAIGNS.md#exploration-and-recovery) are available in the scene menu. The existing combat handoff reads the selected sheet activity. Break minutes persist separately from elapsed days. Improvised challenge options now have a difficulty ceiling. Remaining work includes the following.
