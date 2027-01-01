@@ -192,7 +192,7 @@ assert.equal(magicalTricksterSneakAttackAllowed(rogue, true), true);
   const sleuthBase=buildCharacterSheetFromDraft(createRecommendedDraft('Investigator',4));
   const scout:CharacterSheet={...sleuthBase,explorationActivity:'Scout',feats:sleuthBase.feats.filter(f=>f.name!=='Ongoing Investigation')};
   const wolf=instantiateCreature({compendiumId:searchCreatures({query:'Wolf'}).find(c=>c.name==='Wolf')!.id,id:'wolf',spawnX:5,spawnY:1});
-  const encounter={title:'Trail',id:'trail',encounterType:'moderate',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[wolf]} as unknown as CombatEncounterData;
+  const encounter={title:'Trail',id:'trail',ambientLight:'bright',encounterType:'moderate',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[wolf]} as unknown as CombatEncounterData;
   const investigated=(pc:CharacterSheet)=>{
     const logs:{actorName:string;summary:string;detail:string}[]=[];
     applyPostSpawnExploration(initializeCombatants([pc],encounter,[]),[pc],encounter,[],logs);
