@@ -56,5 +56,27 @@
         "lanterns-lead"
       ]
     }
+  ],
+  "peopleIf": [
+    {
+      "id": "brann",
+      "if": [
+        "choice:brann-fate=handed-over"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "if": [
+        "choice:brann-fate=handed-over"
+      ],
+      "setting": "Brann waits under guard in the watchhouse. Mara wants a fair hearing, not a hanging, and asks the party to speak for or against him."
+    },
+    {
+      "if": [
+        "choice:brann-fate=recruited"
+      ],
+      "setting": "Some traders lost goods to Brann and resent seeing him forgiven. Mara will back the party if they vouch for him."
+    }
   ]
 }

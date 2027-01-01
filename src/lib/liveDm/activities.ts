@@ -23,6 +23,8 @@ export interface ActivityFile {
   /** Tells the DM when it begins. Shown while it is locked away, so no secrets. */
   when:string;
   needs?:string[];
+  /** Offered only after certain decisions. See `choices.ts`. */
+  if?:string[];
   /** Clues opened by success or by failure. */win?:string[];lose?:string[];xp?:number;
   scene:Partial<Omit<InfluenceScene,Plumbing>>&Partial<Omit<ChaseScene,Plumbing>>&Partial<Omit<InfiltrationScene,Plumbing>>&Partial<Omit<HazardScene,'id'|'type'|'title'>>;
 }

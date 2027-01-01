@@ -115,5 +115,25 @@
         "red-parley-lead"
       ]
     }
+  ],
+  "variants": [
+    {
+      "if": [
+        "choice:vale-fate=witness"
+      ],
+      "setting": "Vale's testimony has shaken Voss. He listens more readily to evidence, and is ashamed that he did not see it himself."
+    },
+    {
+      "if": [
+        "choice:vale-fate=suspended"
+      ],
+      "setting": "Voss accepted Vale's arrest, and expects the party to hold every side to the same standard."
+    },
+    {
+      "if": [
+        "choice:vale-fate=hushed"
+      ],
+      "setting": "Voss knows about the bargain over Vale. He takes it as a sign that the party will trade principle for order, and offers another such trade."
+    }
   ]
 }

@@ -7,7 +7,7 @@ import type {StoryNpc} from './tavernStory';
  * What the game remembers by itself. The referee already announces everything that happens, so this files those
  * lines by place and person, and keeps track of whom the party has met. None of it depends on the DM taking notes.
  */
-export const DEED_KINDS=['scene','clue','milestone','fight','challenge','bond','loot','rest','check','other'] as const;
+export const DEED_KINDS=['scene','clue','milestone','fight','challenge','bond','loot','rest','check','decision','other'] as const;
 export type DeedKind=typeof DEED_KINDS[number];
 export interface Deed {turn:number;scene:string;kind:DeedKind;text:string;/** Keys of the people it concerns. */who?:string[]}
 export interface Acquaintance {
@@ -42,7 +42,8 @@ const clip=(s:string,n:number)=>{const t=s.trim().replace(/\s+/g,' ');return t.l
 
 /** The referee's own wording tells what kind of event a line is. Null for lines that only matter at the table. */
 export function deedKind(text:string):DeedKind|null {
-  if(/^Session \d+ (ended|begins)|^Downtime ends|^Each hero gains \d+ XP/.test(text)||/^.{1,80}? (rolls [A-Z]|rerolls with a Hero Point|Aids:)|^(That has already failed|As things stand)/.test(text))return null;
+  if(/^Session \d+ (ended|begins)|^Downtime ends|^Each hero gains \d+ XP/.test(text)||/^.{1,80}? (rolls [A-Z]|rerolls with a Hero Point|Aids:)|^(Taken back, |That has already failed|As things stand)/.test(text))return null;
+  if(text.startsWith('Decision: ')||text.startsWith('Settled early: '))return 'decision';
   if(text.startsWith('Learned: '))return 'clue';
   if(text.startsWith('Milestone: '))return 'milestone';
   if(text.startsWith('Scene: '))return 'scene';

@@ -77,5 +77,31 @@
         "tollhouse-lead"
       ]
     }
+  ],
+  "choices": [
+    {
+      "id": "brann-fate",
+      "when": "What becomes of Brann Pike once the checkpoint's hold is broken.",
+      "options": {
+        "recruited": {
+          "text": "The party gave Brann Pike a second chance, and he has thrown in with them.",
+          "people": {
+            "brann": "ally"
+          }
+        },
+        "handed-over": {
+          "text": "The party handed Brann Pike to Briarbridge to answer for the raids.",
+          "people": {
+            "brann": "captured"
+          }
+        },
+        "released": {
+          "text": "The party let Brann Pike go on his word that he is done with raiding.",
+          "people": {
+            "brann": "gone"
+          }
+        }
+      }
+    }
   ]
 }

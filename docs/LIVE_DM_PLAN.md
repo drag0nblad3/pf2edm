@@ -26,6 +26,7 @@ Reuse notebook retrieval and existing lookups. Send relevant abilities, current 
 
 [Exploration choices and renewable recovery](LIVE_DM_CAMPAIGNS.md#exploration-and-recovery) are available in the scene menu. The existing combat handoff reads the selected sheet activity. Break minutes persist separately from elapsed days. Improvised challenge options now have a difficulty ceiling. Remaining work includes the following.
 
+- [Big choices](LIVE_DM_CAMPAIGNS.md#big-choices-and-how-the-story-changes) are recorded and change later scenes. Remaining: try it with a real model, and check combinations of choices.
 - Audit persistent exploration choices through initiative, detection, secret observations and encounter setup. Apply only earned benefits. Silence is valid when nothing relevant is noticed.
 - Shared session handlers now resolve basic treatment, repair and parallel recovery. Combat, hazards and recovery use one clock for explicitly timed conditions. Next, cover authored travel costs, voluntary time skips, multi-patient treatment, Assurance and portable compiled effects. Confirm consequential skips and limited-resource use with the player.
 - Persist only consequential object changes, spatial relationships, light, noise and terrain. Reuse defenses, attitudes, languages, witnesses and faction state for NPCs. Check noncombat magic against inventory and actual effect support.

@@ -53,5 +53,45 @@
         "free-marches-lead"
       ]
     }
+  ],
+  "peopleIf": [
+    {
+      "id": "voss",
+      "if": [
+        "choice:voss-stand=allied"
+      ]
+    },
+    {
+      "id": "brann",
+      "if": [
+        "choice:brann-fate=recruited"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "if": [
+        "choice:voss-stand=allied"
+      ],
+      "setting": "Voss stands among the crowd without his cloak, ready to answer for his part."
+    },
+    {
+      "if": [
+        "choice:voss-stand=refused"
+      ],
+      "setting": "Voss is at large with those still loyal to him. The Marches are free, and not yet safe from him."
+    },
+    {
+      "if": [
+        "choice:voss-stand=arrested"
+      ],
+      "setting": "Voss awaits a hearing, and the Council asks the party what justice should look like."
+    },
+    {
+      "if": [
+        "choice:brann-fate=recruited"
+      ],
+      "setting": "Brann is running the new road patrol, and is embarrassed by how much he likes it."
+    }
   ]
 }

@@ -4,11 +4,12 @@ import {expect,test} from 'bun:test';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {registerBuiltInAdventurePaths} from '../src/data/campaigns/registerBuiltInAdventurePaths';
 import {readCampaign} from '../scripts/live-campaign';
-import { applyCampaignRequests, beginNextSession, canEndSession, endSession, sessionOf, sessionRecapTurns, settleDowntimeOffer, resumeDowntime, buildCampaignFight, campaignTurns, checkCampaign, earnedLevel, foldPick, foldRecap, pickTurns, recapTurns, settleActivity, settleCampaignRoll, declineActivity, startCampaign, worldOf, type CampaignRun, mapLibrary } from '../src/lib/liveDm/campaign';
+import { applyCampaignRequests, beginNextSession, canEndSession, endSession, sessionOf, sessionRecapTurns, settleDowntimeOffer, resumeDowntime, buildCampaignFight, campaignTurns, checkCampaign, earnedLevel, foldPick, foldRecap, pickTurns, recapTurns, settleActivity, settleCampaignRoll, settleCampaignFight, declineActivity, startCampaign, worldOf, type CampaignRun, mapLibrary } from '../src/lib/liveDm/campaign';
 import {getDowntimeBudget,prepareDowntimeProject,settleDowntimeActivity} from '../src/lib/campaignDowntime';
 import {rollCheck} from '../src/lib/liveDm/referee';
 import {purposeOf} from '../src/lib/liveDm/pacing';
 import {nextStep} from '../src/lib/liveDm/agenda';
+import {sceneNow} from '../src/lib/liveDm/choices';
 import {campaignGame} from '../src/lib/liveDm/campaignGame';
 import {parseDmReply} from '../src/lib/liveDm/dmPrompt';
 import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
@@ -542,4 +543,54 @@ test('text that repeats is sent apart from text that changes, in the same words'
     expect(turns.slice(0,2).map(t=>t.content)).toEqual([rules,allowed]);expect(turns.slice(2).some(t=>t.fixed)).toBe(false);expect(turns.at(-1)!.role).toBe('user');
   }
   expect(fixed(start,'result')[0].length).toBeLessThan(rules.length/2);
+});
+const marches=readCampaign('the-broken-marches');
+const inMarches=(scene:string,more:Partial<CampaignRun>={}):CampaignRun=>({...startCampaign(marches,party,'m'),scene,visited:['welcome',scene],...more});
+const decides=(r:CampaignRun,more:Record<string,unknown>,after:'player'|'result'='player')=>applyCampaignRequests(marches,r,[{do:'decide',...more}],after);
+const spared={choice:'brann-fate',option:'recruited'};
+test('a big decision changes later scenes, and can be taken back',()=>{
+  const r=decides(inMarches('tollhouse'),spared);
+  expect(r.decisions).toHaveLength(1);expect(r.log.at(-1)!.text).toStartWith('Decision: The party gave Brann Pike a second chance');expect(r.attitudes.brann).toBe('friendly');
+  expect(decides(r,{choice:'brann-fate',option:'released'}).refusals[0]).toContain('already decided');
+  const later=sceneNow(marches,r,'treaty-escort');
+  expect(later.people).toContain('brann');expect(later.opening).toContain('touches two fingers to his hat');
+  expect(campaignTurns(marches,{...r,scene:'treaty-escort'},'player').at(-1)!.content).toContain('What the party decided, which stays true:');
+  const back=campaignGame(marches,'m').undecide!(r,r.decisions![0].id);
+  expect(back.decisions).toEqual([]);expect(back.attitudes.brann).toBe('indifferent');expect(sceneNow(marches,back,'treaty-escort').people).not.toContain('brann');
+  const jailed=decides(inMarches('tollhouse'),{choice:'brann-fate',option:'handed-over'});
+  expect(sceneNow(marches,jailed,'tollhouse').people).toContain('brann');expect(sceneNow(marches,jailed,'pine-camp').people).not.toContain('brann');expect(sceneNow(marches,jailed,'lanterns').people).toContain('brann');
+});
+test('the DM cannot decide for people who are not there, or undo a death',()=>{
+  expect(decides(inMarches('tollhouse'),{text:'The party betrayed the Marshal.',people:{voss:'dead'}}).refusals[0]).toContain('not here');
+  expect(decides(inMarches('tollhouse'),{text:'They let him live.',people:{brann:'happy'}}).decisions).toBeUndefined();
+  const dead=decides(inMarches('tollhouse'),{text:'The party killed Brann after he surrendered.',people:{brann:'dead'}});
+  expect(decides(dead,{text:'Brann turns out to be alive after all.',people:{brann:'free'}}).refusals[0]).toContain('does not change');
+  expect(decides(dead,{text:'The party killed Brann after he had surrendered.'}).refusals[0]).toContain('already recorded');
+  // The clue he would have told is still there to be found, and the DM is told how.
+  const camp=campaignTurns(marches,{...dead,scene:'pine-camp'},'player').at(-1)!.content;
+  expect(camp).toContain('Brann Pike can no longer tell it');expect(camp).toContain('Cannot appear here: Brann Pike (dead)');
+  const both=sceneNow(marches,{decisions:[{id:'d1',text:'x',turn:0,scene:'',people:{kargan:'dead'}}]},'grain-road');
+  expect(both.opening).toContain('wagon train');expect(both.opening).not.toContain('Kargan');
+  const fight={...inMarches('tollhouse'),pendingFight:{id:'f',foes:[{kind:'foe-2',name:'Brann Pike'}],reason:'r',xp:60}};
+  const over=(fate:'dead'|'down')=>settleCampaignFight(marches,fight,{victory:true,rounds:2,survivingHp:{},foes:[{id:'x',name:'Brann Pike',fate,hpPercent:0}]} as unknown as Parameters<typeof settleCampaignFight>[2]);
+  expect(over('dead').decisions?.[0].people).toEqual({brann:'dead'});expect(over('down').decisions).toBeUndefined();
+});
+test('a scene settled early counts once and is not played again',()=>{
+  const from=inMarches('pine-camp',{clues:['missing-wagon-lead','pine-camp-lead']}),solve={do:'solve',scene:'tollhouse',how:'Brann talked his friends into going home'};
+  const won={...from,log:[...from.log,{kind:'engine' as const,tone:'good' as const,text:'Merisiel rolls Diplomacy: success.'},{kind:'dm' as const,text:'It works.',raw:''}]};
+  expect(applyCampaignRequests(marches,from,[solve],'result').solved).toBeUndefined();
+  expect(applyCampaignRequests(marches,won,[solve],'player').solved).toBeUndefined();
+  expect(campaignTurns(marches,{...won,log:won.log.slice(0,-1)},'result')[1].content).toContain('"do":"solve"');
+  const r=applyCampaignRequests(marches,won,[solve],'result');
+  expect(r.solved).toEqual({tollhouse:'Brann talked his friends into going home'});expect(r.clues).toContain('tollhouse-lead');expect(r.clues).not.toContain('tollhouse-ledger');
+  expect(sceneNow(marches,r,'pine-camp').exits.map(e=>e.to)).toContain('lanterns');expect(worldOf(marches,{...r,scene:'tollhouse'}).maxFights).toBe(0);
+  expect(applyCampaignRequests(marches,r,[solve],'result').refusals).toHaveLength(1);
+  expect(applyCampaignRequests(marches,r,[{do:'travel',scene:'lanterns'}],'player').scene).toBe('lanterns');
+});
+test('the checker finds choices that lead nowhere',()=>{
+  expect(checkCampaign(marches).errors).toEqual([]);
+  const broken=structuredClone(marches);broken.scenes['treaty-escort'].exits.find(e=>e.to==='free-accord')!.if=['choice:brann-fate=recruited'];
+  expect(checkCampaign(broken).errors.join()).toContain('With "brann-fate=released"');
+  broken.scenes.welcome.variants=[{if:['choice:nothing'],setting:'x'}];
+  expect(checkCampaign(broken).errors.join()).toContain('unknown condition "choice:nothing"');
 });
