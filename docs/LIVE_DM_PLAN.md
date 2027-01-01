@@ -1,0 +1,40 @@
+# Live DM improvement plan
+
+Apply across live stories. Keep [campaign authoring](LIVE_DM_CAMPAIGNS.md) compatible with existing campaigns and saves. This is a backlog, not text to send to the model. Check each path in play before building anything. Extend existing owners, including ordinary campaign mechanics. Record gaps as partial until tested.
+
+## 1. Keep play fair and moving
+
+The player chooses intent. The DM describes circumstances and proposes an action. The engine owns eligibility, costs, rolls, degrees, secrets, consequences and rewards. Give the DM a short result it can narrate once.
+
+- **First slice** — `feasibility.ts` and `referee.ts` require an eligible roller even on incomplete sheets. Perception stays independent. After encounter adjustment, decline fights still over budget and skip wholly zero-XP opposition. Neither counts as victory. Existing caps are 90 XP by default and 120 for explicitly dangerous fights. These are project settings.
+- **Next** — trace ordinary checks through `challengeChecks`, social defenses and authored activities. Distinguish action, target, object and level-based DCs. Audit Perception contexts such as Seek versus Sense Motive. Compare viable approaches against actual party capabilities before offering them. Keep established locks and defenses consistent. Give a credible alternative, leverage or time to prepare when odds are extreme. Never raise a DC to defeat clever play.
+- **Encounter selection** — filter proposed opposition before narration. Check group size, available heroes, attrition, individual level gaps and total budget. A level +6 threat can be foreshadowed or avoided. Never funnel the party into fighting it. Preserve named enemies rather than secretly replacing them. Reserve severe fights for consequential, signposted choices. Check authored scenes for unavoidable spikes and dead ends.
+- **Triviality** — skip simulation when nothing meaningful is uncertain. A weak sentry raising an alarm may still warrant a stealth check. Preserve time, required expenditure, protected clues and objective conditions. Test mixed groups, small parties, underleveled arrivals and high-level returns.
+- **Action coverage** — inventory social, knowledge, physical, stealth, thievery, medicine, survival, crafting, magic, Aid and downtime actions. Verify ownership, training, modifiers, secret rolls, retry conditions, all degrees and rerolls. Never repeat a resolved check or charge twice. Keep DM Interpreted effects bounded.
+
+## 2. Measure model cost before expanding context
+
+Instrument the final messages from `dmPrompt.ts` and `campaign.ts` locally. Separate rules, scene, party, NPCs, history, memories, receipts, output and extra calls. Count estimates separately from provider usage. Keep logs free of prose and credentials. Compare a short exchange, spell-heavy party, crowded scene and late save. Treat 2,250–4,250 input tokens as a hypothesis, not a truncation limit.
+
+Reuse notebook retrieval and existing lookups. Send relevant abilities, current restrictions and changes. Keep catalogs, calculations and hidden facts local. Preserve mandatory constraints, pending actions and continuity under compression. Add no mandatory model call per turn.
+
+## 3. Connect existing systems
+
+- Audit persistent exploration choices through initiative, detection, secret observations and encounter setup. Apply only earned benefits. Silence is valid when nothing relevant is noticed.
+- Trace `supplies.ts`, `rewards.ts`, activities, rest and elapsed days into shared clocks. Cover parallel tasks, effect expiry, cooldowns, deadlines, travel, repair, healing and Refocus. Offer bounded recovery with confirmation for scarce resources or consequential time skips.
+- Persist only consequential object changes, spatial relationships, light, noise and terrain. Reuse defenses, attitudes, languages, witnesses and faction state for NPCs. Check noncombat magic against inventory and actual effect support.
+- Carry awareness, positions, active effects and objectives into combat. Return casualties, surrender, escape, expenses and world changes once. Vary goals with rescues, pursuit, defense or negotiation where supported. Give opponents plausible morale.
+
+## 4. Keep the authored adventure coherent
+
+Preserve fixed truths and played history. Future events are conditional. Give important scenes a purpose, prerequisites, alternative solutions, consequences if ignored and a completion condition. Reuse milestones, clues, exits and threats first. Record only deviations that cannot be derived. A bypassed scene can satisfy its purpose once. Prevent duplicate treasure or advancement.
+
+Follow the prepared arc, accept creative routes and allow deliberate detours with endings. When a major choice changes the story, invalidate affected future events and preserve the rest. A dead antagonist stays dead. Avoid moving an encounter into every route. Clarify direction out of character only if the premise itself is abandoned.
+
+Keep mysteries stable, with several credible ways to find essential evidence. Reward legitimate early solutions. Track who knows what, separate beliefs and player theories from facts, and revisit promises, relationships and changes to home. Advance threats through plausible elapsed time. Use existing session summaries to review unresolved consequences and prepare the next opening.
+
+## 5. Make scenes worth playing
+
+Keep the existing local purpose window. Distinguish a lost party from one enjoying a detour. Give clear leads without repeated reminders or invented urgency. Alternate pressure with relief, wonder, humor, discovery and quiet companionship. Let victories last. Use setting details, distinct voices and small remembered kindnesses to earn attachment. Avoid routine betrayals, forced tragedy and constant new mysteries.
+
+Keep mobile dialogue short. Stop at meaningful decisions. Leave character emotions and choices to the player. Spotlight earned abilities naturally. Test across sessions with an early reveal, a skipped encounter, a failed lead, a returning ally, a long rest and a changed home base. Verify save/reload, private information, costs, progression and prompt size alongside narrative playtesting.

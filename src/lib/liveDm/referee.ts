@@ -131,8 +131,8 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           ease=EASE_ORDER[Math.max(0,Math.min(3,EASE_ORDER.indexOf(ease)+shift))];
         }
         const trained=r.trained===true&&r.skill!=='perception',may=state.party.filter(p=>canTry(p,{skill:String(r.skill),trained}));
-        if(trained&&!may.length){
-          const why='Nobody in the party who can act is trained in '+skillLabel(r.skill)+'.';
+        if(!may.length){
+          const why=trained?'Nobody in the party who can act is trained in '+skillLabel(r.skill)+'.':'Nobody can roll '+skillLabel(r.skill)+' right now.';
           state={...state,log:[...state.log,{kind:'engine',tone:'plain',text:why+' This needs another way.'}]};refuse(why+' It cannot be tried like that.');break;
         }
         const hero=may.find(p=>p.name.toLowerCase()===str(r.hero,60).toLowerCase());
@@ -157,7 +157,11 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           else if(foes.length>1)foes=foes.slice(0,-1);
           else break;
         }
-        state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:worldFoesXp(world,foes,level)}};
+        // Even the weakest available foe can exceed the budget. Never force that encounter.
+        const total=worldFoesXp(world,foes,level);
+        if(total>cap){refuse('This fight exceeds the party budget. Signal the danger and offer a safe way around it.');break;}
+        if(total===0){refuse('No tactical fight needed. Narrate the trivial opposition and preserve any separate objective.');break;}
+        state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:total}};
         break;
       }
       case 'interpret':case 'cast':case 'use':case 'break':{

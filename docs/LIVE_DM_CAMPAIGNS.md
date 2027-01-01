@@ -1,5 +1,7 @@
 # Writing a live DM campaign
 
+See the [shared Live DM improvement plan](LIVE_DM_PLAN.md) for referee, campaign and narration priorities.
+
 A live campaign is a skeleton the AI DM improvises around. You write JSON; no code changes are needed. The rules engine still rolls every die and keeps every secret.
 
 **Status:** live campaigns exist only in builds made with `VITE_LIVE_DM=1`. Every other build leaves the code out entirely, so the normal game stays offline. `AGENTS.md` allows live AI in this area; `scripts/live-ai-allowed.json` lists it and `scripts/check-no-live-ai.mjs` enforces it.

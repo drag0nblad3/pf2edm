@@ -1,5 +1,6 @@
 // @ts-expect-error Bun supplies this module at run time.
 import {expect,test} from 'bun:test';
+import {searchCreatures} from '../src/lib/bestiary';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {OPENING,TAVERN_WORLD,TAVERN_TILES,buildTavernFight,type FoePick} from '../src/lib/liveDm/tavernStory';
 import {applyDmRequests,newTavern,rollCheck,settleRoll,liveCheckModifier,type TavernState} from '../src/lib/liveDm/referee';
@@ -44,6 +45,23 @@ test('fights are held to the budget',()=>{
   expect(applyDmRequests(start(),[{do:'fight',foes:['pirate','pirate','pirate']}],'player').pendingFight!.foes.map(f=>f.kind)).toEqual(['pirate','dockhand']);
   expect(applyDmRequests(start(),[{do:'fight',foes:['dragon']}],'player').pendingFight).toBeNull();
 });
+test('a scene with no affordable foe or only zero-XP opposition never starts a battle',()=>{
+  const foe=searchCreatures({minLevel:7,maxLevel:7,limit:1})[0];
+  const world={...TAVERN_WORLD,weakest:'solo',foes:{solo:{id:foe.id,name:foe.name}}};
+  const ask=(level:number,dangerous:boolean)=>{
+    const s=start();
+    s.party=s.party.map(p=>({...p,level}));
+    return applyDmRequests(s,[{do:'fight',foes:['solo'],dangerous}],'player',world);
+  };
+  for(const result of [ask(1,true),ask(4,false),ask(12,false)]){
+    expect(result.pendingFight).toBeNull();
+    expect(result.fightsDone).toBe(0);
+    expect(result.clues).toEqual([]);
+    expect(result.refusals).toHaveLength(1);
+  }
+  expect(ask(4,true).pendingFight?.xp).toBe(120);
+  expect(ask(11,false).pendingFight?.xp).toBe(10);
+});
 test('replies parse while streaming and when malformed',()=>{
   const raw='Rain.\n[Maren Tull] "Hm."\n@@ [{"do":"note","text":"a"}]';
   expect(proseOf('Rain.\n@')).toBe('Rain.');expect(parseDmReply(raw).requests).toHaveLength(1);expect(parseDmReply(raw).text).not.toContain('@@');
@@ -80,6 +98,25 @@ test('the DM is told what each hero can do, and what they have left',()=>{
   expect(line).toContain('Healer’s Toolkit');expect(line).not.toContain('Minor Healing Potion');expect(sent).toContain('Thieves’ Toolkit');
   const ezren=sent.slice(sent.indexOf('- Ezren'));expect(ezren).toMatch(/prepared: [^;]*Force Barrage/);expect(ezren).toMatch(/known but not ready today: [^\n]*Fear/);
   for(const part of ['CAN THEY DO IT?','LIMITS.','TIME.'])expect(dmTurns(s,'player')[0].content).toContain(part);
+});
+test('ordinary checks need a playable roller, including on incomplete sheets',()=>{
+  const s=start(),pc=s.party[0],ask=(skill:string)=>applyDmRequests(s,[{do:'check',skill}],'player');
+  s.party=s.party.map(p=>({...p,currentHp:0}));
+  for(const skill of ['perception','society']){
+    const refused=ask(skill);
+    expect(refused.pendingCheck).toBeNull();
+    expect(refused.refusals[0]).toContain('Nobody can roll');
+    expect(refused.tried).toEqual([]);
+  }
+  const incomplete=structuredClone(pc);
+  Reflect.deleteProperty(incomplete.skills,'society');
+  s.party=[incomplete];
+  expect(ask('society').pendingCheck).toBeNull();
+  expect(rollCheck(ask('perception'),pc.id,()=>10).lastRoll?.heroId).toBe(pc.id);
+  s.party=[incomplete,...party.filter(p=>p.id!==pc.id)];
+  const ready=ask('society');
+  expect(rollCheck(ready,pc.id,()=>10)).toBe(ready);
+  expect(rollCheck(ready,s.party[1].id,()=>10).lastRoll?.heroId).toBe(s.party[1].id);
 });
 test('a check that needs training is only for trained heroes',()=>{
   const ask={do:'check',skill:'thievery',trained:true,hero:'Valeros'},s=applyDmRequests(start(),[ask],'player'),has=(n:string)=>s.party.find(p=>p.name===n)!;
