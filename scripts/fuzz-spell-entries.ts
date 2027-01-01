@@ -49,7 +49,10 @@ function pinned(option:Option,rank:number,land:number):{table:Table;healing:numb
  const sums=new Map<string,number>();
  let healing=0;
  const best=(cell:string,value:number)=>sums.set(cell,Math.max(sums.get(cell)??0,value));
- for(const rule of option.rules as readonly PinnedRule[]){
+ for(const printed of option.rules as readonly PinnedRule[]){
+  // A named bonus raised against a trait is the higher of the two there.
+  const named=printed as PinnedRule&{slug?:string;mode?:string},raisedBy=named.key==='AdjustModifier'&&named.mode==='add'&&typeof named.value==='number'?(option.rules as readonly (PinnedRule&{slug?:string})[]).find(r=>r.key==='FlatModifier'&&r.slug===named.slug):undefined;
+  const rule:PinnedRule=raisedBy&&typeof raisedBy.value==='number'?{...raisedBy,value:raisedBy.value+Number(named.value),predicate:named.predicate}:printed;
   // "Will saves against mental effects": a bonus only to saves against something with one of the traits.
   const against=rule.key==='FlatModifier'&&[rule.selector??[]].flat().every(s=>[...saves,'saving-throw'].includes(s))?[...JSON.stringify(rule.predicate??[]).matchAll(/"([^"]+)"/g)].map(m=>m[1]).filter(o=>o!=='or'):[];
   if(against.length&&against.every(o=>o.startsWith('item:trait:'))){
@@ -159,7 +162,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
  const review=(overrides.entries as EntryOverrides)[doc.id],native=!!review?.native,effect=native?review.printed&&found?ownShape(found):{...doc,system:{...doc.system,rules:[]}}:found;
  if(!effect)return {...none,failures:[entry.sourceId+': no pinned effect']};
  const traits:string[]=system.traits.value,cantrip=traits.includes('cantrip'),words=plain(String(system.description.value)),focus=traits.includes('focus'),tradition=(system.traits.traditions?.[0]??'divine') as SpellEntry['tradition'] as 'divine';
- const wanted=native?'':String(system.target?.value??''),perAction=system.time.value==='1 to 3',cost=perAction?1:Number(system.time.value),others=Number(/Heightened \((\d)\w\w\) The spell's range is touch and it targets 1 willing creature/.exec(plain(system.description.value))?.[1]??11);
+ /** A weapon in the caster's own hands aims at the caster. */const aimed=String(system.target?.value??''),wanted=native||/^1 (?:\w+ )?weapon you are wielding$/.test(aimed)?'':aimed,perAction=system.time.value==='1 to 3',cost=perAction?1:Number(system.time.value),others=Number(/Heightened \((\d)\w\w\) The spell's range is touch and it targets 1 willing creature/.exec(plain(system.description.value))?.[1]??11);
  // How many the text lets the caster pick at a rank, or the emanation that reaches every ally.
  const most=(rank:number)=>[...[/^(?:U|u)p to (\d+) /.exec(wanted)?.[1]].filter(n=>n!==undefined).map(Number),...[...words.matchAll(/Heightened \((\d)\w\w\) You can target up to (\d+)/g)].filter(m=>rank>=Number(m[1])).map(m=>Number(m[2]))].at(-1)??1;
  const around=system.area&&!native?Number(system.area.value):0,meToo=/\b[Yy]ou and (?:all|any|your) allies in the area/.test(words),held=system.duration.sustained===true;

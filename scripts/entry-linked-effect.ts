@@ -24,6 +24,18 @@ export function variantHolds(p:unknown,chosen:string,flag:string):boolean|undefi
 export const mentions=(p:unknown,flag:string)=>flag!==''&&JSON.stringify(p??[]).includes('"'+flag+':');
 export const canonical=(raw:unknown):unknown=>typeof raw==='string'?canonicalWornOption(raw):Array.isArray(raw)?raw.map(canonical):raw&&typeof raw==='object'?Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,canonical(v)])):raw;
 
+/** "+1 to all saves, which increases to +2 against emotion effects": the raised
+ * bonus is a second one of the same type, and the higher of the two counts. */
+export function separateRaises<T extends LinkedSource>(effect:T):T{
+ const all=(effect.system.rules??[]) as Rule[],raised=(r:Rule)=>{
+  const [base,...more]=all.filter(x=>x.key==='FlatModifier'&&x.slug!==undefined&&x.slug===r.slug);
+  return r.key==='AdjustModifier'&&r.mode==='add'&&r.predicate!==undefined&&base&&!more.length&&base.predicate===undefined&&['status','circumstance','item'].includes(String(base.type))&&typeof base.value==='number'&&typeof r.value==='number'&&base.value>0&&r.value>0
+   ?{...base,slug:base.slug+'-raised',value:base.value+r.value,predicate:r.predicate}:r;
+ };
+ const rules=all.map(raised);
+ return rules.some((r,i)=>r!==all[i])?{...effect,system:{...effect.system,rules}}:effect;
+}
+
 /** The effect as this item applies it: a choice between the item's own
  * strengths is settled by its name, and upgrades by the strength. */
 export function variantRules(item:LinkedSource,effect:LinkedSource):readonly Rule[]|{refused:string}{

@@ -35,6 +35,8 @@ const plain=(doc:SourceDoc)=>String(doc.system.description?.value).replace(/@UUI
 function publishedStage(said:string):PoisonStage{
   // A bleed that returns every few hours is listed as not played.
   said=said.replace(/,? and you take @Damage\[\d+d\d+\[bleed\]\]\{[^}]*\} every \[\[[^\]]*\]\]\{1d4 hours\}/,'');
+  // That drained stays until the cure is listed as not played.
+  said=said.replace(/ and can.t recover from the drained condition until the disease is cured/,'');
   const clots=/the DC to recover from persistent bleed is increased by (\d)/.exec(said);
   const bleed=/(\d+d\d+) persistent bleed damage/i.exec(said)?.[1],held=/ and the creature can.t reduce its Sickened value below 1/i.exec(said)?.[0],blind=/Blinded for 1 minute/i.exec(said)?.[0];
   const part=said.replace(/\|traits:[a-z,]+/,'').replace(bleed?bleed+' persistent bleed damage':'','').replace(held??'','').replace(clots?.[0]??'','').replace(blind??'','');
@@ -48,10 +50,10 @@ function publishedStage(said:string):PoisonStage{
 }
 /** The affliction a spell prints, with the caster's DC; its save is the spell's. */
 export function publishedSpellAffliction(doc:SourceDoc,dc:number):(PublishedPoison&{name:string;kind:'poison'|'disease';immuneSeconds?:number;bleedHolds:boolean;/** The first stage after a critical failure and a failure. */starts:readonly number[]})|undefined{
- const text=plain(doc).split(/Heightened|PFS Note/)[0].replace(/\s+/g,' ').replace(/(Stage \d.*?) Critical Success .*/,'$1'),head=/([A-Z][a-z]+(?: [A-Z][a-z]+)*)\s*\(([a-z, ]+)\)\s+Level \d+/.exec(text),[,...parts]=text.split(/Stage\s+\d\s/);
+ const text=plain(doc).split(/Heightened|PFS Note/)[0].replace(/\s+/g,' ').replace(/(Stage \d.*?) Critical Success .*/,'$1'),head=/([A-Z][a-z’']+(?: [A-Z][a-z’']+)*)\s*\(([a-z, ]+)\)\s+(?:Level \d+|(?=Stage 1\s))/.exec(text),[,...parts]=text.split(/Stage\s+\d\s/);
  if(!head||!parts.length)return;
  const most=/Maximum Duration\s+(\d+) (round|minute|hour)s/.exec(text),immune=/is immune to [a-z ]+ for (\d+) week/i.exec(text);
- const starts=['Critical Failure','(?<!Critical )Failure'].map(d=>Number(new RegExp(d+' [^.]*? at stage (\\d)').exec(plain(doc).replace(/\s+/g,' '))?.[1]));
+ const starts=['Critical Failure','(?<!Critical )Failure'].map(d=>Number(new RegExp(d+' (?:[^.]*\\. )??[^.]*? at stage (\\d)').exec(plain(doc).replace(/\s+/g,' '))?.[1]));
  return {starts,name:head[1],kind:/poison/.test(head[2])?'poison':'disease',save:doc.system.defense.save.statistic,dc,seconds:most?Number(most[1])*lengths[most[2]]:Infinity,stages:parts.map(publishedStage),...(immune?{immuneSeconds:Number(immune[1])*604800}:{}),bleedHolds:/below 1 while it.s taking persistent bleed damage/.test(text)};
 }
 /** What the document's own markup says, or an error where it says more. */
