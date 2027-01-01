@@ -54,27 +54,33 @@ function deriveManeuverSources():ManeuverSource[]{
 }
 const revision=dni.archiveRevision;
 const compactSources=new Map((raw as unknown as readonly CompactSource[]).map(c=>[c.id,c]));
-const records:readonly ManeuverSource[]=deriveManeuverSources();
-export const publishedManeuverCatalog=():readonly ManeuverSource[]=>records;
-export const publishedManeuverRecords=(id:string)=>records.filter(r=>r.parentId===id);
+/** Read on first use: the constants this needs import their way back here. */
+let derived:{readonly records:readonly ManeuverSource[];readonly byKey:ReadonlyMap<string,ManeuverSource>;readonly parents:ReadonlySet<string>}|undefined;
+const catalog=()=>{
+ if(!derived){
+  const records=deriveManeuverSources();
+  derived={records,byKey:new Map(records.map(r=>[key(r.parentId,r.weaponId,r.effect),r])),parents:new Set(records.map(r=>r.parentId))};
+ }
+ return derived;
+};
+export const publishedManeuverCatalog=():readonly ManeuverSource[]=>catalog().records;
+export const publishedManeuverRecords=(id:string)=>catalog().records.filter(r=>r.parentId===id);
 const key=(parent:string,weapon:string,effect:ManeuverEffect)=>JSON.stringify([parent,weapon,effect]);
-const byKey=new Map(records.map(r=>[key(r.parentId,r.weaponId,r.effect),r]));
-const parents=new Set(records.map(r=>r.parentId));
-export const isPublishedMultiGrabRoot=(id:string)=>records.filter(r=>r.parentId===id&&(r.effect==='grab'||r.effect==='improved-grab')).length>1;
-export const isPublishedManeuverRoot=(id:string)=>parents.has(id);
-export const isPublishedManeuverWeapon=(id:string,effect:ManeuverEffect)=>records.some(r=>r.weaponId===id&&r.effect===effect);
+export const isPublishedMultiGrabRoot=(id:string)=>catalog().records.filter(r=>r.parentId===id&&(r.effect==='grab'||r.effect==='improved-grab')).length>1;
+export const isPublishedManeuverRoot=(id:string)=>catalog().parents.has(id);
+export const isPublishedManeuverWeapon=(id:string,effect:ManeuverEffect)=>catalog().records.some(r=>r.weaponId===id&&r.effect===effect);
 /** Exact pinned published source and acquisition root, independently checked
  * by encounter checkpoint ownership. The existing maneuver handler owns
  * all action payment, checks, MAP exception, conditions and expiry. */
 export function publishedManeuverWeapon(a:Combatant,w:WeaponAttack,effect:ManeuverEffect):boolean{
  const root=a.monsterSaveRoot;
  if(a.side!=='enemy'||!root||root.revision!==revision||root.actorId!==a.id||root.placementId!==a.sourceEnemyId||!root.placementId)return false;
- const p=byKey.get(key(root.parentId,w.id,effect));if(!p)return false;
+ const p=catalog().byKey.get(key(root.parentId,w.id,effect));if(!p)return false;
  // The stat block must still list the ability as published.
  const ability=a.abilities?.filter(v=>v.name===p.abilityName)??[];
  if(ability.length!==1||ability[0].type!=='manual'||ability[0].actions!==(p.free?'free':1)||ability[0].traits?.length!==0)return false;
  const delta=w.attackBonus-p.attackBonus,packets=w.damageComponents;
- const cohort=records.filter(r=>r.parentId===root.parentId&&r.effect===effect),owned=a.weapons.filter(v=>v.attackEffects?.includes(effect));
+ const cohort=catalog().records.filter(r=>r.parentId===root.parentId&&r.effect===effect),owned=a.weapons.filter(v=>v.attackEffects?.includes(effect));
  return a.weapons.filter(v=>v.id===w.id).length===1&&owned.length===cohort.length&&cohort.every(r=>owned.filter(v=>v.id===r.weaponId).length===1)&&
   w.name===p.name&&w.isRanged===p.isRanged&&w.rangeIncrementFt===p.rangeIncrementFt&&w.reload===0&&w.reachFt===p.reachFt&&verifiedTemplateModifier(a.effectiveCreatureTemplate,delta)!==undefined&&
   w.damageDice===p.damageDice&&w.damageDie===p.damageDie&&w.damageBonus===p.damageBonus+delta&&w.damageType===p.damageType&&
@@ -85,7 +91,7 @@ export function publishedManeuverWeapon(a:Combatant,w:WeaponAttack,effect:Maneuv
 
 /** The success distance a published Push prints for this exact Strike. */
 export function publishedPushDistance(a:Combatant,w:WeaponAttack,effect:'push'|'improved-push'):number|undefined{
- return publishedManeuverWeapon(a,w,effect)?byKey.get(key(a.monsterSaveRoot!.parentId,w.id,effect))!.distanceFt:undefined;
+ return publishedManeuverWeapon(a,w,effect)?catalog().byKey.get(key(a.monsterSaveRoot!.parentId,w.id,effect))!.distanceFt:undefined;
 }
 
 /** A Strike whose only on-hit effect is a published maneuver. Every maneuver
