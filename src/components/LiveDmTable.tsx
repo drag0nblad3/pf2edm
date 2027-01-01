@@ -263,6 +263,9 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">What you know</h3>
       {facts.length?facts.map(f=><p key={f} className="text-sm">{f}</p>):<p className="text-sm text-[#9CA3AF]">Nothing yet. Talk to people.</p>}
     </section>
+    {!!game.history?.(state).length&&<details><summary className="min-h-[44px] flex items-center cursor-pointer text-sm">What has happened</summary>
+      {game.history(state).slice(-40).reverse().map((t,i)=><p key={i} className="py-1 text-sm">{t}</p>)}
+    </details>}
     {game.journal&&<section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">DM's notebook</h3>
       <p className="text-xs text-[#9CA3AF]">Everything the DM has written down. It rereads only the notes that fit the moment. May contain spoilers.</p>
       <details><summary className="min-h-[44px] flex items-center text-sm cursor-pointer">Show {game.journal(state).length} {game.journal(state).length===1?'note':'notes'}</summary>{game.journal(state).map(n=><div key={n.id} className="py-1.5 text-sm"><p><b>{n.title}.</b> {n.text} <span className="text-[#9CA3AF]">{n.detail}</span></p>

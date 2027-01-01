@@ -16,6 +16,7 @@ import {spend} from './supplies';
 import {npcDefenseDc,planSocialInterpretation,settleSocialInterpretation,socialModifier,ownsInterpretedFeat,type SocialCheck,type SocialOutcome,type CoercionAftermath,type CoercionImmunity} from './socialInterpretation';
 import {dmInterpretedEntry} from '../compendium/contentDni';
 import {SeededRandom} from '../rules/core/transactionSupport';
+import type {Chronicle} from './chronicle';
 import {ATTITUDES,TAVERN_WORLD,type Attitude,type FoePick,type World} from './tavernStory';
 
 /** The DM proposes in this vocabulary; everything below decides. Nothing the DM writes changes the game any other way. */
@@ -59,6 +60,8 @@ export interface TavernState {
   socialDay?:number;
   restClock?:RestClock;
   breakMinutes?:number;
+  /** What the game has filed by itself. Older saves gain it with the next reply. */
+  chronicle?:Chronicle;
   calls:number;
   chars:number;
   usage?:Partial<Record<'player'|'result'|'memory'|'recap'|'session',{calls:number;input:number;output:number}>>;

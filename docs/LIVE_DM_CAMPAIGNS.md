@@ -72,7 +72,7 @@ Never invent ids. Look them up. For new campaign-only portraits, place the suppl
 | `startScene` | Id of the first scene |
 | `npcs` | `id`, `name`, `role`, `voice` (who they are), `speech` (how they talk, see below), and optionally `start` (hostile, unfriendly, indifferent, friendly, helpful), `portrait`, `hiddenUntil` (a clue id), `tags` |
 | `arcs` | The medium-term story, in order: `id`, `title` (shown to the player), `levels`, `goal`, `stakes` (what happens if nobody acts) |
-| `threats` | Optional. Trouble that moves on its own: `id`, `title`, `steps`, `stoppedBy` (clue ids), `onRest` (moves each time the party sleeps). The DM sees a step only once it is reached |
+| `threats` | Optional. Trouble that moves on its own: `id`, `title`, `steps`, `stoppedBy` (clue ids), `onRest` (moves each time the party sleeps). Others move when the DM says so, or by themselves when the party first reaches a new scene and no threat has moved for 24 replies; that never takes a threat further than its share of the arcs so far. The DM sees a step only once it is reached |
 | `milestones` | `id`, `title`, `needs` (clue ids), and `levelUp` or `xp`. They complete by themselves |
 | `advancement` | `milestone` (default): each `levelUp` milestone earns one level. `xp`: fights pay their XP, clues 10, milestones their `xp` (80 if unset) |
 | `startingGold` | Party treasury at the start, 24 gp if left out |
@@ -160,7 +160,14 @@ Without firm settings, a live DM makes everybody wordy and poetic. `speech` fixe
 | Medium | One `arc` per level or two | Up to 4 medium plans |
 | Short | Each scene's `goal` | Up to 4 short plans |
 
-The DM always sees all three, writes its own plans as it plays, and reviews them whenever it writes up notes. Its plans never override yours.
+The DM sees its plans as it plays and reviews them whenever it writes up notes. Its plans never override yours.
+
+The game does the structural planning itself (`agenda.ts`), from your milestones, clues and exits:
+- **Next step:** the next milestone within reach, and either the clue here or the open exit that leads towards it. It never mentions a clue from another scene.
+- **What a clue is for:** each locked clue here says which milestone, exit, treasure or clue it leads to.
+- **Plans with a trigger:** the DM can give a plan a `when` (a scene, person or clue id, or a few words). The game keeps it out of the way until that comes up, then hands it back. Short plans lapse after 20 replies and medium ones with their arc.
+- **Rhythm:** a note when play has gone 14 replies without a check, challenge or fight, or has had two fights close together.
+- **Unfinished matters:** every seventh reply, one open promise or thread that nobody has mentioned lately, oldest first.
 
 - **Short campaign:** 1 arc, 5 to 8 scenes, 1 or 2 levels.
 - **Medium:** 3 arcs, 15 to 25 scenes, 3 to 5 levels.
@@ -195,14 +202,18 @@ At natural lulls the DM may propose a 1–14 day montage in a safe scene. The pl
 ## How the DM remembers
 The DM starts every reply knowing only what is put in front of it.
 
-1. **Always sent:** premise, plot, the arc, the scene, its plans, active threats, the party, the last 18 messages, the newest two recaps and two chapter summaries, and notes the player pinned.
-2. **Sent when relevant:** up to 14 notes, about 1,200 tokens, plus clues from earlier scenes.
+1. **Always sent:** premise, plot, the arc, the scene, its plans, active threats, the party, the last 16 messages, a short digest of anything older that is not in a recap yet, the newest two recaps and two chapter summaries, and notes the player pinned.
+2. **Sent when relevant:** up to 14 notes, about 900 tokens, clues from earlier scenes, and what the game's own record says about this place, the people in it and whoever is being talked about.
 3. **Kept, not sent:** everything else. The DM can look a note up, at the cost of one extra reply.
 
-Notes have a kind (person, place, faction, item, promise, thread, fact, recap, chapter), tags and a weight from 1 to 3. Every 36 or so entries the DM writes up older play and reviews its plans. When an arc ends it also writes a chapter summary.
+**The game keeps its own record** (`chronicle.ts`), without any AI. It files every line the referee announces (clues, checks with their reason, fights, challenges, attitudes, treasure, travel, rest) by place and person. Anything new the referee announces is filed too. It also remembers everybody who speaks, where they were last seen, and the manner an invented person was given, so they sound the same when they return. A promise in the player's own words ("we promise to…", "you have our word") becomes an open note. The player can read the record under *What has happened* in the scene menu. Older saves start it from what their log still shows.
+
+The DM's notes are only for what the game cannot know: what it invented, what people want, debts and jokes. "Fenn" and "Old Fenn" share one note.
+
+Notes have a kind (person, place, faction, item, promise, thread, fact, recap, chapter), tags and a weight from 1 to 3. Every 48 or so entries the DM writes up older play and reviews its plans. When an arc ends it also writes a chapter summary.
 
 **Two ways to choose notes**, switched in the scene menu:
-- *Matched by words* (default): code compares tags and words with the moment. Free and instant, but misses indirect references.
+- *Matched by words* (default): code compares tags and words with the moment. The player's newest message and rare words count for more, and notes that name what the best matches are about come along. Free and instant, but can miss very indirect references.
 - *AI-picked*: a small extra AI call reads the titles and tags and picks. Slower, uses more of the player's limit, and starts once there are 8 notes.
 
 To compare them, play the same campaign for a while each way. Watch how often the DM forgets something, the "had to look something up" count, and the token count in the menu. The player can pin or delete any note.
@@ -212,7 +223,7 @@ Authors only need good `tags` on scenes and NPCs. Saves live in the player's bro
 ## Building it
 `VITE_LIVE_DM=1 WAYFINDER_BASE=./ bunx vite build` makes the version for a Claude artifact. The page must be published with the `sample` capability, and only the art it needs has to be uploaded. `src/lib/liveDm/connection.ts` is the only file that knows about Claude; another AI service needs only another connection there.
 
-Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `speech.ts` (how people talk), `pacing.ts` (how often the DM points to the plot), `feasibility.ts` (what heroes can try), `supplies.ts` (spells and items used in conversation), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
+Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `chronicle.ts` (the game's own record of events and people), `agenda.ts` (next step, triggers, rhythm), `notebook.ts` (the DM's notes), `speech.ts` (how people talk), `pacing.ts` (how often the DM points to the plot), `feasibility.ts` (what heroes can try), `supplies.ts` (spells and items used in conversation), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
 
 ## Known limits
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.

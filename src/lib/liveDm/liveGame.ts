@@ -6,9 +6,11 @@ import type {CombatCompletionPayload} from '../rules/integration/encounterSettle
 import {exploringParty} from '../rules/exploration/standingEffects';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
 import {CLUES,NPCS,OPENING,TAVERN_WORLD,buildTavernFight,type StoryNpc,type World} from './tavernStory';
+import {historyLines,newChronicle,remember} from './chronicle';
+import {strangerSpeech} from './speech';
 import {applyDmRequests,newTavern,settleFight,settleRoll,type PendingFight,type TavernState} from './referee';
 import type {Activity,ActivityResult} from './activities';
-import {dmTurns,type DmTurn} from './dmPrompt';
+import {dmTurns,tavernTurn,type DmTurn} from './dmPrompt';
 
 export function canChooseActivity(pc:CharacterSheet,choice:ExplorationActivity){
   return canParticipate(pc)&&choice!=='Deception Initiative (GM)'&&(choice!=='Detect Magic'||detectMagicExplorationRank(pc)>0);
@@ -52,13 +54,23 @@ export interface LiveGame<S extends TavernState> {
   resumeDowntime?(state:S,projects:readonly string[]):S;
   /** One of the normal game's challenge scenes, waiting to be played. */
   activity?(state:S):Activity|null;settleActivity?(state:S,result:ActivityResult):S;declineActivity?(state:S):S;
+  /** What has happened, as the game recorded it: only what was announced at the table. */
+  history?(state:S):string[];
   journal?(state:S):{id:string;title:string;text:string;detail:string;pinned:boolean}[];
+}
+/** The tavern keeps the same record as a campaign; it has one scene and no notebook. */
+function kept(before:TavernState,after:TavernState):TavernState {
+  // The reply is already in the log here; the manner was offered before it was written.
+  const told=before.log.at(-1)?.kind==='dm'?before.log.length-1:before.log.length;
+  const {state,vows}=remember(before,after,{turn:tavernTurn(after),scene:TAVERN_WORLD.sceneId!,npcs:NPCS,stranger:strangerSpeech(told)});
+  return vows.length?{...state,notes:[...state.notes,...vows.map(v=>`${v.hero} promised: "${v.text}"`)].slice(-14)}:state;
 }
 export const TAVERN_GAME:LiveGame<TavernState>={
   key:'live-dm-tavern',canRestart:true,allNpcs:NPCS,victory:'The last of them goes down among the broken stools.',
   title:()=>'The Tilted Keg',subtitle:s=>`Live DM · ${s.clues.length} of ${CLUES.length} clues`,image:()=>FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap,
-  fresh:(party,run)=>queueSceneNotices(newTavern(exploringParty(party),OPENING,run),TAVERN_WORLD),world:()=>TAVERN_WORLD,
+  fresh:(party,run)=>queueSceneNotices({...newTavern(exploringParty(party),OPENING,run),chronicle:newChronicle(TAVERN_WORLD.sceneId!)},TAVERN_WORLD),world:()=>TAVERN_WORLD,
   facts:s=>CLUES.filter(c=>s.clues.includes(c.id)).map(c=>c.known),
-  wantsFollowUp:s=>!!s.interpretationReply,turns:dmTurns,apply:(s,r,after)=>applyDmRequests(s,r,after),settleRoll:s=>settleRoll(s),settleFight:(s,p)=>settleFight(s,p),
+  wantsFollowUp:s=>!!s.interpretationReply,turns:dmTurns,apply:(s,r,after)=>kept(s,applyDmRequests(s,r,after)),settleRoll:s=>kept(s,settleRoll(s)),settleFight:(s,p)=>kept(s,settleFight(s,p)),
+  history:s=>historyLines(s.chronicle),
   buildFight:(_,f,level)=>buildTavernFight(f.id,f.foes,level,f.reason),
 };
