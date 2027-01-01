@@ -176,8 +176,20 @@ test('authored challenges start only when listed, and their outcome opens clues'
   expect(settleActivity(c,r,{won:false,flags:[],summary:'Lost.'}).clues).toEqual([]);
   expect(sent(declineActivity(r))).toContain('chose not to play');expect(applyCampaignRequests(c,declineActivity(r),[{do:'start',activity:'race-the-tide'}],'player').activity).not.toBeNull();
 });
-test('challenges the DM invents are playable, fair and limited to one a scene',()=>{
-  for(const level of [1,5,12])for(const kind of ['chase','infiltration'] as const){const a=inventActivity('own:x',{kind,title:'T',quarry:'a thief',stages},level);if(typeof a==='string')throw Error(a);if(level===1&&a.scene.type!=='hazard'){const w=rate(a.scene as never,'win:own:x');expect(w).toBeGreaterThan(.35);expect(w).toBeLessThan(.98);}}
+// Each simulated challenge gets the standard test timeout and its own failure report.
+for(const kind of ['chase','infiltration'] as const)test(`DM-invented ${kind} is playable and fair`,()=>{
+  for(const level of [1,5,12]){
+    const a=inventActivity('own:x',{kind,title:'T',quarry:'a thief',stages},level);
+    if(typeof a==='string')throw Error(a);
+    expect(a.scene.type).toBe(kind);
+    if(level===1&&a.scene.type!=='hazard'){
+      const w=rate(a.scene as never,'win:own:x');
+      expect(w).toBeGreaterThan(.35);
+      expect(w).toBeLessThan(.98);
+    }
+  }
+});
+test('DM-invented influence is playable and challenges are limited to one a scene',()=>{
   const inf=inventActivity('own:x',{kind:'influence',title:'T',stages:[{options:opts('diplomacy','religion','society','intimidation')}]},1,{id:'sela',name:'Sela',role:'r'});if(typeof inf==='string')throw Error(inf);const w=rate(inf.scene as never,'win:own:x');expect(w).toBeGreaterThan(.35);
   expect(typeof inventActivity('x',{kind:'chase',stages:[{options:opts('juggling','perception')}]},1)).toBe('string');expect(typeof inventActivity('x',{kind:'influence',stages},1)).toBe('string');
   let r=applyCampaignRequests(c,start(),[{do:'challenge',kind:'influence',title:'Plead',npc:'sela',clue:'keeper-debt',stages:[{options:opts('diplomacy','society')}]}],'player');
