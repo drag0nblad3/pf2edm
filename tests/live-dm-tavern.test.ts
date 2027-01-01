@@ -8,6 +8,9 @@ import {recordUsage,dmTurns,parseDmReply,proseLines,proseOf} from '../src/lib/li
 import {failureMessage} from '../src/lib/liveDm/connection';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {chooseActivity} from '../src/lib/liveDm/liveGame';
+import {exploringParty} from '../src/lib/rules/exploration/standingEffects';
+import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationSetup';
 import {heroLine} from '../src/lib/liveDm/feasibility';
 import {queueSceneNotices,finishCoercion} from '../src/lib/liveDm/socialInterpretation';
 import {simulateEncounter} from '../scripts/campaign-sim/encounter';
@@ -181,6 +184,49 @@ test('a check that needs training is only for trained heroes',()=>{
 const hero=(s:TavernState,n:string)=>s.party.find(p=>p.name===n)!;
 const act=(s:TavernState,r:object,after:'player'|'result'='player')=>applyDmRequests(s,[r],after,undefined,()=>4);
 const hurt=()=>{const s=start();hero(s,'Valeros').currentHp=5;return s;};
+test('breaks settle renewable resources once, exclude incapacitated heroes and survive reload',()=>{
+  const s=start(),v=hero(s,'Valeros'),k=hero(s,'Kyra'),m=hero(s,'Merisiel');
+  v.currentHp=v.maxHp;v.persistentConditions=[{name:'Wounded',value:1}];
+  v.className='Alchemist';v.daily={...v.daily,vials:{current:1,max:4}};
+  k.focusPointsCurrent=k.focusPointsMax;k.persistentConditions=[{name:'Cursebound',value:2}];
+  m.currentHp=0;m.focusPointsMax=1;m.focusPointsCurrent=0;
+  const pause={do:'break'};
+  const first=act(s,pause);
+  expect(first.breakMinutes).toBe(10);
+  expect(hero(first,'Valeros').persistentConditions).toEqual([]);
+  expect(hero(first,'Kyra').persistentConditions).toEqual([{name:'Cursebound',value:1}]);
+  expect(hero(first,'Valeros').daily?.vials?.current).toBe(3);
+  expect(hero(first,'Merisiel').focusPointsCurrent).toBe(0);
+  const second=act(JSON.parse(JSON.stringify(first)),pause);
+  expect(second.breakMinutes).toBe(20);
+  expect(hero(second,'Valeros').daily?.vials?.current).toBe(4);
+  expect(hero(second,'Kyra').persistentConditions).toEqual([]);
+  expect(applyDmRequests(s,[pause,pause],'player').breakMinutes).toBeUndefined();
+  expect(act(first,pause,'result').breakMinutes).toBe(10);
+  expect(act(act(first,{do:'check',skill:'society'}),pause).breakMinutes).toBe(10);
+});
+test('activity choice survives reload and feeds combat without retroactive changes',()=>{
+  const s=start(),id=hero(s,'Valeros').id;
+  const quiet=chooseActivity(s,id,'Search');
+  expect(chooseActivity(quiet,id,'Detect Magic')).toBe(quiet);
+  expect(chooseActivity(quiet,id,'Deception Initiative (GM)')).toBe(quiet);
+  expect(encounterScoutFacts(exploringParty(quiet.party),[]).hasPartyScout).toBe(false);
+  const restored:TavernState=JSON.parse(JSON.stringify(chooseActivity(quiet,id,'Scout')));
+  expect(encounterScoutFacts(exploringParty(restored.party),[]).hasPartyScout).toBe(true);
+  const fighting=act(restored,{do:'fight',foes:['pirate']});
+  expect(fighting.pendingFight).not.toBeNull();
+  expect(chooseActivity(fighting,id,'Defend')).toBe(fighting);
+});
+test('hero context includes exploration and only sends the interpretation protocol when applicable',()=>{
+  const s=start(),v=hero(s,'Valeros');
+  v.explorationActivity='Avoid Notice';
+  const context=()=>dmTurns(s,'player').map(t=>t.content).join(' ');
+  expect(context()).toContain('Avoid Notice');
+  expect(context()).not.toContain('DM INTERPRETED:');
+  v.feats=[...v.feats,classifyImportedFeat('Group Impression','Skill',1)];
+  expect(context()).toContain('DM INTERPRETED:');
+  expect(context()).toContain('Group Impression');
+});
 test('a spell cast in conversation costs its slot, heals, and runs out',()=>{
   let s=act(hurt(),{do:'cast',hero:'Kyra',spell:'heal',target:'Valeros'});
   expect(hero(s,'Valeros').currentHp).toBe(17);expect(s.log.at(-1)!.text).toBe('Kyra casts Heal (3 left). Valeros regains 12 HP.');

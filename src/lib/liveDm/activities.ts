@@ -5,6 +5,7 @@ import {resolveChallengeCheck} from '../campaigns/challengeChecks';
 import type {DieRoller} from '../rules/resolution/checks';
 import {newRestClock} from '../restTracking';
 import {ALL_SKILLS} from '../pf2eRules';
+import {npcDefenseDc} from './socialInterpretation';
 import {checkDc,degreeLabel,skillLabel,type Degree,type Ease} from './referee';
 
 /** The normal game's own challenge scenes, playable in the middle of a live one. */
@@ -38,13 +39,13 @@ export function authoredActivity(a:ActivityFile,place:string,portraits:(id:strin
 }
 
 const text=(v:unknown,max:number,otherwise='')=>typeof v==='string'&&v.trim()?v.trim().replace(/\s+/g,' ').slice(0,max):otherwise;
-const EASES:readonly Ease[]=['easy','standard','hard','extreme'];
-const ease=(v:unknown):Ease=>EASES.includes(v as Ease)?v as Ease:'standard';
+const EASES:readonly Ease[]=['easy','standard','hard'];
+const ease=(v:unknown):Ease=>v==='extreme'?'hard':EASES.includes(v as Ease)?v as Ease:'standard';
 const isSkill=(v:unknown):v is SkillKey=>ALL_SKILLS.some(s=>s.key===v);
 const DAMAGE=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','void'];
 interface Idea {label:string;skill:SkillKey;dc:number;text:string}
 /** Builds a challenge from the DM's own idea. It supplies words, skills and rough difficulty; every number is set here. */
-export function inventActivity(id:string,r:Record<string,unknown>,level:number,npc?:{id:string;name:string;role:string;portraitUrl?:string}):Activity|string {
+export function inventActivity(id:string,r:Record<string,unknown>,level:number,npc?:{id:string;name:string;role:string;portraitUrl?:string;perceptionDc?:number;willDc?:number}):Activity|string {
   const kind=r.kind as ActivityKind;
   if(!KINDS.includes(kind))return 'A challenge must be influence, chase, infiltration or hazard.';
   const ideas=(v:unknown):Idea[]=>(Array.isArray(v)?v:[]).flatMap(o=>{
@@ -52,6 +53,9 @@ export function inventActivity(id:string,r:Record<string,unknown>,level:number,n
     return isSkill(x.skill)&&text(x.label,90)?[{label:text(x.label,90),skill:x.skill,dc:checkDc(ease(x.difficulty),level),text:text(x.text,200)}]:[];
   }).slice(0,kind==='influence'?6:4);
   const stages=(Array.isArray(r.stages)?r.stages:[]).map(s=>{const x=(s??{}) as Record<string,unknown>;return {title:text(x.title,60,'Obstacle'),text:text(x.text,300),options:ideas(x.options)};}).filter(s=>s.options.length>=2).slice(0,5);
+  // Only improvised content. Leave a standard route through every mandatory stage.
+  const standard=checkDc('standard',level);
+  for(const stage of stages)if(stage.options.every(o=>o.dc>standard))stage.options[0].dc=standard;
   const all=stages.flatMap(s=>s.options),title=text(r.title,70,'A sudden challenge'),narration=text(r.intro,500,title),common={id,title,location:'',narration,nextNodeId:''};
   const done=(scene:ActivityScene,who?:string):Activity=>({id,kind,title,scene,win:[],lose:[],npc:who,xp:XP[kind],ownIdea:true});
   if(kind==='chase'||kind==='infiltration'){
@@ -69,8 +73,7 @@ export function inventActivity(id:string,r:Record<string,unknown>,level:number,n
     if(!npc)return 'An influence scene needs the id of somebody who is here.';
     const skills=all.filter((o,i)=>all.findIndex(x=>x.skill===o.skill)===i);
     if(skills.length<2)return 'An influence scene needs at least 2 different skills that could sway them.';
-    const hard=checkDc('standard',level);
-    return done({...common,type:'influence',totalRounds:3,npcs:[{id:npc.id,name:npc.name,role:npc.role,portraitUrl:npc.portraitUrl,appearance:narration,perceptionDC:hard,willDC:hard,discoverySkills:[],influenceSkills:skills.map(o=>({skill:o.skill,dc:o.dc,note:o.label})),biases:[],weaknesses:[],resistances:[],
+    return done({...common,type:'influence',totalRounds:3,npcs:[{id:npc.id,name:npc.name,role:npc.role,portraitUrl:npc.portraitUrl,appearance:narration,perceptionDC:npcDefenseDc(npc,'perception',level),willDC:npcDefenseDc(npc,'will',level),discoverySkills:[],influenceSkills:skills.map(o=>({skill:o.skill,dc:o.dc,note:o.label})),biases:[],weaknesses:[],resistances:[],
       thresholds:[{points:4,rewardTitle:'Coming round',rewardDescription:npc.name+' warms to the party.',setsFlag:'win:'+id},{points:8,rewardTitle:'Won over',rewardDescription:npc.name+' is firmly on their side.',setsFlag:'great:'+id}]}]},npc.id);
   }
   if(!all.length)return 'A hazard needs at least 1 way to deal with it, using a real skill.';

@@ -4,6 +4,14 @@ See the [shared Live DM improvement plan](LIVE_DM_PLAN.md) for referee, campaign
 
 A live campaign is a skeleton the AI DM improvises around. You write JSON; no code changes are needed. The rules engine still rolls every die and keeps every secret.
 
+## Exploration and recovery
+
+Open **Exploration and recovery** in the scene menu to choose each hero's standing activity between actions. The sheet carries it into combat and the DM receives the activity name. Repeated Detect Magic requires at-will access. The picker cannot authorize GM-only deception. A stance alone never opens a clue.
+
+Safe campaign scenes offer a local ten-minute break without an AI call. Elsewhere the DM can confirm a quiet interval using a single `break` request. The same resolver handles Refocus, Cursebound, versatile vials and clearing Wounded after sufficient rest at full HP. The recorded minutes count breaks since rest or downtime, not all elapsed time. These breaks do not perform Treat Wounds, repair equipment, grant daily preparations or advance every timed effect.
+
+Improvised challenges cap difficulty at hard and retain at least one option at standard or easier per stage. Authored DCs remain unchanged. Improvised influence uses recorded NPC Perception and Will defenses when available.
+
 ## Encounter and check limits
 
 The shared referee checks the final group against the deployed party. The table gives encounter costs before normalizing awards to four heroes.

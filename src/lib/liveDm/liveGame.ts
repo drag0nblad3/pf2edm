@@ -1,5 +1,7 @@
 import {queueSceneNotices} from './socialInterpretation';
-import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
+import {detectMagicExplorationRank} from '../rules/exploration/utilitySpellAccess';
+import {canParticipate} from '../campaigns/challengeChecks';
+import type {CharacterSheet,CombatEncounterData,ExplorationActivity} from '../../types/pf2e';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 import {exploringParty} from '../rules/exploration/standingEffects';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
@@ -7,6 +9,16 @@ import {CLUES,NPCS,OPENING,TAVERN_WORLD,buildTavernFight,type StoryNpc,type Worl
 import {applyDmRequests,newTavern,settleFight,settleRoll,type PendingFight,type TavernState} from './referee';
 import type {Activity,ActivityResult} from './activities';
 import {dmTurns,type DmTurn} from './dmPrompt';
+
+export function canChooseActivity(pc:CharacterSheet,choice:ExplorationActivity){
+  return canParticipate(pc)&&choice!=='Deception Initiative (GM)'&&(choice!=='Detect Magic'||detectMagicExplorationRank(pc)>0);
+}
+
+export function chooseActivity<S extends TavernState>(state:S,id:string,choice:ExplorationActivity):S{
+  const pc=state.party.find(p=>p.id===id);
+  if(!pc||pc.explorationActivity===choice||!canChooseActivity(pc,choice)||state.finished||state.pendingFight||state.pendingCheck||state.lastRoll||state.interpretationReply)return state;
+  return {...state,party:state.party.map(p=>p===pc?{...p,explorationActivity:choice}:p)};
+}
 
 /** What the live DM screen needs from a story. */
 export interface LiveGame<S extends TavernState> {
@@ -28,6 +40,7 @@ export interface LiveGame<S extends TavernState> {
   editNote?(state:S,id:string,keep:boolean):S;
   /** Starting over is offered only where nothing outside the story depends on it. */
   canRestart:boolean;
+  safeBreak?(state:S):boolean;
   /** Full campaigns may pause between real-world sessions, without advancing game time. */
   session?(state:S):{number:number;recap?:string;leadOut?:string;leadIn?:string};
   canEndSession?(state:S):boolean;

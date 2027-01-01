@@ -38,8 +38,8 @@ const listed=(rows:readonly string[],max:number)=>rows.length>max?rows.slice(0,m
 const signed=(n:number)=>(n<0?'':'+')+n;
 
 /** Only what can be cast now: a spellbook is not a prepared spell. Scrolls and wands are listed with the gear. */
-function spellsOf(pc:CharacterSheet):string[] {
-  const options=castable(pc).filter(o=>!dmInterpretedEntry(o.spell.publishedSpellSourceId,o.spell.name)),names=(rows:readonly CastOption[])=>[...new Set(rows.map(o=>o.spell.name))],out:string[]=[];
+function spellsOf(pc:CharacterSheet,readyOptions:readonly CastOption[]):string[] {
+  const options=readyOptions.filter(o=>!dmInterpretedEntry(o.spell.publishedSpellSourceId,o.spell.name)),names=(rows:readonly CastOption[])=>[...new Set(rows.map(o=>o.spell.name))],out:string[]=[];
   const cantrips=names(options.filter(o=>o.kind==='cantrip'));
   if(cantrips.length)out.push('cantrips: '+listed(cantrips,10));
   const ready=options.filter(o=>o.kind==='prepared'&&!o.bondedRecall);
@@ -64,16 +64,16 @@ function gearOf(pc:CharacterSheet):string[] {
   return [...left].filter(([,n])=>n>0).map(([name,n])=>n>1?`${name} ×${n}`:name);
 }
 /** Everything the DM needs to judge an attempt, on a few short lines. */
-export function heroLine(pc:CharacterSheet):string {
+function heroProfile(pc:CharacterSheet){
+  const ready=castable(pc);
   const trained=ALL_SKILLS.filter(s=>(pc.skills?.[s.key]?.profRank??0)>0).map(s=>`${s.label} ${signed(pc.skills![s.key]!.modifier)}`);
-  const lores=(pc.lores??[]).map(l=>`${l.name} ${signed(l.modifier)}`),spells=spellsOf(pc),conditions=(pc.persistentConditions??[]).map(c=>c.name);
+  const lores=(pc.lores??[]).map(l=>`${l.name} ${signed(l.modifier)}`),spells=spellsOf(pc,ready),conditions=(pc.persistentConditions??[]).map(c=>c.name);
   const interpreted=new Map<string,string>();
   for(const e of listDmInterpreted().filter(e=>e.id.startsWith('feats:'))){
     if(e.mechanic==='notice'||!ownsInterpretedFeat(pc,e))continue;
     const rule=lookupCompendiumFeat(e.name);
     if(rule?.sourceId===e.id)interpreted.set(e.id,`${e.name} [${e.id}]: ${rule.d} Boundary: ${e.guidance}`);
   }
-  const ready=castable(pc);
   for(const o of ready){
     const e=dmInterpretedEntry(o.spell.publishedSpellSourceId,o.spell.name),rule=e&&lookupCompendiumSpell(e.name);
     if(e&&rule?.sourceId===e.id&&!interpreted.has(e.id)){
@@ -82,14 +82,20 @@ export function heroLine(pc:CharacterSheet):string {
       interpreted.set(e.id,`${e.name} [${e.id}] (${limits}): ${rule.d} Boundary: ${e.guidance}`);
     }
   }
-  return [
-    `- ${pc.name}, ${pc.ancestry} ${pc.className} ${pc.level}, ${pc.currentHp}/${pc.maxHp} HP${canParticipate(pc)?'':', cannot act'}${conditions.length?', '+conditions.join(', '):''}. Speed ${pc.speedFt} ft, ${pc.vision} vision. Speaks ${listed(pc.languages??['Common'],8)}.`,
+  const text=[
+    `- ${pc.name}, ${pc.ancestry} ${pc.className} ${pc.level}, ${pc.currentHp}/${pc.maxHp} HP${canParticipate(pc)?(pc.explorationActivity?', '+pc.explorationActivity:''):', cannot act'}${conditions.length?', '+conditions.join(', '):''}. Speed ${pc.speedFt} ft, ${pc.vision} vision. Speaks ${listed(pc.languages??['Common'],8)}.`,
     `  Trained: ${[...trained,...lores].join(', ')||'nothing'}. Perception ${signed(pc.perception)}.`,
     ...(spells.length?[`  Spells: ${spells.join('; ')}.`]:['  No ordinary spells ready.']),
     `  Carries: ${listed(gearOf(pc),24)||'nothing'}.`,
     ...(interpreted.size?['  DM Interpreted (narrative only): '+[...interpreted.values()].join(' | ')]:[]),
     ...(pc.feats?.length?[`  Feats: ${listed(pc.feats.map(f=>f.name),16)}.`]:[]),
   ].join('\n');
+  return {text,interpreted:interpreted.size>0};
+}
+export const heroLine=(pc:CharacterSheet)=>heroProfile(pc).text;
+export function partyProfile(party:readonly CharacterSheet[]){
+  const profiles=party.map(heroProfile);
+  return {text:profiles.map(p=>p.text).join('\n'),interpreted:profiles.some(p=>p.interpreted)};
 }
 /** Whether this hero may attempt a check at all. */
 export function canTry(pc:CharacterSheet,check:{skill:string;trained?:boolean}):boolean {

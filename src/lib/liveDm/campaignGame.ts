@@ -19,6 +19,7 @@ export function campaignGame(c:LiveCampaign,saveId:string):LiveGame<CampaignRun>
     wantsFollowUp:s=>!!(s.lookup||s.interpretationReply||purposeRepairPending(s)),recap:s=>recapTurns(c,safe(s)),foldRecap:(s,reply)=>foldRecap(c,safe(s),reply),
     pick:s=>pickTurns(c,safe(s)),foldPick,memory:s=>({deep:s.memory==='deep',lookups:s.lookups}),setMemory:(s,deep)=>({...s,memory:deep?'deep':'fast',picked:[]}),
     editNote:(s,id,keep)=>({...s,notebook:keep?s.notebook.map(n=>n.id===id?{...n,pinned:!n.pinned}:n):s.notebook.filter(n=>n.id!==id)}),
+    safeBreak:s=>!!c.scenes[s.scene]?.safe&&canEndSession(s),
     session:sessionOf,canEndSession,sessionRecap:s=>sessionRecapTurns(c,safe(s)),endSession:(s,reply)=>endSession(c,safe(s),reply),beginNextSession,
     downtime:s=>s.downtime,settleDowntimeOffer:(s,accept)=>settleDowntimeOffer(c,safe(s),accept),resumeDowntime,
     activity:s=>s.activity,settleActivity:(s,r)=>settleActivity(c,safe(s),r),declineActivity,

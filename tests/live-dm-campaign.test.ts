@@ -196,6 +196,33 @@ test('DM-invented influence is playable and challenges are limited to one a scen
   r=settleActivity(c,r,{won:true,flags:['win:own:causeway','great:own:causeway'],summary:'ok'});expect(r.goodwill).toEqual({npc:'sela',steps:2});expect(r.clues).toEqual(['keeper-debt']);
   expect(applyCampaignRequests(c,r,[{do:'challenge',kind:'chase',stages}],'player').activity).toBeNull();
 });
+test('safe local breaks and improvised DCs follow campaign constraints',()=>{
+  const story=structuredClone(c),s=start(),here=story.scenes[s.scene];
+  here.safe=true;
+  const game=campaignGame(story,'test');
+  expect(game.safeBreak?.(s)).toBe(true);
+  const context=()=>game.turns(s,'player').map(t=>t.content).join(' ');
+  expect(context()).toContain('{"do":"downtime"');
+  expect(context()).not.toContain('{"do":"finish"');
+  const pause={do:'break'};
+  expect(applyCampaignRequests(story,s,[pause,{do:'rest'}],'player').breakMinutes).toBeUndefined();
+  const resting=applyCampaignRequests(story,s,[pause],'player');
+  expect(resting.breakMinutes).toBe(10);
+  expect(applyCampaignRequests(story,resting,[{do:'rest'}],'player').breakMinutes).toBe(0);
+  here.safe=false;
+  expect(game.safeBreak?.(s)).toBe(false);
+  expect(context()).not.toContain('{"do":"downtime"');
+  expect(context()).toContain('No overnight rest or downtime here.');
+  const options=opts('diplomacy','society').map(o=>({...o,difficulty:'extreme'}));
+  const a=inventActivity('own:test',{kind:'influence',stages:[{options}]},1,{id:'sela',name:'Sela',role:'Guide',willDc:17,perceptionDc:19});
+  if(typeof a==='string'||a.scene.type!=='influence')throw Error('Expected influence');
+  expect(a.scene.npcs[0]).toMatchObject({willDC:17,perceptionDC:19});
+  expect(a.scene.npcs[0].influenceSkills.map(o=>o.dc)).toEqual([15,17]);
+  const active={...s,activity:a};
+  here.safe=true;
+  expect(game.safeBreak?.(active)).toBe(false);
+  expect(applyCampaignRequests(story,active,[pause],'player').breakMinutes).toBeUndefined();
+});
 test('hazards use the ordinary trap rules',()=>{
   const r=applyCampaignRequests(c,start(),[{do:'start',activity:'rotten-stair'}],'player'),h=r.activity!.scene as HazardScene,die=()=>dieRollerFromRandom(new SeededRandom(4));
   expect(attemptHazard(h,party,'stair-a',party[0].id,()=>20)!.result!.won).toBe(true);expect(attemptHazard(h,party,'stair-a','nobody',()=>20)).toBeUndefined();
