@@ -1,6 +1,8 @@
 # Engine consolidation tracker
 
 Read [AGENTS](../AGENTS.md) and [recovery index](../WORK_IN_PROGRESS.md). Check main and open PRs before taking one slice in order. Update this page in every overhaul PR. Record measured deltas, exclusions and pending checks. Keep diagnostic reports out of Git.
+Shared Live DM work is tracked in the [cross-campaign plan](LIVE_DM_PLAN.md). Check eligibility and encounter budgets reuse existing owners. No content admissions, registry additions or retirements. Next, audit DC selection and prompt cost.
+
 
 ## North-Star Metrics Dashboard
 

@@ -11,7 +11,7 @@ import {effectiveSpellRank} from '../rules/integration/spellChecks';
 /** How the DM judges what a hero tries, and what it is told about each hero so the judgement is fair. Shared by every live story. */
 export const FEASIBILITY_RULES=`CAN THEY DO IT?
 Before you narrate anything a hero tries, decide which of these it is, from the hero's line, the place and what has already happened. Do this silently.
-- Simple: anyone could. It just happens. No check.
+- Trivial for this party: narrate briefly without a roll or battle. Keep required costs and secrets. Warn before overwhelming danger and offer a viable route. Never gate progress on extreme odds.
 - Uncertain: it could go either way and it matters. Request a check. easy means the approach or tools suit it well, standard is a fair attempt, hard is a long shot, extreme is barely possible. A clever idea or the right tool lowers it one step; bad conditions raise it one.
 - Needs something: a spell, item, tool, language or training. Look for it on the hero's line. If they have it, go on. If not, it cannot be done that way. Never lend a hero something that is not listed, though they may find, buy or borrow ordinary things in the scene.
 - Too big for one step: a plan with several parts. Play the first part, then stop.
@@ -91,5 +91,9 @@ export function heroLine(pc:CharacterSheet):string {
 }
 /** Whether this hero may attempt a check at all. */
 export function canTry(pc:CharacterSheet,check:{skill:string;trained?:boolean}):boolean {
-  return canParticipate(pc)&&(!check.trained||check.skill==='perception'||(pc.skills?.[check.skill as keyof CharacterSheet['skills']]?.profRank??0)>0);
+  if(!canParticipate(pc))return false;
+  if(check.skill==='perception')return true;
+  // The shared challenge resolver needs a skill record even for an untrained attempt.
+  const skill=pc.skills?.[check.skill as keyof CharacterSheet['skills']];
+  return !!skill&&(!check.trained||skill.profRank>0);
 }
