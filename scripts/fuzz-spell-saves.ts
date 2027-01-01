@@ -128,9 +128,9 @@ export function countedDocs(doc:SourceDoc):SourceDoc[]{
   const text=String(system.description.value).split(/(?<=<\/p>)/).filter(p=>!/<strong>Two Rounds|If you use \d actions to cast/.test(p)&&(!/action-glyph/.test(p)||p.includes('action-glyph">'+n+'<'))).join('')
    // The number is checked once, against the data, and everything else is what the count does.
    +(/If you use \d actions to cast/.test(system.description.value)?system.description.value.split(/(?<=<\/p>)/)[0].replace(/If you use \d actions to cast.*?\. /g,'')+system.description.value.replace(/^.*?<\/p>/,''):'');
-  // An overlay that leaves its dice out is settled by the count's own printed words.
+  // The first count has the spell's own dice. A later overlay that leaves its dice out is settled by the count's own printed words.
   const dice=/This spell deals (\d+d\d+) ([a-z]+) damage/.exec(text);
-  for(const [id,part] of Object.entries(damage) as [string,Record<string,unknown>][])if(dice&&own.damage?.[id]&&own.damage[id].formula===undefined&&part.type===dice[2])damage[id]={...part,formula:dice[1]};
+  for(const [id,part] of Object.entries(damage) as [string,Record<string,unknown>][])if(n>first&&dice&&own.damage?.[id]&&own.damage[id].formula===undefined&&part.type===dice[2])damage[id]={...part,formula:dice[1]};
   const single=!area&&/damage to a single (enemy|creature),/.exec(text)?.[1];
   return {...doc,system:{...system,time:{value:String(n)},area,damage,heightening:own.heightening||system.heightening?{...system.heightening,...own.heightening,damage:rise}:undefined,range:{value:own.range?.value??(area&&area.type!=='burst'?'':system.range.value)},target:{value:single?'1 '+single:own.target?.value??system.target.value},traits:{...system.traits,value:own.traits?.value??system.traits.value},description:{value:text.replace(/@Damage\[[^\]]*\]\]/g,'')}}};
  });
