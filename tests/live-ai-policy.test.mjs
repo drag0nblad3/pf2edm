@@ -42,6 +42,13 @@ test('native ChatGPT bridge streams cumulative text, returns only after completi
   respond('done',null);
   assert.deepEqual(await run,{text:'Rain. A watchtower.',truncated:false});
   assert.deepEqual(chunks,['Rain.','Rain. A watchtower.']);
+  // Counts are passed on when the app gives them, and nonsense is not.
+  for(const [value,tokens] of [[{input:6000,cached:3600,output:90,marks:'sent'},{input:6000,cached:3600,output:90,marks:'sent'}],[{marks:'refused'},undefined],[{input:10,cached:99,output:'x',marks:'odd'},{input:10,cached:10,output:0,marks:'none'}]]){
+    const again=client.connection('available-model').ask([{role:'user',content:'Rules',fixed:true}],{signal:new AbortController().signal,onText:()=>{}});
+    assert.equal(sent.at(-1).turns[0].fixed,true);
+    respond('delta','Rain.');respond('done',value);
+    assert.deepEqual((await again).tokens,tokens);
+  }
 });
 test('native ChatGPT bridge rejects interrupted/empty replies, cancels and ignores late events',async()=>{
   const {AndroidDmClient}=await import('../src/lib/liveDm/androidConnection.ts');

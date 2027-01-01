@@ -1,12 +1,45 @@
+import {repeatedOpeningCantrip} from '../rules/combat/encounterExplorationSetup';
+import {availableEncounterShield} from '../combatCarriedItems';
+import {isShieldBroken} from '../rules/combat/armorClass';
+import {ownedArchetypeGrant,soloDancerAvailable} from '../rules/imports/archetypeGrants';
+import {canLeadExpert} from '../rules/exploration/lowLevelSkillFeats';
 import {queueSceneNotices} from './socialInterpretation';
-import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
+import {detectMagicExplorationRank} from '../rules/exploration/utilitySpellAccess';
+import {canParticipate} from '../campaigns/challengeChecks';
+import type {CharacterSheet,CombatEncounterData,ExplorationActivity} from '../../types/pf2e';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
+import {withStakes} from './stakes';
 import {exploringParty} from '../rules/exploration/standingEffects';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
 import {CLUES,NPCS,OPENING,TAVERN_WORLD,buildTavernFight,type StoryNpc,type World} from './tavernStory';
+import {historyLines,newChronicle,remember} from './chronicle';
+import {strangerSpeech} from './speech';
 import {applyDmRequests,newTavern,settleFight,settleRoll,type PendingFight,type TavernState} from './referee';
 import type {Activity,ActivityResult} from './activities';
-import {dmTurns,type DmTurn} from './dmPrompt';
+import {dmTurns,tavernTurn,type DmTurn} from './dmPrompt';
+
+export function canChooseActivity(pc:CharacterSheet,choice:ExplorationActivity,party:readonly CharacterSheet[]=[]){
+  if(!canParticipate(pc))return false;
+  switch(choice){
+    case 'Deception Initiative (GM)':return false;
+    case 'Detect Magic':return detectMagicExplorationRank(pc)>0;
+    case 'Defend':{
+      const shield=availableEncounterShield(pc);
+      return !!shield&&!isShieldBroken(shield);
+    }
+    case 'Solo Dancer Initiative':return soloDancerAvailable({...pc,side:'pc'},pc.skills.performance?.profRank)&&Number.isFinite(pc.skills.performance?.modifier);
+    case 'Gladiator Performance Initiative':return !!ownedArchetypeGrant({...pc,side:'pc'},'gladiator')&&Number.isFinite(pc.skills.performance?.modifier);
+    case 'Follow the Expert':return party.some(p=>p.id!==pc.id&&canParticipate(p)&&p.explorationActivity==='Avoid Notice'&&canLeadExpert(p,p.skills.stealth?.profRank??0));
+    case 'Repeat a Spell':return !!repeatedOpeningCantrip(pc);
+    default:return true;
+  }
+}
+
+export function chooseActivity<S extends TavernState>(state:S,id:string,choice:ExplorationActivity):S{
+  const pc=state.party.find(p=>p.id===id);
+  if(!pc||pc.explorationActivity===choice||!canChooseActivity(pc,choice,state.party)||state.finished||state.pendingFight||state.pendingCheck||state.lastRoll||state.interpretationReply)return state;
+  return {...state,party:state.party.map(p=>p===pc?{...p,explorationActivity:choice}:p)};
+}
 
 /** What the live DM screen needs from a story. */
 export interface LiveGame<S extends TavernState> {
@@ -28,6 +61,10 @@ export interface LiveGame<S extends TavernState> {
   editNote?(state:S,id:string,keep:boolean):S;
   /** Starting over is offered only where nothing outside the story depends on it. */
   canRestart:boolean;
+  wait?(state:S,minutes:number):S;
+  journey?(state:S):{label:string;total:number;spent:number;reason:string}|undefined;
+  resolveJourney?(state:S,onward:boolean):S;
+  safeBreak?(state:S):boolean;
   /** Full campaigns may pause between real-world sessions, without advancing game time. */
   session?(state:S):{number:number;recap?:string;leadOut?:string;leadIn?:string};
   canEndSession?(state:S):boolean;
@@ -39,13 +76,25 @@ export interface LiveGame<S extends TavernState> {
   resumeDowntime?(state:S,projects:readonly string[]):S;
   /** One of the normal game's challenge scenes, waiting to be played. */
   activity?(state:S):Activity|null;settleActivity?(state:S,result:ActivityResult):S;declineActivity?(state:S):S;
+  /** What has happened, as the game recorded it: only what was announced at the table. */
+  history?(state:S):string[];
+  /** The party's big decisions. The player can take back one the DM got wrong. */
+  decisions?(state:S):{id:string;text:string}[];undecide?(state:S,id:string):S;
   journal?(state:S):{id:string;title:string;text:string;detail:string;pinned:boolean}[];
+}
+/** The tavern keeps the same record as a campaign; it has one scene and no notebook. */
+function kept(before:TavernState,after:TavernState):TavernState {
+  // The reply is already in the log here; the manner was offered before it was written.
+  const told=before.log.at(-1)?.kind==='dm'?before.log.length-1:before.log.length;
+  const {state,vows}=remember(before,after,{turn:tavernTurn(after),scene:TAVERN_WORLD.sceneId!,npcs:NPCS,stranger:strangerSpeech(told)});
+  return vows.length?{...state,notes:[...state.notes,...vows.map(v=>`${v.hero} promised: "${v.text}"`)].slice(-14)}:state;
 }
 export const TAVERN_GAME:LiveGame<TavernState>={
   key:'live-dm-tavern',canRestart:true,allNpcs:NPCS,victory:'The last of them goes down among the broken stools.',
   title:()=>'The Tilted Keg',subtitle:s=>`Live DM · ${s.clues.length} of ${CLUES.length} clues`,image:()=>FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap,
-  fresh:(party,run)=>queueSceneNotices(newTavern(exploringParty(party),OPENING,run),TAVERN_WORLD),world:()=>TAVERN_WORLD,
+  fresh:(party,run)=>queueSceneNotices({...newTavern(exploringParty(party),OPENING,run),chronicle:newChronicle(TAVERN_WORLD.sceneId!)},TAVERN_WORLD),world:()=>TAVERN_WORLD,
   facts:s=>CLUES.filter(c=>s.clues.includes(c.id)).map(c=>c.known),
-  wantsFollowUp:s=>!!s.interpretationReply,turns:dmTurns,apply:(s,r,after)=>applyDmRequests(s,r,after),settleRoll:s=>settleRoll(s),settleFight:(s,p)=>settleFight(s,p),
-  buildFight:(_,f,level)=>buildTavernFight(f.id,f.foes,level,f.reason),
+  wantsFollowUp:s=>!!(s.interpretationReply||s.settled),turns:dmTurns,apply:(s,r,after)=>kept(s,applyDmRequests(s,r,after)),settleRoll:s=>kept(s,settleRoll(s)),settleFight:(s,p)=>kept(s,settleFight(s,p)),
+  history:s=>historyLines(s.chronicle),
+  buildFight:(_,f,level)=>withStakes(buildTavernFight(f.id,f.foes,level,f.reason),f,level),
 };

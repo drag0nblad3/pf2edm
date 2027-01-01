@@ -1,12 +1,16 @@
+import {battleParty} from '../src/lib/liveDm/effects';
+import {advanceLiveTime,liveSeconds,recoveryClock,recoverLive} from '../src/lib/liveDm/recovery';
 // @ts-expect-error Bun supplies this module at run time.
 import {expect,test} from 'bun:test';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {registerBuiltInAdventurePaths} from '../src/data/campaigns/registerBuiltInAdventurePaths';
 import {readCampaign} from '../scripts/live-campaign';
-import { applyCampaignRequests, beginNextSession, canEndSession, endSession, sessionOf, sessionRecapTurns, settleDowntimeOffer, resumeDowntime, buildCampaignFight, campaignTurns, checkCampaign, earnedLevel, foldPick, foldRecap, pickTurns, recapTurns, settleActivity, settleCampaignRoll, declineActivity, startCampaign, worldOf, type CampaignRun, mapLibrary } from '../src/lib/liveDm/campaign';
+import { waitInSafety, resolveJourney, routeMinutes, applyCampaignRequests, beginNextSession, canEndSession, endSession, sessionOf, sessionRecapTurns, settleDowntimeOffer, resumeDowntime, buildCampaignFight, campaignTurns, checkCampaign, earnedLevel, foldPick, foldRecap, pickTurns, recapTurns, settleActivity, settleCampaignRoll, declineActivity, startCampaign, worldOf, type CampaignRun, mapLibrary, settleCampaignFight } from '../src/lib/liveDm/campaign';
 import {getDowntimeBudget,prepareDowntimeProject,settleDowntimeActivity} from '../src/lib/campaignDowntime';
 import {rollCheck} from '../src/lib/liveDm/referee';
-import {purposeOf,purposeRepairPending,PURPOSE_WITHIN} from '../src/lib/liveDm/pacing';
+import {purposeOf} from '../src/lib/liveDm/pacing';
+import {nextStep} from '../src/lib/liveDm/agenda';
+import {sceneNow} from '../src/lib/liveDm/choices';
 import {campaignGame} from '../src/lib/liveDm/campaignGame';
 import {parseDmReply} from '../src/lib/liveDm/dmPrompt';
 import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
@@ -90,6 +94,78 @@ test('notes update by title, close, and are still found later',()=>{
   expect(b).toHaveLength(1);expect(b[0].tags).toContain('key');expect(b[0].tags).toContain('cellar');
   b=closeNote(b,'The missing key','Found.').book;expect(b[0].open).toBe(false);expect(search(b,'keys')[0].text).toContain('Found');
 });
+test('only one open authored route advances time, with no automatic rest or AI override',()=>{
+  const story=structuredClone(c),r=start(),exit=story.scenes[r.scene].exits[0];
+  exit.travelMinutes=20;exit.needs=['safe-path'];
+  r.party=structuredClone(r.party);
+  r.party[0].persistentConditions=[{name:'Clumsy',value:1,expiresAtSeconds:1200}];
+  const go={do:'travel',scene:exit.to,travelMinutes:1};
+  expect(liveSeconds(applyCampaignRequests(story,r,[go],'player'))).toBe(0);
+  r.clues=['safe-path'];
+  const moved=applyCampaignRequests(story,r,[go,{do:'travel',scene:r.scene}],'player');
+  expect(liveSeconds(moved)).toBe(1200);
+  expect(moved.party[0].persistentConditions).toEqual([]);
+  expect(moved.scene).toBe(exit.to);
+  expect(moved.breakMinutes).toBeUndefined();
+  const late=advanceLiveTime(r,945);
+  expect(campaignTurns(story,late,'player').at(-1)?.content).toContain('warn of fatigue before departure');
+  const warned=applyCampaignRequests(story,late,[go],'player');
+  expect(warned.journey?.spent).toBe(0);
+  expect(liveSeconds(resolveJourney(story,warned,false))).toBe(liveSeconds(late));
+  const tired=resolveJourney(story,warned,true);
+  expect(tired.scene).toBe(exit.to);
+  expect(tired.party.every(p=>p.persistentConditions?.some(x=>x.name==='Fatigued'))).toBe(true);
+  expect(tired.breakMinutes).toBeUndefined();
+  exit.travelMinutes=-1;
+  expect(checkCampaign(story).errors.join()).toContain('invalid travelMinutes');
+  expect(applyCampaignRequests(story,r,[go],'player').scene).toBe(r.scene);
+  delete exit.travelMinutes;
+  expect(liveSeconds(applyCampaignRequests(story,r,[go],'player'))).toBe(0);
+});
+test('safe waiting consumes time without granting a break or advancing the plot',()=>{
+  const r=start(),story=structuredClone(c);
+  expect(waitInSafety(story,r,10)).toBe(r);
+  story.scenes[r.scene].safe=true;
+  for(const n of [-1,0,1.5,241,NaN])expect(waitInSafety(story,r,n)).toBe(r);
+  const busy={...r,lookup:'clue'};
+  expect(waitInSafety(story,busy,10)).toBe(busy);
+  const later=waitInSafety(story,r,60);
+  expect(liveSeconds(later)).toBe(3600);
+  expect(later.party).toEqual(r.party);
+  expect(later.turn).toBe(r.turn);
+  expect(later.breakMinutes).toBeUndefined();
+  expect(later.clues).toEqual(r.clues);
+});
+test('walking pace, terrain and saved partial trips charge each leg once',()=>{
+  const story=structuredClone(c),r=start(),exit=story.scenes[r.scene].exits[0];
+  r.party=r.party.map((pc,i)=>({...pc,speedFt:i?30:20,source:'pathbuilder' as const}));
+  exit.needs=[];exit.travelMinutes=21;exit.waypoint='the trail forks.';
+  expect(routeMinutes(r,exit)).toBe(21);
+  exit.terrain='greater';
+  expect(routeMinutes(r,exit)).toBe(79);
+  exit.terrain='difficult';
+  expect(routeMinutes(r,exit)).toBe(53);
+  const go={do:'travel',scene:exit.to,terrain:'normal',spent:1};
+  const paused=JSON.parse(JSON.stringify(applyCampaignRequests(story,r,[go],'player'))) as CampaignRun;
+  expect(paused.scene).toBe(r.scene);
+  expect(paused.visited).toEqual(r.visited);
+  expect(canEndSession(paused)).toBe(false);
+  expect(applyCampaignRequests(story,paused,[go],'player')).toBe(paused);
+  expect(liveSeconds(paused)).toBe(26*60);
+  const back=resolveJourney(story,paused,false);
+  expect(back.scene).toBe(r.scene);
+  expect(liveSeconds(back)).toBe(52*60);
+  exit.travelMinutes=60;
+  const arrived=resolveJourney(story,paused,true);
+  expect(arrived.scene).toBe(exit.to);
+  expect(liveSeconds(arrived)).toBe(53*60);
+  expect(resolveJourney(story,arrived,true)).toBe(arrived);
+  const warned=applyCampaignRequests(story,advanceLiveTime(r,950),[go],'player');
+  expect(warned.journey?.spent).toBe(0);
+  expect(resolveJourney(story,warned,true).journey?.spent).toBe(75);
+  exit.waypoint=' ';
+  expect(checkCampaign(story).errors.join()).toContain('waypoint');
+});
 test('travel, secrets and milestones are the engine\'s to give',()=>{
   let r=start();expect(sent(r)).not.toContain('payments from Hasp');
   expect(applyCampaignRequests(c,r,[{do:'travel',scene:'nowhere'},{do:'rest'},{do:'finish'}],'player').refusals).toHaveLength(3);
@@ -107,13 +183,98 @@ test('old play is written up and trimmed, and a bad write-up loses nothing',()=>
   const f=foldRecap(c,r,'Here: {"notes":[{"kind":"recap","title":"Recap: the causeway","text":"They crossed.","tags":["causeway"]}],"plans":[{"horizon":"long","title":"Orrin owes them","text":"He returns with help in the last act."}]}');
   expect(f.notebook).toHaveLength(1);expect(f.log).toHaveLength(80);expect(f.log.at(-1)!.text).toBe('line 119');expect(recapTurns(c,f)).toBeNull();expect(f.plans[0].horizon).toBe('long');expect(sent(f)).toContain('They crossed.');
 });
-test('a borrowed map hosts a working fight',()=>{
-  const r=applyCampaignRequests(c,start(),[{do:'fight',foes:['cutthroat','cutthroat','lookout'],reason:'Ambush'}],'player');
-  expect(r.pendingFight!.xp).toBeLessThanOrEqual(90);
-  const e=buildCampaignFight(c,'causeway','x',r.pendingFight!.foes,1,'Ambush');
-  expect(['victory','defeat']).toContain(simulateEncounter(state,structuredClone(party),e,[],3,30).status);
+const reload=(run:CampaignRun):CampaignRun=>JSON.parse(JSON.stringify(run));
+test('Gull Rock carries a tactical settlement through travel, recovery, session restart and downtime',()=>{
+  const game=campaignGame(c,'gull-loop');
+  const ready=advanceLiveTime(start(),15);
+  const r=game.apply(ready,[{do:'fight',foes:['cutthroat','cutthroat','lookout'],reason:'Ambush'}],'player');
+  const fight=r.pendingFight!;
+  expect(fight.xp).toBeLessThanOrEqual(90);
+  const e=game.buildFight(r,fight,1);
+  const sim=simulateEncounter(state,structuredClone(battleParty(r)),e,[],3,30,liveSeconds(r));
+  expect(['victory','defeat']).toContain(sim.status);
+  const result=sim.settlement!;
+  const settled=game.settleFight(reload(r),result);
+  expect(game.settleFight(settled,result)).toBe(settled);
+  const combatEnd=900+result.rounds*6;
+  expect(liveSeconds(settled)).toBe(combatEnd);
+  const arrived=game.apply(settled,[{do:'travel',scene:'lamp-room'}],'result');
+  expect(arrived.scene).toBe('lamp-room');
+  expect(liveSeconds(arrived)).toBe(combatEnd+600);
+  const resting=recoverLive(arrived);
+  expect(resting.breakMinutes).toBe(10);
+  const resumed=beginNextSession(reload(endSession(c,resting)));
+  expect(sessionOf(resumed).number).toBe(2);
+  expect(liveSeconds(resumed)).toBe(combatEnd+1200);
+  expect(resumed.party.map(pc=>pc.currentHp)).toEqual(resting.party.map(pc=>pc.currentHp));
+  expect(resumed.earned).toEqual(resting.earned);
+  const offer=game.apply(resumed,[{do:'downtime',days:2,reason:'Wait for the tide.'}],'player');
+  const later=settleDowntimeOffer(c,reload(offer),true);
+  expect(liveSeconds(later)).toBe(combatEnd+1200+2*86400);
+  expect(later.breakMinutes).toBe(0);
+  expect(settleDowntimeOffer(c,later,true)).toBe(later);
 },60000);
 
+test('Broken Marches round trip preserves scene limits and distinct fight rewards across saves',()=>{
+  const story=readCampaign('the-broken-marches');
+  story.advancement='xp';
+  const cramped=structuredClone(story);
+  cramped.scenes.mill.map='sunbough-b1-kitchen-pests';
+  expect(checkCampaign(cramped).warnings.join()).toContain('no legal fight for four level 1 heroes');
+  const game=campaignGame(story,'marches-loop');
+  let run=game.fresh(structuredClone(party),'loop'),seconds=0;
+  const go=(scene:string)=>{
+    const route=story.scenes[run.scene].exits.find(e=>e.to===scene)!;
+    seconds+=routeMinutes(run,route)*60;
+    run=game.apply(run,[{do:'travel',scene}],'player');
+    expect(run.scene).toBe(scene);
+    expect(liveSeconds(run)).toBe(seconds);
+  };
+  const fight={do:'fight',foes:['foe-2'],reason:'Ambush'};
+  const ids=new Set<string>();
+  for(const scene of ['missing-wagon','mill']){
+    go(scene);
+    if(scene==='missing-wagon'){
+      const tooMany={...fight,foes:['foe-2',{kind:'foe-1',name:'Fang'}]};
+      expect(game.apply(run,[tooMany],'player').pendingFight).toBeNull();
+      expect(game.turns(run,'player').at(-1)!.content).not.toContain('foe-1 (Wolf');
+    }
+    run=game.apply(run,[scene==='mill'?{...fight,foes:['foe-3','foe-1']}:fight],'player');
+    const pending=run.pendingFight!;
+    expect(pending,run.refusals.join()).toBeTruthy();
+    expect(game.buildFight(run,pending,1).enemies).toHaveLength(scene==="mill"?2:1);
+    ids.add(pending.id);
+    const result={victory:true,rounds:3,survivingHp:{}} as Parameters<typeof game.settleFight>[1];
+    run=game.settleFight(reload(run),result);
+    seconds+=18;
+    expect(run.earned.some(e=>e.id.endsWith('fight-'+pending.id)&&e.xp===pending.xp)).toBe(true);
+    go('welcome');
+    run=beginNextSession(reload(endSession(story,run)));
+    run=waitInSafety(story,run,30);
+    seconds+=1800;
+    expect(liveSeconds(run)).toBe(seconds);
+  }
+  expect(ids.size).toBe(2);
+  expect(sessionOf(run).number).toBe(3);
+  const oldSave=reload(run);
+  delete oldSave.fightsByScene;
+  expect(game.apply(oldSave,[{do:'travel',scene:'mill'}],'player').fightsDone).toBe(1);
+  go('missing-wagon');
+  expect(run.fightsDone).toBe(1);
+  expect(game.turns(run,'player').at(-1)!.content).toContain('Foes you may use: none');
+  expect(game.apply(run,[fight],'player').pendingFight).toBeNull();
+  story.scenes['missing-wagon'].maxFights=2;
+  const again=game.apply(run,[fight],'player');
+  expect(again.pendingFight).toBeTruthy();
+  expect(ids.has(again.pendingFight!.id)).toBe(false);
+  run=game.settleFight(again,{victory:false,rounds:1,survivingHp:{}} as Parameters<typeof game.settleFight>[1]);
+  seconds+=6;
+  go('welcome');
+  run=reload(run);
+  go('missing-wagon');
+  expect(run.fightsDone).toBe(2);
+  expect(run.earned.filter(e=>e.id.includes('-fight-'))).toHaveLength(2);
+});
 registerAdventurePathModule(liveModule(c));
 const save=()=>createCampaignState(c.id);
 test('a live campaign is an ordinary campaign save, and pays each reward once',()=>{
@@ -176,13 +337,62 @@ test('authored challenges start only when listed, and their outcome opens clues'
   expect(settleActivity(c,r,{won:false,flags:[],summary:'Lost.'}).clues).toEqual([]);
   expect(sent(declineActivity(r))).toContain('chose not to play');expect(applyCampaignRequests(c,declineActivity(r),[{do:'start',activity:'race-the-tide'}],'player').activity).not.toBeNull();
 });
-test('challenges the DM invents are playable, fair and limited to one a scene',()=>{
-  for(const level of [1,5,12])for(const kind of ['chase','infiltration'] as const){const a=inventActivity('own:x',{kind,title:'T',quarry:'a thief',stages},level);if(typeof a==='string')throw Error(a);if(level===1&&a.scene.type!=='hazard'){const w=rate(a.scene as never,'win:own:x');expect(w).toBeGreaterThan(.35);expect(w).toBeLessThan(.98);}}
+// Each simulated challenge gets the standard test timeout and its own failure report.
+for(const kind of ['chase','infiltration'] as const)test(`DM-invented ${kind} is playable and fair`,()=>{
+  for(const level of [1,5,12]){
+    const a=inventActivity('own:x',{kind,title:'T',quarry:'a thief',stages},level);
+    if(typeof a==='string')throw Error(a);
+    expect(a.scene.type).toBe(kind);
+    if(level===1&&a.scene.type!=='hazard'){
+      const w=rate(a.scene as never,'win:own:x');
+      expect(w).toBeGreaterThan(.35);
+      expect(w).toBeLessThan(.98);
+    }
+  }
+});
+test('DM-invented influence is playable and challenges are limited to one a scene',()=>{
   const inf=inventActivity('own:x',{kind:'influence',title:'T',stages:[{options:opts('diplomacy','religion','society','intimidation')}]},1,{id:'sela',name:'Sela',role:'r'});if(typeof inf==='string')throw Error(inf);const w=rate(inf.scene as never,'win:own:x');expect(w).toBeGreaterThan(.35);
   expect(typeof inventActivity('x',{kind:'chase',stages:[{options:opts('juggling','perception')}]},1)).toBe('string');expect(typeof inventActivity('x',{kind:'influence',stages},1)).toBe('string');
   let r=applyCampaignRequests(c,start(),[{do:'challenge',kind:'influence',title:'Plead',npc:'sela',clue:'keeper-debt',stages:[{options:opts('diplomacy','society')}]}],'player');
   r=settleActivity(c,r,{won:true,flags:['win:own:causeway','great:own:causeway'],summary:'ok'});expect(r.goodwill).toEqual({npc:'sela',steps:2});expect(r.clues).toEqual(['keeper-debt']);
   expect(applyCampaignRequests(c,r,[{do:'challenge',kind:'chase',stages}],'player').activity).toBeNull();
+});
+test('safe local breaks and improvised DCs follow campaign constraints',()=>{
+  const story=structuredClone(c),s=start(),here=story.scenes[s.scene];
+  here.safe=true;
+  const game=campaignGame(story,'test');
+  expect(game.safeBreak?.(s)).toBe(true);
+  const context=()=>game.turns(s,'player').map(t=>t.content).join(' ');
+  expect(context()).toContain('{"do":"downtime"');
+  expect(context()).not.toContain('{"do":"finish"');
+  const pause={do:'break'};
+  expect(applyCampaignRequests(story,s,[pause,{do:'rest'}],'player').breakMinutes).toBeUndefined();
+  const resting=applyCampaignRequests(story,s,[pause],'player');
+  expect(resting.breakMinutes).toBe(10);
+  expect(applyCampaignRequests(story,resting,[{do:'rest'}],'player').breakMinutes).toBe(0);
+  here.safe=false;
+  expect(game.safeBreak?.(s)).toBe(false);
+  expect(context()).not.toContain('{"do":"downtime"');
+  expect(context()).toContain('No overnight rest or downtime here.');
+  const options=opts('diplomacy','society').map(o=>({...o,difficulty:'extreme'}));
+  const a=inventActivity('own:test',{kind:'influence',stages:[{options}]},1,{id:'sela',name:'Sela',role:'Guide',willDc:17,perceptionDc:19});
+  if(typeof a==='string'||a.scene.type!=='influence')throw Error('Expected influence');
+  expect(a.scene.npcs[0]).toMatchObject({willDC:17,perceptionDC:19});
+  expect(a.scene.npcs[0].influenceSkills.map(o=>o.dc)).toEqual([15,17]);
+  const active={...s,activity:a};
+  here.safe=true;
+  expect(game.safeBreak?.(active)).toBe(false);
+  expect(applyCampaignRequests(story,active,[pause],'player').breakMinutes).toBeUndefined();
+});
+test('lasting hazards use the current clock after a break and expire after their own interval',()=>{
+  const rested=recoverLive(start());
+  const r=applyCampaignRequests(c,rested,[{do:'start',activity:'rotten-stair'}],'player');
+  const h=structuredClone(r.activity!.scene as HazardScene);
+  h.trap.lasting={name:'Numbing dust',clumsy:1,minutes:10};
+  const hit=springHazard(h,r.party,party[0].id,()=>1,recoveryClock(r));
+  const effects=(ps:typeof party)=>ps.flatMap(p=>p.persistentConditions??[]).filter(c=>c.note==='Numbing dust');
+  expect(effects(hit.party!)[0]?.expiresAtSeconds).toBe(1200);
+  expect(effects(recoverLive({...rested,party:hit.party!}).party)).toHaveLength(0);
 });
 test('hazards use the ordinary trap rules',()=>{
   const r=applyCampaignRequests(c,start(),[{do:'start',activity:'rotten-stair'}],'player'),h=r.activity!.scene as HazardScene,die=()=>dieRollerFromRandom(new SeededRandom(4));
@@ -225,6 +435,18 @@ test('live DM borrows staple map data into the real encounter compiler',()=>{
   custom.scenes.causeway.map='staple2-canyon-rope-bridge';
   const r=applyCampaignRequests(custom,start(),[{do:'fight',foes:['cutthroat','lookout'],reason:'Bridge ambush'}],'player');
   const fight=buildCampaignFight(custom,'causeway','staple-fight',r.pendingFight!.foes,1,'Bridge ambush');
+  const game=campaignGame(custom,'stakes');
+  const queued=game.apply(start(),[{do:'fight',foes:['cutthroat','lookout'],goal:'hold',ambush:true}],'player');
+  expect(queued.pendingFight?.goal).toBe('hold');
+  expect(queued.pendingFight?.activities).toBeDefined();
+  expect(game.buildFight(queued,queued.pendingFight!,1).isAmbush).not.toBe(true);
+  expect(fight.isAmbush).not.toBe(true);
+  expect(fight.hasSpectators).not.toBe(true);
+  custom.scenes.causeway.isAmbush=true;
+  custom.scenes.causeway.hasSpectators=true;
+  const authored=buildCampaignFight(custom,'causeway','authored',r.pendingFight!.foes,1,'Battle');
+  expect(authored.isAmbush).toBe(true);
+  expect(authored.hasSpectators).toBe(true);
   const source=mapLibrary().get('staple2-canyon-rope-bridge')!;
   expect(fight.gridWidth).toBe(36);
   expect(fight.gridHeight).toBe(18);
@@ -246,57 +468,50 @@ test('campaigns let the player lead, with a reminder allowed only now and then',
 });
 
 
-test('local purposes are due within three player exchanges, independently of plot nudges',()=>{
-  let r=start();
-  const tail=(run:CampaignRun,after:'player'|'result'='player')=>campaignTurns(c,run,after).at(-1)!.content;
-  const dm=(run:CampaignRun,text:string):CampaignRun=>({...run,log:[...run.log,{kind:'dm',text,raw:text}]});
-  expect(PURPOSE_WITHIN).toBe(3);
-  for(let n=1;n<=2;n++){
-    r=say(r,'Look around.');
-    expect(tail(r)).toContain(`Local purpose not yet recorded (${n}/3`);
-    r=applyCampaignRequests(c,r,[],'player');
-    r=applyCampaignRequests(c,r,[],'result');
-    expect(purposeOf(r).prompts).toBe(n);
-  }
-  r=JSON.parse(JSON.stringify(r));
-  expect(tail(say(r,'Look around some more.'))).toContain('Local purpose DUE NOW');
-  expect(tail(r,'result')).not.toContain('Local purpose DUE NOW');
-  const invisible=applyCampaignRequests(c,say(r,'Look around more.'),[{do:'purpose',text:'Find the secret that has not been communicated'}],'player');
-  expect(purposeOf(invisible).active).toBeUndefined();expect(invisible.refusals.join()).toContain('visible in this scene');
-  expect(purposeRepairPending(invisible)).toBe(true);expect(campaignGame(c,'test').wantsFollowUp?.(invisible)).toBe(true);expect(tail(invisible,'result')).toContain('Perform only the local purpose correction');
-  const corrected=applyCampaignRequests(c,dm(invisible,'Find a safe route across the causeway.'),[{do:'purpose',text:'Find a safe route across the causeway'},{do:'rest'}],'result');
-  expect(purposeOf(corrected).active).toBe('Find a safe route across the causeway');
-  expect(corrected.party).toBe(invisible.party);expect(corrected.elapsedDays).toBe(invisible.elapsedDays);
-  expect(corrected.refusals.join()).toContain('narration only');expect(purposeRepairPending(corrected)).toBe(false);expect(campaignGame(c,'test').wantsFollowUp?.(corrected)).toBe(false);
-  const failedCorrection=applyCampaignRequests(c,invisible,[],'result');
-  expect(purposeRepairPending(failedCorrection)).toBe(false);
-  expect(purposeRepairPending(applyCampaignRequests(c,say(failedCorrection,'Still looking.'),[],'player'))).toBe(false);
-  const text='Find a safe route across the causeway';
-  r=applyCampaignRequests(c,dm(r,'You could '+text.toLowerCase()+' before deciding what to do at the lighthouse.'),[{do:'purpose',text}],'player');
-  expect(purposeOf(r).active).toBe(text);expect(tail(r)).toContain('Local purpose already communicated');
-  for(let n=0;n<8;n++)r=applyCampaignRequests(c,say(r,'We keep exploring.'),[],'player');
-  expect(tail(r)).not.toContain('Local purpose DUE NOW');expect(purposeOf(r).prompts).toBe(0);
-  const closed=applyCampaignRequests(c,dm(r,'The party has decided to abandon that route.'),[{do:'purpose',done:true}],'player');
-  expect(purposeOf(closed)).toMatchObject({scene:r.scene,prompts:0,previous:text});
-  expect(tail(closed)).toContain('Prior purpose no longer active');
-  const repeated=applyCampaignRequests(c,closed,[{do:'purpose',text}],'player');
-  expect(purposeOf(repeated).active).toBeUndefined();
-  let waiting=closed;
-  for(let n=0;n<2;n++)waiting=applyCampaignRequests(c,say(waiting,'What else is here?'),[],'player');
-  expect(tail(waiting)).toContain('Local purpose DUE NOW');
-  const nextText='Ask Sela what she knows about the lighthouse';
-  const changed=applyCampaignRequests(c,dm(r,nextText),[{do:'purpose',done:true,text:nextText}],'player');
-  expect(purposeOf(changed).active).toBe(nextText);
-  expect(changed.party).toBe(r.party);expect(changed.earned).toEqual(r.earned);expect(changed.clues).toEqual(r.clues);
-  const milestone=applyCampaignRequests(c,{...changed,clues:c.milestones[0].needs},[],'player');
-  expect(milestone.milestones).toContain(c.milestones[0].id);
-  expect(purposeOf(milestone).active).toBeUndefined();expect(purposeOf(milestone).previous).toBe(nextText);
-  expect(purposeOf(milestone).prompts).toBe(0);
-  const arrived=applyCampaignRequests(c,{...changed,clues:['safe-path','keeper-debt']},[{do:'travel',scene:'lamp-room'}],'player');
-  expect(arrived.scene).toBe('lamp-room');expect(purposeOf(arrived).active).toBeUndefined();
-  expect(purposeOf(arrived).prompts).toBe(0);
-  const stale=applyCampaignRequests(c,arrived,[{do:'purpose',text:nextText}],'player');
-  expect(purposeOf(stale).active).toBeUndefined();
+test('the game follows the purpose of a scene by itself, and never spends a reply on it',()=>{
+  const game=campaignGame(c,'t'),tail=(run:CampaignRun)=>campaignTurns(c,run,'player').at(-1)!.content,goal=c.scenes.causeway.goal;
+  const quiet=(run:CampaignRun,n=1)=>{for(let i=0;i<n;i++)run=play(game,run,'Look around.','The wind blows.');return run;};
+  let r=game.fresh(party,'t');expect(tail(r)).toContain('Make it clear within 3 replies');
+  r=quiet(r,2);expect(purposeOf(r)).toMatchObject({prompts:2});expect(tail(r)).toContain('Scene purpose DUE NOW');
+  // A result is not a player exchange, and a reload keeps the count.
+  r=game.apply(JSON.parse(JSON.stringify(r)),[],'result');expect(purposeOf(r).prompts).toBe(2);
+  // Being told once is enough: no correction call follows, whatever the reply said.
+  r=quiet(r);expect(purposeOf(r).active).toBe(goal);expect(game.wantsFollowUp!(r)).toBe(false);expect(tail(r)).toContain('already clear');
+  // Somebody saying it early counts at once.
+  const early=play(game,game.fresh(party,'t'),'Hello.','[Sela] "Get past the lookouts to the lighthouse, and watch the keeper."');
+  expect(purposeOf(early).active).toBe(goal);
+  // A party with its own aim is left to it.
+  const own=play(game,quiet(game.fresh(party,'t'),2),'We want to find a boat first.','There is one.');
+  expect(purposeOf(own)).toMatchObject({prompts:0});expect(purposeOf(own).active).toBeUndefined();
+  // What an older conversation still reports is passed over quietly, and an older save is not stuck on a correction.
+  const stale=play(game,{...game.fresh(party,'t'),purpose:{scene:'causeway',prompts:3,repair:'pending'} as never},'Hi.','Hi.',[{do:'purpose',text:'whatever'}]);
+  expect(stale.refusals).toEqual([]);expect(game.wantsFollowUp!(stale)).toBe(false);
+  // Once the scene has given what it had, the way on becomes the purpose, with a fresh grace period.
+  const done={...r,clues:['keeper-debt','safe-path'],milestones:['culprit']};
+  expect(tail(done)).toContain('the way on: '+c.scenes.causeway.exits[0].label);
+  expect(purposeOf(play(game,done,'Hm.','Hm.'))).toMatchObject({prompts:1});
+  const moved=game.apply(r,[{do:'travel',scene:'lamp-room'}],'player');
+  expect(purposeOf(moved)).toMatchObject({scene:'lamp-room',prompts:0});expect(purposeOf(moved).active).toBeUndefined();
+});
+test('telling a result takes a much shorter prompt that keeps what matters',()=>{
+  const game=campaignGame(c,'t');let r=play(game,game.fresh(party,'t'),'I read her face.','You look closely.',[{do:'check',skill:'perception',reason:'Read the clerk',npc:'sela',clue:'keeper-debt'}]);
+  r=game.settleRoll(rollCheck(r,r.party[0].id,()=>20) as CampaignRun);
+  const all=(after:'player'|'result',run=r)=>campaignTurns(c,run,after).map(t=>t.content).join('\n'),full=all('player'),short=all('result');
+  expect(short.length).toBeLessThan(full.length*.6);
+  expect(short).toContain(c.scenes.causeway.clues.find(k=>k.id==='keeper-debt')!.truth);
+  for(const kept of ['HOW PEOPLE TALK','SECRETS','"do":"attitude"','Locked clues','Sela Marsh',`${party[0].currentHp}/${party[0].maxHp} HP`])expect(short).toContain(kept);
+  for(const gone of ['"do":"check"','"do":"cast"','"do":"challenge"','CAN THEY DO IT','YOUR PLANS','Trained:'])expect(short).not.toContain(gone);
+  // A look-up answers the player, so it keeps every rule. A private receipt takes no requests at all.
+  expect(all('result',{...r,lookup:'bakers'})).toContain('"do":"check"');
+  const receipt=all('result',{...r,interpretationReply:true});expect(receipt).toContain('Make no requests');expect(receipt).not.toContain('{"do":');
+});
+test('only requests that could be granted are described',()=>{
+  const r=start(),has=(run:CampaignRun,what:string)=>sent(run).includes(`{"do":"${what}"`);
+  for(const w of ['fight','start','cast','attitude','loot','challenge'])expect(has(r,w)).toBe(true);
+  expect(has({...r,fightsDone:1},'fight')).toBe(false);expect(has({...r,looted:['lookout-purse']},'loot')).toBe(false);
+  expect(has({...r,played:{'race-the-tide':true,'rotten-stair':true,'own:causeway':true}},'start')).toBe(false);
+  expect(has({...r,party:[party.find(p=>p.className==='Fighter')!]},'cast')).toBe(false);
+  expect(has({...r,clockTurn:r.turn},'advance')).toBe(false);expect(has({...r,clockTurn:r.turn-8},'advance')).toBe(true);
 });
 
 test('interpreted scene arrival is automatic and re-entry does not repeat the observation',()=>{
@@ -399,4 +614,159 @@ test('downtime requires safe, bounded, confirmed time skips and preserves projec
   expect(getDowntimeBudget(closed,closed.roster[0]).remaining).toBe(0);
   expect(syncDowntimeWindow(closed,accepted.downtime)).toBe(closed);
   expect(resumed.party).toBe(accepted.party);expect(resumed.elapsedDays).toBe(3);
+});
+
+const told=(r:CampaignRun,text:string):CampaignRun=>({...r,log:[...r.log,{kind:'dm',text,raw:text}]});
+/** One full exchange, through the same door the screen uses. */
+const play=(game:ReturnType<typeof campaignGame>,r:CampaignRun,player:string,dm:string,requests:unknown[]=[])=>game.apply(told(say(r,player),dm),requests,'player');
+test('the game files events, people and promises without being asked',()=>{
+  const game=campaignGame(c,'t');let r=game.fresh(party,'t');
+  const offered=/next person you invent: (.*)/.exec(sent(r))![1];
+  r=play(game,r,'We promise to bring you back a lantern, Sela. Who is that?','[Sela] "Good."\n[Old Fenn] "Mind the weed."');
+  expect(r.notebook.filter(n=>n.kind==='promise')).toHaveLength(1);expect(r.notebook[0].text).toContain('bring you back a lantern');
+  expect(Object.values(r.chronicle!.people).filter(p=>p.invented).map(p=>p.name)).toEqual(['Old Fenn']);
+  // The stranger keeps the manner they were given, although the offer to the next one has moved on.
+  expect(sent(r)).toContain('- Old Fenn. '+offered);
+  r=play(game,r,'We ask Fenn about the keeper.','[Fenn] "Ask Sela."',[{do:'check',skill:'perception',reason:'Read the clerk',npc:'sela',clue:'keeper-debt'}]);
+  expect(Object.values(r.chronicle!.people).filter(p=>p.invented)).toHaveLength(1);
+  r=game.settleRoll(rollCheck(r,r.party[0].id,()=>20) as CampaignRun);
+  const kinds=r.chronicle!.deeds.map(d=>d.kind);expect(kinds).toEqual(['check','clue','milestone']);expect(r.chronicle!.deeds[0].who).toContain('sela');
+  // Filing twice changes nothing, and saves survive a reload.
+  const again=game.apply(JSON.parse(JSON.stringify(r)),[],'result');expect(again.chronicle!.deeds).toEqual(r.chronicle!.deeds);
+  expect(play(game,r,'Do you promise to help us?','She nods.').notebook).toHaveLength(1);
+  expect(play(game,r,'I swear at the gulls.','They leave.').notebook).toHaveLength(1);
+  // Much later and elsewhere, naming somebody brings them and what happened back.
+  r=game.apply(r,[{do:'travel',scene:'lamp-room'}],'player');
+  for(let i=0;i<12;i++)r=play(game,r,'We wait.','The lamp turns.');
+  expect(sent(say(r,'We wait.'))).not.toContain('Read the clerk');
+  const later=sent(say(r,'What would Fenn and Sela say?'));
+  expect(later).toContain('Old Fenn, last seen at');expect(later).toContain('Read the clerk');expect(later).toContain('last seen at '+c.scenes.causeway.title);
+  expect(game.history!(r).join()).not.toContain('Read the clerk');
+});
+test('an older save gains a record from what its log still shows',()=>{
+  const game=campaignGame(c,'t'),{chronicle:_,...old}=start();
+  let r=play(game,told(say(old as CampaignRun,'I promise.'),'[Fenn] "Aye."'),'Hello.','[Brannoch] "Aye."');
+  expect(Object.values(r.chronicle!.people).map(p=>p.name)).toContain('Fenn');expect(r.notebook).toEqual([]);
+  expect(r.chronicle!.upto).toBe(r.log.length);
+  for(let i=0;i<40;i++)r=play(game,r,'line '+i,'reply '+i);
+  const f=game.foldRecap!(r,'{"notes":[{"kind":"recap","title":"Recap","text":"Much."}]}');
+  expect(f.log.length).toBe(80);expect(f.chronicle!.upto).toBe(80);
+});
+test('play between the last write-up and the visible messages is never lost',()=>{
+  const game=campaignGame(c,'t');let r=game.fresh(party,'t');
+  r=play(game,r,'We hide the brass key under the third step.','It is hidden.');
+  for(let i=0;i<12;i++)r=play(game,r,'We walk on.','The sea is loud.');
+  expect(recapTurns(c,r)).toBeNull();expect(sent(r)).toContain('hide the brass key under the third step');
+});
+test('the game works out the next step and what each clue is for',()=>{
+  let r=start();expect(sent(r)).toContain('needs clue keeper-debt, which can be learned here');expect(sent(r)).toContain('Leads to a milestone');
+  r={...r,clues:['keeper-debt','safe-path'],milestones:['culprit']};
+  expect(nextStep(c,r)?.step).toMatchObject({go:'lamp-room'});
+  // A long campaign always has a step until its story is over, and the step never names a clue from elsewhere.
+  const marches=readCampaign('the-broken-marches');let run={scene:marches.startScene,clues:[] as string[],milestones:[] as string[]};
+  for(let i=0;i<400;i++){
+    const next=nextStep(marches,run);if(!next)break;
+    if('learn' in next.step){expect(marches.scenes[run.scene].clues.map(k=>k.id)).toContain(next.step.learn);run={...run,clues:[...run.clues,next.step.learn]};}
+    else{const go=next.step.go,exit=marches.scenes[run.scene].exits.find(e=>e.to===go)!;expect((exit.needs??[]).every(k=>run.clues.includes(k))).toBe(true);run={...run,scene:go};}
+    run={...run,milestones:marches.milestones.filter(m=>m.needs.every(k=>run.clues.includes(k))).map(m=>m.id)};
+  }
+  expect(run.milestones).toHaveLength(marches.milestones.length);
+});
+test('plans wait for their moment, and old ones lapse by themselves',()=>{
+  const game=campaignGame(c,'t');
+  let r=play(game,game.fresh(party,'t'),'Hm.','Hm.',[{do:'plan',horizon:'long',title:'Fenn returns',text:'He wants the key back.',when:'fenn'},{do:'plan',horizon:'medium',title:'Orrin begs',text:'He kneels.',when:'lamp-room'},{do:'plan',horizon:'short',title:'Gulls',text:'They scatter.'}]);
+  expect(sent(r)).toContain('- Fenn returns (kept until: fenn)');expect(sent(r)).not.toContain('He wants the key back.');
+  expect(sent(say(r,'Is Fenn about?'))).toContain('Due now, if it still fits:\n- Fenn returns: He wants the key back.');
+  for(let i=0;i<22;i++)r=play(game,r,'We wait.','Time passes.');
+  expect(r.plans.map(p=>p.title)).toEqual(['Fenn returns','Orrin begs']);
+  expect(sent({...r,scene:'lamp-room'})).toContain('- Orrin begs: He kneels.');
+  expect(sent(r)).toContain('replies without a check');
+});
+test('a threat nobody has moved for a long time moves when the party arrives somewhere new',()=>{
+  const ready={...start(),clues:['safe-path','keeper-debt'],turn:30},go=[{do:'travel',scene:'lamp-room'}];
+  expect(applyCampaignRequests(c,ready,go,'player').clocks['hasp-closes-in']).toBe(1);
+  expect(applyCampaignRequests(c,{...ready,turn:4},go,'player').clocks['hasp-closes-in']).toBeUndefined();
+  expect(applyCampaignRequests(c,{...ready,visited:['causeway','lamp-room']},go,'player').clocks['hasp-closes-in']).toBeUndefined();
+});
+test('one person keeps one note, and indirect mentions and forgotten threads come back',()=>{
+  let b=writeNote([],{kind:'person',title:'Fenn Holt',text:'A fisherman.'},at).book;
+  b=writeNote(b,{kind:'person',title:'Old Fenn',text:'Owes the harbour master.'},at).book;expect(b).toHaveLength(1);
+  b=writeNote(b,{kind:'person',title:'Anna Holt',text:'His sister.'},at).book;expect(b).toHaveLength(2);
+  b=writeNote(b,{kind:'thread',title:'The stolen ledger',text:'Somebody took it from Anna Holt.'},at).book;
+  expect(closeNote(b,'ledger','Found.').book[2].open).toBe(false);
+  expect(recall(b,{text:'We visit Anna Holt.',present:[],scene:'x',turn:2}).map(n=>n.title)).toContain('The stolen ledger');
+  const run={...start(),notebook:b,turn:14};
+  expect(sent(run)).toContain('An unfinished matter that could return in passing, only if it fits: The stolen ledger');expect(sent({...run,turn:15})).not.toContain('An unfinished matter');
+});
+test('text that repeats is sent apart from text that changes, in the same words',()=>{
+  const marches=readCampaign('the-broken-marches'),game=campaignGame(marches,'m'),start=game.fresh(party,'m'),there=Object.keys(marches.scenes).filter(id=>id!==start.scene);
+  const fixed=(r:CampaignRun,after:'player'|'result'='player')=>game.turns(r,after).filter(t=>t.fixed).map(t=>t.content);
+  const [rules,allowed]=fixed(start);
+  // Moving on changes only the short second part.
+  for(const scene of there)expect(fixed({...start,scene})[0]).toBe(rules);
+  expect(new Set(there.map(scene=>fixed({...start,scene})[1])).size).toBeGreaterThan(1);
+  expect(rules).toContain('SECRETS');expect(rules).not.toContain('"do":"travel"');expect(allowed.length).toBeLessThan(rules.length/2);
+  // Play never joins the end of the fixed parts, whoever spoke first in the window.
+  for(const kind of ['player','dm'] as const){
+    const log=Array.from({length:3},(_,i)=>kind==='player'?{kind,hero:'Kyra',text:'line '+i}:{kind,text:'line '+i,raw:'line '+i});
+    const turns=game.turns({...start,log} as CampaignRun,'player');
+    expect(turns.slice(0,2).map(t=>t.content)).toEqual([rules,allowed]);expect(turns.slice(2).some(t=>t.fixed)).toBe(false);expect(turns.at(-1)!.role).toBe('user');
+  }
+  expect(fixed(start,'result')[0].length).toBeLessThan(rules.length/2);
+});
+const marches=readCampaign('the-broken-marches');
+const inMarches=(scene:string,more:Partial<CampaignRun>={}):CampaignRun=>({...startCampaign(marches,party,'m'),scene,visited:['welcome',scene],...more});
+const decides=(r:CampaignRun,more:Record<string,unknown>,after:'player'|'result'='player')=>applyCampaignRequests(marches,r,[{do:'decide',...more}],after);
+const spared={choice:'brann-fate',option:'recruited'};
+test('a big decision changes later scenes, and can be taken back',()=>{
+  const r=decides(inMarches('tollhouse'),spared);
+  expect(r.decisions).toHaveLength(1);expect(r.log.at(-1)!.text).toStartWith('Decision: The party gave Brann Pike a second chance');expect(r.attitudes.brann).toBe('friendly');
+  expect(decides(r,{choice:'brann-fate',option:'released'}).refusals[0]).toContain('already decided');
+  const later=sceneNow(marches,r,'treaty-escort');
+  expect(later.people).toContain('brann');expect(later.opening).toContain('touches two fingers to his hat');
+  expect(campaignTurns(marches,{...r,scene:'treaty-escort'},'player').at(-1)!.content).toContain('What the party decided, which stays true:');
+  const back=campaignGame(marches,'m').undecide!(r,r.decisions![0].id);
+  expect(back.decisions).toEqual([]);expect(back.attitudes.brann).toBe('indifferent');expect(sceneNow(marches,back,'treaty-escort').people).not.toContain('brann');
+  const jailed=decides(inMarches('tollhouse'),{choice:'brann-fate',option:'handed-over'});
+  expect(sceneNow(marches,jailed,'tollhouse').people).toContain('brann');expect(sceneNow(marches,jailed,'pine-camp').people).not.toContain('brann');expect(sceneNow(marches,jailed,'lanterns').people).toContain('brann');
+});
+test('the DM cannot decide for people who are not there, or undo a death',()=>{
+  expect(decides(inMarches('tollhouse'),{text:'The party betrayed the Marshal.',people:{voss:'dead'}}).refusals[0]).toContain('not here');
+  expect(decides(inMarches('tollhouse'),{text:'They let him live.',people:{brann:'happy'}}).decisions).toBeUndefined();
+  const dead=decides(inMarches('tollhouse'),{text:'The party killed Brann after he surrendered.',people:{brann:'dead'}});
+  expect(decides(dead,{text:'Brann turns out to be alive after all.',people:{brann:'free'}}).refusals[0]).toContain('does not change');
+  expect(decides(dead,{text:'The party killed Brann after he had surrendered.'}).refusals[0]).toContain('already recorded');
+  // The clue he would have told is still there to be found, and the DM is told how.
+  const camp=campaignTurns(marches,{...dead,scene:'pine-camp'},'player').at(-1)!.content;
+  expect(camp).toContain('Brann Pike can no longer tell it');expect(camp).toContain('Cannot appear here: Brann Pike (dead)');
+  const both=sceneNow(marches,{decisions:[{id:'d1',text:'x',turn:0,scene:'',people:{kargan:'dead'}}]},'grain-road');
+  expect(both.opening).toContain('wagon train');expect(both.opening).not.toContain('Kargan');
+  const fight={...inMarches('tollhouse'),pendingFight:{id:'f',foes:[{kind:'foe-2',name:'Brann Pike'}],reason:'r',xp:60}};
+  const over=(fate:'dead'|'down')=>settleCampaignFight(marches,fight,{victory:true,rounds:2,survivingHp:{},foes:[{id:'x',name:'Brann Pike',fate,hpPercent:0}]} as unknown as Parameters<typeof settleCampaignFight>[2]);
+  expect(over('dead').decisions?.[0].people).toEqual({brann:'dead'});expect(over('down').decisions).toBeUndefined();
+});
+test('a scene settled early counts once and is not played again',()=>{
+  const from=inMarches('pine-camp',{clues:['missing-wagon-lead','pine-camp-lead']}),solve={do:'solve',scene:'tollhouse',how:'Brann talked his friends into going home'};
+  const won={...from,log:[...from.log,{kind:'engine' as const,tone:'good' as const,text:'Merisiel rolls Diplomacy: success.'},{kind:'dm' as const,text:'It works.',raw:''}]};
+  expect(applyCampaignRequests(marches,from,[solve],'result').solved).toBeUndefined();
+  expect(applyCampaignRequests(marches,won,[solve],'player').solved).toBeUndefined();
+  expect(campaignTurns(marches,{...won,log:won.log.slice(0,-1)},'result')[1].content).toContain('"do":"solve"');
+  const r=applyCampaignRequests(marches,won,[solve],'result');
+  expect(r.solved).toEqual({tollhouse:'Brann talked his friends into going home'});expect(r.clues).toContain('tollhouse-lead');expect(r.clues).not.toContain('tollhouse-ledger');
+  expect(sceneNow(marches,r,'pine-camp').exits.map(e=>e.to)).toContain('lanterns');expect(worldOf(marches,{...r,scene:'tollhouse'}).maxFights).toBe(0);
+  expect(applyCampaignRequests(marches,r,[solve],'result').refusals).toHaveLength(1);
+  const travel={do:'travel',scene:'lanterns'};
+  const arrived=applyCampaignRequests(marches,r,[travel],'player');
+  expect(arrived.scene).toBe('lanterns');
+  const leg=(from:string,to:string)=>routeMinutes(r,marches.scenes[from].exits.find(e=>e.to===to)!);
+  expect(liveSeconds(arrived)-liveSeconds(r)).toBe(60*(leg('pine-camp','tollhouse')+leg('tollhouse','lanterns')));
+  const locked={...r,clues:r.clues.filter(k=>k!=='pine-camp-lead')};
+  expect(applyCampaignRequests(marches,locked,[travel],'player').scene).toBe('pine-camp');
+});
+test('the checker finds choices that lead nowhere',()=>{
+  expect(checkCampaign(marches).errors).toEqual([]);
+  const broken=structuredClone(marches);broken.scenes['treaty-escort'].exits.find(e=>e.to==='free-accord')!.if=['choice:brann-fate=recruited'];
+  expect(checkCampaign(broken).errors.join()).toContain('With "brann-fate=released"');
+  broken.scenes.welcome.variants=[{if:['choice:nothing'],setting:'x'}];
+  expect(checkCampaign(broken).errors.join()).toContain('unknown condition "choice:nothing"');
 });

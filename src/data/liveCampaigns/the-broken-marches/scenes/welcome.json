@@ -38,18 +38,25 @@
   "exits": [
     {
       "to": "missing-wagon",
+      "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Missing Wagon"
     },
     {
       "to": "mill",
+      "travelMinutes": 45,
+      "terrain": "normal",
       "label": "Trouble at the Mill"
     },
     {
       "to": "thorncross",
+      "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Thorncross Road"
     },
     {
       "to": "lanterns",
+      "travelMinutes": 5,
       "label": "Lanterns of Briarbridge",
       "needs": [
         "tollhouse-lead"

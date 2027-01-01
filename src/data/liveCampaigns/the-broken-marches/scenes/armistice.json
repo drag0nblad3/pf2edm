@@ -31,10 +31,12 @@
   "exits": [
     {
       "to": "war-council",
+      "travelMinutes": 5,
       "label": "The Council of Banners"
     },
     {
       "to": "hollow-approach",
+      "travelMinutes": 180,
       "label": "The Descent to Hollowdeep",
       "needs": [
         "armistice-lead"

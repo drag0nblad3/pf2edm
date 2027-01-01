@@ -35,10 +35,14 @@
   "exits": [
     {
       "to": "welcome",
+      "travelMinutes": 60,
+      "terrain": "normal",
       "label": "Welcome to Briarbridge"
     },
     {
       "to": "pine-camp",
+      "travelMinutes": 45,
+      "terrain": "normal",
       "label": "Camp in the Pines",
       "needs": [
         "missing-wagon-lead"

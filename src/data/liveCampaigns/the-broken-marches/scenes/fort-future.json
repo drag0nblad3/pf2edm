@@ -40,10 +40,12 @@
   "exits": [
     {
       "to": "keeper",
+      "travelMinutes": 15,
       "label": "The Keeper of Ashwatch"
     },
     {
       "to": "marches-awaken",
+      "travelMinutes": 180,
       "label": "The Marches Awaken",
       "needs": [
         "fort-future-lead"
@@ -132,6 +134,26 @@
       "needs": [
         "fort-future-lead"
       ]
+    }
+  ],
+  "choices": [
+    {
+      "id": "fort-steward",
+      "when": "Who will hold Fort Ashwatch.",
+      "options": {
+        "council": {
+          "text": "The party backed the Free Council to hold Fort Ashwatch as a common refuge."
+        },
+        "iron-banner": {
+          "text": "The party backed the Iron Banner to garrison Fort Ashwatch."
+        },
+        "last-lantern": {
+          "text": "The party backed the Last Lantern to keep Fort Ashwatch and its records."
+        },
+        "shared": {
+          "text": "The party brokered a shared stewardship of Fort Ashwatch."
+        }
+      }
     }
   ]
 }

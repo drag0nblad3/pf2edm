@@ -1,3 +1,4 @@
+import {isShieldBroken} from './armorClass';
 import {temporaryTalismanStock} from '../integration/talismanAffix';
 import {esotericaScrolls} from '../spellcasting/scrollCasting';
 import {borrowedLores} from '../../animistApparitions';
@@ -21,7 +22,7 @@ import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
 import {nativeEidolonEvolutionStats,faithfulSteedTrait,acclimatedMountTerrain} from '../../pf2eCompanions';
-import {applyAurochsOpeningInitiative,followExpertItemModifiers,followExpertStealth,encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
+import {applyAurochsOpeningInitiative,followExpertItemModifiers,followExpertStealth,repeatedOpeningCantrip,encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
 import {ownedArchetypeGrant,soloDancerAvailable} from '../imports/archetypeGrants';
 import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {timedConsumablePerceptionModifiers,timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
@@ -147,7 +148,7 @@ export function initializeEncounterWithExploration(
     const size=projectOwnedAncestrySize(pc.ancestry,pc.feats,pc.level,pc.size??defaultAncestrySize(pc.ancestry));
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
-    const downed=explicitlyDowned(pc),activity=downed?undefined:pc.explorationActivity;
+    const downed=explicitlyDowned(pc),activity=mobileParty.includes(pc)?pc.explorationActivity:undefined;
     const gladiator=encounter.hasSpectators===true&&!downed&&ownedArchetypeGrant({...pc,side:'pc'},'gladiator');
     let conditions: ConditionInstance[] = (pc.persistentConditions ?? []).filter(c=>c.sourceId!==INVENTORY_BULK_SOURCE).map(c=>({...c}));
     const burden=inventoryEncumbrance(pc);if(burden)conditions=addOrUpdateCondition(conditions,burden);
@@ -252,38 +253,32 @@ export function initializeEncounterWithExploration(
     }
 
     if (activity === 'Defend') {
-      if (pc.shield&&availableEncounterShield(pc)) {
+      if (pc.shield&&availableEncounterShield(pc)&&!isShieldBroken(pc.shield)) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
           actorName: pc.name,
           summary: `Exploration · Defend (${pc.shield.name} Raised)`,
-          detail: `${pc.name} enters combat with ${pc.shield.name} already raised (+${pc.shield.acBonus} circ AC; Shield Block ready).`,
+          detail: `${pc.name} enters combat with ${pc.shield.name} already raised (+${pc.shield.acBonus} circ AC).`,
         });
       } else {
         explorationLogs.push({
           actorName: pc.name,
-          summary: 'Exploration · Defend (no shield)',
-          detail: `${pc.name} has no shield to hold raised, so Defend has no effect.`,
+          summary: 'Exploration · Defend (no usable shield)',
+          detail: `${pc.name} has no usable shield to hold raised, so Defend has no effect.`,
         });
       }
     }
 
     if (activity === 'Repeat a Spell') {
-      const allKnownSpells = [
-        ...pc.spellcasters.flatMap((sc) => sc.spells),
-        ...pc.focusSpells,
-      ];
-      const hasSpell = (key: string) =>
-        allKnownSpells.some((s) => s.rank === 0 && s.name.toLowerCase().trim() === key);
-
-      if (hasSpell('shield')) {
+      const cantrip=repeatedOpeningCantrip(pc);
+      if (cantrip==='shield') {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
           actorName: pc.name,
           summary: 'Exploration · Repeat a Spell (Shield)',
           detail: `${pc.name} keeps casting Shield, so it is up when combat starts (+1 circumstance AC until their first turn).`,
         });
-      } else if (hasSpell('light')) {
+      } else if (cantrip==='light') {
         extraLightSources.push({
           id: `exp-light-${pc.id}`,
           magical: true,

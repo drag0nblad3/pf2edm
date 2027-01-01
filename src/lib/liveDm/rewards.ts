@@ -63,10 +63,10 @@ export const restHero=(pc:CharacterSheet):CharacterSheet=>{
 };
 /** Potions drunk and shields dented in a fight stay that way. */
 export function spendFightSupplies(pc:CharacterSheet,payload:CombatCompletionPayload):CharacterSheet {
-  const used=payload.consumableExpendituresByPc?.[pc.id]??payload.consumablesUsedByPc[pc.id]??[],shield=payload.shieldHpByPc?.[pc.id];
+  const used=payload.consumableExpendituresByPc?.[pc.id]??payload.consumablesUsedByPc?.[pc.id]??[],shield=payload.shieldHpByPc?.[pc.id];
   let next=pc;
   if(used.length)next=reconcileConsumableInventory(next,sessionInventory(next,[],[],used).map(r=>remainingConsumable(r.item)).filter(i=>i.quantity>0));
-  return shield!==undefined&&next.shield?{...next,shield:{...next.shield,currentHp:Math.max(0,Math.min(next.shield.maxHp,shield))}}:next;
+  return shield!==undefined&&next.shield?{...next,shield:{...next.shield,temporaryPatch:(payload.shieldPatchesByPc?.[pc.id]??next.shield.temporaryPatch)||undefined,currentHp:Math.max(0,Math.min(next.shield.maxHp,shield))}}:next;
 }
 
 /** Project windows are mirrored to the ordinary campaign downtime ledger. Closed

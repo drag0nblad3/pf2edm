@@ -31,14 +31,18 @@
   "exits": [
     {
       "to": "tollhouse",
+      "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Broken Tollhouse"
     },
     {
       "to": "welcome",
+      "travelMinutes": 5,
       "label": "Welcome to Briarbridge"
     },
     {
       "to": "claim",
+      "travelMinutes": 0,
       "label": "A Claim to Ashwatch",
       "needs": [
         "lanterns-lead"
@@ -55,6 +59,28 @@
       "needs": [
         "lanterns-lead"
       ]
+    }
+  ],
+  "peopleIf": [
+    {
+      "id": "brann",
+      "if": [
+        "choice:brann-fate=handed-over"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "if": [
+        "choice:brann-fate=handed-over"
+      ],
+      "setting": "Brann waits under guard in the watchhouse. Mara wants a fair hearing, not a hanging, and asks the party to speak for or against him."
+    },
+    {
+      "if": [
+        "choice:brann-fate=recruited"
+      ],
+      "setting": "Some traders lost goods to Brann and resent seeing him forgiven. Mara will back the party if they vouch for him."
     }
   ]
 }

@@ -39,9 +39,9 @@ function eligible(aider:Combatant,helped:Combatant,skill?:SkillKey):boolean{
 export function findPreparedAider(state:readonly Combatant[],helped:Combatant,skill?:SkillKey,spent?:ReadonlySet<string>){
  return state.find(c=>!spent?.has(c.id)&&eligible(c,helped,skill));
 }
-const aidValue=(aider:Combatant,degree:DegreeOfSuccess,rank:number)=>
+export const aidValue=(aider:Combatant,degree:DegreeOfSuccess,rank:number)=>
  degree==='criticalSuccess'?(rank>=8?4:rank>=6?3:2):degree==='success'?1:degree==='criticalFailure'&&!waivesAidFailurePenalty(aider)?-1:0;
-const aidHelp=(aider:Combatant,helped:Combatant)=>[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider),...ancestryAidCheckModifiers(aider,helped)];
+export const aidHelp=(aider:Combatant,helped:Combatant)=>[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider),...ancestryAidCheckModifiers(aider,helped)];
 /** Aid by an attack roll with this weapon, for a reaction that needs no preparation. */
 export function planAttackAid(state:readonly Combatant[],aider:Combatant,helped:Combatant,weapon:WeaponAttack,extra:NumericModifier[],roll:()=>number){
  const mod=resolveContextualFeatCheck(aider,'aid','attack',weapon.attackBonus-statusPenalty(aider,weapon.isRanged?'attack-ranged':'attack-melee'),[...accompanist(state,aider,undefined),...aidHelp(aider,helped),...extra]).total;

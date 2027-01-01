@@ -30,10 +30,14 @@
   "exits": [
     {
       "to": "greenward-circle",
+      "travelMinutes": 90,
+      "terrain": "normal",
       "label": "The Covenant Circle"
     },
     {
       "to": "root-ward",
+      "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Rootbound Ward",
       "needs": [
         "stonewild-lead"

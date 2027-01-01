@@ -37,10 +37,12 @@
   "exits": [
     {
       "to": "courtyard",
+      "travelMinutes": 5,
       "label": "Ashwatch Courtyard"
     },
     {
       "to": "sealed-chapel",
+      "travelMinutes": 5,
       "label": "The Sealed Chapel"
     }
   ],

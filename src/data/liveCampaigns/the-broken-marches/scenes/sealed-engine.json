@@ -38,14 +38,17 @@
   "exits": [
     {
       "to": "deep-archive",
+      "travelMinutes": 10,
       "label": "The Buried Archive"
     },
     {
       "to": "dragon-depths",
+      "travelMinutes": 10,
       "label": "Wings Over the Deep"
     },
     {
       "to": "blackgate-plan",
+      "travelMinutes": 10,
       "label": "The Survey Station",
       "needs": [
         "sealed-engine-lead"

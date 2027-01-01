@@ -26,7 +26,7 @@ export function ownsInterpretedFeat(pc:CharacterSheet,entry:DmInterpretedEntry):
   return pc.feats.some(f=>f.publishedFeatSourceId===entry.id&&normalizeRulesName(f.name)===normalizeRulesName(entry.name)&&f.level>=row.l&&f.level<=pc.level);
 }
 const present=(world:World,state:TavernState,id:string)=>world.npcs.find(n=>n.id===id&&(!n.hiddenUntil||state.clues.includes(n.hiddenUntil)));
-const dcFor=(npc:StoryNpc|undefined,kind:'will'|'perception',level:number)=>{
+export const npcDefenseDc=(npc:Pick<StoryNpc,'willDc'|'perceptionDc'>|undefined,kind:'will'|'perception',level:number)=>{
   const value=kind==='will'?npc?.willDc:npc?.perceptionDc;
   return Number.isSafeInteger(value)&&value!>0?value!:levelBasedDC(level);
 };
@@ -81,13 +81,13 @@ export function planSocialInterpretation(state:TavernState,r:Record<string,unkno
     if(!name)return no('Name an established plant or fungus.');
     if(kind==='talk')return {ok:true,receipt:hero.name+' communicates with '+name+'; only simple responses within its abilities.'};
     mode=kind==='request'?'plant-request':'plant-impression';
-    targets=[{npc:npc?.id,name,dc:dcFor(npc,'will',level)}];
+    targets=[{npc:npc?.id,name,dc:npcDefenseDc(npc,'will',level)}];
   }else{
     const max=mode==='impression'?[0,10,20,50,100][rank/2]:mode==='coerce'?[0,5,10,25,50][rank/2]:mode==='lie'?100:1;
     if(!rawTargets.length||rawTargets.length>max)return no('Choose at most '+max+' distinct present NPC'+(max===1?'':'s')+'.');
     const npcs=rawTargets.map(n=>present(world,state,String(n)));
     if(npcs.some(n=>!n))return no('All targets must be present and visible.');
-    targets=npcs.map(n=>({npc:n!.id,name:n!.name,dc:dcFor(n,mode==='lie'||mode==='steal'?'perception':'will',level)}));
+    targets=npcs.map(n=>({npc:n!.id,name:n!.name,dc:npcDefenseDc(n,mode==='lie'||mode==='steal'?'perception':'will',level)}));
     if(mode==='lie'){
       if(!['important-information','inflate-status','ingratiate'].includes(word(r.purpose)))return no('Charming Liar requires meaningful information, status or ingratiation.');
       favor=word(r.favor)||(targets.length===1?targets[0].npc:undefined);

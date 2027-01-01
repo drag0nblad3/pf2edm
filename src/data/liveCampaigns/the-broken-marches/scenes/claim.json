@@ -38,6 +38,8 @@
   "exits": [
     {
       "to": "hunters-trail",
+      "travelMinutes": 120,
+      "terrain": "normal",
       "label": "The Hunter’s Trail",
       "needs": [
         "claim-lead"
