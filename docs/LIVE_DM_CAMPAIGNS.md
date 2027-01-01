@@ -209,6 +209,8 @@ At natural lulls the DM may propose a 1–14 day montage in a safe scene. The pl
 ## What is sent when
 - **A player's message** gets the full rules, but only the requests that could be granted now. A scene with no fight left says nothing about fights, and a party with nothing to cast says nothing about casting (`possible` in `campaign.ts`).
 - **A result** (a check, fight, challenge or spent item) gets a short prompt: no rules for judging attempts, no plans, and hero lines cut down to who they are and how they are doing. Locked clues, people and speech rules stay. It is about a third of the full size.
+- **Heroes** come as a full sheet only while they are in play: they spoke or were named in the last two player messages, the engine just named them, or the message mentions something only their full sheet lists. Everybody else comes as highlights: condition, best skills, ready spells, notable gear and known feats (`highlightsOf` in `feasibility.ts`). The DM is told that highlights are not everything.
+- **A plain failed search or read of a person** is not sent at all. The game writes one line (`quietLine` in `referee.ts`). Critical failures, and failures at anything else, still go to the DM, because they change the situation.
 - **A private receipt** allows no requests. **A look-up** answers the player, so it gets the full rules.
 
 When you add a request, describe it in `ASK`, give it a condition in `possible` and list it in `sceneRequests`. Add it to `resultRequests` only if a result can lead straight to it.

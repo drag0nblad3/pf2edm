@@ -6,7 +6,7 @@ import {createCampaignState} from '../src/data/campaigns/factory';
 import {OPENING,TAVERN_WORLD,TAVERN_TILES,buildTavernFight,type FoePick} from '../src/lib/liveDm/tavernStory';
 import {liveSeconds,recoveryOptions,recoveryClock,recoverLive,sleepLive} from '../src/lib/liveDm/recovery';
 import {treatWoundsCooldown} from '../src/lib/restTracking';
-import {settleFight,fightBudget,fightOptions,applyDmRequests,newTavern,rollCheck,settleRoll,liveCheckModifier,type TavernState} from '../src/lib/liveDm/referee';
+import {quietLine,settleFight,fightBudget,fightOptions,applyDmRequests,newTavern,rollCheck,settleRoll,liveCheckModifier,type TavernState} from '../src/lib/liveDm/referee';
 import {recordUsage,dmTurns,parseDmReply,proseLines,proseOf} from '../src/lib/liveDm/dmPrompt';
 import {failureMessage} from '../src/lib/liveDm/connection';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
@@ -159,11 +159,32 @@ test('the DM may point to the plot only now and then',()=>{
 test('the DM is told what each hero can do, and what they have left',()=>{
   const s=start(),kyra=s.party.find(p=>p.name==='Kyra')!;
   kyra.consumables=kyra.consumables.map(c=>c.name==='Minor Healing Potion'?{...c,usedThisSession:c.quantity}:c);
+  s.log=[...s.log,{kind:'player',hero:'The party',text:'Kyra, Ezren and Merisiel get ready.'}];
   const sent=dmTurns(s,'player').at(-1)!.content,line=sent.slice(sent.indexOf('- Kyra'),sent.indexOf('- Ezren'));
   expect(line).toContain('Medicine +');expect(line).toContain('Kelish');expect(line).toContain('Heal (rank 1, ×');
   expect(line).toContain('Healer’s Toolkit');expect(line).not.toContain('Minor Healing Potion');expect(sent).toContain('Thieves’ Toolkit');
   const ezren=sent.slice(sent.indexOf('- Ezren'));expect(ezren).toMatch(/prepared: [^;]*Force Barrage/);expect(ezren).toMatch(/known but not ready today: [^\n]*Fear/);
   for(const part of ['CAN THEY DO IT?','LIMITS.','TIME.'])expect(dmTurns(s,'player')[0].content).toContain(part);
+});
+test('only heroes in play send their full sheet; the rest send highlights',()=>{
+  const sheets=(text:string,hero='The party')=>{const s=start();s.log=[...s.log,{kind:'player',hero,text}];const sent=dmTurns(s,'player').at(-1)!.content;return Object.fromEntries(s.party.map(p=>{const from=sent.indexOf('- '+p.name+',');return [p.name,sent.slice(from,sent.indexOf('\n- ',from))];}));};
+  const full=(text:string,hero?:string)=>Object.entries(sheets(text,hero)).filter(([,t])=>!t.split('\n')[0].includes('[highlights]')).map(([n])=>n);
+  expect(full('We talk to the baker.')).toEqual([]);expect(full('I climb the wall.','Valeros')).toEqual(['Valeros']);expect(full('Merisiel slips inside.')).toEqual(['Merisiel']);
+  // Something only the full sheet tells about brings it back, whoever is meant.
+  expect(full('Somebody reads a spell of fear from a book.')).toContain('Ezren');
+  const {Kyra,Merisiel}=sheets('We talk to the baker.');
+  for(const part of ['16/16 HP','Medicine +7','Kelish','Heal','Healer’s Toolkit'])expect(Kyra).toContain(part);
+  expect(Merisiel).toContain('low-light vision');expect(Merisiel).toContain('Thieves’ Toolkit');expect(Merisiel).not.toContain('Torch');
+  const quiet=dmTurns(start(),'player').at(-1)!.content;expect(quiet).toContain('Never say they lack something');
+  // Who acted a message ago is still in play.
+  const s=start();s.log=[...s.log,{kind:'player',hero:'Valeros',text:'I lean on the bar.'},{kind:'dm',text:'It creaks.',raw:'It creaks.'},{kind:'player',hero:'The party',text:'And then?'}];
+  const sent=dmTurns(s,'player').at(-1)!.content;expect(sent).toMatch(/- Valeros[^\n]*\n  Trained:/);
+});
+test('the game itself tells a plain failed search, and nothing that matters more',()=>{
+  const failed=(request:object,die=5)=>{const s=applyDmRequests(start(),[{do:'check',difficulty:'hard',...request}],'player');return quietLine(rollCheck(s,s.party[0].id,()=>die));};
+  expect(failed({skill:'perception',action:'seek'})).toMatch(/^Valeros /);expect(failed({skill:'perception',action:'sense-motive',npc:'maren'})).toMatch(/^Valeros /);
+  // A critical failure, a success, a check with consequences, or no roll at all still goes to the DM.
+  for(const line of [failed({skill:'perception',action:'seek'},1),failed({skill:'perception',action:'seek'},20),failed({skill:'perception'}),failed({skill:'athletics'}),quietLine(start())])expect(line).toBeUndefined();
 });
 test('ordinary checks need a playable roller, including on incomplete sheets',()=>{
   const s=start(),pc=s.party[0],ask=(skill:string)=>applyDmRequests(s,[{do:'check',skill}],'player');

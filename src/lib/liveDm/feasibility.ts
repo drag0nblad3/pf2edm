@@ -5,6 +5,8 @@ import {canParticipate} from '../campaigns/challengeChecks';
 import type {CastOption} from '../rules/spellcasting/castOptions';
 import {ALL_SKILLS} from '../pf2eRules';
 import {castable} from './supplies';
+import {words} from './notebook';
+import type {LogEntry} from './referee';
 import {ownsInterpretedFeat} from './socialInterpretation';
 import {effectiveSpellRank} from '../rules/integration/spellChecks';
 
@@ -63,8 +65,40 @@ function gearOf(pc:CharacterSheet):string[] {
   for(const c of pc.consumables??[])left.set(c.name,Math.max(0,c.quantity-(c.usedThisSession??0)));
   return [...left].filter(([,n])=>n>0).map(([name,n])=>n>1?`${name} ×${n}`:name);
 }
+/** Everybody has these, or they only matter once somebody reaches for them. */
+const ORDINARY=/^(backpack|bedroll|torch|rations|waterskin|spellbook|writing set|soap|chalk|arrows|bolts|sling bullets|.*clothing|adventurer['’]s kit|shield boss)$/i;
+/** Who a hero is at a glance: what they are best at, what is ready, and what sets them apart. Counts and limits stay on the full sheet. */
+function highlightsOf(pc:CharacterSheet,first:string,ready:readonly CastOption[],interpreted:readonly string[]):string {
+  const skills=ALL_SKILLS.filter(s=>(pc.skills?.[s.key]?.profRank??0)>0).map(s=>({name:s.label as string,n:pc.skills![s.key]!.modifier})).sort((a,b)=>b.n-a.n),best=skills.slice(0,3),rest=skills.slice(3);
+  const spells=[...new Set(ready.filter(o=>!['scroll','wand'].includes(o.kind)&&!dmInterpretedEntry(o.spell.publishedSpellSourceId,o.spell.name)).sort((a,b)=>Number(a.kind==='cantrip')-Number(b.kind==='cantrip')||b.spell.rank-a.spell.rank).map(o=>o.spell.name))];
+  const armor=new Set((pc.inventory??[]).filter(i=>i.category==='armor').map(i=>i.name));
+  const gear=gearOf(pc).filter(name=>{const plain=name.replace(/ ×\d+$/,'');return !ORDINARY.test(plain)&&!armor.has(plain);});
+  const feats=[...new Set((pc.feats??[]).filter(f=>f.category!=='Class'&&f.category!=='Feature').map(f=>f.name))].filter(n=>!interpreted.includes(n));
+  // The usual Speed and sight go without saying.
+  return [first.replace(' Speed 25 ft, normal vision.','').replace(' Speed 25 ft,','').replace(', normal vision.','.')+' [highlights]',
+    `  Best at: ${[...best.map(s=>`${s.name} ${signed(s.n)}`),`Perception ${signed(pc.perception)}`].join(', ')}.${rest.length?` Also trained: ${rest.map(s=>s.name).join(', ')}.`:''}${pc.lores?.length?` Lore: ${listed(pc.lores.map(l=>l.name.replace(/ Lore$/,'')),4)}.`:''}`,
+    ...(spells.length?[`  Ready spells: ${listed(spells,7)}.`]:[]),
+    ...(gear.length?[`  Gear: ${listed(gear,7)}.`]:[]),
+    ...(feats.length||interpreted.length?[`  Known for: ${[...interpreted.map(n=>n+' (DM Interpreted)'),...(feats.length?[listed(feats,3)]:[])].join(', ')}.`]:[]),
+  ].join('\n');
+}
+/** The full sheet is for whoever is acting: they spoke, were named, or something only the full sheet tells about came up. */
+function inPlay(pc:CharacterSheet,highlights:string,interpreted:readonly string[],focus:Focus):boolean {
+  if(!canParticipate(pc))return false;
+  const first=words(pc.name)[0];
+  if(focus.heroes.includes(pc.id)||focus.heroes.includes(pc.name)||first&&focus.said.has(first))return true;
+  const shown=new Set(words(highlights)),owned=[...gearOf(pc),...(pc.feats??[]).map(f=>f.name),...(pc.focusSpells??[]).map(s=>s.name),...(pc.spellcasters??[]).flatMap(c=>c.spells.map(s=>s.name)),...(pc.lores??[]).map(l=>l.name.replace(/ Lore$/,''))];
+  return owned.flatMap(words).some(w=>w.length>3&&!shown.has(w)&&focus.said.has(w))||interpreted.flatMap(words).some(w=>w.length>3&&focus.said.has(w));
+}
+/** What the last two messages from the player, and anything the engine answered since, were about. */
+export interface Focus {heroes:readonly string[];said:ReadonlySet<string>}
+export function focusOf(log:readonly LogEntry[],extra=''):Focus {
+  const asked=log.flatMap((e,i)=>e.kind==='player'?[i]:[]).slice(-2),from=asked[0]??log.length;
+  const rows=log.slice(from).filter(e=>e.kind!=='dm');
+  return {heroes:rows.flatMap(e=>e.kind==='player'?[e.hero,...(e.heroId?[e.heroId]:[])]:[]),said:new Set(words(rows.map(e=>e.text).join(' ')+' '+extra))};
+}
 /** Everything the DM needs to judge an attempt, on a few short lines. */
-function heroProfile(pc:CharacterSheet){
+function heroProfile(pc:CharacterSheet,focus?:Focus){
   const ready=castable(pc);
   const trained=ALL_SKILLS.filter(s=>(pc.skills?.[s.key]?.profRank??0)>0).map(s=>`${s.label} ${signed(pc.skills![s.key]!.modifier)}`);
   const lores=(pc.lores??[]).map(l=>`${l.name} ${signed(l.modifier)}`),spells=spellsOf(pc,ready),conditions=(pc.persistentConditions??[]).map(c=>c.name);
@@ -82,7 +116,7 @@ function heroProfile(pc:CharacterSheet){
       interpreted.set(e.id,`${e.name} [${e.id}] (${limits}): ${rule.d} Boundary: ${e.guidance}`);
     }
   }
-  const text=[
+  const full=[
     `- ${pc.name}, ${pc.ancestry} ${pc.className} ${pc.level}, ${pc.currentHp}/${pc.maxHp} HP${canParticipate(pc)?(pc.explorationActivity?', '+pc.explorationActivity:''):', cannot act'}${conditions.length?', '+conditions.join(', '):''}. Speed ${pc.speedFt} ft, ${pc.vision} vision. Speaks ${listed(pc.languages??['Common'],8)}.`,
     `  Trained: ${[...trained,...lores].join(', ')||'nothing'}. Perception ${signed(pc.perception)}.`,
     ...(spells.length?[`  Spells: ${spells.join('; ')}.`]:['  No ordinary spells ready.']),
@@ -90,12 +124,16 @@ function heroProfile(pc:CharacterSheet){
     ...(interpreted.size?['  DM Interpreted (narrative only): '+[...interpreted.values()].join(' | ')]:[]),
     ...(pc.feats?.length?[`  Feats: ${listed(pc.feats.map(f=>f.name),16)}.`]:[]),
   ].join('\n');
-  return {text,interpreted:interpreted.size>0,casts:ready.some(o=>o.kind!=='cantrip')};
+  const names=[...interpreted.values()].map(row=>row.slice(0,row.indexOf(' ['))),first=full.slice(0,full.indexOf('\n'));
+  const highlights=highlightsOf(pc,first,ready,names),short=!!focus&&!inPlay(pc,highlights,names,focus)&&highlights.length<full.length;
+  return {text:short?highlights:full,short,first,interpreted:interpreted.size>0,casts:ready.some(o=>o.kind!=='cantrip')};
 }
 export const heroLine=(pc:CharacterSheet)=>heroProfile(pc).text;
-export function partyProfile(party:readonly CharacterSheet[]){
-  const profiles=party.map(heroProfile);
-  return {text:profiles.map(p=>p.text).join('\n'),/** Who they are and how they are doing, without what they can do. */brief:profiles.map(p=>p.text.split('\n')[0]).join('\n'),
+/** With a focus, heroes who are not acting get highlights instead of their full sheet. */
+export function partyProfile(party:readonly CharacterSheet[],focus?:Focus){
+  const profiles=party.map(pc=>heroProfile(pc,focus));
+  const note=profiles.some(p=>p.short)?'\nHeroes marked [highlights] have more than is shown, and the full sheet comes when they act. Never say they lack something; if it matters, ask who does it and how.':'';
+  return {text:profiles.map(p=>p.text).join('\n')+note,/** Who they are and how they are doing, without what they can do. */brief:profiles.map(p=>p.first).join('\n'),
     interpreted:profiles.some(p=>p.interpreted),casts:profiles.some(p=>p.casts)};
 }
 /** Whether this hero may attempt a check at all. */

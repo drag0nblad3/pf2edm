@@ -1,7 +1,7 @@
 import {noticePrompt} from './socialInterpretation';
 import {CLUES,NPCS,PUBLIC_FACTS,TAVERN_WORLD} from './tavernStory';
 import {SPEECH_RULES,speechLine,strangerSpeech} from './speech';
-import {FEASIBILITY_RULES,partyProfile} from './feasibility';
+import {FEASIBILITY_RULES,focusOf,partyProfile} from './feasibility';
 import {INTERPRET_RULES,supplyRules} from './supplies';
 import {bridge,inventedLines,recordLines} from './chronicle';
 import {PACING_RULES,pacingLine} from './pacing';
@@ -119,7 +119,7 @@ export function withTail(turns:DmTurn[],tail:string):DmTurn[] {
 }
 
 export function dmTurns(state:TavernState,after:'player'|'result'):DmTurn[] {
-  const profile=partyProfile(state.party);
+  const profile=partyProfile(state.party,focusOf(state.log));
   const turns=conversation([`${after==='result'?TELL(!!state.interpretationReply):RULES(profile.interpreted,profile.casts)}\n\nWHAT EVERYONE KNOWS\n${PUBLIC_FACTS}\n\nThe scene so far follows.`],state.log.slice(-KEEP));
   const ask=after==='result'?state.observationReply?.length?'Follow the private scene observation instruction only.':'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.';
   return withTail(turns,`${situation(state,after,profile)}\n\n${ask}`);
