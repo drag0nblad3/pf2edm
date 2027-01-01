@@ -13,7 +13,7 @@ import {
   settleTauntingStrikeTaunt,
   resolveArmoredCourage,
   proudNailExtraDice,
-  resolveShieldedAttrition,
+  markShieldedAttrition,
   blockedFromAllyMoveReactions,
 } from '../src/lib/rules/integration/guardianFollowups';
 import { TAUNT, guardianTauntContributions, settlePaidTaunt } from '../src/lib/rules/integration/guardianActions';
@@ -189,8 +189,7 @@ assert.equal(proudNailExtraDice({ ...tauntedState[0], level: 18 }, tauntedState[
 assert.equal(proudNailExtraDice(guardian, foe), 0);
 
 // Shielded Attrition
-const sa = resolveShieldedAttrition([guardian, foe, foeFar], 'g1', ['e1'])!;
-assert.ok(hasCondition(sa[0], 'Shield Raised'));
+const sa = markShieldedAttrition([guardian, foe, foeFar], 'g1', ['e1']);
 assert.equal(blockedFromAllyMoveReactions(sa.find((c) => c.id === 'e1')!), true);
 assert.equal(blockedFromAllyMoveReactions(sa.find((c) => c.id === 'e2')!), false);
 

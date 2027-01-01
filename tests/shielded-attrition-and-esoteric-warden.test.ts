@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
-import { GUARDIAN_FEAT_IDS, resolveShieldedAttrition } from '../src/lib/rules/integration/guardianFollowups';
+import { GUARDIAN_FEAT_IDS, markShieldedAttrition } from '../src/lib/rules/integration/guardianFollowups';
 import { reactiveStrikeCandidates } from '../src/lib/rules/integration/legacyReactiveStrike';
 import { EXPLOIT_VULNERABILITY, applyExploitChange, exploitRequest } from '../src/lib/rules/integration/thaumaturgeActions';
 import { THAUMATURGE_FEAT_IDS } from '../src/lib/rules/integration/thaumaturgeFollowups';
@@ -108,8 +108,7 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
     heldWeaponHands: { [sword.id]: 1 },
   });
 
-  const after = resolveShieldedAttrition([guardian, ally, markedEnemy, unmarkedEnemy], guardian.id, [markedEnemy.id]);
-  assert.ok(after, 'Shielded Attrition should resolve');
+  const after = markShieldedAttrition([guardian, ally, markedEnemy, unmarkedEnemy], guardian.id, [markedEnemy.id]);
   const gAfter = after.find((c) => c.id === guardian.id)!;
   const aAfter = after.find((c) => c.id === ally.id)!;
   const clear = () => true;

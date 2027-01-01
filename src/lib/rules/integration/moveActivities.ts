@@ -29,6 +29,8 @@ import { planGroundMovement, projectGroundMove, type BoardMoveMode, type GroundG
 import { blockingMovementEnemies } from './specialMovementChecks';
 import { runSequentialActivity, type SequentialContinuation } from './sequentialActivity';
 import { LONG_JUMP, runUpJumpCells } from './runUpJump';
+import { markShieldedAttrition } from './guardianFollowups';
+import { reactiveStrikeCandidates } from './legacyReactiveStrike';
 import { DIRTY_TRICK, ownsDirtyTrick } from './socialSkillActions';
 import { createStrikeWindows } from './strikeWindows';
 import { projectAdjacentSwap } from './delegatedTacticMovement';
@@ -97,6 +99,8 @@ export interface MoveActivity {
   enters?: ClassStanceName;
   /** You Raise a Shield first. */
   raisesShield?: true;
+  /** Foes who could react to this move cannot react to your allies' moves until your next turn. */
+  drawsReactions?: true;
   /** Afterward you Stand, without triggering reactions. */
   stands?: true;
   /** Afterward you let go of the creature you struck. */
@@ -204,6 +208,9 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:etaixAdHNlHnLH0i', name: 'Guarded Advance', classes: ['guardian'], level: 6, cost: 1, traits: ['guardian'], raisesShield: true,
     moves: [{ kind: 'two-steps', label: 'Step twice' }], then: { kind: 'nothing' },
     text: 'Raise your shield and Step twice.' },
+  { id: 'feats:IQGx2nSNsyPGtzYt', name: 'Shielded Attrition', classes: ['guardian'], level: 4, cost: 1, traits: ['guardian'], raisesShield: true, drawsReactions: true,
+    moves: [{ kind: 'half-stride', label: 'Stride up to half Speed' }, { kind: 'stay', label: 'Stay where you are' }], then: { kind: 'nothing' },
+    text: "Raise your shield, then you may Stride up to half your Speed. Foes who could react to your movement can't react to your allies' movement until your next turn starts." },
   { id: 'feats:0EjaNZM7qeARiuEU', name: 'Retaliating Rescue', classes: ['guardian'], level: 6, cost: 2, traits: ['guardian'], pushesAlly: true,
     moves: [{ kind: 'stride', label: 'Stride' }], then: { kind: 'strike', melee: true },
     text: "Stride to an ally in a foe's reach, push them up to 5 feet, then make a melee Strike. +2 circumstance to hit if the push took them out of that foe's reach." },
@@ -504,6 +511,15 @@ export function applyBarrelChange(state: readonly Combatant[], change: StateChan
 }
 /** What the feat does besides moving you, before (`start`) and after the move. */
 export const MOVE_RIDER = 'activity.move-rider';
+/** Foes with a reaction to this creature leaving any square of its route. */
+function couldReact(state: readonly Combatant[], s: MoveActivitySelection, g: GroundGeometry): string[] {
+  const actor = state.find((c) => c.id === s.actorId);
+  if (!actor) return [];
+  return [...new Set(s.path.slice(0, -1).flatMap((key) => {
+    const { x, y } = point(key), from = { x, y, zFt: getTileElevationFt(x, y, g.tileMap) };
+    return reactiveStrikeCandidates({ ...actor, ...from }, from, state, 'departure', (r, p) => !checkCreatureLine(r, { ...actor, ...p }, g.tileMap).blocked, g.strike).map((c) => c.reactor.id);
+  }))];
+}
 export function applyMoveRider(state: readonly Combatant[], change: StateChange, g?: GroundGeometry): Combatant[] {
   const { actionId, phase, firearmId } = change.data, row = typeof actionId === 'string' ? moveActivity(actionId) : undefined, actor = state.find((c) => c.id === change.entityId);
   if (phase === 'swap' && row?.swaps && actor && g && typeof change.data.swapWithId === 'string') {
@@ -543,9 +559,10 @@ export function applyMoveRider(state: readonly Combatant[], change: StateChange,
   }
   if (!row || !actor || (phase !== 'start' && phase !== 'end')) throw Error('Invalid move activity rider');
   if (phase === 'end') return passing(state, actor.id).map((c) => { if (c.id !== actor.id) return c; const { activityLeap: _, unprovokedIds: _ids, ...rest } = c; if (row.leap?.intoWater) return { ...rest, conditions: panacheAfterBravado(rest.conditions, 'success', c.id) }; return row.quickFooted ? { ...rest, conditions: rest.conditions.filter((k) => !(k.name === 'Quick Footed' && k.sourceId === row.id)) } : rest; });
-  return ridden(state, actor.id, row).map((c) => c.id !== actor.id ? c : { ...c, ...(row.recharges ? { spellstrikeSpent: false } : {}), ...(row.fires ? { weapons: c.weapons.map((w) => (w.id === firearmId && w.reload > 0 ? { ...w, loaded: false } : w)) } : {}) });
+  const drawn = Array.isArray(change.data.drawnIds) ? change.data.drawnIds.filter((id): id is string => typeof id === 'string') : [];
+  return ridden(drawn.length && row.drawsReactions ? markShieldedAttrition(state, actor.id, drawn) : state, actor.id, row).map((c) => c.id !== actor.id ? c : { ...c, ...(row.recharges ? { spellstrikeSpent: false } : {}), ...(row.fires ? { weapons: c.weapons.map((w) => (w.id === firearmId && w.reload > 0 ? { ...w, loaded: false } : w)) } : {}) });
 }
-const hasRider = (row: MoveActivity) => !!(row.leap || row.ghostly || row.recharges || row.fires || row.quickFooted);
+const hasRider = (row: MoveActivity) => !!(row.drawsReactions || row.leap || row.ghostly || row.recharges || row.fires || row.quickFooted);
 type Saved = SequentialContinuation & { kind: 'move-activity-v1'; selection: MoveActivitySelection; route: string[]; move?: Move; hits?: number; misses?: number; takenOut?: string[]; rallyHit?: boolean; goringHitTargetId?: string };
 type Ports = ReturnType<EffectRegistry<Combatant[]>['ports']>;
 export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate: MutationPort<Combatant[]>, movement: EffectHandler<Combatant[]>,
@@ -636,7 +653,7 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
       return { changes: [{ id: parent.id + ':rider-vex', type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase: 'vex', unprovokedIds, offGuardIds, degree: rank[best] } }], events };
     };
     const simple = (phase: string, data: Record<string, Json> = {}): EventResolution => ({ status: 'continue', changes: [{ id: parent.id + ':rider-' + phase, type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase, ...data } }], events: [], trace: [] });
-    const rider = (phase: 'start' | 'end'): StateChange => ({ id: parent.id + ':rider-' + phase, type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase, ...(s.firearmId ? { firearmId: s.firearmId } : {}) } });
+    const rider = (phase: 'start' | 'end'): StateChange => ({ id: parent.id + ':rider-' + phase, type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase, ...(s.firearmId ? { firearmId: s.firearmId } : {}), ...(row.drawsReactions && phase === 'start' ? { drawnIds: couldReact(state, s, g) } : {}) } });
     const markRally = (working: readonly Combatant[], res: EventResolution): EventResolution => {
       for (const c of res.changes ?? []) if (c.type === 'strike.check' && c.entityId === s.actorId) { if (c.data.hit === true) saved.hits = (saved.hits ?? 0) + 1; else saved.misses = (saved.misses ?? 0) + 1; }
       const dmgEvent = res.events?.find((e) => e.type === 'damage.after' && e.actorId === s.actorId && typeof e.data.amount === 'number' && e.data.amount > 0 && e.targetIds.some((tid) => working.find((c) => c.id === tid)?.side === 'enemy'));

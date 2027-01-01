@@ -69,7 +69,7 @@ import { settleOrdinaryStabilization } from './dyingState';
 import { recordDivineDisharmony } from './feintAttackEffects';
 import { HARSH_JUDGEMENT } from '../combat/creatureContextClassFeats';
 import { mentalEffects } from './soothingVials';
-import { applyAssessmentFacts, assessmentFacts } from './strategicAssessment';
+import { anyOf, applyAssessmentFacts, assessmentFacts } from './strategicAssessment';
 import { stepAlong } from './strikePressMovement';
 import { equipImplement, implementHeld, isThaumaturge } from './thaumaturge';
 import { validateSpellPoint } from './spellTargeting';
@@ -369,7 +369,7 @@ function assessFoe(r: Run, key: 'combatReading' | 'battleAssessment'): Combatant
   }
   const state = patch(r.state, r.actor.id, (c) => mark(c, id, target.id, 'immune', { kind: 'daily-preparations', actorId: c.id }));
   const facts = assessmentFacts(target), learned: typeof facts = [];
-  for (let n = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0; n > 0 && facts.length; n--) learned.push(...facts.splice(r.roll(facts.length) - 1, 1));
+  for (let n = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0; n > 0 && facts.length; n--) learned.push(...facts.splice(anyOf(facts.length, r.roll), 1));
   return learned.length ? updateCombatantsWithEnemyIntel(state, target.id, (intel) => applyAssessmentFacts(intel, learned), (intel) => intel) : state;
 }
 /** You and the allies next to you, until the start of your next turn. */

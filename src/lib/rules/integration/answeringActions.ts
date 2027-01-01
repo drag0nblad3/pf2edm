@@ -102,7 +102,8 @@ const disarming=(id:string,trigger:string):SkillFeatAction=>({
   const own=r.g.turnOwnerId===r.actor.id,attacks=taken.actor.attacksThisTurn;
   const ready=own?state:patch(state,r.actor.id,c=>({...c,attacksThisTurn:0}));
   const attempt=foe&&maneuverAtOnce(ready,r.actor.id,foe.id,'disarm',id,{...r.g,turnOwnerId:r.actor.id},randomFromRoll(r.roll));
-  if(!foe||!attempt)return 'You cannot Disarm that creature now';
+  // The prompt must close even when the attempt turns out to be impossible; nothing was spent.
+  if(!foe||!attempt){r.note({detail:'You cannot Disarm that creature now'});return state;}
   const done=attempt.roll();
   r.note({detail:'Disarm '+(done.data.total??'')+' vs DC '+done.data.dc,degree:done.data.degree as DegreeOfSuccess,targetId:foe.id});
   return own?done.state:patch(done.state,r.actor.id,c=>({...c,attacksThisTurn:attacks}));

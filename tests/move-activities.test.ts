@@ -10,6 +10,7 @@ import type { GroundGeometry } from '../src/lib/rules/integration/groundMovement
 import { graspable, moveActivityLeapRoutes, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, swapPartners, type MoveActivitySelection, type MoveKind } from '../src/lib/rules/integration/moveActivities';
 import { longJumpRequest } from '../src/lib/rules/integration/runUpJump';
 
+import { reactiveStrikeCandidates } from '../src/lib/rules/integration/legacyReactiveStrike';
 const row = (name: string) => MOVE_ACTIVITIES.find((a) => a.name === name)!;
 const tileMap = new Map<string, GridTile>();
 for (let x = 0; x < 12; x++) for (let y = 0; y < 5; y++) tileMap.set(`${x},${y}`, { x, y, terrain: 'open' });
@@ -369,6 +370,20 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   const done = play(state, s);
   assert.deepEqual([done.hero.x, done.hero.actionsRemaining, done.hero.conditions.some((c) => c.name === 'Shield Raised')], [3, 2, true]);
   denied([{ ...guard, shieldHeld: false }, state[1]], s);
+}
+// Shielded Attrition: the foe who could have answered the guardian's move lets an ally walk past.
+{
+  const id = row('Shielded Attrition').id, shield = { name: 'Steel Shield', hardness: 5, currentHp: 20, maxHp: 20, acBonus: 2 }, guard = hero('Guardian', 'Shielded Attrition', { shield, shieldHeld: true, reactionAvailable: false } as Partial<Combatant>);
+  const ogre = (over: Partial<Combatant>) => foe({ hasReactiveStrike: true, reactionAvailable: true, weapons: [weapon({ id: 'axe' })], heldWeaponHands: { axe: 1 }, ...over });
+  const state = [guard, ogre({ x: 2, y: 2 }), ogre({ id: 'far', x: 9, y: 2 })], ally = { ...foe({ id: 'ally', x: 3, y: 2 }), side: 'pc' as const };
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'half-stride', path: route(state, 'half-stride', '1,4') };
+  const done = play(state, s), watchers = (mover: Combatant, board: readonly Combatant[]) => reactiveStrikeCandidates(mover, mover, board, 'departure', () => true).map((c) => c.reactor.id);
+  assert.deepEqual([done.hero.y, done.hero.actionsRemaining, done.hero.conditions.some((c) => c.name === 'Shield Raised')], [4, 2, true]);
+  const fresh = done.state.map((c) => ({ ...c, reactionAvailable: true }));
+  assert.deepEqual([watchers(ally, [...state, ally]), watchers(ally, [...fresh, ally])], [['foe'], []]);
+  // Staying put draws nobody.
+  const still = play(state, { actorId: 'hero', actionId: id, move: 'stay', path: ['1,2'] });
+  assert.deepEqual([still.hero.conditions.some((c) => c.name === 'Shield Raised'), watchers(ally, [...still.state, ally])], [true, ['foe']]);
 }
 // Retaliating Rescue: a push out of reach helps the Strike.
 {

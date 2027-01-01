@@ -51,6 +51,10 @@ const WHEN:Record<string,string>={
  'feats:H318YDsDaFomRrjn':'a creature you have grabbed or restrained attempts to Escape', // Claw Snag
  'feats:gVx6ZbeNBhxdGECB':'a creature flanking you attempts to Strike you', // Talon Sweep
  'feats:SVcaYXIj8rmvg096':'a creature frightens you', // Fight or Flight
+ 'feats:7qBuzHY8kEG8SdEP':'you fail a Reflex save and can still reroll it today', // Cat's Luck
+ 'feats:ZbRVqf14RTJJIZXG':'you fail a skill check or a saving throw and can still reroll it today', // Halfling Luck
+ 'feats:3kH0fGOIoYvPNQsq':'combat begins, before initiative is rolled', // After You
+ 'feats:NHheDmNB7L4REmlr':'combat begins, before initiative is rolled', // Swaggering Initiative
  'feats:dSSwRyuhKTq1VubX':'you Shield Block a melee Strike made with a held weapon', // Disarming Block
  'feats:HoDs90589eYQwcre':'you Intercept an Attack made with a melee weapon by an adjacent creature', // Disarming Intercept
  'feats:jnXNqqRT5Qhw5Zau':'you frighten a creature', // Savor the Hunt

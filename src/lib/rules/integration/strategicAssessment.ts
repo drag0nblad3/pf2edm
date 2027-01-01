@@ -34,13 +34,15 @@ export function applyAssessmentFacts(intel:EnemyKnowledge,facts:readonly Assessm
   return {...next,knownImmunities:[...new Set([...next.knownImmunities,fact.type])]};
  },intel);
 }
+/** A random index, with no die rolled when there is nothing to choose between. */
+export const anyOf=(count:number,roll:(sides:number)=>number)=>count>1?roll(count)-1:0;
 const assessed=(target:Combatant,investigatorId:string)=>!!getEnemyKnowledge(target).strategicAssessmentByIds?.includes(investigatorId);
 /** The change for this hit, or none (not owned, already assessed, nothing applicable). */
 export function planStrategicAssessment(id:string,attacker:Combatant,target:Combatant,roll:(sides:number)=>number):StateChange|undefined{
  if(attacker.side!=='pc'||target.side!=='enemy'||!ownsStrategicAssessment(attacker)||assessed(target,attacker.id))return;
  const facts=assessmentFacts(target);
  if(!facts.length)return;
- const fact=facts[roll(facts.length)-1];
+ const fact=facts[anyOf(facts.length,roll)];
  return {id,type:STRATEGIC_ASSESSMENT_CHANGE,entityId:attacker.id,source,data:{targetId:target.id,fact:fact as unknown as StateChange['data'][string]}};
 }
 export function applyStrategicAssessment(state:Combatant[],change:StateChange):Combatant[]{

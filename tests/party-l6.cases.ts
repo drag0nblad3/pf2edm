@@ -12,6 +12,8 @@ import { GRACEFUL_GUIDANCE, SAVE_AID } from '../src/lib/rules/integration/prepar
 import { applyNativeSaveResponses, resolveNativeSaveResponses, saveResponseData } from '../src/lib/rules/integration/nativeSaveResponses';
 import { encounterHideShelter, hideRequest } from '../src/lib/rules/integration/combatHide';
 import { coverStealthBonus, sheltered } from '../src/lib/rules/combat/stealthDetection';
+import { strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { getEnemyKnowledge } from '../src/lib/rules/combat/enemyDeduction';
 import { mountRequest } from '../src/lib/rules/integration/mountAction';
 import { shapeSpell } from '../src/lib/rules/integration/spellshapes';
 import { resolveSpellArea, spellAreaTargets } from '../src/lib/rules/integration/spellTargeting';
@@ -110,5 +112,13 @@ function save(state: Combatant[], name: string, o: { aim?: { x: number; y: numbe
     const back = endTurn(endTurn(moved.state, 'mount'), 'foe');
     assert.equal(back.find((c) => c.id === 'rider')!.actionsRemaining, riderActions);
   }
+}
+{
+  // Strategic Assessment against a creature with a single fact to learn: no die is needed, and the Strike goes through.
+  const sleuth = hero('Investigator', 6, { ancestryFreeBoosts: ['int', 'dex'], freeBoostsLvl1: ['int', 'dex', 'con', 'wis'], primaryWeaponId: 'shortbow', secondaryWeaponId: '', selectedFeats: ['Exploit Blunder', 'Strategic Assessment'] },
+    { devisedRoll: 16, devisedTargetId: 'foe', devisedThisTurn: true, stratagemTargetId: 'foe', stratagemMode: 'attack', stratagemUseInt: true });
+  const shot = act([sleuth, creature({ x: 7, ac: 10, saves: { fortitude: 9, reflex: 6, will: 8 } })], strikeRequest('shot', 'hero', 'foe', sleuth.weapons![0].id));
+  assert.ok(shot.lost('foe') > 0);
+  assert.equal(getEnemyKnowledge(shot.at('foe')).knownLowestSave, 'reflex');
 }
 console.log('Level 6 party: in play');

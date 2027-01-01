@@ -131,6 +131,10 @@ for (const name of ['Claw Snag', 'Talon Sweep', 'Fight or Flight', 'Disarming Bl
   assert.deepEqual([of(done).attacksThisTurn, of(done).actionsRemaining], [2, 3], 'no penalty from or for your own turn');
   assert.deepEqual(open(strike([a, foe({ weapons: [weapon({ id: 'axe', name: 'Jaws', traits: ['unarmed'] })] })], dice(13), 'Shield Block').state), [], 'jaws are not held');
   assert.deepEqual(open(strike([a, foe()], dice(13)).state), [], 'no block, no Disarm');
+  // A creature that steps out of reach is no longer offered, and a late answer just closes the prompt.
+  const gone = blocked.state.map((c) => (c.id === 'foe' ? { ...c, x: 9 } : c));
+  assert.deepEqual(open(gone), []);
+  assert.ok(!has(of(answer(gone, id, 'use', 'foe', dice(20)), 'foe'), 'Disarmed'));
 }
 // Disarming Intercept: the armor's potency rune helps.
 {

@@ -996,7 +996,8 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.equal(rogPick.character.sheetDetails?.proficiencies?.armor?.light,2);
   assert.equal(hasSurpriseAttack(rogPick.character),true);
   assert.ok(rogPick.character.feats.some(f=>f.name==='Acrobatic Performer'&&f.category==='Skill'&&f.slot==='Granted by Rogue Dedication'));
-  assert.equal(acquireAdvancementFeat(wizReady,{slotIndex:wizFree,sourceId:rogueDed.sourceId!,extra:'Skills: stealth, diplomacy · Skill feat: Dubious Knowledge'},true).ok,false);
+  assert.equal(acquireAdvancementFeat(wizReady,{slotIndex:wizFree,sourceId:rogueDed.sourceId!,extra:'Skills: stealth, diplomacy · Skill feat: Dubious Knowledge'},true).ok,true,'a wizard trained in Arcana can Recall Knowledge');
+  assert.equal(acquireAdvancementFeat(wizReady,{slotIndex:wizFree,sourceId:rogueDed.sourceId!,extra:'Skills: stealth, diplomacy · Skill feat: Battle Cry'},true).ok,false);
 
   const cmdDed=lookupCompendiumFeat('Commander Dedication')!;
   const cmdPick=acquireAdvancementFeat(wizReady,{slotIndex:wizFree,sourceId:cmdDed.sourceId!},true);

@@ -8,6 +8,7 @@ import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {exclusiveScopedEffect,hasScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
 import {cannotAct,getConditionValue,hasCondition,reduceLiveCondition,unseenStateFor} from '../combat/conditionState';
 import {isNear} from '../combat/gridGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
 import {sizeEffect} from '../combat/sizeEffects';
 import {roundUseIssue,type AbilityClock} from './abilityResources';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
@@ -133,6 +134,8 @@ const RESPONSES:readonly ConditionResponse[]=[
   text:(a,_m,s)=>a.name+' became frightened. Strike '+frighteners(a,s).map(c=>c.name).join(' or ')+' in reach, or Stride away?'},
  {id:DISARMING_BLOCK,name:'Disarming Block',on:'blocks',traits:['archetype'],free:true,owns:classFeat(DISARMING_BLOCK),
   requires:a=>(a.skillRanks?.athletics??0)>=1,
+  // A longer weapon can be blocked from farther away than you can reach to Disarm.
+  offer:(a,s)=>s.some(c=>!c.defeated&&isNear(a,c,meleeReachFt(a))&&c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,DISARMING_BLOCK)?.targetId),
   text:(a,m,s)=>a.name+' blocked the '+m.option+' of '+named(s,m.targetId)+'. Attempt to Disarm it?'},
  {id:DISARMING_INTERCEPT,name:'Disarming Intercept',on:'intercepts',traits:['guardian'],free:true,owns:classFeat(DISARMING_INTERCEPT),
   requires:a=>(a.skillRanks?.athletics??0)>=1,offer:(a,s)=>s.some(c=>!c.defeated&&isNear(a,c,5)&&c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,DISARMING_INTERCEPT)?.targetId),
