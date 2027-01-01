@@ -39,10 +39,12 @@
   "exits": [
     {
       "to": "blackgate-muster",
+      "travelMinutes": 15,
       "label": "The Muster at Blackgate"
     },
     {
       "to": "free-marches",
+      "travelMinutes": 180,
       "label": "A Free Marches",
       "needs": [
         "last-oath-lead"

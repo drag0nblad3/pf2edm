@@ -30,6 +30,7 @@
   "exits": [
     {
       "to": "blackgate-wall",
+      "travelMinutes": 10,
       "label": "The Outer Bastion",
       "needs": [
         "blackgate-muster-lead"

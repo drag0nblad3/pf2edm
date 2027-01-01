@@ -1,26 +1,35 @@
+import {agedEffects,checkParty,effectSeconds} from './effects';
 import type {CharacterSheet,DailyResources} from '../../types/pf2e';
 import {canParticipate} from '../campaigns/challengeChecks';
 import {createSessionRecoveryActions} from '../campaigns/sessionRecovery';
 import {companionVitality,projectCompanionVitality} from '../campaigns/companionVitality';
 import {partyRecoveryToolkit,repairPractitionerEligible} from '../campaigns/recoveryToolkits';
-import {DAILY_PREPARATION_MINUTES,advanceMinutes,canTreatWoundsTargets,gameTimeTicks,newRestClock,takeDailyRest,type RestClock} from '../restTracking';
+import {isFatiguedFromAwakeTime,DAILY_PREPARATION_MINUTES,advanceMinutes,canTreatWoundsTargets,gameTimeTicks,newRestClock,takeDailyRest,type RestClock} from '../restTracking';
 import {advanceElapsedConditions} from '../rules/integration/elapsedConditions';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
-import {repairMinutes} from '../rules/exploration/repairFeats';
+import {assuranceResult} from '../rules/exploration/medicineFeats';
+import {wardMedicCapacity} from '../restTracking';
+import {repairAssurance,repairMinutes} from '../rules/exploration/repairFeats';
 import type {TavernState} from './referee';
 
-export type RecoveryChoice={kind:'treat'|'repair';actor:string;target:string};
+export type RecoveryChoice={kind:'treat'|'repair';actor:string;target:string;additional?:string[];assured?:boolean};
 export const recoveryClock=(s:TavernState)=>s.restClock??newRestClock();
-export const liveSeconds=(s:TavernState)=>gameTimeTicks(recoveryClock(s).totalMinutes)*6;
+export const liveSeconds=effectSeconds;
 
 function settleTime<S extends TavernState>(state:S,clock:RestClock):S{
   const seconds=gameTimeTicks(clock.totalMinutes)*6;
-  const party=state.party.map(pc=>pc.persistentConditions?.length
-    ?{...pc,persistentConditions:advanceElapsedConditions(pc.persistentConditions,seconds)}:pc);
+  const before=recoveryClock(state);
+  const portableEffects=agedEffects(state,seconds,clock.day>before.day);
+  const party=state.party.map(pc=>{
+    const conditions=advanceElapsedConditions(pc.persistentConditions??[],seconds);
+    if(!isFatiguedFromAwakeTime(before,pc.id)&&isFatiguedFromAwakeTime(clock,pc.id)&&!conditions.some(c=>c.name==='Fatigued'))
+      conditions.push({name:'Fatigued'});
+    return conditions.length||pc.persistentConditions?{...pc,persistentConditions:conditions}:pc;
+  });
   // The scene log already owns the player-visible receipts.
-  return {...state,party,restClock:{...clock,log:[]}};
+  return {...state,party,portableEffects:Object.keys(portableEffects).length?portableEffects:undefined,restClock:{...clock,log:[]}};
 }
 export function advanceLiveTime<S extends TavernState>(s:S,minutes:number):S{
   return settleTime(s,advanceMinutes(recoveryClock(s),minutes));
@@ -50,13 +59,29 @@ export function recoveryOptions(s:TavernState){
   return choices;
 }
 
+export function recoveryDetails(s:TavernState,choice:RecoveryChoice,options=recoveryOptions(s)){
+  const actor=s.party.find(p=>p.id===choice.actor);
+  if(!actor||!options.some(({choice:c})=>c.kind===choice.kind&&c.actor===choice.actor&&c.target===choice.target))return;
+  const medicine=choice.kind==='treat';
+  const fixed=medicine?assuranceResult(actor,'medicine',actor.level,effectiveExplorationSkillRank(actor,'medicine')??0):repairAssurance(actor);
+  const capacity=medicine?wardMedicCapacity(actor):1;
+  const others=capacity>1?s.party.filter(p=>p.id!==choice.target&&options.some(({choice:c})=>
+    c.actor===actor.id&&c.kind==='treat'&&c.target===p.id)):[];
+  return {fixed,capacity,others};
+}
+
 // Run the ordinary session handlers synchronously against a single private snapshot.
 function cell<T>(value:T){
   return {read:()=>value,set:(update:T|((prev:T)=>T))=>{value=typeof update==='function'?(update as (prev:T)=>T)(value):update;}};
 }
 export function recoverLive<S extends TavernState>(state:S,choice?:RecoveryChoice):S{
   if(state.finished||state.pendingCheck||state.pendingFight||state.lastRoll||state.interpretationReply)return state;
-  if(choice&&!recoveryOptions(state).some(({choice:c})=>c.kind===choice.kind&&c.actor===choice.actor&&c.target===choice.target))return state;
+  const extra=choice?.additional??[];
+  if(choice){
+    const info=recoveryDetails(state,choice);
+    if(!info||choice.assured&&info.fixed===undefined||!Array.isArray(extra)||extra.length>=info.capacity||
+      new Set(extra).size!==extra.length||extra.some(id=>!info.others.some(p=>p.id===id)))return state;
+  }
   const party=state.party,clock=cell(recoveryClock(state)),log=cell<string[]>([]);
   const byHero=<T>(get:(p:CharacterSheet)=>T)=>cell<Record<string,T>>(Object.fromEntries(party.map(p=>[p.id,get(p)])));
   const hp=byHero(p=>p.currentHp),focus=byHero(p=>p.focusPointsCurrent),conditions=byHero(p=>p.persistentConditions??[]);
@@ -64,7 +89,7 @@ export function recoverLive<S extends TavernState>(state:S,choice?:RecoveryChoic
   const shields=byHero(p=>p.shield?.currentHp??0),patches=byHero(p=>!!p.shield?.temporaryPatch);
   const companions=cell(companionVitality(party)),casters=byHero(p=>p.spellcasters);
   const actions=createSessionRecoveryActions({
-    party,currentNode:{id:'live',type:'exploration',title:'Recovery',location:'',narration:'',hotspots:[],nextNodeId:'',restAvailability:'short_only'},
+    party:checkParty(state),currentNode:{id:'live',type:'exploration',title:'Recovery',location:'',narration:'',hotspots:[],nextNodeId:'',restAvailability:'short_only'},
     restClock:clock.read(),setRestClock:clock.set,campaignNowSeconds:liveSeconds(state),
     partyHp:hp.read(),setPartyHp:hp.set,partyFocus:focus.read(),setPartyFocus:focus.set,
     partyConditions:conditions.read(),setPartyConditions:conditions.set,partyDaily:daily.read(),setPartyDaily:daily.set,
@@ -75,8 +100,8 @@ export function recoverLive<S extends TavernState>(state:S,choice?:RecoveryChoic
   if(!choice)actions.handleShortRest();
   else{
     const actor=party.find(p=>p.id===choice.actor)!,target=party.find(p=>p.id===choice.target)!;
-    if(choice.kind==='treat')actions.handleTreatWounds(actor,target);
-    else actions.handleRepairShield(actor,target);
+    if(choice.kind==='treat')actions.handleTreatWounds(actor,target,extra.map(id=>party.find(p=>p.id===id)!),choice.assured?'assurance':'normal');
+    else actions.handleRepairShield(actor,target,choice.assured);
   }
   const text=log.read()[0];
   if(!text)return state;

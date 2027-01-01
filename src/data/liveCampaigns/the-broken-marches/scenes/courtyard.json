@@ -37,14 +37,17 @@
   "exits": [
     {
       "to": "rival-expedition",
+      "travelMinutes": 10,
       "label": "The Rival Expedition"
     },
     {
       "to": "fallen-tower",
+      "travelMinutes": 15,
       "label": "The Fallen Watchtower"
     },
     {
       "to": "lost-garrison",
+      "travelMinutes": 5,
       "label": "The Lost Garrison",
       "needs": [
         "courtyard-lead"
@@ -52,6 +55,7 @@
     },
     {
       "to": "sealed-chapel",
+      "travelMinutes": 10,
       "label": "The Sealed Chapel",
       "needs": [
         "courtyard-lead"

@@ -30,10 +30,12 @@
   "exits": [
     {
       "to": "stone-guardians",
+      "travelMinutes": 15,
       "label": "The Stone Guardians"
     },
     {
       "to": "deep-archive",
+      "travelMinutes": 10,
       "label": "The Buried Archive",
       "needs": [
         "depths-parley-lead"

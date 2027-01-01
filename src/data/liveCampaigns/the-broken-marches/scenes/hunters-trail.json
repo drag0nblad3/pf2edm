@@ -28,14 +28,17 @@
   "exits": [
     {
       "to": "claim",
+      "travelMinutes": 120,
       "label": "A Claim to Ashwatch"
     },
     {
       "to": "fallen-tower",
+      "travelMinutes": 45,
       "label": "The Fallen Watchtower"
     },
     {
       "to": "rival-expedition",
+      "travelMinutes": 60,
       "label": "The Rival Expedition",
       "needs": [
         "hunters-trail-lead"

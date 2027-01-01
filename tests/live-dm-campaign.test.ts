@@ -1,4 +1,4 @@
-import {recoveryClock,recoverLive} from '../src/lib/liveDm/recovery';
+import {advanceLiveTime,liveSeconds,recoveryClock,recoverLive} from '../src/lib/liveDm/recovery';
 // @ts-expect-error Bun supplies this module at run time.
 import {expect,test} from 'bun:test';
 import {createCampaignState} from '../src/data/campaigns/factory';
@@ -90,6 +90,29 @@ test('notes update by title, close, and are still found later',()=>{
   b=writeNote(b,{kind:'thread',title:'The missing key',text:'Seen in the cellar.',tags:['cellar']},at).book;
   expect(b).toHaveLength(1);expect(b[0].tags).toContain('key');expect(b[0].tags).toContain('cellar');
   b=closeNote(b,'The missing key','Found.').book;expect(b[0].open).toBe(false);expect(search(b,'keys')[0].text).toContain('Found');
+});
+test('only one open authored route advances time, with no automatic rest or AI override',()=>{
+  const story=structuredClone(c),r=start(),exit=story.scenes[r.scene].exits[0];
+  exit.travelMinutes=20;exit.needs=['safe-path'];
+  r.party[0].persistentConditions=[{name:'Clumsy',value:1,expiresAtSeconds:1200}];
+  const go={do:'travel',scene:exit.to,travelMinutes:1};
+  expect(liveSeconds(applyCampaignRequests(story,r,[go],'player'))).toBe(0);
+  r.clues=['safe-path'];
+  const moved=applyCampaignRequests(story,r,[go,{do:'travel',scene:r.scene}],'player');
+  expect(liveSeconds(moved)).toBe(1200);
+  expect(moved.party[0].persistentConditions).toEqual([]);
+  expect(moved.scene).toBe(exit.to);
+  expect(moved.breakMinutes).toBeUndefined();
+  const late=advanceLiveTime(r,945);
+  expect(campaignTurns(story,late,'player').at(-1)?.content).toContain('warn of fatigue before departure');
+  const tired=applyCampaignRequests(story,late,[go],'player');
+  expect(tired.party.every(p=>p.persistentConditions?.some(x=>x.name==='Fatigued'))).toBe(true);
+  expect(tired.breakMinutes).toBeUndefined();
+  exit.travelMinutes=-1;
+  expect(checkCampaign(story).errors.join()).toContain('invalid travelMinutes');
+  expect(applyCampaignRequests(story,r,[go],'player').scene).toBe(r.scene);
+  delete exit.travelMinutes;
+  expect(liveSeconds(applyCampaignRequests(story,r,[go],'player'))).toBe(0);
 });
 test('travel, secrets and milestones are the engine\'s to give',()=>{
   let r=start();expect(sent(r)).not.toContain('payments from Hasp');

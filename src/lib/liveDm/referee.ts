@@ -1,3 +1,5 @@
+import {afterEncounter,checkParty} from './effects';
+import type {PartyCompiledEffects} from '../rules/integration/portableCompiledEffects';
 import {spendFightSupplies} from './rewards';
 import type {CharacterSheet,SkillKey} from '../../types/pf2e';
 import type {DieRoller} from '../rules/resolution/checks';
@@ -57,6 +59,7 @@ export interface TavernState {
   coercionAftermath?:CoercionAftermath[];
   coercionImmunity?:CoercionImmunity[];
   socialDay?:number;
+  portableEffects?:PartyCompiledEffects;
   restClock?:RestClock;
   breakMinutes?:number;
   calls:number;
@@ -270,7 +273,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
 const DEGREE:Record<Degree,string>={criticalSuccess:'critical success',success:'success',failure:'failure',criticalFailure:'critical failure'};
 export const degreeLabel=(d:Degree)=>DEGREE[d];
 export function rollCheck(state:TavernState,heroId:string,die:DieRoller,reroll=false):TavernState {
-  const check=reroll?state.lastRoll?.check:state.pendingCheck,pc=state.party.find(p=>p.id===heroId);
+  const check=reroll?state.lastRoll?.check:state.pendingCheck,pc=checkParty(state).find(p=>p.id===heroId);
   if(!check||!pc||!canRollLiveCheck(pc,check)||(reroll&&(pc.heroPoints<1||state.lastRoll!.rerolled||state.lastRoll!.heroId!==heroId)))return state;
   const mod=liveCheckModifier(pc,check);
   const result=check.social||check.skill==='perception'?resolveCheck({baseModifier:mod,dc:check.dc},die):resolveChallengeCheck(pc,check.skill,check.dc,die);
@@ -318,6 +321,7 @@ export function settleFight(state:TavernState,payload:CombatCompletionPayload,wo
     :`The party lost the fight against ${names}. ${world.defeatText}`;
   let next:TavernState={...state,party:party.map(p=>spendFightSupplies(p,payload)),pendingFight:null,fightsDone:state.fightsDone+1,log:[...state.log,{kind:'engine',tone:payload.victory?'good':'bad',text}]};
   if(Number.isSafeInteger(payload.rounds)&&payload.rounds>0)next=advanceLiveTime(next,encounterMinutes(payload.rounds));
+  if(payload.compiledEffectsByPc)next={...next,portableEffects:afterEncounter(next,payload.compiledEffectsByPc)};
   // Losing moves the story on instead of ending it.
   if(!payload.victory)for(const id of world.defeatClues)if(!next.clues.includes(id))next=learn(world,next,id);
   return next;

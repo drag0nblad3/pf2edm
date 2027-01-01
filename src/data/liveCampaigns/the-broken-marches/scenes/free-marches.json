@@ -38,6 +38,7 @@
   "exits": [
     {
       "to": "blackgate-muster",
+      "travelMinutes": 180,
       "label": "The Muster at Blackgate"
     }
   ],

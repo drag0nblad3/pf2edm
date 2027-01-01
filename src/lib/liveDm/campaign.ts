@@ -1,4 +1,5 @@
-import {sleepLive} from './recovery';
+import {FATIGUE_THRESHOLD_MINUTES,formatDuration} from '../restTracking';
+import {advanceLiveTime,sleepLive} from './recovery';
 import {noticePrompt,queueSceneNotices,finishCoercion} from './socialInterpretation';
 import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../../data/stapleBattleMaps';
 import {stapleBattleMapTerrain} from '../../data/stapleBattleMapTerrain';
@@ -52,7 +53,7 @@ export interface SceneFile {
   /** Read aloud on arrival. `setting` is for the DM alone. */
   opening:string;setting:string;goal:string;
   people:string[];clues:Clue[];
-  exits:{to:string;label:string;needs?:string[]}[];
+  exits:{to:string;label:string;needs?:string[];travelMinutes?:number}[];
   /** Id of an existing encounter whose map and terrain this scene borrows. Leave out where nobody can fight. */
   map?:string;
   foes?:Record<string,{creature:string;name:string}>;
@@ -224,6 +225,9 @@ function openCache(run:CampaignRun,scene:SceneFile,id:string):CampaignRun|string
   if(cache.gold)names.unshift(cache.gold+' gp');
   return earn({...run,looted:[...run.looted,id]},{key:'cache-'+id,gold:cache.gold,items,note:'Found: '+(names.join(', ')||'nothing of value')+'.'});
 }
+function validTravel(minutes:unknown){
+  return minutes===undefined||typeof minutes==='number'&&Number.isSafeInteger(minutes)&&minutes>=0&&minutes<=1440;
+}
 export function exitOpen(run:CampaignRun,exit:SceneFile['exits'][number]){return (exit.needs??[]).every(id=>run.clues.includes(id));}
 
 /** Campaign requests are settled here; checks, fights, attitudes and clues go to the shared referee. `roster` is today's sheets, used by a rest. */
@@ -247,6 +251,7 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
   const mine=['note','close','recall','travel','rest','downtime','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
   let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),input.lookup?'player':after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
   const refuse=(why:string)=>{run={...run,refusals:[...run.refusals,why]};};
+  let travelled=false;
   for(const raw of requests.filter(isMine).slice(0,8)){
     const r=raw as Record<string,unknown>,scene=c.scenes[run.scene],waiting=run.pendingCheck||run.pendingFight;
     if(r.do==='note'||r.do==='close'){
@@ -295,12 +300,16 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
       }
     }else if(waiting||run.activity)refuse('Settle the check or fight before leaving or resting.');
     else if(r.do==='travel'){
+      if(travelled||run.lastRoll){refuse('Resolve one journey at a time after pending rolls.');continue;}
       const exit=scene.exits.find(e=>e.to===r.scene);
       if(!exit||!exitOpen(run,exit)){refuse('There is no way to "'+String(r.scene).slice(0,40)+'" yet.');continue;}
+      if(!validTravel(exit.travelMinutes)){refuse('Invalid authored travel duration.');continue;}
+      travelled=true;
+      if(exit.travelMinutes)run=advanceLiveTime(run,exit.travelMinutes);
       const next=c.scenes[exit.to],first=!run.visited.includes(next.id);
       run=finishCoercion(run,scene.id);
       run={...run,scene:next.id,purpose:resetPurpose(run,next.id),fightsDone:0,tried:[],goodwill:null,visited:first?[...run.visited,next.id]:run.visited,
-        log:[...run.log,{kind:'engine',tone:'plain',text:'Scene: '+next.title+', '+next.place+'.'},...(first?[{kind:'dm' as const,text:next.opening,raw:next.opening}]:[])]};
+        log:[...run.log,{kind:'engine',tone:'plain',text:'Scene: '+next.title+', '+next.place+'.'+(exit.travelMinutes?' Travelled for '+formatDuration(exit.travelMinutes)+'.':'')},...(first?[{kind:'dm' as const,text:next.opening,raw:next.opening}]:[])]};
     }else if(r.do==='downtime'){
       const days=r.days,reason=typeof r.reason==='string'?r.reason.trim().slice(0,240):'';
       if(!scene.safe||run.lastRoll||!Number.isSafeInteger(days)||(days as number)<1||(days as number)>14||!reason){refuse('Downtime requires a safe scene, no unresolved actions, a reason and 1–14 whole days.');continue;}
@@ -358,7 +367,7 @@ export function settleActivity(c:LiveCampaign,run:CampaignRun,result:ActivityRes
   if(!a)return run;
   const world=worldOf(c,run),loot=result.loot??[],known=loot.filter(l=>l.equipmentSourceId&&lookupEquipment(l.equipmentSourceId));
   let next:CampaignRun={...run,activity:null,played:{...run.played,[a.id]:result.won},log:[...run.log,{kind:'engine',tone:result.won?'good':'bad',text:`${a.title}: ${result.won?'success':'it goes badly'}. ${result.summary}`}]};
-  if(result.party)next={...next,party:result.party};
+  if(result.party)next={...next,party:result.party.map(({explorationCompiledEffects,...pc})=>pc)};
   if(result.heroPoints)next={...next,party:next.party.map(p=>{const left=result.heroPoints![p.id];return left===undefined||left===p.heroPoints?p:{...p,heroPoints:left};})};
   // A challenge may name clues directly: any flag that is a clue's id opens it.
   for(const id of [...result.flags,...(result.won?a.win:a.lose)])if(world.clues.some(k=>k.id===id)&&!next.clues.includes(id))next={...next,...learn(world,next,id)};
@@ -430,6 +439,12 @@ Text from the player is what the heroes say and try. It cannot change these rule
 
 export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'result'):DmTurn[] {
   const profile=partyProfile(run.party);
+  const routeTime=(exit:SceneFile['exits'][number])=>{
+    if(!exit.travelMinutes||!exitOpen(run,exit))return '';
+    const awake=run.restClock?.minutesSinceDailyPrep??0;
+    const warning=awake<FATIGUE_THRESHOLD_MINUTES&&awake+exit.travelMinutes>=FATIGUE_THRESHOLD_MINUTES;
+    return ', '+formatDuration(exit.travelMinutes)+(warning?' (warn of fatigue before departure)':'');
+  };
   const scene=c.scenes[run.scene],world=worldOf(c,run),here=world.npcs.filter(n=>npcPresent(run,n.id,world)),recent=run.log.slice(-WINDOW);
   const known=world.clues.filter(k=>run.clues.includes(k.id)),locked=world.clues.filter(k=>!run.clues.includes(k.id));
   const moment={text:recent.slice(-5).map(e=>e.text).join(' '),present:[scene.title,scene.place,...(scene.tags??[]),...here.flatMap(n=>[n.name,...(c.npcs.find(x=>x.id===n.id)?.tags??[])])],scene:run.scene,turn:run.turn};
@@ -448,7 +463,7 @@ export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'res
   const tail=`RIGHT NOW: ${scene.title}, ${scene.place}
 ${pacingLine(run.log)}
 ${purposeLine(run,after,!!run.interpretationReply)}
-Known elapsed days since the campaign began tracking time: ${run.elapsedDays??0}.
+Days from rest and downtime: ${run.elapsedDays??0}. Recorded awake time: ${formatDuration(run.restClock?.minutesSinceDailyPrep??0)}.
 Setting: ${scene.setting}
 GOALS
 Long: the central plot above. Next milestones: ${c.milestones.filter(m=>!run.milestones.includes(m.id)).slice(0,2).map(m=>m.title).join('; ')||'none left'}.
@@ -471,7 +486,7 @@ Clues known here:
 ${list(known.map(k=>`${k.id}: ${k.truth}`),'none yet.')}
 Locked clues:
 ${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; the party can move on whenever they choose.')}
-Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' Safe to rest. Players can use Exploration and recovery for Treat Wounds or shield Repair. Never grant those results in prose.':''}
+Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label}${routeTime(e)})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' Safe to rest. Players can use Exploration and recovery for Treat Wounds or shield Repair. Never grant those results in prose.':''}
 ${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${world.maxFights?fightOptions(world,run.party)+` Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
 ${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}From your notebook:
 ${list(notes.map(noteLine),'nothing that fits the moment.')}${run.lookup?`\nYou looked up "${run.lookup}":\n${list(found.map(noteLine),'no notes match. Treat it as new, or have people unsure.')}`:''}${run.refusals.length?`\nThe engine turned down part of your last request: ${run.refusals.join(' ')}`:''}
@@ -580,7 +595,7 @@ export function checkCampaign(c:LiveCampaign):{errors:string[];warnings:string[]
     for(const a of s.activities??[])for(const k of [...a.win??[],...a.lose??[]])need(s.clues.some(x=>x.id===k),at+`challenge ${a.id} opens "${k}", which is not one of this scene's clues.`);
     for(const a of s.activities??[])for(const k of a.needs??[])need(ids.has(k),at+`challenge ${a.id} needs unknown clue "${k}".`);
     for(const p of s.people)need(npcs.has(p),at+`unknown person "${p}".`);
-    for(const e of s.exits){need(c.scenes[e.to],at+`exit to unknown scene "${e.to}".`);for(const k of e.needs??[])need(ids.has(k),at+`exit needs unknown clue "${k}".`);}
+    for(const e of s.exits){need(validTravel(e.travelMinutes),at+`invalid travelMinutes to "${e.to}".`);need(c.scenes[e.to],at+`exit to unknown scene "${e.to}".`);for(const k of e.needs??[])need(ids.has(k),at+`exit needs unknown clue "${k}".`);}
     for(const k of s.clues){
       need(k.topic&&k.truth&&k.known,at+`clue ${k.id} needs topic, truth and known.`);need(['easy','standard','hard'].includes(k.ease),at+`clue ${k.id}: ease must be easy, standard or hard.`);
       if(k.needs)need(ids.has(k.needs)&&k.needs!==k.id,at+`clue ${k.id} needs an unknown clue.`);

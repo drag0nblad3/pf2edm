@@ -8,11 +8,13 @@ A live campaign is a skeleton the AI DM improvises around. You write JSON; no co
 
 Open **Exploration and recovery** in the scene menu to choose each hero's standing activity between actions. The sheet carries it into combat and the DM receives the activity name. Repeated Detect Magic requires at-will access. The picker cannot authorize GM-only deception. A stance alone never opens a clue.
 
-In a safe campaign scene, open **Exploration and recovery** and select a group break, Treat Wounds on one patient, or Repair on a damaged shield. Confirm the roll before spending time. Both checks can cause damage on a critical failure. The menu lists eligible actors and targets and shows treatment cooldowns. Outside safe scenes the DM can confirm a quiet ten-minute group break using a single `break` request. These local actions use the ordinary session recovery handlers. Other eligible heroes recover in parallel during a full ten-minute interval.
+In a safe campaign scene, open **Exploration and recovery** and select a group break, Treat Wounds, or Repair on a damaged shield. For Ward Medic, select a first patient and tick additional eligible patients up to the displayed limit. They share one check and one treatment interval. Each patient has a separate cooldown. Assurance is optional and shows the fixed check result for the chosen skill before confirmation. Healing and damage dice still apply. Both checks can cause damage on a critical failure. The menu lists eligible actors and targets and shows treatment cooldowns. Outside safe scenes the DM can confirm a quiet ten-minute group break using a single `break` request. These local actions use the ordinary session recovery handlers. Other eligible heroes recover in parallel during a full ten-minute interval.
 
-The saved recovery clock advances for breaks, treatment, repair, completed combat rounds, overnight rest and accepted downtime. Combat and hazards start from that clock. Conditions with supported absolute expirations advance with it. Turn-based effects stay with combat. Old saves start tracking at the first recorded interval after upgrade. The clock does not estimate time from narration or travel. The menu counts recovery time since the last overnight rest or downtime separately.
+The saved recovery clock advances for breaks, treatment, repair, completed combat rounds, overnight rest and accepted downtime. Combat and hazards start from that clock. Conditions with supported absolute expirations advance with it. Turn-based effects stay with combat. Old saves start tracking at the first recorded interval after upgrade. Successful travel advances time by the exit’s authored duration. Narration alone never spends time. Travel does not grant a break. The DM receives a warning when a route would cross 16 hours awake. The menu counts recovery time since the last overnight rest or downtime separately.
 
 Improvised challenges cap difficulty at hard and retain at least one option at standard or easier per stage. Authored DCs remain unchanged. Improvised influence uses recorded NPC Perception and Will defenses when available.
+
+The engine keeps supported portable effects in the story save with their original recipients and expiration times. It projects active modifiers for exploration and restores eligible effects to heroes and companions entering combat. The permanent roster receives no temporary grants. Daily preparation clears effects that end at that boundary.
 
 ## Encounter and check limits
 
@@ -106,7 +108,7 @@ Without firm settings, a live DM makes everybody wordy and poetic. `speech` fixe
 | `setting`, `goal` | For the DM: what is true here, and what the scene is for. No secrets |
 | `people` | Ids of NPCs present |
 | `clues` | See below. May be empty |
-| `exits` | `to`, `label`, and optionally `needs` (clue ids that open it) |
+| `exits` | `to`, `label`, and optionally `needs` (clue ids that open it) and `travelMinutes` (whole minutes from 0 to 1440, default 0). Each direction is independent. |
 | `map`, `foes`, `maxFights` | Leave all three out where nobody can fight. `foes` maps a short key to `creature` (id) and `name`. The engine balances numbers. `maxFights` defaults to 1 |
 | `defeat`, `defeatClues` | What losing leads to. Losing should move the story on |
 | `loot` | See below |

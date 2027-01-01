@@ -38,10 +38,12 @@
   "exits": [
     {
       "to": "isolation",
+      "travelMinutes": 5,
       "label": "The Three Stations"
     },
     {
       "to": "last-oath",
+      "travelMinutes": 1,
       "label": "The Last Oath",
       "needs": [
         "isolation-lead"

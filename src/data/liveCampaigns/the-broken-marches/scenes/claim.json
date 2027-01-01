@@ -38,6 +38,7 @@
   "exits": [
     {
       "to": "hunters-trail",
+      "travelMinutes": 120,
       "label": "The Hunter’s Trail",
       "needs": [
         "claim-lead"

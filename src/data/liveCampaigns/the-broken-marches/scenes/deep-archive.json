@@ -37,10 +37,12 @@
   "exits": [
     {
       "to": "depths-parley",
+      "travelMinutes": 10,
       "label": "The Lantern in the Deep"
     },
     {
       "to": "sealed-engine",
+      "travelMinutes": 10,
       "label": "The Sealed Engine",
       "needs": [
         "deep-archive-lead"

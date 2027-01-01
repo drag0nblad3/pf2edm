@@ -31,10 +31,12 @@
   "exits": [
     {
       "to": "treaty-escort",
+      "travelMinutes": 180,
       "label": "The Crossroads Convoy"
     },
     {
       "to": "green-call",
+      "travelMinutes": 60,
       "label": "The Greenward’s Call",
       "needs": [
         "free-accord-lead"

@@ -28,10 +28,12 @@
   "exits": [
     {
       "to": "hollow-approach",
+      "travelMinutes": 15,
       "label": "The Descent to Hollowdeep"
     },
     {
       "to": "depths-parley",
+      "travelMinutes": 15,
       "label": "The Lantern in the Deep",
       "needs": [
         "stone-guardians-lead"
