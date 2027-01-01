@@ -56,7 +56,8 @@ export function projectAnimistAttunement(owner:Owner,selection:AnimistAttunement
  for(const record of attuned)for(const grant of record.spells){
    if(grant.rank>Math.ceil(owner.level/2))continue;
    const entry=resolveApparitionGrant(grant,owner.level);
-   if(!entry)return;
+   // A spell the game deliberately leaves out costs only itself, not the whole apparition.
+   if(!entry){const hit=lookupCompendiumSpell(grant.name);if(hit&&hit.sourceId===grant.sourceId&&isDniCompendiumSpell(hit))continue;return;}
    grants.set(grant.sourceId!,entry);
  }
  const vessel=resolveApparitionGrant(primary.vessel,owner.level,true);
