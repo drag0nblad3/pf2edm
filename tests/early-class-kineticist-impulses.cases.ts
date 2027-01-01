@@ -680,6 +680,8 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  const sure={fortitude:0,reflex:40,will:0},hold=(extra:object,from=top.state)=>pushed(7,4,10,{reactionAvailable:true,freeHands:1,heldWeaponHands:undefined,skills:{acrobatics:-20},saves:{fortitude:0,reflex:-20,will:0},...extra} as Partial<Combatant>,from);
  const held=hold({saves:sure});assert.deepEqual([held.r.status,held.r.distanceFt,held.c.x,held.c.zFt,held.c.currentHp,held.c.conditions.some(k=>k.name==='Prone'),held.c.reactionAvailable,held.c.lastFall?.saved],['moved',0,6,16,100,true,false,'edge']);
  assert.deepEqual(hold({saves:sure}).c,held.c,'worked out again, it comes out the same');
+ const mantel=hold({level:6,masterCombatantId:undefined,skills:{acrobatics:-20,athletics:40},feats:[{id:'rm',publishedFeatSourceId:'feats:FJK7JTLSgugRIlvS',name:'Rapid Mantel',level:2,category:'Skill',summary:'',ruleStatus:'resolved'}]});
+ assert.deepEqual([mantel.c.lastFall?.saved,mantel.c.lastFall?.check?.statistic,mantel.c.conditions.some(k=>k.name==='Prone')],['edge','Athletics',false],'Rapid Mantel holds on with Athletics and stands');
  const slips=hold({});assert.deepEqual([slips.c.x,slips.c.zFt,slips.c.currentHp,slips.c.reactionAvailable,slips.c.lastFall?.check?.dc],[5,0,92,false,15]);
  const rung=hold({saves:sure},first.state);assert.deepEqual([perchOf(rung.c)?.feet,rung.c.conditions.length,rung.c.lastFall?.check?.dc],[10,0,10]);
  // Whoever can Fly may slow the fall instead, whatever made it fall.

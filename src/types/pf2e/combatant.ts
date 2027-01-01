@@ -309,7 +309,7 @@ export interface Combatant {
   carriedDistanceFt?:number;
   lastRideFt?:number;
   /** The latest fall, counted, so the board can tell of each one once however it came about. */
-  lastFall?:{feet:number;damage:number;count:number;/** The reaction that spared it. */saved?:'edge'|'arrest';/** The check it tried with a reaction. */check?:{natural:number;total:number;dc:number;statistic:'Acrobatics'|'Reflex'}};
+  lastFall?:{feet:number;damage:number;count:number;/** The reaction that spared it. */saved?:'edge'|'arrest';/** The check it tried with a reaction. */check?:{natural:number;total:number;dc:number;statistic:'Acrobatics'|'Reflex'|'Athletics'}};
   mountedOnId?: string;
   mountedRiderId?: string;
   commandedThisTurn?: boolean;
