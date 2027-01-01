@@ -9,3 +9,4 @@ export const DEFENSIVE_RETREAT='actions:UJi0VYnhVSdnl9II';
 export const PINCER_ATTACK='actions:zLFfwNmmPTND6OMO';
 export const NAVAL_TRAINING='actions:zuTNF3UEr0ZNleqR';
 export const MOUNTAINEERING_TRAINING='actions:bAXkEXAlnBx78S7t';
+export const trainingTacticName=(id:string)=>id===NAVAL_TRAINING?'Naval Training':'Mountaineering Training';
