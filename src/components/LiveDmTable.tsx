@@ -175,7 +175,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     const quiet=control.current=new AbortController();
     setWriting(true);
     try{
-      const {text,tokens}=await connection.ask(recap,{signal:quiet.signal,onText:()=>{}});
+      const {text,tokens}=await connection.ask(recap,{signal:quiet.signal,onText:()=>{},tier:game.recapTier?.(latest.current.state)});
       const now=latest.current;
       commit({...now,state:{...game.foldRecap!(now.state,text),...recordUsage(now.state,'recap',recap,text,tokens)}});
     }catch{/* Tried again after a later reply. */}
@@ -292,6 +292,13 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
         </label>
         <p className="text-xs text-[#9CA3AF]">{fatigueAhead(state,waitMinutes)?'Waiting this long will cause fatigue.':'Time passes without treatment or rest.'}</p>
       </div>}
+      {game.restInSafety&&game.safeBreak?.(state)&&<div className="pt-1">
+        <button type="button" className={`${QUIET} w-full px-3 min-h-[44px] text-sm`} disabled={!mayPrepare||!!draft.trim()} onClick={()=>{
+          if(latest.current!==saved||control.current||!mayPrepare||!game.restInSafety)return;
+          const next=game.restInSafety(state);
+          if(next!==state){commit({...saved,state:next});close();}
+        }}>Rest overnight (no AI turn)</button>
+      </div>}
       {game.safeBreak?.(state)?<RecoveryMenu state={state} disabled={!mayPrepare||!!draft.trim()} onTake={choice=>{
           if(latest.current!==saved||control.current||!mayPrepare||!game.safeBreak?.(state))return;
           const next=takeLiveBreak(state,choice);
@@ -300,10 +307,22 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
         }}/>
         :<p className="text-xs text-[#9CA3AF]">Outside safe areas, ask the DM for a quiet ten minutes.</p>}
     </details>
+    {game.openExits&&game.travelDirect&&(()=>{const exits=game.openExits(state);return exits.length?<details>
+      <summary className="min-h-[44px] flex items-center cursor-pointer text-sm">Travel ({exits.length} open {exits.length===1?'route':'routes'})</summary>
+      <p className="text-xs text-[#9CA3AF]">Move directly along an open route without spending an AI reply.</p>
+      <div className="space-y-1.5 pt-1">{exits.map(ex=><button key={ex.to} type="button" disabled={!mayPrepare||!!draft.trim()} className={`${QUIET} w-full px-3 min-h-[44px] flex items-center justify-between gap-2 text-sm text-left`} onClick={()=>{
+        if(latest.current!==saved||control.current||!mayPrepare||!game.travelDirect)return;
+        const next=game.travelDirect(state,ex.to);
+        if(next!==state){commit({...saved,state:next});close();}
+      }}><span>{ex.label}</span><span className="text-xs text-[#9CA3AF] shrink-0">{ex.minutes?formatDuration(ex.minutes):'nearby'}{ex.fatigue?' · fatigue':''}</span></button>)}</div>
+    </details>:null;})()}
     {purse&&<p className="text-sm">Party purse: {purse}. Shop, hand out loot and train on Home.</p>}
     <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">People</h3>
       {people.map(n=><p key={n.id} className="flex justify-between text-sm"><span>{n.name}</span><span className="text-[#9CA3AF]">{state.attitudes[n.id]}</span></p>)}
     </section>
+    {!!game.factions?.(state).length&&<section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">Factions</h3>
+      {game.factions(state).map(f=><p key={f.id} className="flex justify-between text-sm"><span>{f.name}</span><span className="text-[#9CA3AF]">{f.standing}</span></p>)}
+    </section>}
     <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">What you know</h3>
       {facts.length?facts.map(f=><p key={f} className="text-sm">{f}</p>):<p className="text-sm text-[#9CA3AF]">Nothing yet. Talk to people.</p>}
     </section>
@@ -324,12 +343,13 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     </section>}
     <p className="text-xs text-[#9CA3AF]">AI replies so far: {state.calls}, about {Math.round(state.chars/4/1000)}k tokens read and written, not counting its thinking.</p>
     {state.reported&&<p className="text-xs text-[#9CA3AF]">{connection?.label??'The service'} counted {state.reported.input.toLocaleString()} tokens read in {state.reported.calls} {state.reported.calls===1?'reply':'replies'}; {Math.round(100*state.reported.cached/state.reported.input)}% were recognised as repeats. Last reply: {state.reported.last.cached.toLocaleString()} of {state.reported.last.input.toLocaleString()}.{state.reported.marks==='refused'?' It refused our markers for repeated text, so they are off.':state.reported.marks==='none'?' No markers for repeated text were sent.':''}</p>}
-    {state.usage&&<details className="text-xs text-[#9CA3AF]">
+    {(state.usage||game.promptSections)&&<details className="text-xs text-[#9CA3AF]">
       <summary className="min-h-[44px] flex items-center cursor-pointer">Estimated tokens by call type</summary>
       <p>Since tracking began, using about four characters per token. Excludes reasoning.</p>
-      {Object.entries(state.usage).map(([kind,row])=>row&&<p key={kind} className="py-1">
+      {state.usage&&Object.entries(state.usage).map(([kind,row])=>row&&<p key={kind} className="py-1">
         {({player:'Player turns',result:'Result narration',memory:'Memory selection',recap:'Notes',session:'Session summaries'} as Record<string,string>)[kind]} ({row.calls}) · {Math.ceil(row.input/4)} in · {Math.ceil(row.output/4)} out
       </p>)}
+      {game.promptSections&&(()=>{const s=game.promptSections(state,'player');return <p className="py-1">Next player prompt (~{Math.ceil(s.total/4)} tok): core {Math.ceil(s.core/4)}, scene {Math.ceil(s.scene/4)}, rules/requests {Math.ceil(s.requests/4)}, history {Math.ceil(s.history/4)}, tail {Math.ceil(s.tail/4)}.</p>;})()}
     </details>}
     {session&&!session.recap&&<PlayMenuRow icon={<Square className="w-4 h-4"/>} label="End Session" tone="text-[#9CA3AF]" disabled={!mayEnd} note="Wrap up this session when outstanding actions are settled. No in-world time passes." onClick={()=>{close();void finishSession();}}/>}
     {!game.canRestart?null:confirmRestart?<div className="flex gap-2"><button type="button" className={`${GOLD} min-h-[44px] flex-1 text-sm`} onClick={()=>{close();restart();}}>Erase and restart</button><button type="button" className={`${QUIET} min-h-[44px] flex-1 text-sm`} onClick={()=>setConfirmRestart(false)}>Keep playing</button></div>

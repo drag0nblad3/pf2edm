@@ -53,7 +53,8 @@ export interface LiveGame<S extends TavernState> {
   buildFight(state:S,fight:PendingFight,level:number):CombatEncounterData;
   /** The DM looked something up and must answer again with what it found. */
   wantsFollowUp?(state:S):boolean;
-  recap?(state:S):DmTurn[]|null;foldRecap?(state:S,reply:string):S;
+  recap?(state:S):DmTurn[]|null;recapTier?(state:S):'quick'|undefined;foldRecap?(state:S,reply:string):S;
+  promptSections?(state:S,after:'player'|'result'):{core:number;scene:number;requests:number;history:number;tail:number;total:number};
   /** A small call that chooses which notes to send, when the player has turned that on. */
   pick?(state:S):DmTurn[]|null;foldPick?(state:S,reply:string):S;
   memory?(state:S):{deep:boolean;lookups:number};setMemory?(state:S,deep:boolean):S;
@@ -62,6 +63,10 @@ export interface LiveGame<S extends TavernState> {
   /** Starting over is offered only where nothing outside the story depends on it. */
   canRestart:boolean;
   wait?(state:S,minutes:number):S;
+  openExits?(state:S):{to:string;label:string;minutes:number;fatigue:boolean}[];
+  travelDirect?(state:S,to:string):S;
+  restInSafety?(state:S):S;
+  factions?(state:S):{id:string;name:string;standing:string}[];
   journey?(state:S):{label:string;total:number;spent:number;reason:string}|undefined;
   resolveJourney?(state:S,onward:boolean):S;
   safeBreak?(state:S):boolean;

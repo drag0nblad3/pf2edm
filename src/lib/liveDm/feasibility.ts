@@ -102,18 +102,23 @@ function heroProfile(pc:CharacterSheet,focus?:Focus){
   const ready=castable(pc);
   const trained=ALL_SKILLS.filter(s=>(pc.skills?.[s.key]?.profRank??0)>0).map(s=>`${s.label} ${signed(pc.skills![s.key]!.modifier)}`);
   const lores=(pc.lores??[]).map(l=>`${l.name} ${signed(l.modifier)}`),spells=spellsOf(pc,ready),conditions=(pc.persistentConditions??[]).map(c=>c.name);
-  const interpreted=new Map<string,string>();
+  const interpreted=new Map<string,string>(),mechanics=new Set<string>();
+  const mentioned=(name:string)=>!focus||words(name).some(w=>w.length>3&&focus.said.has(w));
   for(const e of listDmInterpreted().filter(e=>e.id.startsWith('feats:'))){
-    if(e.mechanic==='notice'||!ownsInterpretedFeat(pc,e))continue;
+    if(e.mechanic==='notice'){if(ownsInterpretedFeat(pc,e))mechanics.add('notice');continue;}
+    if(!ownsInterpretedFeat(pc,e))continue;
     const rule=lookupCompendiumFeat(e.name);
-    if(rule?.sourceId===e.id)interpreted.set(e.id,`${e.name} [${e.id}]: ${rule.d} Boundary: ${e.guidance}`);
+    if(rule?.sourceId===e.id){
+      if(e.mechanic)mechanics.add(e.mechanic);
+      interpreted.set(e.id,mentioned(e.name)?`${e.name} [${e.id}]: ${rule.d} Boundary: ${e.guidance}`:`${e.name} [${e.id}]: Boundary: ${e.guidance}`);
+    }
   }
   for(const o of ready){
     const e=dmInterpretedEntry(o.spell.publishedSpellSourceId,o.spell.name),rule=e&&lookupCompendiumSpell(e.name);
     if(e&&rule?.sourceId===e.id&&!interpreted.has(e.id)){
       const ranks=ready.filter(c=>c.spell.publishedSpellSourceId===e.id).flatMap(c=>c.ranks.length?c.ranks.filter(r=>r.free>0).map(r=>r.rank):[effectiveSpellRank(c.spell,pc.level)]);
       const limits=[`casting: ${rule.a}`,rule.rng&&'range: '+rule.rng,rule.tg&&'targets: '+rule.tg,rule.du&&'duration: '+rule.du,rule.su&&'sustained',`ready rank(s): ${[...new Set(ranks)].sort((a,b)=>a-b).join(', ')}`].filter(Boolean).join('; ');
-      interpreted.set(e.id,`${e.name} [${e.id}] (${limits}): ${rule.d} Boundary: ${e.guidance}`);
+      interpreted.set(e.id,mentioned(e.name)?`${e.name} [${e.id}] (${limits}): ${rule.d} Boundary: ${e.guidance}`:`${e.name} [${e.id}] (${limits}): Boundary: ${e.guidance}`);
     }
   }
   const full=[
@@ -126,15 +131,17 @@ function heroProfile(pc:CharacterSheet,focus?:Focus){
   ].join('\n');
   const names=[...interpreted.values()].map(row=>row.slice(0,row.indexOf(' ['))),first=full.slice(0,full.indexOf('\n'));
   const highlights=highlightsOf(pc,first,ready,names),short=!!focus&&!inPlay(pc,highlights,names,focus)&&highlights.length<full.length;
-  return {text:short?highlights:full,short,first,interpreted:interpreted.size>0,casts:ready.some(o=>o.kind!=='cantrip')};
+  return {text:short?highlights:full,short,first,interpreted:interpreted.size>0,interpretMechanics:mechanics,casts:ready.some(o=>o.kind!=='cantrip')};
 }
 export const heroLine=(pc:CharacterSheet)=>heroProfile(pc).text;
 /** With a focus, heroes who are not acting get highlights instead of their full sheet. */
 export function partyProfile(party:readonly CharacterSheet[],focus?:Focus){
   const profiles=party.map(pc=>heroProfile(pc,focus));
   const note=profiles.some(p=>p.short)?'\nHeroes marked [highlights] have more than is shown, and the full sheet comes when they act. Never say they lack something; if it matters, ask who does it and how.':'';
+  const interpretMechanics=new Set<string>();
+  for(const p of profiles)for(const m of p.interpretMechanics)interpretMechanics.add(m);
   return {text:profiles.map(p=>p.text).join('\n')+note,/** Who they are and how they are doing, without what they can do. */brief:profiles.map(p=>p.first).join('\n'),
-    interpreted:profiles.some(p=>p.interpreted),casts:profiles.some(p=>p.casts)};
+    interpreted:profiles.some(p=>p.interpreted),interpretMechanics,casts:profiles.some(p=>p.casts)};
 }
 /** Whether this hero may attempt a check at all. */
 export function canTry(pc:CharacterSheet,check:{skill:string;trained?:boolean}):boolean {

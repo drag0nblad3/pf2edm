@@ -24,6 +24,7 @@ import {dmInterpretedEntry} from '../compendium/contentDni';
 import {SeededRandom} from '../rules/core/transactionSupport';
 import type {Chronicle} from './chronicle';
 import {ATTITUDES,TAVERN_WORLD,type Attitude,type FoePick,type World} from './tavernStory';
+import {holds,type Told} from './choices';
 
 /** The DM proposes in this vocabulary; everything below decides. Nothing the DM writes changes the game any other way. */
 export type CheckSkill=SkillKey|'perception';
@@ -105,7 +106,7 @@ export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill,trained?
 const str=(v:unknown,max=160)=>typeof v==='string'?v.trim().slice(0,max):'';
 // Authored clue IDs are identifiers, not display text. Never truncate them into another ID.
 const clueId=(v:unknown)=>typeof v==='string'?v.trim():'';
-export const clueOpen=(world:World,state:TavernState,id:string)=>{const c=world.clues.find(x=>x.id===id);return !!c&&!state.clues.includes(id)&&(!c.needs||state.clues.includes(c.needs));};
+export const clueOpen=(world:World,state:TavernState,id:string)=>{const c=world.clues.find(x=>x.id===id);return !!c&&!state.clues.includes(id)&&(!c.needs||holds(state as Told,c.needs));};
 const attitudeAt=(state:TavernState,npc:string)=>ATTITUDES.indexOf(state.attitudes[npc]);
 const EASE_ORDER:readonly Ease[]=['easy','standard','hard','extreme'];
 export const worldFoesXp=(world:World,foes:readonly FoePick[],level:number)=>foes.reduce((sum,f)=>sum+creatureXp(lookupCreature(world.foes[f.kind].id)!.level,level),0);
@@ -142,7 +143,7 @@ export function fightOptions(world:World,party:readonly CharacterSheet[]){
   const choices=fightChoices(world,partyLevel(party),party.length).map(f=>`${f.key} (${f.name}, L${f.level}, ${f.xp} XP)`);
   return choices.length?`${choices.join(', ')}. Map capacity ${world.maxFoes}. Budget ${b.low}–${b.normal} XP, dangerous up to ${b.severe}, dangerous + climax:true up to ${b.extreme} only for rare, foreshadowed finales.`:'none in range';
 }
-export const npcPresent=(state:TavernState,id:string,world:World=TAVERN_WORLD)=>{const n=world.npcs.find(x=>x.id===id);return !!n&&(!n.hiddenUntil||state.clues.includes(n.hiddenUntil));};
+export const npcPresent=(state:TavernState,id:string,world:World=TAVERN_WORLD)=>{const n=world.npcs.find(x=>x.id===id);return !!n&&(!n.hiddenUntil||holds(state as Told,n.hiddenUntil));};
 
 /** Opens a clue the engine has decided is earned. */
 export function learn(world:World,state:TavernState,id:string):TavernState {
@@ -184,6 +185,10 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           (r.action==='make-impression'&&skill==='diplomacy'||r.action==='coerce'&&skill==='intimidation')?'will':undefined;
         if(defense&&!npc&&!foe){refuse('That social action needs a present NPC.');break;}
         if(clue&&!clueOpen(world,state,clue)){refuse('Clue "'+clue+'" is not available yet or is already known. Ask for the check without it, or let the story lead there first.');break;}
+        const clueObj=clue?world.clues.find(c=>c.id===clue):undefined;
+        if(clueObj?.skills?.length&&!clueObj.skills.includes(skill)){
+          refuse(`Clue "${clue}" requires one of: ${clueObj.skills.join(', ')}.`);break;
+        }
         const reason=str(r.reason)||'See how it goes',thing=str(r.target,60)||undefined,quality=isQuality(r.quality)?r.quality:undefined;
         const again='That has already failed. It needs another approach, or something to change first.';
         if(clue&&state.tried.includes(clue+':'+skill)){stop(again,'The party already failed '+skill+' for "'+clue+'". They need a different approach.');break;}
@@ -193,14 +198,15 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           const shift=attitudeAt(state,npc)<=1?1:attitudeAt(state,npc)>=3?-1:0;
           ease=EASE_ORDER[Math.max(0,Math.min(3,EASE_ORDER.indexOf(ease)+shift))];
         }
-        // Apply the authored floor last so goodwill cannot bypass it.
-        const least=clue?world.clues.find(c=>c.id===clue)!.ease:undefined,kind=defense??against;
+        // Apply the authored floor (or fixed authored DC) last so goodwill cannot bypass it.
+        const least=clueObj?.ease,kind=defense??against;
         if(defense)ease='standard';
         // A person resists with their own defenses, a thing with its quality. Anything else goes by level.
         const person=kind&&(npc??foe),open=person?personDc(state,world,person,kind,level)+EASE[ease]:thing?thingDc(state,world,thing,quality,skill,ease,level):checkDc(ease,level);
-        const dc=Math.max(open,least?checkDc(least,level):0);
+        const fixedDc=clueObj?.dc&&Number.isSafeInteger(clueObj.dc)&&clueObj.dc>0?clueObj.dc:undefined;
+        const dc=fixedDc??Math.max(open,least?checkDc(least,level):0);
         if(least&&EASE_ORDER.indexOf(ease)<EASE_ORDER.indexOf(least))ease=least;
-        const trained=r.trained===true&&r.skill!=='perception',may=checkParty(state).filter(p=>canTry(p,{skill:String(r.skill),trained}));
+        const trained=(r.trained===true||clueObj?.trained===true)&&r.skill!=='perception',may=checkParty(state).filter(p=>canTry(p,{skill:String(r.skill),trained}));
         if(!may.length){
           const why=trained?'Nobody in the party who can act is trained in '+skillLabel(r.skill)+'.':'Nobody can roll '+skillLabel(r.skill)+' right now.';
           stop(why+' This needs another way.',why+' It cannot be tried like that.');break;
@@ -226,11 +232,24 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
       case 'fight':{
         if(waiting){refuse('Only one check or fight at a time.');break;}
         if(state.fightsDone>=world.maxFights){refuse('This scene has no room for another fight. Resolve it by talking.');break;}
-        let foes:FoePick[]=(Array.isArray(r.foes)?r.foes:[]).flatMap(f=>{
-          const kind=typeof f==='string'?f:f&&typeof f==='object'?(f as {kind?:unknown}).kind:undefined;
-          const name=f&&typeof f==='object'?str((f as {name?:unknown}).name,28):'';
-          return typeof kind==='string'&&Object.hasOwn(world.foes,kind)?[{kind:kind,...(name?{name}:{})}]:[];
-        });
+        const encId=typeof r.encounter==='string'?r.encounter.trim():'';
+        const enc=encId?world.encounters?.find(e=>e.id===encId):undefined;
+        if(encId&&!enc){refuse('There is no encounter called "'+encId.slice(0,40)+'" here.');break;}
+        const fightReq:Record<string,unknown>=enc?{...r,dangerous:enc.dangerous??r.dangerous,climax:enc.climax??r.climax,toTheDeath:enc.toTheDeath??r.toTheDeath,goal:enc.goal??r.goal,prize:enc.prize??r.prize,skills:enc.skills??r.skills}:r;
+        let foes:FoePick[]=enc
+          ?enc.foes.flatMap(f=>{
+            if(!Object.hasOwn(world.foes,f.kind))return [];
+            const n=Math.max(1,Math.min(world.maxFoes,f.count??1));
+            const npcId=f.npcId??world.foes[f.kind].npcId;
+            return Array.from({length:n},()=>({kind:f.kind,...(f.name?{name:f.name}:{}),...(npcId?{npcId}:{})}));
+          })
+          :(Array.isArray(r.foes)?r.foes:[]).flatMap(f=>{
+            const kind=typeof f==='string'?f:f&&typeof f==='object'?(f as {kind?:unknown}).kind:undefined;
+            const name=f&&typeof f==='object'?str((f as {name?:unknown}).name,28):'';
+            if(typeof kind!=='string'||!Object.hasOwn(world.foes,kind))return [];
+            const npcId=world.foes[kind].npcId;
+            return [{kind,...(name?{name}:{}),...(npcId?{npcId}:{})}];
+          });
         if(foes.slice(world.maxFoes).some(f=>f.name)){
           refuse('A named opponent would be left off the map. Choose a smaller group.');break;
         }
@@ -242,7 +261,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         }
         // Reserve the upper band for an explicitly dangerous climax.
         // Weaker foes stand in before anyone is left out, so a crew stays a crew.
-        const cap=r.dangerous!==true?b.normal:r.climax===true?b.extreme:b.severe,xp=(f:FoePick)=>worldFoesXp(world,[f],level),weakest=worldFoesXp(world,[{kind:world.weakest}],level);
+        const cap=fightReq.dangerous!==true?b.normal:fightReq.climax===true?b.extreme:b.severe,xp=(f:FoePick)=>worldFoesXp(world,[f],level),weakest=worldFoesXp(world,[{kind:world.weakest}],level);
         while(worldFoesXp(world,foes,level)>cap){
           const last=foes.findLastIndex(f=>!f.name&&xp(f)>weakest&&weakest>0);
           if(last>0||(last===0&&foes.length===1))foes=foes.map((f,i)=>i===last?{kind:world.weakest}:f);
@@ -258,7 +277,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         if(total>cap){refuse('This fight exceeds the party budget. Signal the danger and offer a safe way around it.');break;}
         if(total<b.low){refuse('No tactical fight needed. Resolve minor opposition in narration. Preserve costs, secrets and separate objectives.');break;}
         state={...state,pendingFight:{activities:Object.fromEntries(state.party.map(p=>[p.id,p.explorationActivity])),
-          id:`live-dm-${world.sceneId??'tavern'}-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:fightAward(total,size),...readStakes(r as Record<string,unknown>)}};
+          id:`live-dm-${world.sceneId??'tavern'}-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||enc?.title||'The room erupts',xp:fightAward(total,size),...readStakes(fightReq)}};
         break;
       }
       case 'break':{

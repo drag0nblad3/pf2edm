@@ -317,8 +317,10 @@ test('finishing an arc asks for a chapter summary once, which then always goes a
   const two=structuredClone(c);two.arcs.push({id:'after',title:'After',levels:{min:2,max:2},goal:'g',stakes:'s'});two.scenes['lamp-room'].arc='after';
   let r:CampaignRun={...startCampaign(two,party,'t'),scene:'lamp-room',visited:['causeway','lamp-room']};for(let i=0;i<20;i++)r=say(r,'line '+i);
   expect(recapTurns(two,r)![0].content).toContain('Chapter: The Dark Minute');
+  expect(campaignGame(two,'t').recapTier!(r)).toBeUndefined();
   r=foldRecap(two,r,'{"notes":[{"kind":"chapter","title":"Chapter: The Dark Minute","text":"All that happened.","tags":["hasp"]}],"plans":[]}');
-  expect(recapTurns(two,r)).toBeNull();expect(campaignTurns(two,r,'player').at(-1)!.content).toContain('All that happened.');
+  expect(recapTurns(two,r)).toBeNull();expect(campaignGame(two,'t').recapTier!(r)).toBe('quick');
+  expect(campaignTurns(two,r,'player')[1].content).toContain('All that happened.');
 });
 test('rest follows the ordinary rules',()=>{
   const hurt={...start(),scene:'lamp-room',party:party.map(p=>({...p,currentHp:1}))},r=applyCampaignRequests(c,hurt,[{do:'rest'}],'player');
@@ -701,18 +703,21 @@ test('one person keeps one note, and indirect mentions and forgotten threads com
 test('text that repeats is sent apart from text that changes, in the same words',()=>{
   const marches=readCampaign('the-broken-marches'),game=campaignGame(marches,'m'),start=game.fresh(party,'m'),there=Object.keys(marches.scenes).filter(id=>id!==start.scene);
   const fixed=(r:CampaignRun,after:'player'|'result'='player')=>game.turns(r,after).filter(t=>t.fixed).map(t=>t.content);
-  const [rules,allowed]=fixed(start);
-  // Moving on changes only the short second part.
-  for(const scene of there)expect(fixed({...start,scene})[0]).toBe(rules);
+  const [core,sceneStatic,allowed]=fixed(start);
+  // Turn 0 (core) stays identical across all scenes and between player and result turns; Turn 1 (scene) stays identical between player and result in the same scene.
+  for(const scene of there)expect(fixed({...start,scene})[0]).toBe(core);
+  expect(fixed(start,'result')[0]).toBe(core);
+  expect(fixed(start,'result')[1]).toBe(sceneStatic);
   expect(new Set(there.map(scene=>fixed({...start,scene})[1])).size).toBeGreaterThan(1);
-  expect(rules).toContain('SECRETS');expect(rules).not.toContain('"do":"travel"');expect(allowed.length).toBeLessThan(rules.length/2);
-  // Play never joins the end of the fixed parts, whoever spoke first in the window.
+  expect(new Set(there.map(scene=>fixed({...start,scene})[2])).size).toBeGreaterThan(1);
+  expect(core).toContain('SECRETS');expect(core).not.toContain('"do":"travel"');
+  // Play never joins the end of the fixed opening turns, whoever spoke first in the window.
   for(const kind of ['player','dm'] as const){
     const log=Array.from({length:3},(_,i)=>kind==='player'?{kind,hero:'Kyra',text:'line '+i}:{kind,text:'line '+i,raw:'line '+i});
     const turns=game.turns({...start,log} as CampaignRun,'player');
-    expect(turns.slice(0,2).map(t=>t.content)).toEqual([rules,allowed]);expect(turns.slice(2).some(t=>t.fixed)).toBe(false);expect(turns.at(-1)!.role).toBe('user');
+    expect(turns.slice(0,3).map(t=>t.content)).toEqual([core,sceneStatic,allowed]);expect(turns.slice(3).some(t=>t.fixed)).toBe(false);expect(turns.at(-1)!.role).toBe('user');
   }
-  expect(fixed(start,'result')[0].length).toBeLessThan(rules.length/2);
+  expect(fixed(start,'result')[2].length).toBeLessThan(allowed.length/2);
 });
 const marches=readCampaign('the-broken-marches');
 const inMarches=(scene:string,more:Partial<CampaignRun>={}):CampaignRun=>({...startCampaign(marches,party,'m'),scene,visited:['welcome',scene],...more});
@@ -750,7 +755,7 @@ test('a scene settled early counts once and is not played again',()=>{
   const won={...from,log:[...from.log,{kind:'engine' as const,tone:'good' as const,text:'Merisiel rolls Diplomacy: success.'},{kind:'dm' as const,text:'It works.',raw:''}]};
   expect(applyCampaignRequests(marches,from,[solve],'result').solved).toBeUndefined();
   expect(applyCampaignRequests(marches,won,[solve],'player').solved).toBeUndefined();
-  expect(campaignTurns(marches,{...won,log:won.log.slice(0,-1)},'result')[1].content).toContain('"do":"solve"');
+  expect(campaignTurns(marches,{...won,log:won.log.slice(0,-1)},'result')[2].content).toContain('"do":"solve"');
   const r=applyCampaignRequests(marches,won,[solve],'result');
   expect(r.solved).toEqual({tollhouse:'Brann talked his friends into going home'});expect(r.clues).toContain('tollhouse-lead');expect(r.clues).not.toContain('tollhouse-ledger');
   expect(sceneNow(marches,r,'pine-camp').exits.map(e=>e.to)).toContain('lanterns');expect(worldOf(marches,{...r,scene:'tollhouse'}).maxFights).toBe(0);
@@ -769,4 +774,81 @@ test('the checker finds choices that lead nowhere',()=>{
   expect(checkCampaign(broken).errors.join()).toContain('With "brann-fate=released"');
   broken.scenes.welcome.variants=[{if:['choice:nothing'],setting:'x'}];
   expect(checkCampaign(broken).errors.join()).toContain('unknown condition "choice:nothing"');
+});
+test('prewritten gating, authored encounters, explicit npcId, clue DCs/skills/cover, factions, improvLevel and direct travel/rest work end to end',()=>{
+  const story=structuredClone(c);
+  story.improvLevel='strict';
+  story.factions=[{id:'harbour',name:'Harbour Watch',start:0}];
+  story.threats=[...(story.threats??[]),{id:'watch-alert',title:'Watch Alert',steps:['Bells ring.','Gates shut.'],stoppedBy:['safe-path'],onFight:true}];
+  story.scenes.causeway.foes!.lookout.npcId='sela';
+  story.scenes.causeway.encounters=[{id:'dock-ambush',title:'Dockside Ambush',when:'When the lookouts spring out.',foes:[{kind:'lookout',name:'Hooded Watcher',npcId:'sela',count:2}],toTheDeath:true}];
+  story.scenes.causeway.variants=[{if:['won:causeway'],setting:'The causeway is quiet now.'}];
+  story.scenes.causeway.clues[0].cover='Sela insists the ledger is just routine harbour tallies.';
+  story.scenes.causeway.clues[0].skills=['perception','diplomacy'];
+  story.scenes.causeway.clues[0].dc=16;
+  story.scenes.causeway.clues[0].trained=false;
+  story.scenes.causeway.clues[1].passiveActivity='Search';
+  story.scenes.causeway.clues[1].dc=1; // Guaranteed passive discovery for a Searching hero.
+  expect(checkCampaign(story).errors).toEqual([]);
+
+  // Passive Search discovery fires on entry for a Searching hero.
+  const searchParty=party.map((p,i)=>i===0?{...p,explorationActivity:'Search' as const}:p);
+  const entered=startCampaign(story,searchParty,'prewritten');
+  expect(entered.clues).toContain('safe-path');
+  expect(entered.factions).toEqual({harbour:0});
+
+  // Strict improvLevel omits stranger speech; locked clue shows cover and allowed skills; authored encounter is listed.
+  const prompt=campaignTurns(story,entered,'player').map(t=>t.content).join('\n');
+  expect(prompt).toContain('Follow the authored adventure closely');
+  expect(prompt).not.toContain('The next person you invent:');
+  expect(prompt).toContain('(appears: Sela insists the ledger is just routine harbour tallies.)');
+  expect(prompt).toContain('[skills: perception/diplomacy]');
+  expect(prompt).toContain('Encounter dock-ambush ("Dockside Ambush")');
+  expect(prompt).toContain('Factions: Harbour Watch (harbour: indifferent)');
+
+  // Disallowed skill for a clue is refused; allowed skill uses fixed authored DC 16.
+  const wrongSkill=applyCampaignRequests(story,entered,[{do:'check',skill:'athletics',difficulty:'easy',clue:'keeper-debt',reason:'Force it'}],'player');
+  expect(wrongSkill.pendingCheck).toBeNull();expect(wrongSkill.refusals[0]).toContain('requires one of: perception, diplomacy');
+  const rightSkill=applyCampaignRequests(story,entered,[{do:'check',skill:'perception',difficulty:'easy',clue:'keeper-debt',reason:'Inspect ledger'}],'player');
+  expect(rightSkill.pendingCheck?.dc).toBe(16);
+
+  // Authored encounter expands roster, links explicit npcId on death even under a title name, and ticks onFight threat.
+  const fighting=applyCampaignRequests(story,entered,[{do:'fight',encounter:'dock-ambush',reason:'Ambush'}],'player');
+  expect(fighting.pendingFight?.toTheDeath).toBe(true);
+  expect(fighting.pendingFight?.foes).toHaveLength(2);
+  expect(fighting.pendingFight?.foes[0].npcId).toBe('sela');
+  const afterFight=settleCampaignFight(story,fighting,{victory:true,rounds:2,survivingHp:{},foes:[{id:`${fighting.pendingFight!.id}-foe-1`,name:'Hooded Watcher',fate:'dead',hpPercent:0}]} as unknown as Parameters<typeof settleCampaignFight>[2]);
+  expect(afterFight.decisions?.some(d=>d.people?.sela==='dead')).toBe(true);
+  expect(sceneNow(story,afterFight,'causeway').setting).toContain('The causeway is quiet now.');
+  // watch-alert was stopped by safe-path; verify an unstopped onFight threat ticks.
+  const unstoppedFight=settleCampaignFight(story,{...fighting,clues:[]},{victory:true,rounds:2,survivingHp:{},foes:[]} as unknown as Parameters<typeof settleCampaignFight>[2]);
+  expect(unstoppedFight.clocks['watch-alert']).toBe(1);
+
+  // Faction reputation request shifts standing and updates holds('faction:harbour=friendly').
+  const repUp=applyCampaignRequests(story,entered,[{do:'reputation',faction:'harbour',change:1}],'player');
+  expect(repUp.factions?.harbour).toBe(1);
+  expect(repUp.log.at(-1)?.text).toContain('Harbour Watch is now friendly');
+
+  // Direct UI travel and safe rest bypass LLM turns cleanly.
+  const game=campaignGame(story,'prewritten');
+  expect(game.openExits!(entered).map(e=>e.to)).toContain('lamp-room');
+  const moved=game.travelDirect!(entered,'lamp-room');
+  expect(moved.scene).toBe('lamp-room');
+  // Canon-safe earlier-clue retrieval: safe-path is referenced by causeway->lamp-room; if lamp-room needs a clue it always appears.
+  const hurt={...moved,party:moved.party.map(p=>({...p,currentHp:1}))};
+  const rested=game.restInSafety!(hurt);
+  expect(rested.elapsedDays).toBe(1);
+  expect(rested.party.every(p=>p.currentHp>1)).toBe(true);
+
+  // Prompt section telemetry and pickTurns throttling.
+  const secs=game.promptSections!(entered,'player');
+  expect(secs.core).toBeGreaterThan(0);expect(secs.scene).toBeGreaterThan(0);expect(secs.total).toBeGreaterThan(secs.core);
+  let deepRun:CampaignRun={...entered,memory:'deep',notebook:Array.from({length:9},(_,i)=>({id:'n'+i,kind:'fact' as const,title:'Note '+i,text:'Detail '+i,tags:['dock'],weight:1 as const,open:false,scene:'causeway',turn:i}))};
+  deepRun=say(deepRun,'Check the dock');
+  expect(pickTurns(story,deepRun)).not.toBeNull();
+  deepRun=foldPick(deepRun,'["n0","n1"]');
+  // Same scene, same words within 2 turns -> throttled (no extra AI call).
+  expect(pickTurns(story,say(deepRun,'Check the dock'))).toBeNull();
+  // New noun -> refreshes pick.
+  expect(pickTurns(story,say(deepRun,'Ask about the lighthouse'))).not.toBeNull();
 });

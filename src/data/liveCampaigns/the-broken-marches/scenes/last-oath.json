@@ -30,7 +30,13 @@
     {
       "id": "containment-proof",
       "topic": "How can the wardens tell whether containment holds?",
+      "cover": "The station lamps flicker erratically, making it hard to tell whether the circuit is failing or stabilizing.",
       "ease": "standard",
+      "skills": [
+        "arcana",
+        "crafting",
+        "perception"
+      ],
       "truth": "The three station lamps must remain steady and the circuit inspected safely. Actual success depends on the resolved operation and confrontation.",
       "known": "The three station lamps must remain steady and the circuit inspected safely. Actual success depends on the resolved operation and confrontation.",
       "teller": "osric"
@@ -58,6 +64,22 @@
       "name": "Varkul, the Omox"
     }
   },
+  "encounters": [
+    {
+      "id": "varkul-confrontation",
+      "title": "Varkul at the Containment Seal",
+      "when": "When Varkul breaches the cracked barrier and attacks.",
+      "foes": [
+        {
+          "kind": "foe-1",
+          "name": "Varkul, the Omox"
+        }
+      ],
+      "dangerous": true,
+      "climax": true,
+      "toTheDeath": true
+    }
+  ],
   "maxFights": 1,
   "defeat": "Rowan and the surviving wardens extract the company to the protected passage at 1 HP and isolate the chamber. Varkul is not declared defeated. The Marches can evacuate or the party can regroup and return to finish the confrontation.",
   "defeatClues": [
@@ -81,6 +103,12 @@
   ],
   "mustPlay": true,
   "variants": [
+    {
+      "if": [
+        "won:last-oath"
+      ],
+      "setting": "Varkul has been driven back or destroyed; the containment chamber falls quiet enough to inspect the three station lamps."
+    },
     {
       "if": [
         "choice:voss-stand=allied"

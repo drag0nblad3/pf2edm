@@ -22,7 +22,16 @@ export const NPCS:readonly StoryNpc[]=[
     speech:{length:'brief',style:'blunt',openness:'evasive',mood:'nervous',quirk:'answers a question with a question',sample:['Who sent you? Did he send you?']}},
 ];
 
-export interface Clue {id:string;topic:string;truth:string;known:string;ease:'easy'|'standard'|'hard';needs?:string;/** An NPC who will simply tell the party once Friendly. */teller?:string}
+export interface Clue {
+  id:string;topic:string;truth:string;known:string;ease:'easy'|'standard'|'hard';needs?:string;
+  /** An NPC who will simply tell the party once Friendly. */teller?:string;
+  /** What appears true or what an NPC claims while this clue is locked (without spoiling truth). */cover?:string;
+  /** Optional fixed RAW DC (overrides level-based DC when set). */dc?:number;
+  /** Optional list of allowed skills for uncovering this clue. */skills?:string[];
+  /** Require trained proficiency for this clue's check. */trained?:boolean;
+  /** Optional keywords to help recall this clue in later scenes. */tags?:string[];
+  /** Optional standing exploration activity (e.g. 'Search', 'Detect Magic', 'Scout') that can passively trigger a secret check on entry. */passiveActivity?:'Search'|'Detect Magic'|'Scout';
+}
 /** `topic` is all the DM sees while a clue is locked. */
 export const CLUES:readonly Clue[]=[
   {id:'fear',topic:'What Maren is really nervous about tonight.',ease:'easy',teller:'maren',
@@ -59,10 +68,18 @@ export const FOES={
   bosun:{id:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',name:'Bosun'},
 } as const satisfies Record<string,{id:string;name:string;portraitUrl?:string}>;
 export type FoeKind=keyof typeof FOES;
-export interface FoePick {kind:string;name?:string}
+export interface FoePick {kind:string;name?:string;npcId?:string}
+export interface AuthoredEncounter {
+  id:string;title:string;when:string;
+  foes:{kind:string;name?:string;count?:number;npcId?:string}[];
+  dangerous?:boolean;climax?:boolean;toTheDeath?:boolean;
+  goal?:'hold'|'reach';prize?:string;skills?:string[];
+  if?:string[];
+}
 /** What the referee needs to know about any scene, authored here or loaded from a campaign file. */
 export interface World {
-  sceneId?:string;npcs:readonly StoryNpc[];clues:readonly Clue[];foes:Readonly<Record<string,{id:string;name:string;portraitUrl?:string}>>;
+  sceneId?:string;npcs:readonly StoryNpc[];clues:readonly Clue[];foes:Readonly<Record<string,{id:string;name:string;portraitUrl?:string;npcId?:string}>>;
+  encounters?:readonly AuthoredEncounter[];
   /** The foe that stands in when a fight is over budget. */
   weakest:string;maxFoes:number;maxFights:number;finishClue?:string;defeatText:string;defeatClues:readonly string[];
 }
