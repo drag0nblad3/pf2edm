@@ -1,5 +1,6 @@
 // @ts-expect-error Bun supplies this module at run time.
 import {expect,test} from 'bun:test';
+import {TAVERN_GAME} from '../src/lib/liveDm/liveGame';
 import {searchCreatures} from '../src/lib/bestiary';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {OPENING,TAVERN_WORLD,TAVERN_TILES,buildTavernFight,type FoePick} from '../src/lib/liveDm/tavernStory';
@@ -433,4 +434,15 @@ test('interpreted observations are scoped to one location and plant requests sta
  expect(liveCheckModifier(v,request.pendingCheck!)-liveCheckModifier(v,influence.pendingCheck!)).toBe(2);
  const outcome=settleRoll(rollCheck(request,v.id,()=>20),world);
  expect(outcome.attitudes.plant).toBeUndefined();expect(outcome.clues).toEqual([]);
+});
+
+test('the tavern remembers its strangers, promises and early play by itself',()=>{
+  let s=TAVERN_GAME.fresh(party,'mem');
+  const turn=(player:string,dm:string)=>{s={...s,log:[...s.log,{kind:'player',hero:'Kyra',text:player}]};const offer=/next person you invent: (.*)/.exec(TAVERN_GAME.turns(s,'player').at(-1)!.content)![1];s=TAVERN_GAME.apply({...s,log:[...s.log,{kind:'dm',text:dm,raw:dm}]},[],'player');return offer;};
+  const offer=turn('I promise to pay for the broken stool.','[Brannoch] "See that you do."');
+  expect(s.notes.join()).toContain('pay for the broken stool');
+  expect(TAVERN_GAME.turns(s,'player').at(-1)!.content).toContain('- Brannoch. '+offer);
+  for(let i=0;i<16;i++)turn('We drink.','The fire pops.');
+  const sent=TAVERN_GAME.turns(s,'player').at(-1)!.content;
+  expect(sent).toContain('Earlier tonight');expect(sent).toContain('broken stool');
 });

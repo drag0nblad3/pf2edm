@@ -8,6 +8,7 @@ import { applyCampaignRequests, beginNextSession, canEndSession, endSession, ses
 import {getDowntimeBudget,prepareDowntimeProject,settleDowntimeActivity} from '../src/lib/campaignDowntime';
 import {rollCheck} from '../src/lib/liveDm/referee';
 import {purposeOf,purposeRepairPending,PURPOSE_WITHIN} from '../src/lib/liveDm/pacing';
+import {nextStep} from '../src/lib/liveDm/agenda';
 import {campaignGame} from '../src/lib/liveDm/campaignGame';
 import {parseDmReply} from '../src/lib/liveDm/dmPrompt';
 import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
@@ -449,4 +450,87 @@ test('downtime requires safe, bounded, confirmed time skips and preserves projec
   expect(getDowntimeBudget(closed,closed.roster[0]).remaining).toBe(0);
   expect(syncDowntimeWindow(closed,accepted.downtime)).toBe(closed);
   expect(resumed.party).toBe(accepted.party);expect(resumed.elapsedDays).toBe(3);
+});
+
+const told=(r:CampaignRun,text:string):CampaignRun=>({...r,log:[...r.log,{kind:'dm',text,raw:text}]});
+/** One full exchange, through the same door the screen uses. */
+const play=(game:ReturnType<typeof campaignGame>,r:CampaignRun,player:string,dm:string,requests:unknown[]=[])=>game.apply(told(say(r,player),dm),requests,'player');
+test('the game files events, people and promises without being asked',()=>{
+  const game=campaignGame(c,'t');let r=game.fresh(party,'t');
+  const offered=/next person you invent: (.*)/.exec(sent(r))![1];
+  r=play(game,r,'We promise to bring you back a lantern, Sela. Who is that?','[Sela] "Good."\n[Old Fenn] "Mind the weed."');
+  expect(r.notebook.filter(n=>n.kind==='promise')).toHaveLength(1);expect(r.notebook[0].text).toContain('bring you back a lantern');
+  expect(Object.values(r.chronicle!.people).filter(p=>p.invented).map(p=>p.name)).toEqual(['Old Fenn']);
+  // The stranger keeps the manner they were given, although the offer to the next one has moved on.
+  expect(sent(r)).toContain('- Old Fenn. '+offered);
+  r=play(game,r,'We ask Fenn about the keeper.','[Fenn] "Ask Sela."',[{do:'check',skill:'perception',reason:'Read the clerk',npc:'sela',clue:'keeper-debt'}]);
+  expect(Object.values(r.chronicle!.people).filter(p=>p.invented)).toHaveLength(1);
+  r=game.settleRoll(rollCheck(r,r.party[0].id,()=>20) as CampaignRun);
+  const kinds=r.chronicle!.deeds.map(d=>d.kind);expect(kinds).toEqual(['check','clue','milestone']);expect(r.chronicle!.deeds[0].who).toContain('sela');
+  // Filing twice changes nothing, and saves survive a reload.
+  const again=game.apply(JSON.parse(JSON.stringify(r)),[],'result');expect(again.chronicle!.deeds).toEqual(r.chronicle!.deeds);
+  expect(play(game,r,'Do you promise to help us?','She nods.').notebook).toHaveLength(1);
+  expect(play(game,r,'I swear at the gulls.','They leave.').notebook).toHaveLength(1);
+  // Much later and elsewhere, naming somebody brings them and what happened back.
+  r=game.apply(r,[{do:'travel',scene:'lamp-room'}],'player');
+  for(let i=0;i<12;i++)r=play(game,r,'We wait.','The lamp turns.');
+  expect(sent(say(r,'We wait.'))).not.toContain('Read the clerk');
+  const later=sent(say(r,'What would Fenn and Sela say?'));
+  expect(later).toContain('Old Fenn, last seen at');expect(later).toContain('Read the clerk');expect(later).toContain('last seen at '+c.scenes.causeway.title);
+  expect(game.history!(r).join()).not.toContain('Read the clerk');
+});
+test('an older save gains a record from what its log still shows',()=>{
+  const game=campaignGame(c,'t'),{chronicle:_,...old}=start();
+  let r=play(game,told(say(old as CampaignRun,'I promise.'),'[Fenn] "Aye."'),'Hello.','[Brannoch] "Aye."');
+  expect(Object.values(r.chronicle!.people).map(p=>p.name)).toContain('Fenn');expect(r.notebook).toEqual([]);
+  expect(r.chronicle!.upto).toBe(r.log.length);
+  for(let i=0;i<40;i++)r=play(game,r,'line '+i,'reply '+i);
+  const f=game.foldRecap!(r,'{"notes":[{"kind":"recap","title":"Recap","text":"Much."}]}');
+  expect(f.log.length).toBe(80);expect(f.chronicle!.upto).toBe(80);
+});
+test('play between the last write-up and the visible messages is never lost',()=>{
+  const game=campaignGame(c,'t');let r=game.fresh(party,'t');
+  r=play(game,r,'We hide the brass key under the third step.','It is hidden.');
+  for(let i=0;i<12;i++)r=play(game,r,'We walk on.','The sea is loud.');
+  expect(recapTurns(c,r)).toBeNull();expect(sent(r)).toContain('hide the brass key under the third step');
+});
+test('the game works out the next step and what each clue is for',()=>{
+  let r=start();expect(sent(r)).toContain('needs clue keeper-debt, which can be learned here');expect(sent(r)).toContain('Leads to a milestone');
+  r={...r,clues:['keeper-debt','safe-path'],milestones:['culprit']};
+  expect(nextStep(c,r)?.step).toMatchObject({go:'lamp-room'});
+  // A long campaign always has a step until its story is over, and the step never names a clue from elsewhere.
+  const marches=readCampaign('the-broken-marches');let run={scene:marches.startScene,clues:[] as string[],milestones:[] as string[]};
+  for(let i=0;i<400;i++){
+    const next=nextStep(marches,run);if(!next)break;
+    if('learn' in next.step){expect(marches.scenes[run.scene].clues.map(k=>k.id)).toContain(next.step.learn);run={...run,clues:[...run.clues,next.step.learn]};}
+    else{const go=next.step.go,exit=marches.scenes[run.scene].exits.find(e=>e.to===go)!;expect((exit.needs??[]).every(k=>run.clues.includes(k))).toBe(true);run={...run,scene:go};}
+    run={...run,milestones:marches.milestones.filter(m=>m.needs.every(k=>run.clues.includes(k))).map(m=>m.id)};
+  }
+  expect(run.milestones).toHaveLength(marches.milestones.length);
+});
+test('plans wait for their moment, and old ones lapse by themselves',()=>{
+  const game=campaignGame(c,'t');
+  let r=play(game,game.fresh(party,'t'),'Hm.','Hm.',[{do:'plan',horizon:'long',title:'Fenn returns',text:'He wants the key back.',when:'fenn'},{do:'plan',horizon:'medium',title:'Orrin begs',text:'He kneels.',when:'lamp-room'},{do:'plan',horizon:'short',title:'Gulls',text:'They scatter.'}]);
+  expect(sent(r)).toContain('- Fenn returns (kept until: fenn)');expect(sent(r)).not.toContain('He wants the key back.');
+  expect(sent(say(r,'Is Fenn about?'))).toContain('Due now, if it still fits:\n- Fenn returns: He wants the key back.');
+  for(let i=0;i<22;i++)r=play(game,r,'We wait.','Time passes.');
+  expect(r.plans.map(p=>p.title)).toEqual(['Fenn returns','Orrin begs']);
+  expect(sent({...r,scene:'lamp-room'})).toContain('- Orrin begs: He kneels.');
+  expect(sent(r)).toContain('replies without a check');
+});
+test('a threat nobody has moved for a long time moves when the party arrives somewhere new',()=>{
+  const ready={...start(),clues:['safe-path','keeper-debt'],turn:30},go=[{do:'travel',scene:'lamp-room'}];
+  expect(applyCampaignRequests(c,ready,go,'player').clocks['hasp-closes-in']).toBe(1);
+  expect(applyCampaignRequests(c,{...ready,turn:4},go,'player').clocks['hasp-closes-in']).toBeUndefined();
+  expect(applyCampaignRequests(c,{...ready,visited:['causeway','lamp-room']},go,'player').clocks['hasp-closes-in']).toBeUndefined();
+});
+test('one person keeps one note, and indirect mentions and forgotten threads come back',()=>{
+  let b=writeNote([],{kind:'person',title:'Fenn Holt',text:'A fisherman.'},at).book;
+  b=writeNote(b,{kind:'person',title:'Old Fenn',text:'Owes the harbour master.'},at).book;expect(b).toHaveLength(1);
+  b=writeNote(b,{kind:'person',title:'Anna Holt',text:'His sister.'},at).book;expect(b).toHaveLength(2);
+  b=writeNote(b,{kind:'thread',title:'The stolen ledger',text:'Somebody took it from Anna Holt.'},at).book;
+  expect(closeNote(b,'ledger','Found.').book[2].open).toBe(false);
+  expect(recall(b,{text:'We visit Anna Holt.',present:[],scene:'x',turn:2}).map(n=>n.title)).toContain('The stolen ledger');
+  const run={...start(),notebook:b,turn:14};
+  expect(sent(run)).toContain('An unfinished matter that could return in passing, only if it fits: The stolen ledger');expect(sent({...run,turn:15})).not.toContain('An unfinished matter');
 });
