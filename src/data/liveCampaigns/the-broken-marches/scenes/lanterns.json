@@ -32,6 +32,7 @@
     {
       "to": "tollhouse",
       "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Broken Tollhouse"
     },
     {

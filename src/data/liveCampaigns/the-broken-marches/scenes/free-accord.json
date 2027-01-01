@@ -32,11 +32,13 @@
     {
       "to": "treaty-escort",
       "travelMinutes": 180,
+      "terrain": "normal",
       "label": "The Crossroads Convoy"
     },
     {
       "to": "green-call",
       "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Greenward’s Call",
       "needs": [
         "free-accord-lead"

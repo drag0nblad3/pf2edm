@@ -40,11 +40,13 @@
     {
       "to": "green-call",
       "travelMinutes": 90,
+      "terrain": "normal",
       "label": "The Greenward’s Call"
     },
     {
       "to": "stonewild",
       "travelMinutes": 90,
+      "terrain": "normal",
       "label": "The Stonewild Crossing",
       "needs": [
         "greenward-circle-lead"

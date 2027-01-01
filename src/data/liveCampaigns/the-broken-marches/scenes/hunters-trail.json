@@ -29,16 +29,19 @@
     {
       "to": "claim",
       "travelMinutes": 120,
+      "terrain": "normal",
       "label": "A Claim to Ashwatch"
     },
     {
       "to": "fallen-tower",
       "travelMinutes": 45,
+      "terrain": "normal",
       "label": "The Fallen Watchtower"
     },
     {
       "to": "rival-expedition",
       "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Rival Expedition",
       "needs": [
         "hunters-trail-lead"

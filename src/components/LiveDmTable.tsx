@@ -5,7 +5,7 @@ import type {CharacterSheet} from '../types/pf2e';
 import type {FoePick,StoryNpc,World} from '../lib/liveDm/tavernStory';
 import {EXPLORATION_ACTIVITIES} from './sessionExplorationActivities';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
-import {recoveryDetails,recoveryOptions,recoveryClock,liveSeconds,type RecoveryChoice} from '../lib/liveDm/recovery';
+import {fatigueAhead,recoveryDetails,recoveryOptions,recoveryClock,liveSeconds,type RecoveryChoice} from '../lib/liveDm/recovery';
 import {FATIGUE_WARNING_MINUTES,treatWoundsCooldown,formatDuration} from '../lib/restTracking';
 import {takeLiveBreak,bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,rollCheck,skillLabel} from '../lib/liveDm/referee';
 import type {TavernState} from '../lib/liveDm/referee';
@@ -107,6 +107,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const world=game.world(state);
   const [native]=useState(androidDmClient);
   const [connection,setConnection]=useState<DmConnection|null|undefined>(undefined);
+  const [waitMinutes,setWaitMinutes]=useState(10);
   const [draft,setDraft]=useState('');
   const [speakerId,setSpeakerId]=useState('party');
   const [stream,setStream]=useState<string|null>(null);
@@ -217,7 +218,8 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const people=world.npcs.filter(n=>npcPresent(state,n.id,world)),facts=game.facts(state);
 
   const session=game.session?.(state),downtime=game.downtime?.(state);
-  const mayPrepare=ready&&!busy&&!owed&&!fighting&&!playing&&!check&&!fight&&!rerollable&&!state.finished&&!state.interpretationReply&&
+  const journey=game.journey?.(state);
+  const mayPrepare=!journey&&ready&&!busy&&!owed&&!fighting&&!playing&&!check&&!fight&&!rerollable&&!state.finished&&!state.interpretationReply&&
     !game.activity?.(state)&&!session?.recap&&(!downtime||downtime.status==='closed');
   const mayEnd=!!game.canEndSession?.(state)&&!busy&&!owed&&!draft.trim();
   const savedHome=async()=>{
@@ -268,6 +270,19 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
         {state.restClock.minutesSinceDailyPrep>=FATIGUE_WARNING_MINUTES?' · Consider resting':''}
       </p>}
       {!!state.breakMinutes&&<p className="text-xs text-[#9CA3AF]">Recorded breaks since last rest · {formatDuration(state.breakMinutes)}</p>}
+      {game.wait&&game.safeBreak?.(state)&&<div className="space-y-1">
+        <label className="flex items-center gap-2 text-sm">Wait
+          <select className="min-h-[44px] rounded bg-[#1A1F2B] px-2" value={waitMinutes} onChange={e=>setWaitMinutes(Number(e.target.value))}>
+            {[1,5,10,15,30,60,120,240].map(n=><option key={n} value={n}>{formatDuration(n)}</option>)}
+          </select>
+          <button type="button" className={`${QUIET} px-3 min-h-[44px]`} disabled={!mayPrepare||!!draft.trim()} onClick={()=>{
+            if(latest.current!==saved||control.current||!mayPrepare||!game.wait)return;
+            const next=game.wait(state,waitMinutes);
+            if(next!==state){commit({...saved,state:next});close();}
+          }}>Pass time</button>
+        </label>
+        <p className="text-xs text-[#9CA3AF]">{fatigueAhead(state,waitMinutes)?'Waiting this long will cause fatigue.':'Time passes without treatment or rest.'}</p>
+      </div>}
       {game.safeBreak?.(state)?<RecoveryMenu state={state} disabled={!mayPrepare||!!draft.trim()} onTake={choice=>{
           if(latest.current!==saved||control.current||!mayPrepare||!game.safeBreak?.(state))return;
           const next=takeLiveBreak(state,choice);
@@ -337,6 +352,14 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
           {native&&<LiveDmAndroidConnection client={native} connection={connection} onChange={setConnection} disabled={busy}/>}
           {!ready?<p className="text-sm text-[#F09A97]">This needs exactly four heroes. {onParty?'Choose four in the Roster.':'Deploy four in the Roster, then start the scene again from the menu.'}</p>
           :busy?<button type="button" onClick={()=>control.current?.abort()} className={`${QUIET} w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-sm`}><Square className="w-4 h-4"/>Stop</button>
+          :journey&&game.resolveJourney?<div className="space-y-2 text-sm">
+            <p>{journey.label} · {journey.reason}</p>
+            {[true,false].map(onward=><button type="button" key={String(onward)} className={`${onward?GOLD:QUIET} w-full min-h-[44px]`} onClick={()=>{
+              if(latest.current!==saved||control.current||!game.resolveJourney)return;
+              const next=game.resolveJourney(state,onward);
+              commit({state:next,owed:game.wantsFollowUp?.(next)?'result':null});
+            }}>{onward?'Continue · '+formatDuration(journey.total-journey.spent):journey.spent?'Turn back · '+formatDuration(journey.spent):'Stay here'}</button>)}
+          </div>
           :state.finished?<div className="space-y-2"><p className="text-sm text-[#8FD9AE]">{state.finished}</p><p className="text-sm text-[#9CA3AF]">The end.</p>{game.canRestart&&<button type="button" onClick={restart} className={`${GOLD} w-full min-h-[44px] text-sm`}>Play it again</button>}</div>
           :session?.recap?<div className="space-y-3">
             {closingHere?<><p className="text-sm font-semibold text-[#E5B85C]">Session {session.number} · Closing</p>

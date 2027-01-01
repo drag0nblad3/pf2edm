@@ -29,6 +29,7 @@
     {
       "to": "welcome",
       "travelMinutes": 45,
+      "terrain": "normal",
       "label": "Welcome to Briarbridge"
     }
   ],

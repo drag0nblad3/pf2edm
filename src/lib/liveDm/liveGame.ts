@@ -40,6 +40,9 @@ export interface LiveGame<S extends TavernState> {
   editNote?(state:S,id:string,keep:boolean):S;
   /** Starting over is offered only where nothing outside the story depends on it. */
   canRestart:boolean;
+  wait?(state:S,minutes:number):S;
+  journey?(state:S):{label:string;total:number;spent:number;reason:string}|undefined;
+  resolveJourney?(state:S,onward:boolean):S;
   safeBreak?(state:S):boolean;
   /** Full campaigns may pause between real-world sessions, without advancing game time. */
   session?(state:S):{number:number;recap?:string;leadOut?:string;leadIn?:string};

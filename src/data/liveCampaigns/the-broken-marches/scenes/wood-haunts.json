@@ -29,11 +29,13 @@
     {
       "to": "green-call",
       "travelMinutes": 45,
+      "terrain": "difficult",
       "label": "The Greenward’s Call"
     },
     {
       "to": "greenward-circle",
       "travelMinutes": 45,
+      "terrain": "normal",
       "label": "The Covenant Circle",
       "needs": [
         "barrow-echo-lead"
