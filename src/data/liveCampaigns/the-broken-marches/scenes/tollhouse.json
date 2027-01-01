@@ -29,7 +29,21 @@
     {
       "id": "tollhouse-ledger",
       "topic": "What do the confiscated papers say?",
+      "cover": "At a glance they look like crude roadside toll tallies.",
       "ease": "standard",
+      "dc": 15,
+      "skills": [
+        "perception",
+        "society",
+        "thievery"
+      ],
+      "passiveActivity": "Search",
+      "tags": [
+        "ledger",
+        "payments",
+        "intermediary",
+        "raiders"
+      ],
       "truth": "The gang’s handwritten list includes unexplained payments from a merchant intermediary; its other records are incomplete.",
       "known": "The gang’s handwritten list includes unexplained payments from a merchant intermediary; its other records are incomplete."
     }
@@ -66,6 +80,23 @@
       "name": "Wolf"
     }
   },
+  "encounters": [
+    {
+      "id": "tollhouse-barricade",
+      "title": "Breaking the Tollhouse Barricade",
+      "when": "When the raiders defend the checkpoint barricade instead of yielding.",
+      "foes": [
+        {
+          "kind": "foe-1",
+          "count": 1
+        },
+        {
+          "kind": "foe-2",
+          "count": 2
+        }
+      ]
+    }
+  ],
   "maxFights": 1,
   "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
   "defeatClues": [
@@ -80,6 +111,14 @@
       "needs": [
         "tollhouse-lead"
       ]
+    }
+  ],
+  "variants": [
+    {
+      "if": [
+        "won:tollhouse"
+      ],
+      "setting": "The makeshift barricade is broken and the road arch stands clear."
     }
   ],
   "choices": [
@@ -97,6 +136,9 @@
           "text": "The party handed Brann Pike to Briarbridge to answer for the raids.",
           "people": {
             "brann": "captured"
+          },
+          "factions": {
+            "free-council": 1
           }
         },
         "released": {

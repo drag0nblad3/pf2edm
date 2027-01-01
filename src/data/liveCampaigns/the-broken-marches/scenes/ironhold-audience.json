@@ -128,16 +128,27 @@
           "text": "The party had Sergeant Vale removed from duty and held for an open hearing.",
           "people": {
             "vale": "captured"
+          },
+          "factions": {
+            "free-council": 1,
+            "iron-banner": -1
           }
         },
         "witness": {
           "text": "The party spared Sergeant Vale in return for his full testimony.",
           "people": {
             "vale": "ally"
+          },
+          "factions": {
+            "sellen-compact": 1
           }
         },
         "hushed": {
-          "text": "The party kept Sergeant Vale's part in the raids quiet in return for the Iron Banner's favor."
+          "text": "The party kept Sergeant Vale's part in the raids quiet in return for the Iron Banner's favor.",
+          "factions": {
+            "iron-banner": 1,
+            "free-council": -1
+          }
         }
       }
     }

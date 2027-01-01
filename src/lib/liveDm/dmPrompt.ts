@@ -107,11 +107,15 @@ const asTurn=(e:LogEntry):DmTurn=>e.kind==='dm'?{role:'assistant',content:e.raw}
   :e.kind==='player'?{role:'user',content:`${e.hero}: ${e.text}`}:{role:'user',content:`[Engine] ${e.text}`};
 
 /** `openings` come before play, the longest-lasting first. Each stays a turn of its own: text joined to its end would stop it from matching next time. */
-export function conversation(openings:readonly string[],log:readonly LogEntry[]):DmTurn[] {
+export function conversation(openings:readonly string[],log:readonly LogEntry[],cacheHistory=false):DmTurn[] {
   const turns:DmTurn[]=openings.map(content=>({role:'user',content,fixed:true}));
   for(const e of log){
     const t=asTurn(e),last=turns.at(-1)!;
     if(last.role===t.role&&!last.fixed)last.content+='\n\n'+t.content;else turns.push(t);
+  }
+  if(cacheHistory&&turns.length>=openings.length+4){
+    // Place one breakpoint on the last user turn before the newest exchange so the chunked history prefix can cache.
+    for(let i=turns.length-2;i>=openings.length;i--)if(turns[i].role==='user'){turns[i]={...turns[i],fixed:true};break;}
   }
   return turns;
 }

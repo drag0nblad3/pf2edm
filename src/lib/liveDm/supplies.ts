@@ -23,7 +23,20 @@ ${casts?`{"do":"cast","hero":"Kyra","spell":"Heal","target":"Valeros"}  whenever
 `:''}{"do":"use","hero":"Ezren","item":"Minor Elixir of Life","target":"Kyra"}  whenever a potion, elixir, torch or other consumable is used up. target defaults to the user. Tools, weapons and rope are not used up, so they need no request.
 {"do":"break"}  alone for ten quiet minutes. Use the recorded gains. Never repeat a logged break.`;
 
-export const INTERPRET_RULES=`DM INTERPRETED: a hero's line lists exactly owned, approved narrative abilities and their source IDs/rules. These are not combat powers. Before resolving any such use, narrate only the attempt and request {"do":"interpret","hero":"Name","source":"feats:... or spells:...","rank":2} (rank optional for spells). Send this request alone. The engine checks ownership and pays any spell cost, including confirming a prepared cantrip, and sends a result; only then narrate the bounded effect. For interpreted social feats, request interpret with the exact source and hero, plus targets (array of present NPC IDs) or npc (one ID). Charming Liar needs purpose (important-information, inflate-status or ingratiate), and favor (one listener ID if multiple). Group Impression/Coercion need actual conversation or threats for at least a minute. Pickpocket needs npc, action (steal or palm), item (an established small pocketed object). Green Empathy needs action (talk, impression, request) and npc (tagged plant/fungus) or plant (established plant/fungus description); do not target unrelated creatures. Passive scene observations are handled separately by private scene instructions; never announce or explain the feat, and never make up an oddity or say there is nothing unusual. When a social check appears, wait for its roll, then narrate the engine's individual outcomes. On any interpretation result reply, narrate only; no engine requests. If resistance or uncertainty remains, ask the player to take the next step and request an ordinary check on their next turn. Never use interpretation to open locked clues, create treasure, modify HP, grant bonuses or bypass a fight; honor all printed limits, time, range and materials. Do not request a cast for these spells.`;
+const INTERPRET_MECHANIC_RULES:Record<string,string>={
+  lie:'Charming Liar: add targets (present NPC IDs), purpose (important-information, inflate-status or ingratiate), and favor (one listener ID if multiple).',
+  impression:'Group Impression: add targets (present NPC IDs); needs at least a minute of conversation.',
+  coerce:'Group Coercion: add targets (present NPC IDs); needs at least a minute of threats.',
+  steal:'Pickpocket: add npc, action (steal or palm), item (established small pocketed object).',
+  plant:'Green Empathy: add action (talk, impression or request) and npc (tagged plant/fungus) or plant (established plant/fungus description).',
+  notice:'Passive scene observations use private scene instructions; never announce the feat, invent an oddity or say nothing is unusual.',
+};
+export function interpretRules(mechanics:ReadonlySet<string>):string {
+  const extra=[...mechanics].map(m=>INTERPRET_MECHANIC_RULES[m]).filter(Boolean);
+  const social=extra.some(x=>x!==INTERPRET_MECHANIC_RULES.notice);
+  return `DM INTERPRETED: a hero's line lists owned narrative abilities with source IDs. Before resolving one, narrate only the attempt and send {"do":"interpret","hero":"Name","source":"feats:... or spells:...","rank":2} (rank optional for spells) alone. Do not request cast for these spells. The engine verifies ownership, spends any slot, and returns a result; narrate only that bounded effect with no engine requests. Never open locked clues, create treasure, modify HP, grant bonuses or bypass a fight.${social?' Wait for any social roll, then narrate individual outcomes.':''}${extra.length?' '+extra.join(' '):''}`;
+}
+export const INTERPRET_RULES=interpretRules(new Set(Object.keys(INTERPRET_MECHANIC_RULES)));
 
 const same=(a:string,b:string)=>normalizeRulesName(a)===normalizeRulesName(b);
 const caster=(pc:CharacterSheet)=>({...pc,carriedItems:ordinaryCombatItems(pc)});
