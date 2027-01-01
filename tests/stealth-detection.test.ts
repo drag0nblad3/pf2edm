@@ -196,6 +196,21 @@ const ambushPlacement:CombatEncounterData['enemies'][number]={id:'ambush-placeme
  assert.equal(detectionFor(ambush(scout,5,0.95).conditions,scout.id),'undetected');
  const blind={...scout,conditions:[{name:'Blinded' as const}],feats:[...scout.feats!,...dragon.feats!]};
  assert.equal(detectionFor(ambush(blind,2,0.95).conditions,blind.id),'hidden');
+ // Search checks once across nearby targets. No global reveal, extra feat roll or false all-clear.
+ const searcher={...scout,sourceCharacterId:'searcher'};
+ const searchParty=[{id:'searcher',explorationActivity:'Search'}] as unknown as Parameters<typeof applyPostSpawnExploration>[1];
+ for(const [die,expected] of [[0,'undetected'],[0.45,'hidden'],[0.95,'observed']] as const){
+   let rolls=0;
+   const log:Parameters<typeof applyPostSpawnExploration>[4]=[];
+   const sweep=applyPostSpawnExploration([searcher,other,{...caster,x:2},{...caster,id:'second',x:3},{...caster,id:'far',x:5}],searchParty,encounter,[],log,{next:()=>{rolls++;return die;}});
+   assert.equal(rolls,1);
+   for(const target of sweep.slice(2,4)){
+     assert.equal(detectionFor(target.conditions,searcher.id),expected);
+     assert.equal(detectionFor(target.conditions,other.id),'undetected');
+   }
+   assert.equal(detectionFor(sweep[4].conditions,searcher.id),'undetected');
+   if(!die)assert.equal(log.length,0);
+ }
  // Entreat with Forebears is target-trait scoped, even on a free Perception
  // check. Do not label that check as a paid Seek or grant Seek-only bonuses.
  const feat={...classifyImportedFeat('Entreat with Forebears','Class',2),publishedFeatSourceId:'feats:EaIczkGVI5DUo3c9'};

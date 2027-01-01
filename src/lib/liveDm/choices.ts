@@ -45,7 +45,17 @@ export function sceneNow(c:LiveCampaign,run:Told,id:string):SceneFile {
   const extra=(s.peopleIf??[]).filter(p=>all(run,p.if)).map(p=>p.id),people=[...new Set([...s.people.filter(p=>!isAway(run,p,id)),...extra])];
   // What lies beyond a scene that is already settled can be reached without playing it.
   const exits=s.exits.filter(e=>all(run,e.if)),seen=new Set([id,...exits.map(e=>e.to)]);
-  for(let i=0;i<exits.length;i++)if(run.solved?.[exits[i].to]!==undefined)for(const e of c.scenes[exits[i].to]?.exits??[])if(!seen.has(e.to)&&all(run,e.if)){seen.add(e.to);exits.push(e);}
+  // Bypass the resolved story beat only. Keep every gate and travel leg.
+  // A waypoint needs its own player decision, so leave that route in separate legs.
+  for(let i=0;i<exits.length;i++){
+    const via=exits[i];
+    if(via.waypoint||run.solved?.[via.to]===undefined)continue;
+    for(const e of c.scenes[via.to]?.exits??[]){
+      if(seen.has(e.to)||e.waypoint||!all(run,e.if))continue;
+      seen.add(e.to);
+      exits.push({...e,needs:[...new Set([...via.needs??[],...e.needs??[]])],via});
+    }
+  }
   const join=(own:string,more:(string|undefined)[])=>[own,...more.filter(Boolean)].join(' ');
   return {...s,people,exits,
     opening:join(without(s.opening,c.npcs.filter(n=>s.people.includes(n.id)&&!people.includes(n.id)).map(n=>n.name)),added.map(v=>v.opening)),setting:join(s.setting,[...added.map(v=>v.setting),solved!==undefined?`The party has already settled what this scene was about: ${solved}. Play only what is left of it.`:'']),

@@ -30,6 +30,7 @@
   "exits": [
     {
       "to": "stone-guardians",
+      "travelMinutes": 15,
       "label": "The Stone Guardians",
       "needs": [
         "hollow-approach-lead"

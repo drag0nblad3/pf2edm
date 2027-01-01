@@ -31,10 +31,12 @@
   "exits": [
     {
       "to": "claim",
+      "travelMinutes": 5,
       "label": "A Claim to Ashwatch"
     },
     {
       "to": "eastmere",
+      "travelMinutes": 180,
       "label": "The Eastmere Assembly",
       "needs": [
         "marches-awaken-lead"

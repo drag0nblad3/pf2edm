@@ -37,10 +37,14 @@
   "exits": [
     {
       "to": "pine-camp",
+      "travelMinutes": 30,
+      "terrain": "normal",
       "label": "Camp in the Pines"
     },
     {
       "to": "lanterns",
+      "travelMinutes": 60,
+      "terrain": "normal",
       "label": "Lanterns of Briarbridge",
       "needs": [
         "tollhouse-lead"

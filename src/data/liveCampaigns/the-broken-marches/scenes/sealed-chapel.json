@@ -28,14 +28,17 @@
   "exits": [
     {
       "to": "courtyard",
+      "travelMinutes": 10,
       "label": "Ashwatch Courtyard"
     },
     {
       "to": "lost-garrison",
+      "travelMinutes": 5,
       "label": "The Lost Garrison"
     },
     {
       "to": "keeper",
+      "travelMinutes": 5,
       "label": "The Keeper of Ashwatch",
       "needs": [
         "sealed-chapel-lead"

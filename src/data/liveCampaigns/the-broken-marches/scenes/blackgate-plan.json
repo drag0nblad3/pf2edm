@@ -38,10 +38,12 @@
   "exits": [
     {
       "to": "depths-parley",
+      "travelMinutes": 20,
       "label": "The Lantern in the Deep"
     },
     {
       "to": "return-deep",
+      "travelMinutes": 240,
       "label": "The Dawn Briefing",
       "needs": [
         "blackgate-plan-lead"

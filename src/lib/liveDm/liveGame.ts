@@ -1,3 +1,8 @@
+import {repeatedOpeningCantrip} from '../rules/combat/encounterExplorationSetup';
+import {availableEncounterShield} from '../combatCarriedItems';
+import {isShieldBroken} from '../rules/combat/armorClass';
+import {ownedArchetypeGrant,soloDancerAvailable} from '../rules/imports/archetypeGrants';
+import {canLeadExpert} from '../rules/exploration/lowLevelSkillFeats';
 import {queueSceneNotices} from './socialInterpretation';
 import {detectMagicExplorationRank} from '../rules/exploration/utilitySpellAccess';
 import {canParticipate} from '../campaigns/challengeChecks';
@@ -13,13 +18,26 @@ import {applyDmRequests,newTavern,settleFight,settleRoll,type PendingFight,type 
 import type {Activity,ActivityResult} from './activities';
 import {dmTurns,tavernTurn,type DmTurn} from './dmPrompt';
 
-export function canChooseActivity(pc:CharacterSheet,choice:ExplorationActivity){
-  return canParticipate(pc)&&choice!=='Deception Initiative (GM)'&&(choice!=='Detect Magic'||detectMagicExplorationRank(pc)>0);
+export function canChooseActivity(pc:CharacterSheet,choice:ExplorationActivity,party:readonly CharacterSheet[]=[]){
+  if(!canParticipate(pc))return false;
+  switch(choice){
+    case 'Deception Initiative (GM)':return false;
+    case 'Detect Magic':return detectMagicExplorationRank(pc)>0;
+    case 'Defend':{
+      const shield=availableEncounterShield(pc);
+      return !!shield&&!isShieldBroken(shield);
+    }
+    case 'Solo Dancer Initiative':return soloDancerAvailable({...pc,side:'pc'},pc.skills.performance?.profRank)&&Number.isFinite(pc.skills.performance?.modifier);
+    case 'Gladiator Performance Initiative':return !!ownedArchetypeGrant({...pc,side:'pc'},'gladiator')&&Number.isFinite(pc.skills.performance?.modifier);
+    case 'Follow the Expert':return party.some(p=>p.id!==pc.id&&canParticipate(p)&&p.explorationActivity==='Avoid Notice'&&canLeadExpert(p,p.skills.stealth?.profRank??0));
+    case 'Repeat a Spell':return !!repeatedOpeningCantrip(pc);
+    default:return true;
+  }
 }
 
 export function chooseActivity<S extends TavernState>(state:S,id:string,choice:ExplorationActivity):S{
   const pc=state.party.find(p=>p.id===id);
-  if(!pc||pc.explorationActivity===choice||!canChooseActivity(pc,choice)||state.finished||state.pendingFight||state.pendingCheck||state.lastRoll||state.interpretationReply)return state;
+  if(!pc||pc.explorationActivity===choice||!canChooseActivity(pc,choice,state.party)||state.finished||state.pendingFight||state.pendingCheck||state.lastRoll||state.interpretationReply)return state;
   return {...state,party:state.party.map(p=>p===pc?{...p,explorationActivity:choice}:p)};
 }
 
@@ -43,6 +61,9 @@ export interface LiveGame<S extends TavernState> {
   editNote?(state:S,id:string,keep:boolean):S;
   /** Starting over is offered only where nothing outside the story depends on it. */
   canRestart:boolean;
+  wait?(state:S,minutes:number):S;
+  journey?(state:S):{label:string;total:number;spent:number;reason:string}|undefined;
+  resolveJourney?(state:S,onward:boolean):S;
   safeBreak?(state:S):boolean;
   /** Full campaigns may pause between real-world sessions, without advancing game time. */
   session?(state:S):{number:number;recap?:string;leadOut?:string;leadIn?:string};

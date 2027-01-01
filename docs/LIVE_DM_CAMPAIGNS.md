@@ -8,11 +8,17 @@ A live campaign is a skeleton the AI DM improvises around. You write JSON; no co
 
 Open **Exploration and recovery** in the scene menu to choose each hero's standing activity between actions. The sheet carries it into combat and the DM receives the activity name. Repeated Detect Magic requires at-will access. The picker cannot authorize GM-only deception. A stance alone never opens a clue.
 
-In a safe campaign scene, open **Exploration and recovery** and select a group break, Treat Wounds on one patient, or Repair on a damaged shield. Confirm the roll before spending time. Both checks can cause damage on a critical failure. The menu lists eligible actors and targets and shows treatment cooldowns. Outside safe scenes the DM can confirm a quiet ten-minute group break using a single `break` request. These local actions use the ordinary session recovery handlers. Other eligible heroes recover in parallel during a full ten-minute interval.
+The fight records each hero’s activity when it is queued. The engine rechecks current equipment and eligibility when combat starts. Defend needs a usable shield. Repeat a Spell currently carries Shield or Light. Follow the Expert needs a qualified ally using Avoid Notice. Incapacitated scouts cannot grant initiative bonuses.
 
-The saved recovery clock advances for breaks, treatment, repair, completed combat rounds, overnight rest and accepted downtime. Combat and hazards start from that clock. Conditions with supported absolute expirations advance with it. Turn-based effects stay with combat. Old saves start tracking at the first recorded interval after upgrade. The clock does not estimate time from narration or travel. The menu counts recovery time since the last overnight rest or downtime separately.
+Search uses one secret check per searching hero against eligible hidden foes within 15 feet. It changes detection for that hero alone. An unsuccessful sweep stays silent. Resolve hazards through the separate hazard rules. Investigate uses the highest-level foe the investigator can see.
+
+In a safe campaign scene, open **Exploration and recovery** and select a group break, Treat Wounds, or Repair on a damaged shield. For Ward Medic, select a first patient and tick additional eligible patients up to the displayed limit. They share one check and one treatment interval. Each patient has a separate cooldown. Assurance is optional and shows the fixed check result for the chosen skill before confirmation. Healing and damage dice still apply. Both checks can cause damage on a critical failure. The menu lists eligible actors and targets and shows treatment cooldowns. Outside safe scenes the DM can confirm a quiet ten-minute group break using a single `break` request. These local actions use the ordinary session recovery handlers. Other eligible heroes recover in parallel during a full ten-minute interval.
+
+The saved recovery clock advances for breaks, treatment, repair, completed combat rounds, overnight rest and accepted downtime. Combat and hazards start from that clock. Conditions with supported absolute expirations advance with it. Turn-based effects stay with combat. Old saves start tracking at the first recorded interval after upgrade. Successful travel advances time by the exit’s authored duration. Narration alone never spends time. Travel does not grant a break. The DM receives a warning when a route would cross 16 hours awake. The menu counts recovery time since the last overnight rest or downtime separately.
 
 Improvised challenges cap difficulty at hard and retain at least one option at standard or easier per stage. Authored DCs remain unchanged. Improvised influence uses recorded NPC Perception and Will defenses when available.
+
+The engine keeps supported portable effects in the story save with their original recipients and expiration times. It projects active modifiers for exploration and restores eligible effects to heroes and companions entering combat. The permanent roster receives no temporary grants. Daily preparation clears effects that end at that boundary.
 
 ## Encounter and check limits
 
@@ -52,7 +58,7 @@ Listed and improvised challenges keep their own numbers.
 
 - **Goal.** By default the foes must be beaten. The DM can ask for `"goal":"hold"` (four full rounds) or `"goal":"reach"` with a `prize`, such as cutting a captive loose (two successes near the foe farthest from the party). Beating everyone always works too. All of these count as winning the fight.
 - **Nerve.** Once the foes are down to half their strength, a hero can offer them their lives (Intimidation or Diplomacy), or drive animals off (Intimidation or Nature), against the highest Will DC among them. Each hero can try once a round. It is the player's choice. Mindless foes never yield, nor do those the DM marks `"toTheDeath":true`. Regenerating foes don't offer it, because the reviewed regeneration mode runs without objectives.
-- **Ambush.** `"ambush":true` gives the foes the Stealth start that authored ambushes use. Heroes scout or avoid notice through their exploration activities.
+- **Ambush.** Campaign ambushes require the authored `isAmbush` flag. The standalone tavern accepts `"ambush":true`. Heroes scout or avoid notice through their exploration activities.
 
 Afterwards the referee names how each foe ended: killed, destroyed (undead and constructs), knocked out, beaten and down, surrendered, driven off or still standing. **Defeated does not mean dead** (user, 2027-01-01): "beaten and down" is 0 Hit Points, and the DM is told to leave those foes' fate to the heroes. `settleEncounter` reports this as `foes` for every campaign. The record keeps it, so prisoners and escapees can return.
 
@@ -129,8 +135,11 @@ Without firm settings, a live DM makes everybody wordy and poetic. `speech` fixe
 | `setting`, `goal` | For the DM: what is true here, and what the scene is for. No secrets |
 | `people` | Ids of NPCs present |
 | `clues` | See below. May be empty |
-| `exits` | `to`, `label`, and optionally `needs` (clue ids that open it) |
-| `map`, `foes`, `maxFights` | Leave all three out where nobody can fight. `foes` maps a short key to `creature` (id) and `name`. The engine balances numbers. `maxFights` defaults to 1 |
+| `exits` | `to`, `label`, and optionally `needs` (clue ids that open it) and `travelMinutes` (whole minutes from 0 to 1440, default 0). Each direction is independent. Optional `terrain` and `waypoint` control walking pace and interruptions. |
+| `exits[].terrain` | Omit for fixed durations. For walking, give the normal-ground duration at Speed 25. Use `normal`, `difficult` or `greater` to multiply by 1, 2 or 3, then scale by 25 divided by the slowest party travel Speed and round up to whole minutes. |
+| `exits[].waypoint` | Optional short observation and choice, up to 180 characters, following “After … on the road, ”. Use on routes of at least two minutes. At halfway, the player continues or retraces the outward leg at the same cost. For a location with checks or combat, use a separate scene. |
+| `isAmbush`, `hasSpectators` | Optional booleans on combat scenes. Set only when the situation applies to every fight there. Ambushers use the shared Stealth and detection rules. Spectators enable eligible Gladiator abilities. Map names and DM prose cannot activate these flags. |
+| `map`, `foes`, `maxFights` | Leave all three out where nobody can fight. `foes` maps a short key to `creature` (id) and `name`. `maxFights` defaults to 1 per scene across all visits. Victories and defeats both count. The checker warns when the map lacks enough enemy positions for any legal combination at an arc level for four heroes. During play, the DM sees only foes that can fit a legal group for the current party |
 | `defeat`, `defeatClues` | What losing leads to. Losing should move the story on |
 | `loot` | See below |
 | `activities` | Influence, chase, infiltration and hazard scenes. See Challenges below |

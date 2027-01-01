@@ -1,3 +1,5 @@
+import {afterEncounter,checkParty} from './effects';
+import type {PartyCompiledEffects} from '../rules/integration/portableCompiledEffects';
 import {spendFightSupplies} from './rewards';
 import type {CharacterSheet,SkillKey} from '../../types/pf2e';
 import type {DieRoller} from '../rules/resolution/checks';
@@ -28,7 +30,7 @@ export type CheckSkill=SkillKey|'perception';
 export type Degree='criticalSuccess'|'success'|'failure'|'criticalFailure';
 export type Ease='easy'|'standard'|'hard'|'extreme';
 export interface PendingCheck {perceptionAction?:'seek'|'sense-motive';skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true;social?:SocialCheck;/** The thing it is against, as the DM named it. */thing?:string}
-export interface PendingFight extends FightStakes {id:string;foes:FoePick[];reason:string;xp:number}
+export interface PendingFight extends FightStakes {activities?:Record<string,CharacterSheet['explorationActivity']>;id:string;foes:FoePick[];reason:string;xp:number}
 export type LogEntry=
   |{kind:'dm';text:string;raw:string}
   |{kind:'player';hero:string;heroId?:string;text:string}
@@ -66,6 +68,7 @@ export interface TavernState {
   coercionAftermath?:CoercionAftermath[];
   coercionImmunity?:CoercionImmunity[];
   socialDay?:number;
+  portableEffects?:PartyCompiledEffects;
   restClock?:RestClock;
   breakMinutes?:number;
   /** What the game has filed by itself. Older saves gain it with the next reply. */
@@ -118,15 +121,26 @@ function fightAward(total:number,size:number){
   return total>=moderate?Math.round(total*4/size):60+Math.round(20*(total-low)/(moderate-low));
 }
 
-export function fightOptions(world:World,party:readonly CharacterSheet[]){
-  const level=partyLevel(party),b=fightBudget(party.length);
-  const choices=Object.entries(world.foes).flatMap(([key,f])=>{
+/** Each listed foe must fit at least one legal group, allowing repeats. */
+export function fightChoices(world:World,level:number,size:number){
+  const b=fightBudget(size);
+  const candidates=Object.entries(world.foes).flatMap(([key,f])=>{
     const foe=lookupCreature(f.id);
     if(!foe||foe.level>level+4)return [];
     const xp=creatureXp(foe.level,level);
-    return xp>0&&xp<=b.extreme?[`${key} (${f.name}, L${foe.level}, ${xp} XP)`]:[];
+    return xp>0&&xp<=b.extreme?[{key,name:f.name,level:foe.level,xp}]:[];
   });
-  return choices.length?`${choices.join(', ')}. Budget ${b.low}–${b.normal} XP, dangerous up to ${b.severe}, dangerous + climax:true up to ${b.extreme} only for rare, foreshadowed finales.`:'none in range';
+  let sums=new Set([0]);
+  for(let slot=1;slot<world.maxFoes;slot++){
+    const previous=[...sums];
+    for(const {xp} of candidates)for(const sum of previous)if(sum+xp<=b.extreme)sums.add(sum+xp);
+  }
+  return candidates.filter(({xp})=>world.maxFoes>0&&[...sums].some(n=>xp+n>=b.low&&xp+n<=b.extreme));
+}
+export function fightOptions(world:World,party:readonly CharacterSheet[]){
+  const b=fightBudget(party.length);
+  const choices=fightChoices(world,partyLevel(party),party.length).map(f=>`${f.key} (${f.name}, L${f.level}, ${f.xp} XP)`);
+  return choices.length?`${choices.join(', ')}. Map capacity ${world.maxFoes}. Budget ${b.low}–${b.normal} XP, dangerous up to ${b.severe}, dangerous + climax:true up to ${b.extreme} only for rare, foreshadowed finales.`:'none in range';
 }
 export const npcPresent=(state:TavernState,id:string,world:World=TAVERN_WORLD)=>{const n=world.npcs.find(x=>x.id===id);return !!n&&(!n.hiddenUntil||state.clues.includes(n.hiddenUntil));};
 
@@ -186,7 +200,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         const person=kind&&(npc??foe),open=person?personDc(state,world,person,kind,level)+EASE[ease]:thing?thingDc(state,world,thing,quality,skill,ease,level):checkDc(ease,level);
         const dc=Math.max(open,least?checkDc(least,level):0);
         if(least&&EASE_ORDER.indexOf(ease)<EASE_ORDER.indexOf(least))ease=least;
-        const trained=r.trained===true&&r.skill!=='perception',may=state.party.filter(p=>canTry(p,{skill:String(r.skill),trained}));
+        const trained=r.trained===true&&r.skill!=='perception',may=checkParty(state).filter(p=>canTry(p,{skill:String(r.skill),trained}));
         if(!may.length){
           const why=trained?'Nobody in the party who can act is trained in '+skillLabel(r.skill)+'.':'Nobody can roll '+skillLabel(r.skill)+' right now.';
           stop(why+' This needs another way.',why+' It cannot be tried like that.');break;
@@ -216,7 +230,11 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           const kind=typeof f==='string'?f:f&&typeof f==='object'?(f as {kind?:unknown}).kind:undefined;
           const name=f&&typeof f==='object'?str((f as {name?:unknown}).name,28):'';
           return typeof kind==='string'&&Object.hasOwn(world.foes,kind)?[{kind:kind,...(name?{name}:{})}]:[];
-        }).slice(0,world.maxFoes);
+        });
+        if(foes.slice(world.maxFoes).some(f=>f.name)){
+          refuse('A named opponent would be left off the map. Choose a smaller group.');break;
+        }
+        foes=foes.slice(0,world.maxFoes);
         if(!foes.length){refuse('A fight needs foes from the list.');break;}
         const size=state.party.length,b=fightBudget(size);
         if(!size||foes.some(f=>lookupCreature(world.foes[f.kind].id)!.level>level+4)){
@@ -239,7 +257,8 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         const total=worldFoesXp(world,foes,level);
         if(total>cap){refuse('This fight exceeds the party budget. Signal the danger and offer a safe way around it.');break;}
         if(total<b.low){refuse('No tactical fight needed. Resolve minor opposition in narration. Preserve costs, secrets and separate objectives.');break;}
-        state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:fightAward(total,size),...readStakes(r as Record<string,unknown>)}};
+        state={...state,pendingFight:{activities:Object.fromEntries(state.party.map(p=>[p.id,p.explorationActivity])),
+          id:`live-dm-${world.sceneId??'tavern'}-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:fightAward(total,size),...readStakes(r as Record<string,unknown>)}};
         break;
       }
       case 'break':{
@@ -303,10 +322,10 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
 const DEGREE:Record<Degree,string>={criticalSuccess:'critical success',success:'success',failure:'failure',criticalFailure:'critical failure'};
 export const degreeLabel=(d:Degree)=>DEGREE[d];
 export function rollCheck(state:TavernState,heroId:string,die:DieRoller,reroll=false,helperId?:string):TavernState {
-  const check=reroll?state.lastRoll?.check:state.pendingCheck,pc=state.party.find(p=>p.id===heroId);
+  const check=reroll?state.lastRoll?.check:state.pendingCheck,pc=checkParty(state).find(p=>p.id===heroId);
   if(!check||!pc||!canRollLiveCheck(pc,check)||(reroll&&(pc.heroPoints<1||state.lastRoll!.rerolled||state.lastRoll!.heroId!==heroId)))return state;
   // A Hero Point rerolls the check; the help already given still counts.
-  const helper=reroll?undefined:aiders(state.party,heroId,check).find(p=>p.id===helperId),aid=helper&&rollChallengeAid(helper,pc,check.skill,die);
+  const helper=reroll?undefined:aiders(checkParty(state),heroId,check).find(p=>p.id===helperId),aid=helper&&rollChallengeAid(helper,pc,check.skill,die);
   const help=reroll?state.lastRoll!.help:aid&&{text:`${helper!.name} Aids: ${aid.total} against DC 15, ${DEGREE[aid.degree as Degree]}. ${aid.modifier.value?`${aid.modifier.value>0?'+':'−'}${Math.abs(aid.modifier.value)} to the check.`:'No help this time.'}`,modifier:aid.modifier},extra=help?.modifier.value?[help.modifier]:[];
   const mod=liveCheckModifier(pc,check,extra);
   const result=check.social||check.skill==='perception'?resolveCheck({baseModifier:mod,dc:check.dc},die):resolveChallengeCheck(pc,check.skill,check.dc,die,undefined,extra);
@@ -365,6 +384,7 @@ export function settleFight(state:TavernState,payload:CombatCompletionPayload,wo
   const fates=aftermath(fight,payload);
   let next:TavernState={...state,party:party.map(p=>spendFightSupplies(p,payload)),pendingFight:null,fightsDone:state.fightsDone+1,log:[...state.log,{kind:'engine',tone:payload.victory?'good':'bad',text:fates?text+' '+fates:text}]};
   if(Number.isSafeInteger(payload.rounds)&&payload.rounds>0)next=advanceLiveTime(next,encounterMinutes(payload.rounds));
+  if(payload.compiledEffectsByPc)next={...next,portableEffects:afterEncounter(next,payload.compiledEffectsByPc)};
   // Losing moves the story on instead of ending it.
   if(!payload.victory)for(const id of world.defeatClues)if(!next.clues.includes(id))next=learn(world,next,id);
   return next;

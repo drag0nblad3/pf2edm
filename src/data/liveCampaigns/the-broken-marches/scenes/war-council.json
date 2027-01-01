@@ -38,18 +38,25 @@
   "exits": [
     {
       "to": "ferry-defense",
+      "travelMinutes": 180,
       "label": "The Ferry at Eastmere"
     },
     {
       "to": "grain-road",
+      "travelMinutes": 60,
+      "terrain": "normal",
       "label": "The Grain Road"
     },
     {
       "to": "ashwatch-relief",
+      "travelMinutes": 180,
+      "terrain": "normal",
       "label": "Relief at Ashwatch"
     },
     {
       "to": "red-parley",
+      "travelMinutes": 240,
+      "terrain": "normal",
       "label": "A Parley Under Red Flags",
       "needs": [
         "ferry-defense-lead",

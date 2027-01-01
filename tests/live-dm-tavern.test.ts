@@ -1,17 +1,20 @@
+import {startEncounter} from '../src/lib/rules/integration/encounterStart';
 // @ts-expect-error Bun supplies this module at run time.
 import {expect,test} from 'bun:test';
 import {TAVERN_GAME} from '../src/lib/liveDm/liveGame';
 import {searchCreatures} from '../src/lib/bestiary';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {OPENING,TAVERN_WORLD,TAVERN_TILES,buildTavernFight,type FoePick} from '../src/lib/liveDm/tavernStory';
-import {liveSeconds,recoveryOptions,recoveryClock,recoverLive,sleepLive} from '../src/lib/liveDm/recovery';
+import {battleParty,checkParty,liveEffects} from '../src/lib/liveDm/effects';
+import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+import {liveSeconds,advanceLiveTime,recoveryDetails,recoveryOptions,recoveryClock,recoverLive,sleepLive} from '../src/lib/liveDm/recovery';
 import {treatWoundsCooldown} from '../src/lib/restTracking';
 import {quietLine,settleFight,fightBudget,fightOptions,applyDmRequests,newTavern,rollCheck,settleRoll,liveCheckModifier,type TavernState} from '../src/lib/liveDm/referee';
 import {recordUsage,dmTurns,parseDmReply,proseLines,proseOf} from '../src/lib/liveDm/dmPrompt';
 import {failureMessage} from '../src/lib/liveDm/connection';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
-import {chooseActivity} from '../src/lib/liveDm/liveGame';
+import {canChooseActivity,chooseActivity} from '../src/lib/liveDm/liveGame';
 import {HOLD_ROUNDS,aftermathNote,readStakes,withStakes} from '../src/lib/liveDm/stakes';
 import {applyObjectiveAttempt,objectiveAttemptIssue,rollObjective} from '../src/lib/combatObjectives';
 import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
@@ -223,6 +226,63 @@ test('a check that needs training is only for trained heroes',()=>{
 const hero=(s:TavernState,n:string)=>s.party.find(p=>p.name===n)!;
 const act=(s:TavernState,r:object,after:'player'|'result'='player')=>applyDmRequests(s,[r],after,undefined,()=>4);
 const hurt=()=>{const s=start();hero(s,'Valeros').currentHp=5;return s;};
+test('multi-patient treatment validates the whole group and applies one Assurance check',()=>{
+  const s=start(),medic=hero(s,'Kyra'),a=hero(s,'Valeros'),b=hero(s,'Ezren'),c=hero(s,'Merisiel');
+  medic.level=6;medic.skills.medicine={...medic.skills.medicine,profRank:4};
+  for(const p of [a,b,c]){p.maxHp=60;p.currentHp=10;p.persistentConditions=[{name:'Wounded',value:1}];}
+  const one={kind:'treat' as const,actor:medic.id,target:a.id};
+  const pair={...one,additional:[b.id],assured:true};
+  expect(recoverLive(s,{...one,assured:true})).toBe(s);
+  expect(recoverLive(s,{...pair,assured:false})).toBe(s);
+  medic.feats.push(classifyImportedFeat('Ward Medic','Skill',2),classifyImportedFeat('Assurance (Medicine)','Skill',1));
+  expect(recoveryDetails(s,one)).toMatchObject({capacity:2,fixed:20});
+  expect(recoverLive(s,{...pair,additional:[a.id]})).toBe(s);
+  expect(recoverLive(s,{...pair,additional:[b.id,c.id]})).toBe(s);
+  expect(recoverLive(s,{...pair,additional:['missing']})).toBe(s);
+  const treated=recoverLive(s,pair);
+  expect(liveSeconds(treated)).toBe(600);
+  expect(treated.log.at(-1)?.text).toContain('Assurance');
+  for(const p of [a,b]){
+    expect(hero(treated,p.name).currentHp).toBeGreaterThan(20);
+    expect(hero(treated,p.name).persistentConditions).toEqual([]);
+    expect(treatWoundsCooldown(recoveryClock(treated),p.id)).toBe(50);
+  }
+  expect(recoverLive(treated,{...pair,target:c.id})).toBe(treated);
+  expect(treatWoundsCooldown(recoveryClock(treated),c.id)).toBe(0);
+});
+test('repair Assurance requires the correct owned skill and cannot add patients',()=>{
+  const s=start(),v=hero(s,'Valeros');
+  v.shield!.currentHp=1;v.level=6;
+  const repair={kind:'repair' as const,actor:v.id,target:v.id,assured:true};
+  v.feats.push(classifyImportedFeat('Assurance (Medicine)','Skill',1));
+  expect(recoverLive(s,repair)).toBe(s);
+  v.feats.push(classifyImportedFeat('Assurance (Crafting)','Skill',1));
+  expect(recoverLive(s,{...repair,additional:[v.id]})).toBe(s);
+  const done=recoverLive(s,repair);
+  expect(hero(done,'Valeros').shield!.currentHp).toBeGreaterThan(1);
+  expect(done.log.at(-1)?.text).toContain('Assurance');
+});
+test('combat effects retain recipient and deadline through saves, checks and the next encounter',()=>{
+  const s=start(),v=hero(s,'Valeros'),k=hero(s,'Kyra');
+  const def:CompiledEffectDefinition={source:{id:'spell:portable-check',name:'Portable check',kind:'spell',origin:'test'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},
+    members:[{id:'spell:portable-check/rule:0',kind:'modifier',selectors:['perception'],type:'status',value:2,predicate:{all:[]},requiresEffectTraits:false}]};
+  const state=activateCompiledEffect(emptyCompiledEffects(),def,{id:'portable-check',originId:'comb-pc-'+k.id,recipientId:'comb-pc-'+v.id,clock:{kind:'elapsed',nowSeconds:0}});
+  const fight=act(s,{do:'fight',foes:['pirate']});
+  const result=settleFight(fight,{victory:true,rounds:2,survivingHp:{},compiledEffectsByPc:{[v.id]:{settledAtSeconds:12,state}}} as Parameters<typeof settleFight>[1]);
+  const restored:TavernState=JSON.parse(JSON.stringify(result));
+  const check=act(restored,{do:'check',skill:'perception'});
+  const projected=checkParty(restored).find(p=>p.id===v.id)!;
+  const mod=liveCheckModifier(v,check.pendingCheck!);
+  expect(liveCheckModifier(projected,check.pendingCheck!)).toBe(mod+2);
+  expect(rollCheck(check,v.id,()=>10).lastRoll?.text).toContain('= '+(12+mod)+' against');
+  expect(hero(restored,v.name).explorationCompiledEffects).toBeUndefined();
+  expect(battleParty(restored).find(p=>p.id===v.id)?.encounterCompiledEffects?.groups).toHaveLength(1);
+  expect(battleParty(restored).find(p=>p.id===k.id)?.encounterCompiledEffects).toBeUndefined();
+  expect(liveEffects(restored,restored.party.filter(p=>p.id!==v.id))).toEqual({});
+  const expired=advanceLiveTime(restored,.8);
+  expect(expired.portableEffects).toBeUndefined();
+  expect(battleParty(expired).find(p=>p.id===v.id)?.encounterCompiledEffects).toBeUndefined();
+});
 test('ordinary Medicine spends one interval, blocks a second medic after reload and allows parallel recovery',()=>{
   const s=start(),patient=hero(s,'Valeros'),medic=hero(s,'Kyra');
   patient.currentHp=patient.maxHp-1;
@@ -307,6 +367,35 @@ test('activity choice survives reload and feeds combat without retroactive chang
   const fighting=act(restored,{do:'fight',foes:['pirate']});
   expect(fighting.pendingFight).not.toBeNull();
   expect(chooseActivity(fighting,id,'Defend')).toBe(fighting);
+});
+test('Live DM locks activities at fight request and applies only usable opening benefits',()=>{
+  const s=start(),v=hero(s,'Valeros'),rogue=hero(s,'Merisiel');
+  for(const pc of s.party)pc.explorationActivity='Search';
+  expect(canChooseActivity(v,'Defend')).toBe(true);
+  expect(canChooseActivity(v,'Follow the Expert',s.party)).toBe(false);
+  expect(canChooseActivity(v,'Repeat a Spell')).toBe(false);
+  expect(canChooseActivity(v,'Solo Dancer Initiative')).toBe(false);
+  expect(canChooseActivity(v,'Gladiator Performance Initiative')).toBe(false);
+  v.explorationActivity='Defend';
+  rogue.explorationActivity='Avoid Notice';
+  const scout=s.party.find(p=>p!==v&&p!==rogue)!;
+  scout.explorationActivity='Scout';
+  const waiting:TavernState=JSON.parse(JSON.stringify(act(s,{do:'fight',foes:['pirate']})));
+  const pending=waiting.pendingFight!;
+  const board=buildTavernFight(pending.id,pending.foes,1,pending.reason);
+  for(const pc of waiting.party)pc.explorationActivity='Search';
+  const enter=()=>startEncounter(exploringParty(battleParty(waiting)),board,[],'none',[],{next:()=>0.5});
+  const first=enter(),actor=(result:typeof first,id:string)=>result.combatants.find(c=>c.sourceCharacterId===id)!;
+  expect(actor(first,rogue.id).initiativeStatistic).toBe('stealth');
+  expect(actor(first,v.id).conditions.some(c=>c.name==='Shield Raised')).toBe(true);
+  const defender=hero(waiting,'Valeros');
+  defender.shield={...defender.shield!,currentHp:0};
+  expect(canChooseActivity(defender,'Defend')).toBe(false);
+  hero(waiting,scout.name).persistentConditions=[{name:'Unconscious'}];
+  const second=enter();
+  expect(actor(second,v.id).conditions.some(c=>c.name==='Shield Raised')).toBe(false);
+  expect(actor(first,rogue.id).initiative-actor(second,rogue.id).initiative).toBe(1);
+  expect(defender.explorationActivity).toBe('Search');
 });
 test('hero context includes exploration and only sends the interpretation protocol when applicable',()=>{
   const s=start(),v=hero(s,'Valeros');
