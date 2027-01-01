@@ -480,3 +480,39 @@ import {hasCriticalHitImmunity} from '../src/lib/damagePackets';
  const mitflit=defenseActor('Mitflit');
  assert.equal(mitflit.abilities?.find(a=>a.name==='Speak with Animals (Arthropods Only, At Will)')?.publishedSpellSourceId,'spells:BBvV7qoXGdw09q1C');
 }
+
+// A published board-dependent defense uses the actual adjacent allied bodies,
+// not a manual toggle or a campaign-specific statblock adjustment.
+import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
+import {classFeatSpatialSaveModifiers} from '../src/lib/rules/combat/classFeatPassives';
+import {checkCreatureLine} from '../src/lib/rules/combat/visibility';
+for(const name of ['Hobgoblin Soldier','Hobgoblin Archer','Hobgoblin General']){
+ const a={...defenseActor(name),x:3,y:3,zFt:0};
+ const left={...a,id:'formation-left',x:2};
+ const right={...a,id:'formation-right',x:4};
+ const tiles=buildTileMap([]);
+ const unblocked=(u:Combatant,v:Combatant)=>!checkCreatureLine(u,v,tiles).blocked;
+ const ac=(owner:Combatant,allies:Combatant[])=>getEffectiveAC(owner,null,[owner,...allies],tiles).ac;
+ const total=(owner:Combatant,allies:Combatant[],save:'fortitude'|'reflex'|'will',area:boolean,extra:import('../src/lib/rules/resolution/modifiers').NumericModifier[]=[])=>{
+  const modifiers=classFeatSpatialSaveModifiers([owner,...allies],owner,save,[],area,unblocked);
+  return resolveRolledEffectSave(owner,save,10,20,[],[...modifiers,...extra]).total;
+ };
+ assert.equal(ac(a,[left,right]),ac(a,[])+1,name+' two adjacent allies');
+ for(const invalid of [[left],[left,left],[left,{...right,x:6}],[left,{...right,zFt:15}],[left,{...right,defeated:true}],[left,{...right,side:'pc' as const}],[left,{...right,mergedFamiliar:true}]]){
+  assert.equal(ac(a,invalid),ac(a,[]),name+' no second adjacent ally');
+  assert.equal(total(a,invalid,'reflex',true),total(a,[],'reflex',true));
+ }
+ for(const save of ['fortitude','reflex','will'] as const){
+  assert.equal(total(a,[left,right],save,false),total(a,[],save,false)+1);
+  assert.equal(total(a,[left,right],save,true),total(a,[],save,true)+(save==='reflex'?2:1));
+  assert.equal(total(a,[left,right],save,true,[{source:'cover',type:'circumstance',value:4}]),total(a,[],save,true,[{source:'cover',type:'circumstance',value:4}]),'typed bonus does not stack with stronger cover');
+ }
+ const unowned={...a,abilities:a.abilities?.filter(x=>x.name!=='Formation')};
+ const rewritten={...a,abilities:a.abilities?.map(x=>x.name==='Formation'?{...x,description:'Modified formation'}:x)};
+ for(const owner of [unowned,rewritten,{...a,monsterSaveRoot:undefined}]){
+  assert.equal(ac(owner,[left,right]),ac(owner,[]));
+  assert.equal(total(owner,[left,right],'reflex',true),total(owner,[],'reflex',true));
+ }
+ assert.equal(classFeatSpatialSaveModifiers([a,left,right],a,'reflex',[],true,(_u,v)=>v.id===left.id).length,0);
+}
+console.log('Published spatial defensive modifiers passed.');

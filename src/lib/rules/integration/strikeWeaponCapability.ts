@@ -51,7 +51,7 @@ const whilePersistentAttachment=(w:WeaponAttack)=>w.attackEffects?.length===1&&!
  * census. They depend only on the owner, weapon and encounter placement, not
  * on turn, target or reaction context. */
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
- if(publishedMixedManeuver(a,w)&&!riderCovered)return 'Additional on-hit effect not migrated';
+ if(publishedMixedManeuver(a,w,ownedStrikeSaveRider(a,w)?.slug)&&!riderCovered)return 'Additional on-hit effect not migrated';
  if(w.appliedPoison&&a.side==='pc'&&!riderCovered)return 'Applied poison delivery not available for this Strike';
  return w.attackEffects?.length&&!publishedManeuverStrike(a,w)&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!constantStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!empoweredStrikeAttachment(a,w)&&!poisonToothStrike(a,w)&&!whilePersistentAttachment(w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }

@@ -16,7 +16,7 @@ import {checkLineAndCover} from '../combat/visibility';
 import {reviewedSedacthyTrident} from './sedacthy';
 import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {isReviewedWispShock} from './wispAbilities';
-import {monsterDamageRevision} from '../imports/monsterDamageDefenses';
+import {monsterDamageRevision,materialTokens} from '../imports/monsterDamageDefenses';
 import {spiritRageGhostTouch} from '../../playerRules';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
@@ -42,7 +42,7 @@ export function plainStrikeDamageContextSupported(w:WeaponAttack):boolean{
   (!w.damageComponents||w.damageComponents.length>0&&w.damageComponents.some(c=>!c.category)&&w.damageComponents.every(c=>!c.category||c.category==='persistent'));
 }
 export function meleeDamageContextSupported(w:WeaponAttack):boolean{return !w.isRanged&&plainStrikeDamageContextSupported(w);}
-const materials=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
+export const strikeMaterialTraits=materialTokens;
 /** Exact Monk progression edge 1fw9s, class-features:D2AE8RfMlZ3D1FuV.
  * Applies to unarmed attacks and monk weapons with acquired Monastic Weaponry.
  * This supplies a positive magical fact, not a rune or attack/damage bonus. */
@@ -118,7 +118,7 @@ function weaponDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<C
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;
- const validInventory=Array.isArray(closed)&&closed.every(m=>typeof m==='string'&&materials.has(m));
+ const validInventory=Array.isArray(closed)&&closed.every(m=>typeof m==='string'&&strikeMaterialTraits.has(m));
  const knownMaterials=validInventory?[...new Set([...closed,...grantedMaterials])]:grantedMaterials.length?[...new Set(grantedMaterials)]:undefined;
  // Only the actual melee weapon establishes metal construction. Material
  // equivalents granted for overcoming resistance do not change construction.
@@ -136,7 +136,7 @@ const SPECIAL_MATERIAL=/\b(?:adamantine|orichalcum|cold[ -]iron|silver|dawnsilve
  * ordinary weapons; one that names one elsewhere leaves the Strike unknown. */
 function publishedStrikeMaterials(attacker:Parameters<typeof weaponDamageSource>[0]&Partial<Pick<Combatant,'name'>>,weapon:WeaponAttack):readonly string[]|undefined{
  if(attacker.side!=='enemy'||!attacker.sourceEnemyId||!attacker.abilities||weapon.damageSourceInventory)return;
- const own=weapon.traits.map(runeKey).filter(t=>materials.has(t));
+ const own=weapon.traits.map(runeKey).filter(t=>strikeMaterialTraits.has(t));
  const said=[weapon.name,attacker.name??'',...attacker.abilities.flatMap(a=>[a.name,a.description]),...attacker.conditions.map(c=>c.name)].some(t=>SPECIAL_MATERIAL.test(t));
  return said&&!own.length?undefined:own;
 }

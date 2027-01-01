@@ -20,6 +20,7 @@ import {refreshDailyResources} from '../src/lib/dailyResources';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
+import {dmInterpretedEntry} from '../src/lib/compendium/contentDni';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import type {CharacterSheet,CombatEncounterData,Combatant} from '../src/types/pf2e';
@@ -291,6 +292,14 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
   const offered=(pc:CharacterSheet|Combatant)=>buildCastOptions(pc).filter(o=>o.activationItemId===item.id&&o.spell.name===name),scene={names:[name],minRank:rank,minutes:1};
   const there=authoredUtilitySpellOptions(sheet,scene).filter(o=>o.option.activationItemId===item.id),fight=offered(actor);
   ran++;
+  // A spell left to the DM is offered in live campaigns only.
+  if(dmInterpretedEntry(facts.sourceId,name)){
+   const live=(pc:CharacterSheet)=>buildCastOptions(pc,true).filter(o=>o.activationItemId===item.id&&o.spell.name===name);
+   must(!there.length&&!fight.length,say+'an ordinary campaign offers it');
+   must(live(sheet).length===1&&live(sheet)[0].usable&&String(live(sheet)[0].spell.actions)===String(cost),say+'a live campaign does not offer it as published');
+   must(!needsInvesting||!live(wearer(level,false).sheet).length,say+'it works without being invested');
+   accepted++;return;
+  }
   must(there.length===1&&!authoredUtilitySpellOptions(sheet,{...scene,minRank:rank+1}).some(o=>o.option.activationItemId===item.id),say+'a scene is not offered it at rank '+rank);
   const without=wearer(level,false);
   must(!needsInvesting||!buildCastOptions(without.sheet).some(o=>o.kind==='item')&&!buildCastOptions(without.actor).some(o=>o.kind==='item'),say+'it works without being invested');

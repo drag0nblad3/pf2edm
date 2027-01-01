@@ -1,8 +1,9 @@
 import type {Combatant,CombatEncounterData,EnemyAbility} from '../../../types/pf2e';
 import type {RandomSource,ActionRequest} from '../core/contracts';
-import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from './basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,equipmentRequest} from './basicCombatActions';
 import {reviewedGrabWeapon,monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
 import {reviewedWolfJaws,wolfKnockdownRequest} from './packAnimals';
+import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {publishedManeuverWeapon,publishedPushDistance} from './publishedManeuverSources';
 import {improvedPushRequest,radialFollowupRequest} from './radialStrikeFollowup';
 import {freeStrikeFollowupRequest} from './freeStrikeFollowup';
@@ -45,11 +46,18 @@ export function maneuverGreenlightIssues(actor:Combatant,ability:EnemyAbility,en
   ['criticalSuccess',-10,'Restrained'],['success',0,'Grabbed'],['failure',1,null],['criticalFailure',10,null],
  ] as const){
   try{
-   const t={id:'grab-greenlight-target',name:'Grab probe',side:'pc',x:a.x+footprintWidth(a),y:a.y,zFt:0,size:'Small',level:a.level,
+   const t={id:'grab-greenlight-target',name:'Grab probe',side:'pc',x:a.x+footprintWidth(a)+(w.isRanged?2:0),y:a.y,zFt:0,size:'Small',level:a.level,
     actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
     reactionAvailable:false,defeated:false,heroPoints:0,ac:Math.max(1,w.attackBonus+10),speedFt:25,vision:'normal',initiative:1,
     saves:{fortitude:skill+1+offset,reflex:skill+1+offset,will:0},skills:{},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
-   const initial=initialCombatantSnapshot([a,t]);
+   let initial=initialCombatantSnapshot([a,t]);
+   if(publishedPhysicalWeaponIssue(a,w)){
+    const drawn=run(initial,equipmentRequest('maneuver-draw',a.id,'basic:draw',{kind:'weapon',weaponId:w.id}),noDice);
+    const ready=drawn.snapshot.state.find(c=>c.id===a.id);
+    if(!completed(drawn)||!ready||ready.actionsRemaining!==2||publishedPhysicalWeaponIssue(ready,w)){issues.add('Native maneuver weapon Draw failed');continue;}
+    // The next turn renews the action budget but preserves the acquired grip.
+    initial=initialCombatantSnapshot(drawn.snapshot.state.map(c=>c.id===a.id?{...c,actionsRemaining:3}:c));
+   }
    if(completed(run(initial,request('grab-no-hit',t.id),middle))){issues.add('Maneuver accepted without Strike');continue;}
    const hit=run(initial,strikeRequest('grab-hit',a.id,t.id,w.id),high);
    if(!completed(hit)){issues.add('Carrying Strike not native: '+w.name);continue;}
