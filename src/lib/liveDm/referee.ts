@@ -306,6 +306,15 @@ export function settleRoll(state:TavernState,world:World=TAVERN_WORLD):TavernSta
   return next;
 }
 
+/** A plain failed search or read of somebody: there is nothing to tell, so the game says it and the DM is not asked. */
+export function quietLine(state:TavernState):string|undefined {
+  const roll=state.lastRoll,pc=state.party.find(p=>p.id===roll?.heroId);
+  if(!roll||!pc||roll.degree!=='failure'||roll.check.social)return;
+  const lines=roll.check.perceptionAction==='seek'?['looks carefully, but nothing catches the eye.','searches for a while and comes up empty-handed.','takes a good look around and finds nothing yet.']
+    :roll.check.perceptionAction==='sense-motive'?['watches closely, but cannot tell.','looks for a sign and gets no clear answer.','is left unsure what to make of it.']:undefined;
+  return lines&&`${pc.name} ${lines[state.log.length%lines.length]}`;
+}
+
 /** Carries wounds, slots and spent items out of the fight. Nobody dies in this trial scene: the fallen are patched up to 1 HP. */
 export function settleFight(state:TavernState,payload:CombatCompletionPayload,world:World=TAVERN_WORLD):TavernState {
   const fight=state.pendingFight;

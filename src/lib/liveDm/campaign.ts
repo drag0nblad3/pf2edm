@@ -18,7 +18,7 @@ import {lookupEquipment} from '../equipmentCompendium';
 import {ALL_SKILLS} from '../pf2eRules';
 import {KINDS,authoredActivity,inventActivity,type Activity,type ActivityFile,type ActivityResult} from './activities';
 import {SPEECH_RULES,speechErrors,speechLine,strangerSpeech,type Speech} from './speech';
-import {FEASIBILITY_RULES,partyProfile} from './feasibility';
+import {FEASIBILITY_RULES,focusOf,partyProfile} from './feasibility';
 import {INTERPRET_RULES,supplyRules} from './supplies';
 import {PACING_RULES,PURPOSE_RULES,pacingLine,purposeLine,resetPurpose,shiftPurposeLog,trackPurpose,type ScenePurpose} from './pacing';
 import {callback,clueUse,planDue,rhythmLine,scenePurpose,stepLine,tidyPlans} from './agenda';
@@ -488,7 +488,7 @@ const resultRequests=(can:Possible)=>{
 };
 
 export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'result'):DmTurn[] {
-  const profile=partyProfile(run.party);
+  const profile=partyProfile(run.party,focusOf(run.log,run.lookup??undefined));
   const scene=c.scenes[run.scene],world=worldOf(c,run),here=world.npcs.filter(n=>npcPresent(run,n.id,world)),recent=run.log.slice(-WINDOW);
   const known=world.clues.filter(k=>run.clues.includes(k.id)),locked=world.clues.filter(k=>!run.clues.includes(k.id));
   const moment={text:recent.slice(-5).map(e=>e.text).join(' '),latest:run.log.findLast(e=>e.kind==='player')?.text,present:[scene.title,scene.place,...(scene.tags??[]),...here.flatMap(n=>[n.name,...(c.npcs.find(x=>x.id===n.id)?.tags??[])])],scene:run.scene,turn:run.turn};

@@ -6,7 +6,7 @@ import {EXPLORATION_ACTIVITIES} from './sessionExplorationActivities';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {recoveryOptions,recoveryClock,liveSeconds,type RecoveryChoice} from '../lib/liveDm/recovery';
 import {treatWoundsCooldown,formatDuration} from '../lib/restTracking';
-import {takeLiveBreak,bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,rollCheck,skillLabel} from '../lib/liveDm/referee';
+import {takeLiveBreak,bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,quietLine,rollCheck,skillLabel} from '../lib/liveDm/referee';
 import type {TavernState} from '../lib/liveDm/referee';
 import {canChooseActivity,chooseActivity,type LiveGame} from '../lib/liveDm/liveGame';
 import {recordUsage,parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPrompt';
@@ -184,7 +184,11 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     commit({state:{...state,log:[...state.log,{kind:'player',hero:speaker?.name??'The party',heroId:speaker?.id,text:text.slice(0,1200)}]},owed:'player'});
     void ask('player');
   };
-  const settle=(next:S)=>{commit({state:game.settleRoll(next),owed:'result'});void ask('result');};
+  const settle=(next:S)=>{
+    const line=quietLine(next);
+    if(line){const done=game.settleRoll(next);commit({state:{...done,goodwill:null,log:[...done.log,{kind:'engine',tone:'plain',text:line}]},owed:null});setRollerId(null);return;}
+    commit({state:game.settleRoll(next),owed:'result'});void ask('result');
+  };
   const roll=(heroId:string)=>{
     const next=rollCheck(state,heroId,die()) as S;
     if(next===state)return;
