@@ -6,6 +6,7 @@ import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
 import raw from '../data/compendium/creatures.json';
 import {embeddedEntries} from './rules/imports/compiledEntries';
+import {maneuverAbility} from './rules/imports/maneuverAbility';
 import {compiledAttachedYoung} from './rules/imports/compiledCreatureStrikes';
 import {standaloneThrownProfile} from './rules/integration/standaloneThrownProfiles';
 import physicalModes from '../data/compendium/runtime-monster-physical-modes.json';
@@ -82,7 +83,15 @@ function knowledgeSkills(traits:string[]):SkillKey[]{
 export function publishedCreatureAbilities(compendiumId:string):EnemyStatblock['abilities']{
  const c=lookupCreature(compendiumId);
  if(!c)throw Error('Unknown creature compendium ID: '+compendiumId);
- return [...c.abilities.map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyPreparedSaveSpell(c.id,s.name,c.level)??publishedEnemyInnateSaveSpell(c.id,s.name,c.level)??publishedEnemyInnateTeleport(c.id,s.name)??publishedEnemyInnateAura(c.id,s.name)??publishedEnemyInnateSizeSpell(c.id,s.name)??publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,publishedSpellSourceId:publishedInnateSpellFact(c.id,s.name)?.spellSourceId,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))];
+ // Some published Strike rows, rather than separate action items, name
+ // the canonical glossary maneuver. Project the compiled action for these
+ // sources only; never give an action to an uncompiled or unrelated Strike.
+ const implicit=(embeddedEntries.get(c.id)??[]).flatMap(e=>{
+  const ability=maneuverAbility(e),w=c.strikes.find(s=>e.sourceId===c.id+'/item:'+s.id);
+  if(!ability||!w?.attackEffects.includes(ability.effect)||c.abilities.some(a=>a.name===ability.name||a.slug===ability.effect))return [];
+  return [{name:ability.name,slug:ability.effect,action:ability.free?'free':'action',actions:ability.free?null:1,traits:[] as string[],text:'[Reference: '+ability.name.replace('Improved ','Improved')+']'}];
+ });
+ return [...[...c.abilities,...implicit].map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyPreparedSaveSpell(c.id,s.name,c.level)??publishedEnemyInnateSaveSpell(c.id,s.name,c.level)??publishedEnemyInnateTeleport(c.id,s.name)??publishedEnemyInnateAura(c.id,s.name)??publishedEnemyInnateSizeSpell(c.id,s.name)??publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,publishedSpellSourceId:publishedInnateSpellFact(c.id,s.name)?.spellSourceId,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))];
 }
 export function hasSupportedCombatAction(c:CreatureRecord):boolean{
  if(c.strikes.length)return true;

@@ -99,10 +99,39 @@ function agrees(parts,rules){
  });
  return JSON.stringify(read.sort())===JSON.stringify(said.sort());
 }
+/** A printed automatic first-hit limit, not a player-facing toggle.
+ * The named attack and exact Foundry dice/toggle must agree with the text. */
+function firstHitDice(text,name,attacks,rules){
+ const m=/^the first time the ([a-z -]+) hits with an? ([a-z -]+) attack in a round, (?:it|they) deals? (\d+)d(4|6|8|10|12) precision damage$/.exec(simplify(text));
+ if(!m||Number(m[3])<1||Number(m[3])>10||!m[1].split(/[ -]/).every(w=>name.toLowerCase().split(/[^a-z]+/).includes(w))||rules.length!==2)return;
+ const weapon=weaponOptions(m[2],attacks.filter(w=>w.toLowerCase()===m[2])),[toggle,die]=rules;
+ if(!weapon||toggle.key!=='RollOption'||toggle.domain!=='damage'||toggle.toggleable!==true||toggle.value!==true||
+    typeof toggle.option!=='string'||die.key!=='DamageDice'||die.selector!==slugOf(m[2])+'-damage'||die.category!=='precision'||
+    die.damageType!==undefined||die.diceNumber!==Number(m[3])||die.dieSize!=='d'+m[4]||JSON.stringify(die.predicate)!==JSON.stringify([toggle.option])||
+    Object.keys(toggle).some(k=>!['key','domain','toggleable','value','option'].includes(k))||
+    Object.keys(die).some(k=>!['key','selector','category','diceNumber','dieSize','predicate'].includes(k)))return;
+ return [{type:'DamageDice',data:{selector:'strike-damage',count:Number(m[3]),sides:Number(m[4]),type:'weapon',category:'precision',criticalOnly:false},
+   predicate:{all:[weapon,{option:'self:round-first-hit'}]}}];
+}
+/** A geometry-backed TOTM option, not a user-facing toggle. Require the
+ * entire passive sentence and exactly matching structured predicate/dice. */
+function rangeGatedDice(text,rules){
+ const m=/^(?:a|an|the) [a-z -]+(?:'s|') melee strikes and ranged strikes made against targets within their weapon's first range increment [a-z ]+ on the target, dealing (\d+)d(4|6|8|10|12) persistent ([a-z]+) damage$/.exec(simplify(text));
+ if(!m||!damageTypes.has(m[3])||+m[1]<1||+m[1]>10||rules.length!==2)return;
+ const option='target:range-increment:1',toggle=rules.find(r=>r.key==='RollOption'),die=rules.find(r=>r.key==='DamageDice');
+ if(!toggle||toggle.option!==option||toggle.toggleable!=='totm'||Object.keys(toggle).some(k=>!['key','label','option','toggleable'].includes(k))||
+    !die||die.category!=='persistent'||die.damageType!==m[3]||die.diceNumber!==+m[1]||die.dieSize!=='d'+m[2]||die.selector!=='strike-damage'||
+    JSON.stringify(die.predicate)!==JSON.stringify([{or:['item:melee',option]}])||Object.keys(die).some(k=>!['key','category','damageType','diceNumber','dieSize','selector','predicate'].includes(k)))return;
+ return [{type:'DamageDice',data:{selector:'strike-damage',count:+m[1],sides:+m[2],type:m[3],category:'persistent',criticalOnly:false},predicate:{any:[{option:'item:melee'},{option}]}}];
+}
 /** Registry-shaped parts of one constant ability, or undefined.
  * @param {string} text @param {string} name the creature
  * @param {readonly string[]} attacks names of its Strikes @param {readonly any[]} rules its Rule Elements */
 export function parseCreaturePassive(text,name,attacks,rules){
- const said=ownSubject(simplify(asSelf(text,name)),name),parts=strikeDice(said,attacks)??saveDegrees(said);
+ const first=firstHitDice(text,name,attacks,rules??[]);
+ if(first)return first;
+ const ranged=rangeGatedDice(text,rules??[]);
+ if(ranged)return ranged;
+ const said=ownSubject(simplify(asSelf(text,name)),name).replace(/when (?:a|an|the) you /,'when you '),parts=strikeDice(said,attacks)??saveDegrees(said);
  return parts&&agrees(parts,rules)?parts:undefined;
 }

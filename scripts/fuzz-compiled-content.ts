@@ -1,3 +1,4 @@
+import {strikeListedManeuverDocs} from './compile-entries';
 // Headless verification of Unified IR (slice 3.2). Checks every compiled entry
 // against its pinned source, every passive rule against an independent reading,
 // and every executable action in the live engine. It reports three things and
@@ -191,7 +192,7 @@ export interface EntryPlay{readonly trials:number;readonly accepted:number;reado
 const entryRandom=(seed:number,id:string)=>{let h=seed>>>0;for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return new SeededRandom(h);};
 export const effectDocs=(docs:readonly SourceDoc[])=>docs.filter(d=>d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'||String(d.system.usage?.value).startsWith('etched-onto-'));
 export const isExecutable=(e:CompiledEntry)=>e.actions.some(a=>a.automation==='automated');
-export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action')]:[d];
+export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action'),...strikeListedManeuverDocs(d)]:[d];
 /** Dice can miss a rare case, such as one critical success, in one short run.
  * An entry whose play was clean but left a case unmet is played for longer. */
 export function playEntry(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:readonly CompiledEntry[],effects:readonly SourceDoc[]):EntryPlay{
