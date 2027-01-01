@@ -36,7 +36,7 @@ const met=new RegExp('\\b(?:(?:a|an|any|each|all|the first time an?) )?'+WHO+'( 
 /** "When a creature begins its turn within the area, it must": the same said first. */
 const plainHtml=(html:string)=>html.replace(/<\/?(?:em|i|b)>/g,'').replace(/&nbsp;/g,' ').replace(/ +/g,' ');
 const moments=(text:string):AuraMoment[]=>[...(/\benter/i.test(text)?['enter' as const]:[]),...(/\b(?:start|begin)/i.test(text)?['start' as const]:[]),...(/\bend/i.test(text)?['end' as const]:[])];
-const concealing=/All creatures (?:in|within) the ([\w ]+) become @UUID\[[^\]]*\.Concealed\](?:\{[^}]*\})?, and all creatures outside the [\w ]+ become (?:@UUID\[[^\]]*\.Concealed\](?:\{[^}]*\})?|concealed) to creatures within it\. ?/i;
+const concealing=/(?:All )?creatures (?:in|within) the ([\w ]+) (?:become|are) @UUID\[[^\]]*\.Concealed\](?:\{[^}]*\})?(?:, and all|\.) creatures outside the [\w ]+ (?:become|are) (?:@UUID\[[^\]]*\.Concealed\](?:\{[^}]*\})?|concealed) to (?:creatures within|those inside) (?:it|the [\w ]+)\. ?/i;
 
 const lingers=new RegExp(' ?(?:Any|A|Each) creature that (?:start|end)s '+TURN+' '+IN+' '+AREA+' takes (@Damage\\[[^\\]]*\\[(\\w+)\\]\\]) damage\\.');
 const lingersMore=/<strong>Heightened \(\+(\d+)\)<\/strong> (?=[^<]*(, and the \w+ damage creatures take at the (?:start|end) of their turns increases by (\d+)\.))/;
@@ -191,7 +191,7 @@ const hurting=/ ?Creatures (entering or starting|starting|ending) their turn in 
 /** Mist's own effect, told by a spell that borrows it. */
 const asMist=/ (?:The [\w ]+ obscures vision, with|(?:This|It) has) the effects? of @UUID\[[^\]]*\.Mist\](?:\{[^}]*\})?(?:, except that (you can Sustain [^.]*))?\./;
 export function readSpellGround(spell:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[]):{data:SpellGround;unplayed:readonly string[]}|{refused:string}{
- const {system}=spell,length=/^(\d+) (round|minute)s?$/.exec(String(system.duration?.value??'')),range=/^(\d+) feet$/.exec(String(system.range?.value??'')),area=system.area as {type:string;value:number;details?:string}|null,height=system.heightening as {type?:string;interval?:number;damage?:Record<string,string>}|undefined;
+ const {system}=spell,length=/^(\d+) (round|minute)s?$/.exec(String(system.duration?.value??'')),range=/^(\d+)(?: feet)?$/.exec(String(system.range?.value??'')),area=system.area as {type:string;value:number;details?:string}|null,height=system.heightening as {type?:string;interval?:number;damage?:Record<string,string>}|undefined;
  if(!length||!range||area?.type!=='burst'||area.details&&area.details!==area.value+'-foot-radius burst'||system.duration.sustained||system.defense?.save||!/^[123]$/.test(String(system.time?.value))||String(system.target?.value??''))return {refused:'not plain ground'};
  let html=plainHtml(String(system.description?.value??''));
  for(const sentence of [...flavor,...left])html=html.replace(sentence,'');
