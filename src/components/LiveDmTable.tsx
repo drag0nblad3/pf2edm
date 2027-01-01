@@ -14,7 +14,7 @@ import {classifyEncounterSeverity} from '../lib/campaigns/apFramework/compiler';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from '../lib/rules/resolution/checks';
 import {formatMod} from '../lib/pf2eRules';
-import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
+import {campaignStorage,flushCampaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {SESSION_PROGRESS_PREFIX} from '../lib/campaigns/storageKeys';
 import {TacticalCombatBoard} from './TacticalCombatBoard';
 import {SceneErrorBoundary} from './SceneErrorBoundary';
@@ -56,9 +56,9 @@ const foeSummary=(world:World,foes:readonly FoePick[])=>{
 };
 
 /** The live DM screen. `game` supplies the story; the tavern and every campaign share this one. */
-export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,onParty,onState,purse,notice}:{game:LiveGame<S>;party:CharacterSheet[];onExit:()=>void;exitLabel:string;
+export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,onParty,onState,purse,notice,downtimeProjects}:{game:LiveGame<S>;party:CharacterSheet[];onExit:()=>void;exitLabel:string;
   /** Given when the heroes belong to a campaign save: every change to a sheet goes back there, and changes made there arrive here. */
-  onParty?:(sheets:readonly CharacterSheet[])=>void;onState?:(state:S)=>void;purse?:string;notice?:ReactNode}) {
+  onParty?:(sheets:readonly CharacterSheet[])=>void;onState?:(state:S)=>void;purse?:string;notice?:ReactNode;downtimeProjects?:(number:number)=>readonly string[]}) {
   const SAVE=SESSION_PROGRESS_PREFIX+game.key;
   const fresh=():Saved<S>=>{const state=game.fresh(party,seed().toString(36));return {state,owed:state.interpretationReply?'result':null};};
   const [saved,setSaved]=useState<Saved<S>>(()=>load<S>(SAVE)??fresh());
@@ -84,7 +84,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     const before=latest.current.state.party;
     latest.current=next;setSaved(next);
     if(onParty&&next.state.party!==before){const changed=next.state.party.filter(p=>!before.includes(p));if(changed.length)onParty(changed);}
-    try{campaignStorage.setItem(SAVE,JSON.stringify(next));}catch{setUnsaved(true);}
+    try{campaignStorage.setItem(SAVE,JSON.stringify(next));setUnsaved(false);return true;}catch{setUnsaved(true);return false;}
   },[SAVE,onParty]);
   const ask=useCallback(async(after:'player'|'result')=>{
     if(!connection||control.current)return;
@@ -174,7 +174,34 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canRollLiveCheck(p,check))??(check.social?heroes.find(p=>canRollLiveCheck(p,check)):bestHero(heroes,check.skill,check.trained)));
   const people=world.npcs.filter(n=>npcPresent(state,n.id,world)),facts=game.facts(state);
 
+  const session=game.session?.(state),downtime=game.downtime?.(state);
+  const mayEnd=!!game.canEndSession?.(state)&&!busy&&!owed&&!draft.trim();
+  const savedHome=async()=>{
+    if(!commit(latest.current))return;
+    try{await flushCampaignStorage();onExit();}catch{setUnsaved(true);}
+  };
+  const finishSession=async()=>{
+    if(!mayEnd||control.current||!game.endSession||!game.canEndSession?.(latest.current.state))return;
+    const ctl=control.current=new AbortController();
+    setWriting(true);setProblem('');
+    let reply:string|undefined;
+    try{
+      const turns=game.sessionRecap?.(latest.current.state);
+      if(connection&&turns){
+        const result=await connection.ask(turns,{signal:ctl.signal,onText:()=>{}});
+        reply=result.text;
+        const current=latest.current;
+        const next={...current,state:{...current.state,calls:current.state.calls+1,chars:current.state.chars+reply.length+turns.reduce((n,t)=>n+t.content.length,0)}};
+        if(!ctl.signal.aborted)commit(next);
+      }
+    }catch{/* A disconnected DM need not prevent a real-world pause. */}
+    finally{if(control.current===ctl)control.current=null;setWriting(false);}
+    if(ctl.signal.aborted)return;
+    const current=latest.current,next=game.endSession(current.state,reply);
+    if(next!==current.state&&commit({...current,state:next}))await savedHome();
+  };
   const menu=(close:()=>void)=><>
+    {session&&!session.recap&&<PlayMenuRow icon={<Square className="w-4 h-4"/>} label="End Session" disabled={!mayEnd} note="Save a recap and return Home. Settle outstanding actions first. No in-world time passes." onClick={()=>{close();void finishSession();}}/>}
     <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">Your party</h3>
       {heroes.map(p=><p key={p.id} className="flex justify-between text-sm"><span>{p.name}</span><span className="text-[#9CA3AF]">{p.currentHp}/{p.maxHp} HP · {p.heroPoints} Hero {p.heroPoints===1?'Point':'Points'}</span></p>)}
     </section>
@@ -232,6 +259,16 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
           {!ready?<p className="text-sm text-[#F09A97]">This needs exactly four heroes. {onParty?'Choose four in the Roster.':'Deploy four in the Roster, then start the scene again from the menu.'}</p>
           :busy?<button type="button" onClick={()=>control.current?.abort()} className={`${QUIET} w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-sm`}><Square className="w-4 h-4"/>Stop</button>
           :state.finished?<div className="space-y-2"><p className="text-sm text-[#8FD9AE]">{state.finished}</p><p className="text-sm text-[#9CA3AF]">The end.</p>{game.canRestart&&<button type="button" onClick={restart} className={`${GOLD} w-full min-h-[44px] text-sm`}>Play it again</button>}</div>
+          :session?.recap?<div className="space-y-2"><p className="text-sm font-semibold text-[#E5B85C]">Previously · Session {session.number}</p><p className="text-sm text-[#D1D5DB]">{session.recap}</p><button type="button" className={`${GOLD} w-full min-h-[44px] text-sm`} onClick={()=>{if(game.beginNextSession)commit({...latest.current,state:game.beginNextSession(latest.current.state)});}}>Begin Next Session · {session.number+1}</button>{unsaved&&<button type="button" className={`${QUIET} w-full min-h-[44px] text-sm`} onClick={()=>void savedHome()}>Retry save and return Home</button>}</div>
+          :downtime?.status==='offered'?<div className="space-y-2">
+            <p className="text-sm"><b>Downtime: {downtime.days} {downtime.days===1?'day':'days'}</b>. {downtime.reason}</p>
+            <p className="text-xs text-[#9CA3AF]">Nightly recovery and preparations apply; threats may advance. {downtime.projects?'Each hero may also use these days on Home for available projects.':''}</p>
+            <div className="flex gap-2"><button type="button" className={`${GOLD} flex-1 min-h-[44px] text-sm`} onClick={()=>{if(game.settleDowntimeOffer)commit({...latest.current,state:game.settleDowntimeOffer(latest.current.state,true),owed:downtime.projects?null:'result'});}}>Accept time skip</button><button type="button" className={`${QUIET} flex-1 min-h-[44px] text-sm`} onClick={()=>{if(game.settleDowntimeOffer)commit({...latest.current,state:game.settleDowntimeOffer(latest.current.state,false),owed:'result'});}}>Keep adventuring</button></div>
+          </div>:downtime?.status==='open'?<div className="space-y-2">
+            <p className="text-sm"><b>Downtime · {downtime.days} days</b>. Use Home, Downtime &amp; Vault to allocate projects. Nightly recovery has already been applied.</p>
+            <button type="button" className={`${GOLD} w-full min-h-[44px] text-sm`} onClick={()=>void savedHome()}>Home · Downtime &amp; Vault</button>
+            <button type="button" className={`${QUIET} w-full min-h-[44px] text-sm`} onClick={()=>{if(game.resumeDowntime)commit({...latest.current,state:game.resumeDowntime({...latest.current.state,party},downtimeProjects?.(downtime.number)??[]),owed:'result'});}}>Finish Downtime &amp; Resume</button>
+          </div>
           :connection===undefined?<p role="status" className="text-sm text-[#9CA3AF]">Finding your DM…</p>
           :connection===null&&native?<p className="text-sm text-[#9CA3AF]">Connect ChatGPT and choose a DM model to continue.</p>
           :connection===null?<div className="text-sm text-[#D1D5DB] space-y-1.5"><p className="font-semibold text-[#F09A97]">The DM can't reach Claude from here.</p>
@@ -267,6 +304,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
                 className="flex-1 min-w-0 resize-none rounded-lg bg-[#11141B] border border-white/15 px-3 py-2 text-base text-[#F3F4F6] placeholder:text-[#9CA3AF]"/>
               <button type="button" onClick={say} disabled={!draft.trim()} aria-label="Send" className={`${GOLD} w-12 h-12 grid place-items-center shrink-0`}><Send className="w-5 h-5"/></button>
             </div>
+            {session&&<button type="button" disabled={!mayEnd} onClick={()=>void finishSession()} className={`${QUIET} w-full min-h-[44px] text-sm`}>End Session</button>}
           </div>}
         </div>
       </div>

@@ -28,6 +28,15 @@ export interface LiveGame<S extends TavernState> {
   editNote?(state:S,id:string,keep:boolean):S;
   /** Starting over is offered only where nothing outside the story depends on it. */
   canRestart:boolean;
+  /** Full campaigns may pause between real-world sessions, without advancing game time. */
+  session?(state:S):{number:number;recap?:string};
+  canEndSession?(state:S):boolean;
+  sessionRecap?(state:S):DmTurn[];
+  endSession?(state:S,reply?:string):S;
+  beginNextSession?(state:S):S;
+  downtime?(state:S):{number:number;days:number;reason:string;projects:boolean;status:'offered'|'open'|'closed'}|undefined;
+  settleDowntimeOffer?(state:S,accept:boolean):S;
+  resumeDowntime?(state:S,projects:readonly string[]):S;
   /** One of the normal game's challenge scenes, waiting to be played. */
   activity?(state:S):Activity|null;settleActivity?(state:S,result:ActivityResult):S;declineActivity?(state:S):S;
   journal?(state:S):{id:string;title:string;text:string;detail:string;pinned:boolean}[];

@@ -68,3 +68,13 @@ export function spendFightSupplies(pc:CharacterSheet,payload:CombatCompletionPay
   if(used.length)next=reconcileConsumableInventory(next,sessionInventory(next,[],[],used).map(r=>remainingConsumable(r.item)).filter(i=>i.quantity>0));
   return shield!==undefined&&next.shield?{...next,shield:{...next.shield,currentHp:Math.max(0,Math.min(next.shield.maxHp,shield))}}:next;
 }
+
+/** Project windows are mirrored to the ordinary campaign downtime ledger. Closed
+ * windows cannot reopen through repeated settlement or an older story save. */
+export function syncDowntimeWindow(c:CampaignState,d: {number:number;days:number;projects:boolean;status:'offered'|'open'|'closed'}|undefined):CampaignState {
+  const old=c.downtimeWindow;
+  if(!d||d.status==='offered'||!d.projects||!Number.isSafeInteger(d.number)||d.number<1||!Number.isSafeInteger(d.days)||d.days<1||d.days>14||old&&old.number>d.number)return c;
+  const open=d.status==='open';
+  if(old?.number===d.number&&(!old.open||old.open===open))return c;
+  return {...c,downtimeWindow:{number:d.number,days:d.days,open}};
+}

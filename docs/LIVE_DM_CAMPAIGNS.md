@@ -159,6 +159,12 @@ The engine enforces training: a check marked `trained` can be rolled only by her
 
 Authors: say in `setting` what makes the obvious plans hard or impossible, such as a locked door, a guard or a long drop.
 
+## Sessions and narrative downtime
+
+Full live campaigns have numbered play sessions independent of arcs and milestones. **End Session** saves a player-facing recap to the notebook and returns Home once outstanding actions are settled. Reenter the campaign to read the recap and **Begin Next Session**. No game time, health, XP, rewards or story progress change merely because a real-world session ends. Older saves begin at Session 1.
+
+At natural lulls the DM may propose a 1–14 day montage in a safe scene. The player explicitly accepts or declines; acceptance applies normal nightly recovery/preparations for each day and advances rest-triggered threats and social days. The DM may offer a project window when appropriate facilities and jobs are available. Each hero gets that number of days in the existing Home → Downtime & Vault system, with its normal costs, checks, ownership and per-character day ledger. Recovery is already settled during the montage, so a second Recovery project is not available. Finish Downtime & Resume closes the window, returns recorded project summaries to the DM and moves straight to the next meaningful moment. Unspent days expire. Ending a real-world session does not grant a project window. Narrative-only project reservations still need adjudication; the live montage does not yet certify exact absolute elapsed-time mechanics for afflictions or spell-learning cooldowns.
+
 ## How the DM remembers
 The DM starts every reply knowing only what is put in front of it.
 
