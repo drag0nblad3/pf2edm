@@ -9,7 +9,7 @@ import {applyCombatCarrySettlement} from '../combatCarriedItems';
 import {creatureXp} from '../pf2eRules';
 import {lookupCreature} from '../bestiary';
 import {canTry} from './feasibility';
-import {spend} from './supplies';
+import {recoverParty,spend} from './supplies';
 import {npcDefenseDc,planSocialInterpretation,settleSocialInterpretation,socialModifier,ownsInterpretedFeat,type SocialCheck,type SocialOutcome,type CoercionAftermath,type CoercionImmunity} from './socialInterpretation';
 import {dmInterpretedEntry} from '../compendium/contentDni';
 import {SeededRandom} from '../rules/core/transactionSupport';
@@ -54,6 +54,7 @@ export interface TavernState {
   coercionAftermath?:CoercionAftermath[];
   coercionImmunity?:CoercionImmunity[];
   socialDay?:number;
+  breakMinutes?:number;
   calls:number;
   chars:number;
   usage?:Partial<Record<'player'|'result'|'memory'|'recap'|'session',{calls:number;input:number;output:number}>>;
@@ -115,6 +116,14 @@ export const npcPresent=(state:TavernState,id:string,world:World=TAVERN_WORLD)=>
 export function learn(world:World,state:TavernState,id:string):TavernState {
   const clue=world.clues.find(c=>c.id===id)!;
   return {...state,clues:[...state.clues,id],log:[...state.log,{kind:'engine',tone:'good',text:'Learned: '+clue.known}]};
+}
+
+// Both a confirmed quiet interval and a local break use the same settlement.
+// This tracks only completed breaks, never total time awake or a free daily reset.
+export function takeLiveBreak<S extends TavernState>(state:S):S{
+  if(state.finished||state.pendingCheck||state.pendingFight||state.lastRoll||state.interpretationReply)return state;
+  const {party,text}=recoverParty(state.party);
+  return {...state,party,breakMinutes:(state.breakMinutes??0)+10,log:[...state.log,{kind:'engine',tone:'plain',text}]};
 }
 
 /** Applies what the DM asked for, in order. Anything outside the rules is dropped and explained to the DM next turn. */
@@ -202,7 +211,14 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:fightAward(total,size)}};
         break;
       }
-      case 'interpret':case 'cast':case 'use':case 'break':{
+      case 'break':{
+        if(after!=='player'||requests.length!==1||input.interpretationReply){refuse('Take one quiet break on its own.');break;}
+        const next=takeLiveBreak(state);
+        if(next===state)refuse('Resolve the current action first.');
+        else state=next;
+        break;
+      }
+      case 'interpret':case 'cast':case 'use':{
         // The narration of a result must not charge the hero a second time.
         if(after==='result'){refuse('What the heroes used was already paid for when they used it.');break;}
         if(r.do==='interpret'){

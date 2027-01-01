@@ -2,9 +2,11 @@ import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'reac
 import {Brain,Dices,RotateCcw,Send,Square,Swords} from 'lucide-react';
 import type {CharacterSheet} from '../types/pf2e';
 import type {FoePick,StoryNpc,World} from '../lib/liveDm/tavernStory';
-import {bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,rollCheck,skillLabel} from '../lib/liveDm/referee';
+import {EXPLORATION_ACTIVITIES} from './sessionExplorationActivities';
+import {canParticipate} from '../lib/campaigns/challengeChecks';
+import {takeLiveBreak,bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,rollCheck,skillLabel} from '../lib/liveDm/referee';
 import type {TavernState} from '../lib/liveDm/referee';
-import type {LiveGame} from '../lib/liveDm/liveGame';
+import {canChooseActivity,chooseActivity,type LiveGame} from '../lib/liveDm/liveGame';
 import {recordUsage,parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPrompt';
 import {claudeArtifactConnection,failureMessage,type DmConnection,type DmFailure} from '../lib/liveDm/connection';
 import {androidDmClient} from '../lib/liveDm/androidConnection';
@@ -176,6 +178,8 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const people=world.npcs.filter(n=>npcPresent(state,n.id,world)),facts=game.facts(state);
 
   const session=game.session?.(state),downtime=game.downtime?.(state);
+  const mayPrepare=ready&&!busy&&!owed&&!fighting&&!playing&&!check&&!fight&&!rerollable&&!state.finished&&!state.interpretationReply&&
+    !game.activity?.(state)&&!session?.recap&&(!downtime||downtime.status==='closed');
   const mayEnd=!!game.canEndSession?.(state)&&!busy&&!owed&&!draft.trim();
   const savedHome=async()=>{
     if(!commit(latest.current))return;
@@ -205,6 +209,29 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">Your party</h3>
       {heroes.map(p=><p key={p.id} className="flex justify-between text-sm"><span>{p.name}</span><span className="text-[#9CA3AF]">{p.currentHp}/{p.maxHp} HP · {p.heroPoints} Hero {p.heroPoints===1?'Point':'Points'}</span></p>)}
     </section>
+    <details>
+      <summary className="min-h-[44px] flex items-center cursor-pointer text-sm">Exploration and recovery</summary>
+      <p className="text-xs text-[#9CA3AF]">Activities stay on each hero and carry into combat. The DM handles exploration clues.</p>
+      {heroes.map(pc=><label key={pc.id} className="flex items-center justify-between gap-2 py-1 text-sm">
+        {pc.name}
+        <select className="min-h-[44px] max-w-[60%] rounded bg-[#1A1F2B] px-2 text-[#E5B85C]" value={pc.explorationActivity}
+          disabled={!mayPrepare||!canParticipate(pc)} onChange={event=>{
+            const choice=EXPLORATION_ACTIVITIES.find(a=>a===event.target.value);
+            if(!choice||!mayPrepare||control.current||latest.current!==saved)return;
+            const next=chooseActivity(state,pc.id,choice);
+            if(next!==state)commit({...saved,state:next});
+          }}>
+          {EXPLORATION_ACTIVITIES.map(a=><option key={a} disabled={!canChooseActivity(pc,a)}>{a}</option>)}
+        </select>
+      </label>)}
+      {!!state.breakMinutes&&<p className="text-xs text-[#9CA3AF]">Recorded breaks since last rest · {state.breakMinutes} min</p>}
+      {game.safeBreak?.(state)?<button type="button" className={`${QUIET} min-h-[44px] px-3 text-sm`} disabled={!mayPrepare||!!draft.trim()}
+        onClick={()=>{
+          if(latest.current!==saved||control.current||!mayPrepare||!game.safeBreak?.(state))return;
+          commit({...saved,state:takeLiveBreak(state)});close();
+        }}>Take 10 minutes to Refocus and replenish vials</button>
+        :<p className="text-xs text-[#9CA3AF]">Outside safe areas, ask the DM for a quiet ten minutes.</p>}
+    </details>
     {purse&&<p className="text-sm">Party purse: {purse}. Shop, hand out loot and train on Home.</p>}
     <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">People</h3>
       {people.map(n=><p key={n.id} className="flex justify-between text-sm"><span>{n.name}</span><span className="text-[#9CA3AF]">{state.attitudes[n.id]}</span></p>)}

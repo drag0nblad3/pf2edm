@@ -26,7 +26,7 @@ export function ownsInterpretedFeat(pc:CharacterSheet,entry:DmInterpretedEntry):
   return pc.feats.some(f=>f.publishedFeatSourceId===entry.id&&normalizeRulesName(f.name)===normalizeRulesName(entry.name)&&f.level>=row.l&&f.level<=pc.level);
 }
 const present=(world:World,state:TavernState,id:string)=>world.npcs.find(n=>n.id===id&&(!n.hiddenUntil||state.clues.includes(n.hiddenUntil)));
-export const npcDefenseDc=(npc:StoryNpc|undefined,kind:'will'|'perception',level:number)=>{
+export const npcDefenseDc=(npc:Pick<StoryNpc,'willDc'|'perceptionDc'>|undefined,kind:'will'|'perception',level:number)=>{
   const value=kind==='will'?npc?.willDc:npc?.perceptionDc;
   return Number.isSafeInteger(value)&&value!>0?value!:levelBasedDC(level);
 };

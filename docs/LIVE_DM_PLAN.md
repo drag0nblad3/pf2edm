@@ -14,11 +14,13 @@ The player chooses intent. The DM describes circumstances and proposes an action
 
 ## 2. Measure model cost before expanding context
 
-The play menu estimates input and output by successful call type locally. Counts start on upgrade and retain the old combined total. Next, measure individual sections in `dmPrompt.ts` and `campaign.ts`. Separate rules, scene, party, NPCs, history, memories, receipts, output and extra calls. Count estimates separately from provider usage. Keep logs free of prose and credentials. Compare a short exchange, spell-heavy party, crowded scene and late save. Treat 2,250–4,250 input tokens as a hypothesis, not a truncation limit.
+The play menu estimates input and output by successful call type locally. Counts start on upgrade and retain the old combined total. Parties without available interpreted actions omit the interpretation protocol. Next, measure individual sections in `dmPrompt.ts` and `campaign.ts`. Separate rules, scene, party, NPCs, history, memories, receipts, output and extra calls. Count estimates separately from provider usage. Keep logs free of prose and credentials. Compare a short exchange, spell-heavy party, crowded scene and late save. Treat 2,250–4,250 input tokens as a hypothesis, not a truncation limit.
 
 Reuse notebook retrieval and existing lookups. Send relevant abilities, current restrictions and changes. Keep catalogs, calculations and hidden facts local. Preserve mandatory constraints, pending actions and continuity under compression. Add no mandatory model call per turn.
 
 ## 3. Connect existing systems
+
+[Exploration choices and renewable recovery](LIVE_DM_CAMPAIGNS.md#exploration-and-recovery) are available in the scene menu. The existing combat handoff reads the selected sheet activity. Break minutes persist separately from elapsed days. Improvised challenge options now have a difficulty ceiling. Remaining work includes the following.
 
 - Audit persistent exploration choices through initiative, detection, secret observations and encounter setup. Apply only earned benefits. Silence is valid when nothing relevant is noticed.
 - Trace `supplies.ts`, `rewards.ts`, activities, rest and elapsed days into shared clocks. Cover parallel tasks, effect expiry, cooldowns, deadlines, travel, repair, healing and Refocus. Offer bounded recovery with confirmation for scarce resources or consequential time skips.
