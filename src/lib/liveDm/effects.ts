@@ -37,7 +37,9 @@ export function battleParty(s:TavernState):CharacterSheet[]{
   const scoped=(id:string)=>restorePortableScopedEffects(inventory,s.party,id,now);
   return s.party.map(pc=>{
     const companions=pc.companions??[];
-    return {...pc,encounterCompiledEffects:compiled(pc.id),encounterScopedEffects:scoped(pc.id),
+    // Roster edits after a fight is queued must not change how it opened.
+    const explorationActivity=s.pendingFight?.activities?.[pc.id]??pc.explorationActivity;
+    return {...pc,explorationActivity,encounterCompiledEffects:compiled(pc.id),encounterScopedEffects:scoped(pc.id),
       encounterCompanionCompiledEffects:Object.fromEntries(companions.flatMap(c=>{
         const state=compiled(companionEffectKey(c.id));return state?[[c.id,state] as const]:[];
       })),

@@ -1,3 +1,4 @@
+import {startEncounter} from '../src/lib/rules/integration/encounterStart';
 // @ts-expect-error Bun supplies this module at run time.
 import {expect,test} from 'bun:test';
 import {searchCreatures} from '../src/lib/bestiary';
@@ -12,7 +13,7 @@ import {recordUsage,dmTurns,parseDmReply,proseLines,proseOf} from '../src/lib/li
 import {failureMessage} from '../src/lib/liveDm/connection';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
-import {chooseActivity} from '../src/lib/liveDm/liveGame';
+import {canChooseActivity,chooseActivity} from '../src/lib/liveDm/liveGame';
 import {exploringParty} from '../src/lib/rules/exploration/standingEffects';
 import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationSetup';
 import {heroLine} from '../src/lib/liveDm/feasibility';
@@ -329,6 +330,35 @@ test('activity choice survives reload and feeds combat without retroactive chang
   const fighting=act(restored,{do:'fight',foes:['pirate']});
   expect(fighting.pendingFight).not.toBeNull();
   expect(chooseActivity(fighting,id,'Defend')).toBe(fighting);
+});
+test('Live DM locks activities at fight request and applies only usable opening benefits',()=>{
+  const s=start(),v=hero(s,'Valeros'),rogue=hero(s,'Merisiel');
+  for(const pc of s.party)pc.explorationActivity='Search';
+  expect(canChooseActivity(v,'Defend')).toBe(true);
+  expect(canChooseActivity(v,'Follow the Expert',s.party)).toBe(false);
+  expect(canChooseActivity(v,'Repeat a Spell')).toBe(false);
+  expect(canChooseActivity(v,'Solo Dancer Initiative')).toBe(false);
+  expect(canChooseActivity(v,'Gladiator Performance Initiative')).toBe(false);
+  v.explorationActivity='Defend';
+  rogue.explorationActivity='Avoid Notice';
+  const scout=s.party.find(p=>p!==v&&p!==rogue)!;
+  scout.explorationActivity='Scout';
+  const waiting:TavernState=JSON.parse(JSON.stringify(act(s,{do:'fight',foes:['pirate']})));
+  const pending=waiting.pendingFight!;
+  const board=buildTavernFight(pending.id,pending.foes,1,pending.reason);
+  for(const pc of waiting.party)pc.explorationActivity='Search';
+  const enter=()=>startEncounter(exploringParty(battleParty(waiting)),board,[],'none',[],{next:()=>0.5});
+  const first=enter(),actor=(result:typeof first,id:string)=>result.combatants.find(c=>c.sourceCharacterId===id)!;
+  expect(actor(first,rogue.id).initiativeStatistic).toBe('stealth');
+  expect(actor(first,v.id).conditions.some(c=>c.name==='Shield Raised')).toBe(true);
+  const defender=hero(waiting,'Valeros');
+  defender.shield={...defender.shield!,currentHp:0};
+  expect(canChooseActivity(defender,'Defend')).toBe(false);
+  hero(waiting,scout.name).persistentConditions=[{name:'Unconscious'}];
+  const second=enter();
+  expect(actor(second,v.id).conditions.some(c=>c.name==='Shield Raised')).toBe(false);
+  expect(actor(first,rogue.id).initiative-actor(second,rogue.id).initiative).toBe(1);
+  expect(defender.explorationActivity).toBe('Search');
 });
 test('hero context includes exploration and only sends the interpretation protocol when applicable',()=>{
   const s=start(),v=hero(s,'Valeros');

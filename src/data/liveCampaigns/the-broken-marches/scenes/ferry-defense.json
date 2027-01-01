@@ -32,6 +32,7 @@
       "label": "The Council of Banners"
     }
   ],
+  "hasSpectators": true,
   "map": "enc-s5-wharf-shakedown",
   "foes": {
     "foe-1": {
