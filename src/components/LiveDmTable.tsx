@@ -13,6 +13,7 @@ import {recordUsage,parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPromp
 import {claudeArtifactConnection,failureMessage,type DmConnection,type DmFailure} from '../lib/liveDm/connection';
 import {androidDmClient} from '../lib/liveDm/androidConnection';
 import {LiveDmAndroidConnection} from './LiveDmAndroidConnection';
+import {stakesLine} from '../lib/liveDm/stakes';
 import {exploringParty} from '../lib/rules/exploration/standingEffects';
 import {classifyEncounterSeverity} from '../lib/campaigns/apFramework/compiler';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
@@ -370,7 +371,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
             <div className="flex gap-2"><button type="button" onClick={()=>setPlaying(true)} className={`${GOLD} flex-1 min-h-[48px]`}>Begin</button><button type="button" onClick={()=>commit({state:game.declineActivity!(state),owed:null})} className={`${QUIET} px-3 min-h-[48px] text-sm`}>Do something else</button></div>
           </div>
           :fight&&encounter?<div className="space-y-2">
-            <p className="text-sm text-[#F3F4F6]"><b>{foeSummary(world,fight.foes)}.</b> {classifyEncounterSeverity(fight.xp)} fight for your party.</p>
+            <p className="text-sm text-[#F3F4F6]"><b>{foeSummary(world,fight.foes)}.</b> {classifyEncounterSeverity(fight.xp)} fight for your party.{stakesLine(fight)&&' '+stakesLine(fight)}</p>
             <button type="button" onClick={()=>setFighting(true)} className={`${GOLD} w-full min-h-[48px] inline-flex items-center justify-center gap-2`}><Swords className="w-5 h-5"/>To the battle map</button>
           </div>
           :<div className="space-y-2">{/* Not a form: artifact pages may not submit one. */}

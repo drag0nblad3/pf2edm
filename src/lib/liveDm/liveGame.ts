@@ -3,6 +3,7 @@ import {detectMagicExplorationRank} from '../rules/exploration/utilitySpellAcces
 import {canParticipate} from '../campaigns/challengeChecks';
 import type {CharacterSheet,CombatEncounterData,ExplorationActivity} from '../../types/pf2e';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
+import {withStakes} from './stakes';
 import {exploringParty} from '../rules/exploration/standingEffects';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
 import {CLUES,NPCS,OPENING,TAVERN_WORLD,buildTavernFight,type StoryNpc,type World} from './tavernStory';
@@ -72,5 +73,5 @@ export const TAVERN_GAME:LiveGame<TavernState>={
   facts:s=>CLUES.filter(c=>s.clues.includes(c.id)).map(c=>c.known),
   wantsFollowUp:s=>!!s.interpretationReply,turns:dmTurns,apply:(s,r,after)=>kept(s,applyDmRequests(s,r,after)),settleRoll:s=>kept(s,settleRoll(s)),settleFight:(s,p)=>kept(s,settleFight(s,p)),
   history:s=>historyLines(s.chronicle),
-  buildFight:(_,f,level)=>buildTavernFight(f.id,f.foes,level,f.reason),
+  buildFight:(_,f,level)=>withStakes(buildTavernFight(f.id,f.foes,level,f.reason),f,level),
 };

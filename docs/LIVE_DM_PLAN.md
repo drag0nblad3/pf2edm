@@ -29,7 +29,7 @@ Reuse notebook retrieval and existing lookups. Send relevant abilities, current 
 - Audit persistent exploration choices through initiative, detection, secret observations and encounter setup. Apply only earned benefits. Silence is valid when nothing relevant is noticed.
 - Shared session handlers now resolve basic treatment, repair and parallel recovery. Combat, hazards and recovery use one clock for explicitly timed conditions. Next, cover authored travel costs, voluntary time skips, multi-patient treatment, Assurance and portable compiled effects. Confirm consequential skips and limited-resource use with the player.
 - Persist only consequential object changes, spatial relationships, light, noise and terrain. Reuse defenses, attitudes, languages, witnesses and faction state for NPCs. Check noncombat magic against inventory and actual effect support.
-- Carry awareness, positions, active effects and objectives into combat. Return casualties, surrender, escape, expenses and world changes once. Vary goals with rescues, pursuit, defense or negotiation where supported. Give opponents plausible morale.
+- [Goals, ambushes, yielding and each foe's fate](LIVE_DM_CAMPAIGNS.md#what-a-fight-is-about-and-what-comes-of-it) are in. Next: carry positions and timed spell effects into combat and back, and hand a fight over to a chase when foes run.
 
 ## 4. Keep the authored adventure coherent
 
