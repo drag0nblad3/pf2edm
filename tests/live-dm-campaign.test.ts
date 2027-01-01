@@ -6,6 +6,8 @@ import {readCampaign} from '../scripts/live-campaign';
 import { applyCampaignRequests, beginNextSession, canEndSession, endSession, sessionOf, sessionRecapTurns, settleDowntimeOffer, resumeDowntime, buildCampaignFight, campaignTurns, checkCampaign, earnedLevel, foldPick, foldRecap, pickTurns, recapTurns, settleActivity, settleCampaignRoll, declineActivity, startCampaign, worldOf, type CampaignRun, mapLibrary } from '../src/lib/liveDm/campaign';
 import {getDowntimeBudget,prepareDowntimeProject,settleDowntimeActivity} from '../src/lib/campaignDowntime';
 import {rollCheck} from '../src/lib/liveDm/referee';
+import {purposeOf,purposeRepairPending,PURPOSE_WITHIN} from '../src/lib/liveDm/pacing';
+import {campaignGame} from '../src/lib/liveDm/campaignGame';
 import {parseDmReply} from '../src/lib/liveDm/dmPrompt';
 import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -243,6 +245,59 @@ test('campaigns let the player lead, with a reminder allowed only now and then',
   expect(allowed).toEqual([6,12]);expect(sent(start())).toContain('WHO LEADS');
 });
 
+
+test('local purposes are due within three player exchanges, independently of plot nudges',()=>{
+  let r=start();
+  const tail=(run:CampaignRun,after:'player'|'result'='player')=>campaignTurns(c,run,after).at(-1)!.content;
+  const dm=(run:CampaignRun,text:string):CampaignRun=>({...run,log:[...run.log,{kind:'dm',text,raw:text}]});
+  expect(PURPOSE_WITHIN).toBe(3);
+  for(let n=1;n<=2;n++){
+    r=say(r,'Look around.');
+    expect(tail(r)).toContain(`Local purpose not yet recorded (${n}/3`);
+    r=applyCampaignRequests(c,r,[],'player');
+    r=applyCampaignRequests(c,r,[],'result');
+    expect(purposeOf(r).prompts).toBe(n);
+  }
+  r=JSON.parse(JSON.stringify(r));
+  expect(tail(say(r,'Look around some more.'))).toContain('Local purpose DUE NOW');
+  expect(tail(r,'result')).not.toContain('Local purpose DUE NOW');
+  const invisible=applyCampaignRequests(c,say(r,'Look around more.'),[{do:'purpose',text:'Find the secret that has not been communicated'}],'player');
+  expect(purposeOf(invisible).active).toBeUndefined();expect(invisible.refusals.join()).toContain('visible in this scene');
+  expect(purposeRepairPending(invisible)).toBe(true);expect(campaignGame(c,'test').wantsFollowUp?.(invisible)).toBe(true);expect(tail(invisible,'result')).toContain('Perform only the local purpose correction');
+  const corrected=applyCampaignRequests(c,dm(invisible,'Find a safe route across the causeway.'),[{do:'purpose',text:'Find a safe route across the causeway'},{do:'rest'}],'result');
+  expect(purposeOf(corrected).active).toBe('Find a safe route across the causeway');
+  expect(corrected.party).toBe(invisible.party);expect(corrected.elapsedDays).toBe(invisible.elapsedDays);
+  expect(corrected.refusals.join()).toContain('narration only');expect(purposeRepairPending(corrected)).toBe(false);expect(campaignGame(c,'test').wantsFollowUp?.(corrected)).toBe(false);
+  const failedCorrection=applyCampaignRequests(c,invisible,[],'result');
+  expect(purposeRepairPending(failedCorrection)).toBe(false);
+  expect(purposeRepairPending(applyCampaignRequests(c,say(failedCorrection,'Still looking.'),[],'player'))).toBe(false);
+  const text='Find a safe route across the causeway';
+  r=applyCampaignRequests(c,dm(r,'You could '+text.toLowerCase()+' before deciding what to do at the lighthouse.'),[{do:'purpose',text}],'player');
+  expect(purposeOf(r).active).toBe(text);expect(tail(r)).toContain('Local purpose already communicated');
+  for(let n=0;n<8;n++)r=applyCampaignRequests(c,say(r,'We keep exploring.'),[],'player');
+  expect(tail(r)).not.toContain('Local purpose DUE NOW');expect(purposeOf(r).prompts).toBe(0);
+  const closed=applyCampaignRequests(c,dm(r,'The party has decided to abandon that route.'),[{do:'purpose',done:true}],'player');
+  expect(purposeOf(closed)).toMatchObject({scene:r.scene,prompts:0,previous:text});
+  expect(tail(closed)).toContain('Prior purpose no longer active');
+  const repeated=applyCampaignRequests(c,closed,[{do:'purpose',text}],'player');
+  expect(purposeOf(repeated).active).toBeUndefined();
+  let waiting=closed;
+  for(let n=0;n<2;n++)waiting=applyCampaignRequests(c,say(waiting,'What else is here?'),[],'player');
+  expect(tail(waiting)).toContain('Local purpose DUE NOW');
+  const nextText='Ask Sela what she knows about the lighthouse';
+  const changed=applyCampaignRequests(c,dm(r,nextText),[{do:'purpose',done:true,text:nextText}],'player');
+  expect(purposeOf(changed).active).toBe(nextText);
+  expect(changed.party).toBe(r.party);expect(changed.earned).toEqual(r.earned);expect(changed.clues).toEqual(r.clues);
+  const milestone=applyCampaignRequests(c,{...changed,clues:c.milestones[0].needs},[],'player');
+  expect(milestone.milestones).toContain(c.milestones[0].id);
+  expect(purposeOf(milestone).active).toBeUndefined();expect(purposeOf(milestone).previous).toBe(nextText);
+  expect(purposeOf(milestone).prompts).toBe(0);
+  const arrived=applyCampaignRequests(c,{...changed,clues:['safe-path','keeper-debt']},[{do:'travel',scene:'lamp-room'}],'player');
+  expect(arrived.scene).toBe('lamp-room');expect(purposeOf(arrived).active).toBeUndefined();
+  expect(purposeOf(arrived).prompts).toBe(0);
+  const stale=applyCampaignRequests(c,arrived,[{do:'purpose',text:nextText}],'player');
+  expect(purposeOf(stale).active).toBeUndefined();
+});
 
 test('interpreted scene arrival is automatic and re-entry does not repeat the observation',()=>{
  const roster=structuredClone(party),hero=roster[0];
