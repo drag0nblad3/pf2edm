@@ -2,6 +2,7 @@ import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '..
 import {atRank} from './skillRank';
 import { classAdvancementEntitlements,classSourceFacts } from './characterSourceFacts';
 import { swashbucklerStyleSkill } from './generalFeatSlots';
+import { loreTooBroad } from './rules/exploration/loreSubjects';
 import { advanceAdditionalLores, additionalLoreChoice, loreIdentity } from './rules/exploration/skillTrainingFeats';
 import { ALL_SKILLS } from './pf2eRules';
 
@@ -105,6 +106,8 @@ function resolveChoices(
       if(!id)return {ok:false,reason:'Choose a specific Lore category'};
       const matches=updatedLores.filter(l=>loreIdentity(l.name)===id);
       if(matches.length>1)return {ok:false,reason:'Ambiguous Lore identity'};
+      const broad=matches.length?undefined:loreTooBroad(choice.name);
+      if(broad)return {ok:false,reason:broad};
       const existing=matches[0];
       const fromRank=existing?.profRank??0;
       if(![0,2,4,6].includes(fromRank)||fromRank>=skillRankCap(toLevel))return {ok:false,reason:'Lore rank cap exceeded'};
@@ -180,6 +183,8 @@ export function trainIntelligenceSkill(pc:CharacterSheet,choice:SkillAdvancement
   if(!id)return {ok:false,reason:'Choose a specific Lore category'};
   const matches=pc.lores.filter(l=>loreIdentity(l.name)===id);
   if(matches.length>1||matches.some(l=>l.profRank!==0))return {ok:false,reason:'Intelligence training requires an untrained, unambiguous Lore'};
+  const broad=matches.length?undefined:loreTooBroad(choice.name);
+  if(broad)return {ok:false,reason:broad};
   const existing=matches[0];
   const name=existing?.name??id.replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase())+' Lore';
   const trained={name,profRank:2 as const,modifier:(existing?.modifier??pc.attributes.int)+pc.level+2};

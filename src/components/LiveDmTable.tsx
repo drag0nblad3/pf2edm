@@ -7,7 +7,7 @@ import {EXPLORATION_ACTIVITIES} from './sessionExplorationActivities';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {fatigueAhead,recoveryDetails,recoveryOptions,recoveryClock,liveSeconds,type RecoveryChoice} from '../lib/liveDm/recovery';
 import {FATIGUE_WARNING_MINUTES,treatWoundsCooldown,formatDuration} from '../lib/restTracking';
-import { takeLiveBreak, bestHero, degreeLabel, canRollLiveCheck, liveCheckModifier, npcPresent, partyLevel, rollCheck, skillLabel, aiders, quietLine } from '../lib/liveDm/referee';
+import { takeLiveBreak, bestRoller, degreeLabel, canRollLiveCheck, liveCheckStat, npcPresent, partyLevel, rollCheck, skillLabel, aiders, quietLine } from '../lib/liveDm/referee';
 import {AID_DC,challengeAidModifier} from '../lib/campaigns/challengeAid';
 import type {TavernState} from '../lib/liveDm/referee';
 import {canChooseActivity,chooseActivity,type LiveGame} from '../lib/liveDm/liveGame';
@@ -225,7 +225,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const encounter=useMemo(()=>fight?game.buildFight(latest.current.state,fight,level):null,[game,fight,level]);
   const fighters=useMemo(()=>fight?exploringParty(battleParty(state)):state.party,[fight,state]);
   const check=state.pendingCheck,rerollable=state.lastRoll;
-  const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canRollLiveCheck(p,check))??(check.social?heroes.find(p=>canRollLiveCheck(p,check)):bestHero(heroes,check.skill,check.trained,check.perceptionAction)));
+  const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canRollLiveCheck(p,check))??(check.social?heroes.find(p=>canRollLiveCheck(p,check)):bestRoller(heroes,check)));
   const helpers=check&&roller?aiders(heroes,roller.id,check):[],helper=helpers.find(p=>p.id===helperId);
   const people=world.npcs.filter(n=>npcPresent(state,n.id,world)),facts=game.facts(state);
 
@@ -435,8 +435,8 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
           </div>
           :check&&roller?<div className="space-y-2">
             <p className="text-sm text-[#F3F4F6]"><b>{skillLabel(check.skill)}, {check.social?check.social.targets.map(t=>t.name+' DC '+t.dc).join('; '):'DC '+check.dc}.</b> {check.reason}{check.trained&&<span className="text-[#9CA3AF]"> Trained heroes only.</span>}</p>
-            <div className="grid grid-cols-2 gap-1.5">{heroes.map(p=><button key={p.id} type="button" disabled={!canRollLiveCheck(p,check)} aria-pressed={p.id===roller.id} onClick={()=>setRollerId(p.id)}
-              className={`min-h-[44px] rounded-lg border px-2 text-sm flex items-center justify-between gap-1 cursor-pointer disabled:opacity-40 ${p.id===roller.id?'border-[#D4A24C] bg-[#D4A24C]/15':'border-white/15 bg-[#11141B]'}`}><span className="truncate">{p.name}</span><b>{formatMod(liveCheckModifier(p,check))}</b></button>)}</div>
+            <div className="grid grid-cols-2 gap-1.5">{heroes.map(p=>{const stat=liveCheckStat(p,check);return <button key={p.id} type="button" disabled={!canRollLiveCheck(p,check)} aria-pressed={p.id===roller.id} onClick={()=>setRollerId(p.id)}
+              className={`min-h-[44px] rounded-lg border px-2 text-sm flex items-center justify-between gap-1 cursor-pointer disabled:opacity-40 ${p.id===roller.id?'border-[#D4A24C] bg-[#D4A24C]/15':'border-white/15 bg-[#11141B]'}`}><span className="min-w-0 text-left"><span className="block truncate">{p.name}</span>{stat.lore&&<span className="block text-xs text-[#E5B85C]">{stat.label}, DC {stat.dc}</span>}</span><b>{formatMod(stat.modifier)}</b></button>;})}</div>
             {helpers.length>0&&<label className="flex items-center justify-between gap-2 text-sm text-[#D1D5DB]">Helped by
               <select value={helper?.id??''} onChange={e=>setHelperId(e.target.value||null)} className="min-h-[44px] max-w-[65%] rounded-lg bg-[#11141B] border border-white/15 px-2 text-[#F3F4F6]">
                 <option value="">Nobody</option>{helpers.map(p=><option key={p.id} value={p.id}>{p.name} (Aid {formatMod(challengeAidModifier(p,roller,check.skill))}, DC {AID_DC})</option>)}

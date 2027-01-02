@@ -1,3 +1,4 @@
+import {LorePicker} from './LorePicker';
 import { ChampionChoiceFields } from './ChampionChoiceFields';
 import { supportMark } from '../lib/optionSupport';
 import { EidolonBuildFields } from './EidolonBuildFields';
@@ -89,9 +90,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                 <DragonBreathChoiceFields draft={draft} setDraft={setDraft}/>
                 {selectedClass.name==='Oracle'&&(()=>{const m=oracleMysteryName(draft.subclassName);const info=m?ORACLE_MYSTERIES[m]:undefined;return info&&<div className="space-y-1 text-xs text-[#9CA3AF]" data-testid="oracle-mystery">
                   <p>Trained in {info.skill}{m==='Lore'?' and a Lore of your choice':''}. Revelation spell: {info.revelation}. Mystery feat: {info.feat}. Curse: {info.curse.name}.</p>
-                  {m==='Lore'&&<label className="block">Mystery Lore
-                    <input value={draft.oracleLore??''} placeholder="Academia Lore" onChange={e=>setDraft(prev=>({...prev,oracleLore:e.target.value}))} className="w-full mt-1 px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"/>
-                  </label>}
+                  {m==='Lore'&&<LorePicker label="Mystery Lore" taken={[context.selectedBackground.loreName]} value={draft.oracleLore||'Academia Lore'} onChange={v=>setDraft(prev=>({...prev,oracleLore:v}))}/>}
                 </div>;})()}
                 {selectedClass.name==='Psychic'&&<label className="block text-xs font-medium text-[#B4BAC6]">Subconscious mind (sets your key attribute)
                   <select value={psychicSubconscious(draft.psychicSubconscious,draft.keyAbility)} onChange={e=>{const mind=e.target.value as PsychicSubconscious;setDraft(prev=>({...prev,psychicSubconscious:mind,keyAbility:PSYCHIC_SUBCONSCIOUS[mind].ability}));}} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">{Object.entries(PSYCHIC_SUBCONSCIOUS).map(([name,m])=><option key={name} value={name}>{supportMark('feature',name)}{name} ({m.ability.toUpperCase()})</option>)}</select>

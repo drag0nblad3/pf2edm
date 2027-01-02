@@ -608,3 +608,19 @@ const canal=(flags:string[])=>resolveSceneRoute(starstoneSession(3),'node-s3-can
 assert.ok(!canal(['s3_canal_barge_manifest','choice:s1_korvyn_fate:released']).includes('s3_lira_freed_ally'));
 assert.ok(canal(['s3_canal_barge_manifest','s2_lira_bond_voided']).includes('s3_lira_freed_ally'));
 console.log('Starstone cross-act payoff assertions passed');
+
+{
+ // A Lore that fits the task is used even where the author listed none, at the easier DC.
+ const ghoul:ExplorationHotspot={id:'bites',label:'Examine the ghoul bites',description:'',skill:'religion',dc:18,outcomes:{success:'Fresh.'}};
+ const knows=(name:string,profRank:2|4=2)=>({...a,lores:[{name,modifier:9,profRank}],skills:{...a.skills,religion:{modifier:1,profRank:0 as const}}});
+ const found=resolveExplorationCheck(ghoul,[knows('Ghoul Lore')],'auto');
+ assert.deepEqual([found?.label,found?.dc,found?.modifier],['Ghoul Lore',16,9]);
+ assert.equal(resolveExplorationCheck(ghoul,[knows('Sailing Lore')],'auto')?.dc,18);
+ assert.equal(resolveExplorationCheck(ghoul,[knows('Monster Lore')],'auto')?.dc,18);
+ assert.equal(resolveExplorationCheck({...ghoul,label:'Pray over the ghoul'},[knows('Ghoul Lore')],'auto')?.dc,18);
+ assert.equal(resolveExplorationCheck({...ghoul,requiredRank:2},[knows('Ghoul Lore')],'auto')?.label,undefined);
+ assert.equal(resolveExplorationCheck({...ghoul,requiredRank:2},[knows('Ghoul Lore',4)],'auto')?.label,'Ghoul Lore');
+ // The author's own DC stands.
+ assert.equal(resolveExplorationCheck({...ghoul,alternateLore:{names:['Ghoul'],dc:12}},[knows('Ghoul Lore')],'auto')?.dc,12);
+}
+console.log('Fitting Lore assertions passed');

@@ -2,6 +2,8 @@ import type {CharacterSheet,ChaseScene,InfiltrationScene,InfluenceScene,SaveKey,
 import type {SavedSessionProgress} from '../campaigns/sessionProgress';
 import {describeSprungTrap,springSceneTrap,trapAttemptOutcome} from '../campaigns/sceneTraps';
 import {resolveChallengeCheck} from '../campaigns/challengeChecks';
+import {knowledgeStat} from '../campaigns/fittingLore';
+import {resolveCheck} from '../rules/resolution/checks';
 import type {DieRoller} from '../rules/resolution/checks';
 import {newRestClock,type RestClock} from '../restTracking';
 import {ALL_SKILLS} from '../pf2eRules';
@@ -98,11 +100,14 @@ export function springHazard(h:HazardScene,party:readonly CharacterSheet[],opene
   return {won:false,flags:[],summary:describeSprungTrap(h.trap,sprung),
     party:party.map(p=>sprung.hp[p.id]===undefined?p:{...p,currentHp:Math.max(1,sprung.hp[p.id]),persistentConditions:sprung.conditions[p.id].filter(c=>!['Dying','Unconscious'].includes(c.name))})};
 }
+/** What a hero rolls against it: the option's skill, or a Lore that fits. */
+export const hazardStat=(pc:CharacterSheet,option:HazardScene['options'][number])=>knowledgeStat(pc,{skill:option.skill,dc:option.dc,about:option.label});
 /** One try at disarming or dodging it. A failure leaves it armed; a critical failure sets it off. */
 export function attemptHazard(h:HazardScene,party:readonly CharacterSheet[],optionId:string,heroId:string,die:DieRoller,clock=newRestClock()):{line:string;degree:Degree;result?:ActivityResult}|undefined {
-  const option=h.options.find(o=>o.id===optionId),pc=party.find(p=>p.id===heroId),roll=option&&pc&&resolveChallengeCheck(pc,option.skill,option.dc,die);
-  if(!option||!pc||!roll)return;
-  const degree=roll.degree as Degree,line=`${pc.name} tries ${skillLabel(option.skill)}: ${roll.total} against DC ${option.dc}, ${degreeLabel(degree)}.`;
+  const option=h.options.find(o=>o.id===optionId),pc=party.find(p=>p.id===heroId),stat=option&&pc&&hazardStat(pc,option);
+  const roll=option&&pc&&stat&&(stat.lore?resolveCheck({baseModifier:stat.modifier,dc:stat.dc},die):resolveChallengeCheck(pc,option.skill,option.dc,die));
+  if(!option||!pc||!stat||!roll)return;
+  const degree=roll.degree as Degree,line=`${pc.name} tries ${stat.label}: ${roll.total} against DC ${stat.dc}, ${degreeLabel(degree)}.`;
   const outcome=trapAttemptOutcome(h,{exclusiveGroup:h.trap.group},degree);
   if(outcome==='disabled')return {line,degree,result:{won:true,flags:[],summary:line+' '+h.trap.name+' is dealt with.'}};
   if(outcome==='sprung'){const hit=springHazard(h,party,heroId,die,clock);return {line,degree,result:{...hit,summary:line+' '+hit.summary}};}
