@@ -31,6 +31,13 @@ Read relevant modules and line ranges, not entire screen files, megabyte JSONs, 
   - `node scripts/query-classes.mjs --set "Watch Your Back" --status partial --note "..."`, or `--set "Druid: Wildsong"` for a feature or subclass, after checking or building it (`--clear` removes it). Findings are in `scripts/class-findings.json`.
   - `node scripts/query-player-options.mjs` does the same for all player content without a tracker of its own: general, skill and mythic feats, backgrounds, equipment by type, companions, familiars, tactics, and choices inside a class. Try `--name "Skill feats" --max-level 2 --only missing --limit 20`, or `--set "Item: Longsword"`. Findings are in `scripts/player-option-findings.json`.
   - The first run after a code change takes about 10 seconds and 2 GB, so do not run several at once.
+- **Creature and NPC progress** (same statuses). It spawns each published stat block, and each foe a campaign writes for itself, and plays its Strikes, abilities and spells in the engine:
+  - `node scripts/query-creatures.mjs` (one line per campaign, then per book, then how many different creatures the game has and lacks; dragon ages, spellcaster versions and Elite or Weak copies count once)
+  - `node scripts/query-creatures.mjs --name "Mummy Pharaoh"` (each part with its status and what is missing, and whether the creature gets through its turns); `--name "Pathfinder NPC Core" --max-level 4 --only partial` lists the creatures of a book or campaign
+  - `node scripts/query-creatures.mjs --shared "Strength of Thousands" --limit 20` (what is left, by how many creatures wait for it; `finishes` counts those with nothing else left; `--shared all` for the whole game)
+  - `--set "Pixie: Sprinkle Pixie Dust" --status done`, or `--set "Trample"` for a spell or a glossary ability every creature shares, which counts only where the engine check has no answer. Findings are in `scripts/creature-findings.json`.
+  - done = it played with nothing left over; partial = it played, and the note says what did not; unchecked = the game reads or names it, but nobody has compared all of its text; missing = nothing plays it. A creature is done when all its parts are.
+  - Asking about everything takes about a minute and four cores the first time after a code change; one creature or campaign takes seconds.
 - **Large runtime & review catalogs (`runtime-*.json`, `primitive-spell-program-reviews.json`, etc.):**
   - `node scripts/query-compendium.mjs --list`
   - `node scripts/query-compendium.mjs --catalog runtime-spell-save-rules --name "Fireball" --full`

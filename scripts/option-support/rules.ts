@@ -26,11 +26,7 @@ import type {Combatant, SpellcasterProfile} from '../../src/types/pf2e';
 import {mechanicalSentences, textCoverage} from '../owned-text-coverage.mjs';
 import {noCombatMechanics} from '../campaign-census-equipment.mjs';
 import type {LiveCode} from './live-code';
-import {ownedCheckDegree, ownedCheckModifiers, type OwnedCheck} from '../../src/lib/rules/imports/ownedCheckRules';
-import {ownedRuleDefenses} from '../../src/lib/rules/imports/ownedDefenseRules';
-import {ownedRuleSenseRange} from '../../src/lib/rules/imports/ownedSenseRules';
-import {ownedCriticalSpecialization} from '../../src/lib/rules/imports/ownedStrikeRules';
-import {ownedRuleSpeed} from '../../src/lib/rules/imports/ownedSpeedRules';
+import {standingRules} from './standing-rules';
 import {classifyImportedFeat} from '../../src/lib/pf2eCompendium';
 
 type Compiled = {sourceId: string; status: string};
@@ -61,28 +57,16 @@ const SETTLED_CLAUSES = [
 ];
 /** Ancestry feats whose published rules the standing readers play without any code naming them: a Speed, a sense, a
  * resistance, or a check or save that comes out differently for an owner than for the same hero without the feat. */
-const SPEEDS = ['burrow', 'climb', 'fly', 'swim'] as const, SENSES = ['bloodsense', 'echolocation', 'lifesense', 'scent', 'tremorsense'] as const;
-const CHECKS: readonly Pick<OwnedCheck, 'kind' | 'statistic'>[] = [
-  ...(['fortitude', 'reflex', 'will'] as const).map((statistic) => ({kind: 'save' as const, statistic})),
-  ...(['acrobatics', 'arcana', 'athletics', 'crafting', 'deception', 'diplomacy', 'intimidation', 'medicine', 'nature', 'occultism', 'performance', 'religion', 'society', 'stealth', 'survival', 'thievery'] as const)
-    .map((statistic) => ({kind: 'skill' as const, statistic})),
-  {kind: 'perception', statistic: 'perception'},
-];
 function standingRulesPlay(name: string, rules: readonly unknown[] = []): boolean {
   if (!rules.length) return false;
   const entry = lookupCompendiumFeat(name)!, kin = entry.t.map((t) => t.toLowerCase().replaceAll('-', ' '));
   const ancestry = BUILDER_ANCESTRIES.find((a) => kin.includes(a.name.toLowerCase()))?.name;
   const heritage = ancestry ? '' : BUILDER_ANCESTRIES[0].heritages.find((h) => kin.includes(h.name.toLowerCase()))?.name ?? '';
-  const bow = {id: 'bow', name: 'Longbow', group: 'bow', weaponCategory: 'martial', isRanged: true, traits: [], damageType: 'piercing'}, fangs = {...bow, name: 'Fangs', group: 'brawling', weaponCategory: 'unarmed', isRanged: false, traits: ['unarmed']};
   const owner = (feats: readonly string[]) => ({...probe('support-ancestry', 'pc', 0, 20), sourceCharacterId: 'support', className: 'Fighter', playerAncestry: ancestry ?? 'Human', playerHeritage: heritage, speedFt: 25,
     conditions: /self:condition:wounded/.test(JSON.stringify(rules)) ? [{name: 'Wounded', value: 1}] : [],
     feats: feats.map((n) => ({...classifyImportedFeat(n, 'Ancestry', entry.l), slot: 'Ancestry'}))}) as unknown as Combatant;
-  const has = owner([name]), not = owner([]), text = JSON.stringify(rules);
-  const named = (prefix: string) => [...text.matchAll(new RegExp('"' + prefix + ':trait:([a-z-]+)"', 'g'))].map((m) => m[1]);
-  const facts = [{}, {effectTraits: [...new Set([...named('item'), ...named('origin:item')])], originTraits: named('origin'), targetTraits: named('target'), magical: true, spell: true, damaging: false}];
-  const actions = [undefined, ...[...text.matchAll(/"action:([a-z-]+)"/g)].map((m) => m[1])];
-  const play = (o: Combatant) => JSON.stringify([SPEEDS.map((k) => ownedRuleSpeed(o, k)), SENSES.map((k) => ownedRuleSenseRange(o, k)), ownedRuleDefenses(o), [bow, fangs].map((w) => ownedCriticalSpecialization(o, w as never)),
-    CHECKS.map((c) => facts.map((f) => actions.map((action) => [ownedCheckModifiers(o, {...c, ...f, action}).map((m) => m.value), ownedCheckDegree(o, {...c, ...f, action}, 'success').degree, ownedCheckDegree(o, {...c, ...f, action}, 'criticalFailure').degree])))]);
+  const has = owner([name]), not = owner([]);
+  const play = standingRules(rules);
   return play(has) !== play(not);
 }
 /** A sentence with no number and no rules word is story text. */
