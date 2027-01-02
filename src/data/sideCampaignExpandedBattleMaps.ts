@@ -1,5 +1,15 @@
-import frontierTerritoryMapsSrc from '../assets/images/side_battlemaps_frontier_territories_1797101344331.jpg';
-import wbIconicMapsSrc from '../assets/images/side_battlemaps_wb_iconic_1797101342803.jpg';
+import frontierGoldenfieldsSrc from '../assets/images/side_battlemap_frontier_goldenfields.jpg';
+import frontierGreenveilSrc from '../assets/images/side_battlemap_frontier_greenveil.jpg';
+import frontierSouthernReachSrc from '../assets/images/side_battlemap_frontier_southern_reach.jpg';
+import frontierIronridgeSrc from '../assets/images/side_battlemap_frontier_ironridge.jpg';
+import frontierEmpireRuinsSrc from '../assets/images/side_battlemap_frontier_empire_ruins.jpg';
+import frontierFrostspineSrc from '../assets/images/side_battlemap_frontier_frostspine.jpg';
+import worldBeneathOssuarySrc from '../assets/images/side_battlemap_world_beneath_ossuary.jpg';
+import worldBeneathSporewildSrc from '../assets/images/side_battlemap_world_beneath_sporewild.jpg';
+import worldBeneathInvertedKeepSrc from '../assets/images/side_battlemap_world_beneath_inverted_keep.jpg';
+import worldBeneathEngineworksSrc from '../assets/images/side_battlemap_world_beneath_engineworks.jpg';
+import worldBeneathBlackwaterSeaSrc from '../assets/images/side_battlemap_world_beneath_blackwater_sea.jpg';
+import worldBeneathHollowSunSrc from '../assets/images/side_battlemap_world_beneath_hollow_sun.jpg';
 import type { SideCampaignBattleMapEntry } from './sideCampaignBattleMaps';
 
 export type ExpandedSideCampaignBattleMapId =
@@ -29,8 +39,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Timber Windmill Yard', 'Stone Brook Bridge', 'Wagon Crossroads', 'Split-Rail Fence Cover'],
-    src: frontierTerritoryMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 0, row: 0 },
+    src: frontierGoldenfieldsSrc,
   },
   'frontier-greenveil': {
     id: 'frontier-greenveil',
@@ -42,8 +51,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Druid Standing-Stone Circle', 'Dense Canopy Flanks', 'Winding Forest Creek', 'Fallen Timber Cover'],
-    src: frontierTerritoryMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 1, row: 0 },
+    src: frontierGreenveilSrc,
   },
   'frontier-southern-reach': {
     id: 'frontier-southern-reach',
@@ -55,8 +63,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Timber Ferry Piers', 'Mid-River Sandbar Shoal', 'Stone Watchpost', 'Supply Wagon Barricade'],
-    src: frontierTerritoryMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 2, row: 0 },
+    src: frontierSouthernReachSrc,
   },
   'frontier-ironridge': {
     id: 'frontier-ironridge',
@@ -68,8 +75,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Switchback Ore Rails', 'Terraced Canyon Ledges', 'Minehead Scaffolding', 'Mine-Tunnel Chokepoints'],
-    src: frontierTerritoryMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 0, row: 1 },
+    src: frontierIronridgeSrc,
   },
   'frontier-empire-ruins': {
     id: 'frontier-empire-ruins',
@@ -81,8 +87,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Triumphal Marble Arch', 'Toppled Pillar Cover', 'Cracked Mosaic Plaza', 'Collapsed Colonnade Flanks'],
-    src: frontierTerritoryMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 1, row: 1 },
+    src: frontierEmpireRuinsSrc,
   },
   'frontier-frostspine': {
     id: 'frontier-frostspine',
@@ -94,8 +99,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Jagged Glacier Crevasses', 'Snow-Capped Granite Cover', 'Narrow Alpine Defile', 'Pine Ridge High Ground'],
-    src: frontierTerritoryMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 2, row: 1 },
+    src: frontierFrostspineSrc,
   },
   'world-beneath-ossuary': {
     id: 'world-beneath-ossuary',
@@ -107,8 +111,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Sunken Reliquary Dais', '8 Marble Sarcophagi Cover', 'Candlelit Bone Alcoves', 'Processional Center Aisle'],
-    src: wbIconicMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 0, row: 0 },
+    src: worldBeneathOssuarySrc,
   },
   'world-beneath-sporewild': {
     id: 'world-beneath-sporewild',
@@ -120,8 +123,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Raised Mycelium Walkways', 'Luminous Spore Basins', 'Giant Mushroom Cover Caps', 'Three-Way Root Junction'],
-    src: wbIconicMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 1, row: 0 },
+    src: worldBeneathSporewildSrc,
   },
   'world-beneath-inverted-keep': {
     id: 'world-beneath-inverted-keep',
@@ -133,8 +135,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Twin Brass Plumb-Weights', 'Suspended Bastion Deck', '3 Riveted Iron Bridges', 'Sheer Cavern Abyss'],
-    src: wbIconicMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 2, row: 0 },
+    src: worldBeneathInvertedKeepSrc,
   },
   'world-beneath-engineworks': {
     id: 'world-beneath-engineworks',
@@ -146,8 +147,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Interlocking Brass Gears', '4 Pressurized Steam Vents', 'Perimeter Iron Catwalks', 'Central Turbine Axle'],
-    src: wbIconicMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 0, row: 1 },
+    src: worldBeneathEngineworksSrc,
   },
   'world-beneath-blackwater-sea': {
     id: 'world-beneath-blackwater-sea',
@@ -159,8 +159,7 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['6 Moored Ferry Barges', 'Twin Timber Jetties', 'Lantern-Lit Cavern Quay', 'Deep Sunless Sea Drop'],
-    src: wbIconicMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 1, row: 1 },
+    src: worldBeneathBlackwaterSeaSrc,
   },
   'world-beneath-hollow-sun': {
     id: 'world-beneath-hollow-sun',
@@ -172,7 +171,6 @@ export const EXPANDED_SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<
     gridRows: 24,
     scaleFeet: 5,
     features: ['Radiant Solar Prism Core', '6 Marble Causeway Spokes', 'Engraved Calibration Ring', 'Daylight Vault Rim'],
-    src: wbIconicMapsSrc,
-    atlasCell: { cols: 3, rows: 2, col: 2, row: 1 },
+    src: worldBeneathHollowSunSrc,
   },
 };

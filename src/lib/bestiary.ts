@@ -63,6 +63,8 @@ export function ownedEnemyPlacement(actor:Pick<Combatant,'id'|'side'|'sourceEnem
 export function enemyCreatureSize(enemy:Pick<EnemyStatblock,'size'|'compendiumId'|'traits'>){
  return normalizeCreatureSize(enemy.size)??(enemy.compendiumId?normalizeCreatureSize(lookupCreature(enemy.compendiumId)?.size):undefined)??normalizeCreatureSize(enemy.traits.find(t=>normalizeCreatureSize(t)!==undefined))??'Medium';
 }
+/** What `placeFoes` needs to know about a creature: the room it takes and whether deep water suits it. */
+export const foeBody=(c:Pick<EnemyStatblock,'size'|'compendiumId'|'traits'>):{size?:string;swims:boolean}=>({size:enemyCreatureSize(c),swims:c.traits.some(t=>['aquatic','amphibious','water'].includes(t.toLowerCase()))});
 export function searchCreatures(o:{query?:string;minLevel?:number;maxLevel?:number;trait?:string;limit?:number}={}){
  const q=o.query?.trim().toLowerCase();
  return creatures.filter(c=>(o.minLevel===undefined||c.level>=o.minLevel)&&(o.maxLevel===undefined||c.level<=o.maxLevel)&&(!o.trait||c.traits.includes(o.trait.toLowerCase()))&&(!q||[c.name,c.source,...c.traits].some(v=>v.toLowerCase().includes(q)))).slice(0,o.limit??creatures.length);

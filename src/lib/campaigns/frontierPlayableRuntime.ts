@@ -7,8 +7,10 @@ import defensesRaw from '../../data/campaigns/beyond-the-frontier/defenses.json'
 import endingsRaw from '../../data/campaigns/beyond-the-frontier/frontier-defenses-and-endings.json';
 import regionsRaw from '../../data/campaigns/beyond-the-frontier/regions.json';
 import { FRONTIER_BATTLE_MAPS, type SideCampaignBattleMapEntry } from '../../data/sideCampaignBattleMaps';
-import type { CharacterSheet, CombatEncounterData, EnemyStatblock, GridTile } from '../../types/pf2e';
-import { instantiateCreature, searchCreatures } from '../bestiary';
+import type { CharacterSheet, CombatEncounterData, EnemyStatblock } from '../../types/pf2e';
+import { redrawnMap } from '../../data/redrawnBattleMapTerrain';
+import { placeFoes } from '../rules/combat/spawnPlacement';
+import { foeBody, instantiateCreature, searchCreatures } from '../bestiary';
 import { buildDefaultTournamentParty, scalePartyForCircuitLevel } from './tournament/tournamentCareerStore';
 import { getFrontierMysteryBuffs } from './frontierMysteries';
 
@@ -311,22 +313,6 @@ export function resolveFrontierBattleMapForRegion(regionId: string, isSiege: boo
   return FRONTIER_BATTLE_MAPS.find((m) => m.id === mapId) ?? FRONTIER_BATTLE_MAPS[0];
 }
 
-function buildFrontierGridTiles(): GridTile[] {
-  const tiles: GridTile[] = [];
-  for (let y = 0; y < 14; y += 1) {
-    for (let x = 0; x < 18; x += 1) {
-      const isObstacle = (x === 5 && y === 4) || (x === 12 && y === 9) || (x === 9 && y === 6);
-      const isDifficult = (x >= 7 && x <= 10 && y >= 5 && y <= 8 && !isObstacle);
-      tiles.push({
-        x,
-        y,
-        terrain: isObstacle ? 'wall' : isDifficult ? 'difficult' : 'open',
-      });
-    }
-  }
-  return tiles;
-}
-
 function pickPublishedFoesForLevel(
   targetLevel: number,
   preferredTraits: readonly string[],
@@ -343,23 +329,16 @@ function pickPublishedFoesForLevel(
   });
   const picked = scored.slice(0, Math.max(1, count));
   const fallbackPool = picked.length > 0 ? picked : searchCreatures({ minLevel: -1, maxLevel: 3 }).filter((c) => c.strikes.length > 0);
-  const spawns = [
-    { x: 12, y: 3 },
-    { x: 14, y: 6 },
-    { x: 13, y: 10 },
-    { x: 10, y: 2 },
-  ];
   const out: EnemyStatblock[] = [];
   for (let i = 0; i < count; i += 1) {
     const rec = fallbackPool[i % fallbackPool.length];
     if (!rec) break;
-    const sp = spawns[i % spawns.length];
     out.push(
       instantiateCreature({
         compendiumId: rec.id,
         id: `frontier-foe-${i + 1}-${rec.id.slice(0, 8)}`,
-        spawnX: sp.x,
-        spawnY: sp.y,
+        spawnX: 0,
+        spawnY: 0,
         tokenColor: i === 0 ? '#D4A24C' : '#B91C1C',
       }),
     );
@@ -373,7 +352,6 @@ export function compileFrontierEncounter(
     kind: 'expedition' | 'siege';
     siteId?: string;
     defenseId?: string;
-    resolvedMapImageUrl?: string | null;
   },
 ): {
   encounter: CombatEncounterData;
@@ -389,6 +367,9 @@ export function compileFrontierEncounter(
   const battleMap = resolveFrontierBattleMapForRegion(regionId, isSiege);
   const traits = isSiege ? ['humanoid', 'beast', 'undead'] : (REGION_FOE_TRAITS[site.regionId] ?? ['humanoid', 'beast']);
   const enemies = pickPublishedFoesForLevel(targetLevel, traits, isSiege ? 4 : 3);
+  const ground = redrawnMap(battleMap.id);
+  const spots = placeFoes(enemies.map(foeBody), { gridWidth: 18, gridHeight: 24, ...ground, terrainTiles: ground.terrainTiles ?? [] });
+  const placed = enemies.map((foe, i) => ({ ...foe, ...spots[i] }));
 
   const buffs = getFortCombatBuffs(state);
   const totalTempHp = buffs.expeditionTempHp + (isSiege ? buffs.siegeBonusTempHp : 0);
@@ -404,20 +385,16 @@ export function compileFrontierEncounter(
     title: isSiege ? `Siege Defense — ${defense.id.replace(/-/g, ' ')}` : `Expedition — ${site.name}`,
     description: isSiege ? defense.objective : site.challenge,
     gridWidth: 18,
-    gridHeight: 14,
+    gridHeight: 24,
     subtitle: battleMap.subtitle,
     severity: isSiege ? 'Severe' : 'Moderate',
     ambientLight: 'bright',
-    terrainTiles: buildFrontierGridTiles(),
-    enemies,
-    pcSpawns: [
-      { x: 2, y: 4 },
-      { x: 2, y: 6 },
-      { x: 2, y: 8 },
-      { x: 3, y: 10 },
-    ],
+    terrainTiles: ground.terrainTiles,
+    enemies: placed,
+    pcSpawns: ground.pcSpawns,
+    ...(ground.lightSources ? { lightSources: ground.lightSources } : {}),
     xpReward: isSiege ? 120 : 80,
-    backgroundMapUrl: opts.resolvedMapImageUrl || battleMap.src,
+    backgroundMapUrl: battleMap.src,
   };
 
   return { encounter, buffedParty, battleMap, targetLabel };

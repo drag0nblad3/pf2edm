@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import type { CharacterSheet } from '../../types/pf2e';
-import { useBattleMapImageSrc } from '../../data/sideCampaignExpansionArtAtlas';
 import { useTournamentRivalSprite } from '../../data/tournamentRivalSpriteAtlas';
 import type {
   PostMatchBoxScore,
@@ -56,7 +55,7 @@ export const TaleOfTheTapeModal: React.FC<TaleOfTheTapeModalProps> = ({
   onCancel,
 }) => {
   const [showTwistZones, setShowTwistZones] = useState(true);
-  const mapSrc = useBattleMapImageSrc(briefing.battleMap);
+  const mapSrc = briefing.battleMap.src;
 
   const wearColor =
     briefing.wear.tier === 3
