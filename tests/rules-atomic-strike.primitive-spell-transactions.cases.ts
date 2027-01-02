@@ -743,8 +743,8 @@ for(const rank of [3,4])for(const critical of [false,true]){
  assert.equal(initialMushroom.filter(s=>s.primitive==='composition.branch').length,3);
  const sea=primitiveSpellData.records.find(r=>r.name==='Sea of Thought')!;
  const seaProfiles:Record<string,unknown>=sea.profiles;
- assert.deepEqual(Object.keys(seaProfiles),['3']);
- assert.deepEqual(seaProfiles['3'],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:10,unit:'round'}}}]);
+ assert.deepEqual(Object.keys(seaProfiles),['3','4','5','6','7','8','9','10']);
+ assert.deepEqual(seaProfiles['3'],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,contact:{entry:'spells:tSosbMsftXcRaQgT',rank:3},duration:{value:10,unit:'round'}}}]);
  for(const [name,ranks] of [['Web',['2','3']],['Antlion Trap',['3','4']]] as const){
   const row=primitiveSpellData.records.find(r=>r.name===name)!;
   assert.ok('delayedAreaSaves' in row&&row.delayedAreaSaves===true);

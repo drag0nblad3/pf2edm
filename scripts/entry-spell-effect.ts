@@ -217,14 +217,21 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
 
 /** Words of a whole benefit that its linked effect leaves out: it wears away as its
  * target is struck, or gives a body that is hard to see. */
-function besideRules(text:string):{text:string;wears?:SpellGrant;grants:readonly SpellGrant[];unplayed:readonly string[]}{
- let wears:SpellGrant|undefined;const grants:SpellGrant[]=[],unplayed:string[]=[];
+function besideRules(text:string):{text:string;wears?:SpellGrant;dismissible?:true;doubleLeapText?:string;grants:readonly SpellGrant[];unplayed:readonly string[]}{
+ let wears:SpellGrant|undefined,dismissible:true|undefined,doubleLeapText:string|undefined;const grants:SpellGrant[]=[],unplayed:string[]=[];
  const left=text.replace(/ ?Each time the target is hit by an? ([a-z]+), ([a-z]+), or ([a-z]+) attack, [a-z ]+['’]s duration decreases by (\d+) minutes?\./,(_,...m:string[])=>{wears={on:'hit',damageTypes:m.slice(0,3),seconds:Number(m[3])*60};return '';})
   .replace(/ ?Each time the target takes damage to which (?:the spell|[a-z ]+) grants resistance(?: or weakness)?, reduce the duration(?: of the spell)? by (\d+) minutes?\./,(_,n:string)=>{wears={on:'damage',seconds:Number(n)*60};return '';})
   .replace(/The target becomes Concealed, has no scent, and can['’]t bleed\. They gain/,()=>{grants.push({kind:'concealed'},{kind:'damage-defense',defense:'immunity',damageType:'bleed',value:1});unplayed.push('The target has no scent.');return 'The target gains';})
   .replace(/, has no scent, and can['’]t bleed\./,()=>{grants.push({kind:'damage-defense',defense:'immunity',damageType:'bleed',value:1});unplayed.push('The target has no scent.');return '.';})
+  .replace(/ ?You can['’]t drop your weapon\./,()=>{grants.push({kind:'cannot-drop-weapon'});return '';})
+  .replace(/ ?Your hunted prey can['’]t be undetected by you as long as it['’]s within your scent range\./,()=>{grants.push({kind:'hunts-by-scent'});return '';})
+  .replace(/ ?You can Dismiss (?:the|this) spell\./,()=>{dismissible=true;return '';})
+  .replace(/ ?Your wings cast bright light in an? (\d+)-foot radius\./,(_,r:string)=>{grants.push({kind:'bright-light',radiusFt:Number(r)});return '';})
+  .replace(/Wings of pure light/,'Wings')
+  .replace(/ ?When this spell['’]s duration would end, if you['’]re still flying, you float to the ground, as Gentle Landing\./,()=>{grants.push({kind:'gentle-landing-on-end'});return '';})
+  .replace(/ and double the distance you Leap\b/,(_m,offset:number)=>{doubleLeapText=text.slice(0,offset);return '';})
   .replace(/\bThe resistances and weaknesses (increase by \d+)\./,'The resistances $1, and the weaknesses $1.');
- return {text:left,...(wears?{wears}:{}),grants,unplayed};
+ return {text:left,...(wears?{wears}:{}),...(dismissible?{dismissible}:{}),...(doubleLeapText!==undefined?{doubleLeapText}:{}),grants,unplayed};
 }
 /** Marks a running spell whose benefit the engine plays itself. */
 export const SPELL_PRESENCE='SpellPresence';
@@ -257,7 +264,7 @@ export function grantsOf({predicate,fromEquipment,...rule}:Readonly<Record<strin
 /** Statistics whose conditional bonuses the owned check reader adds. */
 const checks=[...saves,...saves.map(s=>s+'-dc'),'saving-throw','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','lore-skill-check','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
 /** Whether every fact a predicate asks for is one those readers can know. */
-const knowable=(p:unknown):boolean=>typeof p==='string'?/^(?:action|item:trait|inflicts):[a-z-]+$|^(?:unarmed|item:category:unarmed|check:type:saving-throw)$/.test(p):
+const knowable=(p:unknown):boolean=>typeof p==='string'?/^(?:action|item:trait|inflicts|parent:origin:trait):[a-z-]+$|^(?:unarmed|item:category:unarmed|check:type:saving-throw)$/.test(p):
  Array.isArray(p)?p.every(knowable):!!p&&typeof p==='object'&&Object.entries(p).every(([op,x])=>['or','and','not','nor'].includes(op)&&knowable(x));
 /** Statistics the readers of running spells' plain modifiers add. */
 const running=['weapon-attack-roll','unarmed-attack-roll','weapon-damage','unarmed-damage','spell-attack','spell-dc'];
@@ -269,6 +276,7 @@ function playedAsPublished(rule:Rule):boolean{
  const {key,value,predicate,type}=rule,to=[rule.selector].flat().map(String);
  if(key==='ItemAlteration')return alters.includes(String(rule.property))&&(rule.itemId==='xxxxxxFISTxxxxxx'||rule.itemId==='{item|id}'||['["item:category:unarmed"]','["item:slug:xxxxxxFISTxxxxxx"]'].includes(JSON.stringify(predicate)));
  if(predicate!==undefined&&!knowable(predicate))return false;
+ if(key==='AdjustStrike')return rule.mode==='add'&&rule.property==='traits'&&(value==='holy'||value==='unholy');
  if(key==='RollOption')return predicate===undefined&&rule.option==='self:condition:off-guard:ignore:flanking';
  if(key==='AdjustDegreeOfSuccess')return to.every(s=>checks.includes(s))&&!!rule.adjustment&&typeof rule.adjustment==='object'&&!Array.isArray(rule.adjustment);
  if(key==='Sense')return ['scent','tremorsense'].includes(to[0])?typeof rule.range==='number'&&rule.acuity==='imprecise':rule.range===undefined&&['low-light-vision','greater-darkvision'].includes(to[0]);
@@ -302,7 +310,10 @@ export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,
  // A save the data names and the text never asks of an ally is not one (Rude Awakening).
  const stray=system.target?.value==='1 allied creature'&&!new RegExp(String(system.defense?.save?.statistic),'i').test(text);
  if(system.defense&&!stray||Object.keys(system.damage??{}).length||(system.traits?.value??[]).some((t:string)=>t==='attack'||t==='polymorph'&&!native))return {refused:'does more than grant a benefit'};
- const beside=besideRules(text),read=readSpellEffect(spell,effect,beside.text,accepted);
+ const beside=besideRules(text);
+ const brightLight=beside.grants.find(g=>g.kind==='bright-light')?.radiusFt;
+ const litEffect=typeof brightLight==='number'?{...effect,system:{...effect.system,rules:(effect.system.rules??[]).filter((r:Record<string,unknown>)=>!(r.key==='TokenLight'&&(r.value as {bright?:unknown}|undefined)?.bright===brightLight))}}:effect;
+ const read=readSpellEffect(spell,litEffect,beside.text,accepted);
  if('refused' in read)return read;
  // Vitality heals only the living, and void only those it can heal.
  const heals=system.traits.value.includes('vitality')?'living':system.traits.value.includes('void')?'void-healing':'any',ranks:Json[]=[],differs=new Set(read.differs);
@@ -313,11 +324,13 @@ export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,
   differs.delete(said);differs.add('left out: '+said);
   return [];
  });
+ const leapChoice=beside.doubleLeapText!==undefined&&read.ranks[0]?.choices?.length?read.ranks[0].choices.map(c=>({key:c.key,at:beside.doubleLeapText!.lastIndexOf(c.label)})).filter(x=>x.at>=0).sort((a,b)=>b.at-a.at)[0]?.key:undefined;
+ const sharedLeap:SpellGrant[]=beside.doubleLeapText!==undefined&&!leapChoice?[{kind:'double-leap-distance'}]:[];
  for(const {rank,seconds:length,rules,choices,reach} of read.ranks)
   // A pick whose own rule nobody plays is not offered.
-  ranks.push({rank,seconds:length,...(length===seconds.preparation?{untilPreparations:true}:{}),...(reach?{reach:{...reach}}:{}),grants:[...presence,...beside.grants,...give(rules),...(read.unarmored?[{kind:'armor-proficiency',proficiency:'unarmored'}]:[])],...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:give(c.rules)})).filter(c=>c.grants.length||rules.length)}:{})});
+  ranks.push({rank,seconds:length,...(length===seconds.preparation?{untilPreparations:true}:{}),...(reach?{reach:{...reach}}:{}),grants:[...presence,...beside.grants,...sharedLeap,...give(rules),...(read.unarmored?[{kind:'armor-proficiency',proficiency:'unarmored'}]:[])],...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:[...give(c.rules),...(c.key===leapChoice?[{kind:'double-leap-distance'}]:[])]})).filter(c=>c.grants.length||rules.length)}:{})});
  if(ranks.some(r=>{const at=r as unknown as {grants:[];choices?:{grants:[]}[]};return !at.grants.length&&!at.choices||at.choices?.some(c=>!c.grants.length&&!at.grants.length);}))return {refused:'grants nothing: '+[...differs].join(' ')};
  // The primitive spell programs already play a spell that only gives temporary Hit Points.
  if(ranks.every(r=>JSON.stringify(r).split('"kind":').slice(1).every(g=>g.startsWith('"rule","rule":{"key":"TempHP"'))))return {refused:'only temporary Hit Points'};
- return {data:{...recipient,...(system.duration.sustained?{sustained:true}:{}),...(beside.wears?{wears:beside.wears}:{}),ranks},unplayed:[...beside.unplayed,...read.unplayed],differs:[...differs]};
+ return {data:{...recipient,...(system.duration.sustained?{sustained:true}:{}),...(beside.dismissible?{dismissible:true}:{}),...(beside.wears?{wears:beside.wears}:{}),ranks},unplayed:[...beside.unplayed,...read.unplayed],differs:[...differs]};
 }

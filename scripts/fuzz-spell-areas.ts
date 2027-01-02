@@ -9,7 +9,7 @@ import {compiledAreaSpellRequest,executeCompiledEffectSpell} from '../src/lib/ru
 import {dispatchCombatAction,initialCombatantSnapshot,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import type {GroundGeometry} from '../src/lib/rules/integration/groundMovement';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
-import {sustainTerrainRequest} from '../src/lib/rules/integration/terrainSustain';
+import {dismissTerrainRequest,sustainTerrainRequest} from '../src/lib/rules/integration/terrainSustain';
 import {terrainConcealmentZones} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {resolveCastVariant} from '../src/lib/rules/integration/spellCastVariants';
@@ -22,7 +22,7 @@ import {checkRepeatedAreaEntry,repeatsArea} from './fuzz-repeated-areas';
 import {countedDocs,degreeOf,penaltiesOf,published,type PublishedRank,spanForCaster,spanOf} from './fuzz-spell-saves';
 
 type Moment='enter'|'start'|'end';
-interface Timing {on:Moment[];initial:boolean;once?:'turn'|'round'|'entry';enemies:boolean;apart:boolean;difficult:boolean;hides:boolean;/** Who shrugs it off, by a damage type. */spares?:string;rounds:number;sustained:boolean;brief:boolean}
+interface Timing {on:Moment[];initial:boolean;once?:'turn'|'round'|'entry';enemies:boolean;apart:boolean;difficult:boolean;hides:boolean;dismissible:boolean;/** Who shrugs it off, by a damage type. */spares?:string;rounds:number;sustained:boolean;brief:boolean}
 const words=(html:string)=>html.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 function timing(doc:SourceDoc):Timing{
  const text=words(doc.system.description.value),meeting=text.split(/(?<=[.!?]) /).filter(s=>/\b(?:start|begin|end)(?:s|n?ing)? (?:its|their) turn/.test(s)).join(' '),length=/^(\d+) (round|minute)/.exec(doc.system.duration.value);
@@ -30,12 +30,14 @@ function timing(doc:SourceDoc):Timing{
  const once=/only once per (turn|round)/.exec(text)?.[1] as 'turn'|'round'|undefined;
  return {on:[...(/\benter(?:s|ing)?\b/.test(meeting)?['enter' as const]:[]),...(/\b(?:start|begin)(?:s|ing)? (?:its|their) turn/.test(meeting)?['start' as const]:[]),...(/\bend(?:s|ing)? (?:its|their) turn/.test(meeting)?['end' as const]:[])],
   initial:briefTerrain||/when (?:it['’]s created|you cast the spell)/i.test(meeting)||/When you Cast the Spell, a burst/.test(text),...(/isn['’]t immune to (\w+) damage/.test(meeting)?{spares:/isn['’]t immune to (\w+) damage/.exec(meeting)![1]}:{}),...(once?{once}:/first time an? \w+ enters [\w ]+ each round/.test(meeting)?{once:'entry' as const}:{}),
-  enemies:/\ban enemy\b/.test(meeting),apart:/other than you/.test(meeting)||JINXES.test(text),difficult:/(?:The (?:area|mud) is|making the area|All surfaces in the area are) difficult terrain\b/.test(text),hides:/become Concealed, and all creatures outside|with the effect of Mist\.|has the effects of Mist\b/.test(text),
+  enemies:/\ban enemy\b/.test(meeting),apart:/other than you/.test(meeting)||JINXES.test(text),difficult:/(?:The (?:area|mud) (?:is|becomes)|making the area|All surfaces in the area are) difficult terrain\b/.test(text),hides:/become Concealed, and all creatures outside|with the effect of Mist\.|has the effects of Mist\b/.test(text),dismissible:/You can Dismiss (?:the|this) \w+\./.test(text),
   rounds:length?Number(length[1])*(length[2]==='minute'?10:1):1,sustained:doc.system.duration.sustained===true,brief:/ this turn\./.test(text)};
 }
 const CONTINUES=/ Any creature that ends its turn in the storm takes @Damage\[\(floor\(@item\.level\/(\d+)\)\)\[\w+\]\] damage\./;
 /** "On a failure, it takes a –10-foot circumstance penalty to its Speeds …, and on a critical failure, it's also Immobilized for 1 round." */
 const ENTANGLES=/ On a failure, it takes a –(\d+)-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it's also (@UUID\[[^\]]*\.Immobilized\]) for 1 round\./;
+/** "On a failure, it takes a –10-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it is also knocked Prone." */
+const SLOWS_IN_AREA=/ On a failure, it takes a –(\d+)-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it is also knocked (@UUID\[[^\]]*\.Prone\])\./;
 /** "Must succeed at a Will save or roll twice on their first attack roll that round and take the lower result. … a failure … takes 1d6 void damage." */
 const JINXES=/ or roll twice on their first attack roll that round and take the lower result\. If an attack roll modified in this way results in a failure, the creature that rolled the failed attack takes (\d+)(d\d+) (\w+) damage\./;
 function jinxAt(doc:SourceDoc,rank:number):{formula:string;type:string}|undefined{
@@ -58,6 +60,11 @@ function result(doc:SourceDoc,rank:number,level:number):PublishedRank{
  if(held){
   const read=published({...doc,system:{...doc.system,description:{...doc.system.description,value:'<p>Meets it.</p><p><strong>Success</strong> Nothing.</p><p><strong>Failure</strong> Nothing.</p><p><strong>Critical Failure</strong> Becomes '+held[2]+' for 1 round.</p>'}}},rank,level);
   return {...read,degrees:read.degrees.map((d,i)=>i<2?{...d,conditions:{...d.conditions,'Escape-bound Speed Penalty':'/'}}:d)} as PublishedRank;
+ }
+ const slowedArea=SLOWS_IN_AREA.exec(doc.system.description.value);
+ if(slowedArea){
+  const read=published({...doc,system:{...doc.system,description:{...doc.system.description,value:'<p>Meets it.</p><p><strong>Success</strong> Nothing.</p><p><strong>Failure</strong> Nothing.</p><p><strong>Critical Failure</strong> Becomes '+slowedArea[2]+'.</p>'}}},rank,level);
+  return {...read,degrees:read.degrees.map((d,i)=>i<2?{...d,conditions:{...d.conditions,'Speed Penalty':'/'}}:d)} as PublishedRank;
  }
  const short=/must succeed at an? \w+ (?:save|saving throw) or become ((?:@UUID\[[^\]]*\]|[^.(@])+)(?: ?\(or ((?:@UUID\[[^\]]*\]|[^.()@])+) on a critical failure\))?\./.exec(doc.system.description.value);
  // The save of a cloud that says "with a Fortitude save" has its own results below; anything unpublished here is manual.
@@ -85,12 +92,13 @@ export function checkSpellAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
 }
 function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials:number):ReactionResult{
  const {system}=doc,when=timing(doc),base=Number(system.level.value),traits:string[]=system.traits.value,focus=traits.includes('focus'),tradition=(system.traits.traditions?.[0]??'divine') as 'occult',cost=Number(system.time.value) as 1|2|3;
- const shape=system.area.type as 'burst'|'cone'|'line'|'emanation',squares=system.area.value/5,reach=shape==='burst'?parseInt(system.range.value,10):0,save=system.defense?.save.statistic as 'fortitude'|'reflex'|'will'|undefined,dc=30,continues=CONTINUES.exec(system.description.value);
+ const shape=system.area.type as 'burst'|'cone'|'line'|'emanation',reach=shape==='burst'?parseInt(system.range.value,10):0,save=system.defense?.save.statistic as 'fortitude'|'reflex'|'will'|undefined,dc=30,continues=CONTINUES.exec(system.description.value);
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:140,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=new Map();
  const failures:string[]=[],seen=new Set<string>();
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
   const roll=(n:number)=>Math.floor(random.next()*n),span=11-base,rank=base+trial%span,level=rank*2-1,wanted=trial%4,face=(trial*7)%20,natural=face+1,bonus=dc-10+[-15,-5,5,15][wanted]-roll(3);
+  const squares=(system.area.value+(system.heightening?.type==='interval'&&system.heightening.area?Math.floor((rank-base)/system.heightening.interval)*system.heightening.area:0))/5;
   const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1,actions=roll(6)?3:roll(cost),far=shape==='burst'&&!roll(8),spent=!roll(8),lazy=when.sustained&&!roll(3),higher=!roll(4),spared=!!when.spares&&!roll(3),airborne=shape==='burst'&&!!save&&!roll(3);
   const label=entry.sourceId+' #'+trial+' rank '+rank+', '+natural+'+'+bonus+(lazy?', not Sustained':'')+(actions<3?', '+actions+' actions':'')+(far?', far':'')+(spent?', nothing left':'');
   try{
@@ -99,7 +107,7 @@ function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
    if(!spell||spell.manualOnly)throw Error('the game has no live spell');
    const saves={fortitude:-50,reflex:-50,will:-50,...(save?{[save]:bonus}:{})} as Combatant['saves'],body=(id:string,over:Partial<Combatant>)=>person({id,level:higher?rank*2+1:rank*2,currentHp:health,maxHp:health,saves,y:row,actionsRemaining:3,speedFt:25,...over} as Partial<Combatant>);
    // The caster stands at 5. A burst lies over them now and then.
-   const near=shape==='burst'&&!roll(2),aim=far?5+reach/5+squares+2:near?7+roll(Math.max(1,squares-2)):Math.min(5+reach/5,5+squares+3),low=shape==='burst'?aim-squares:shape==='line'||shape==='cone'?6:5-squares,high=shape==='burst'?aim+squares-1:shape==='line'||shape==='cone'?5+squares:5+squares;
+   const near=shape==='burst'&&!roll(2),aim=far?5+reach/5+squares+2:near?Math.max(squares,7+roll(Math.max(1,squares-2))):Math.min(5+reach/5,Math.max(squares,5+squares+3)),low=shape==='burst'?aim-squares:shape==='line'||shape==='cone'?6:5-squares,high=shape==='burst'?aim+squares-1:shape==='line'||shape==='cone'?5+squares:5+squares;
    const inside=(c:{x:number;y:number})=>c.x>=low&&c.x<=high,me=body(meId,{sourceCharacterId:'caster',side:'pc',level,x:5,actionsRemaining:actions,freeHands:2,
     spellcasters:[{name:'Fuzz',tradition:focus?'arcane':tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:dc,slotsMax:{[rank]:2},slotsUsed:spent&&!focus?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[]});
    const people=[me,body('foe',{side:'enemy',x:high+roll(2)}),body('ally',{side:'pc',...(spared?{immunities:[when.spares!]}:{}),...(airborne?{zFt:5}:{}),...(shape==='line'||shape==='cone'?{x:high-6}:{x:high-2,y:row-1})}),body('outside',{side:'enemy',x:high+10})],option=buildCastOptions({...me,focusPointsCurrent:focus?2:0}).find(o=>o.spell.name===doc.name);
@@ -139,7 +147,17 @@ function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
      if(show(has)!==show(want))throw Error(text+': '+labels[degree]+' gave '+c.id+' '+show(has)+', published '+show(want));
      const slowed=ENTANGLES.exec(doc.system.description.value);
      for(const x of slowed?c.conditions:[])if(x.spellDC!==dc||!x.escapeBound||(x.name==='Immobilized'?undefined:-Number(slowed![1]))!==x.conditionSpeedPenaltyFt)throw Error(text+': '+x.name+' is not what an Escape against '+dc+' ends');else if((x.name!=='Immobilized')!==!!x.endsOutsideArea)throw Error(text+': '+x.name+' does not end as published');
+     const areaSlowed=SLOWS_IN_AREA.exec(doc.system.description.value);
+     for(const x of areaSlowed?c.conditions.filter(k=>k.name==='Speed Penalty'):[])if(x.escapeBound||!x.endsOutsideArea||!x.penalizesAllSpeeds||x.conditionSpeedPenaltyFt!==-Number(areaSlowed![1]))throw Error(text+': Speed Penalty did not match published area slow');
      for(const x of c.conditions)if(x.attackMisfortune&&show(x.attackMisfortune)!==show(jinxAt(doc,rank)))throw Error(text+': a failed attack costs '+show(x.attackMisfortune)+', published '+show(jinxAt(doc,rank)));
+     if(/confused actions never include harming you/.test(doc.system.description.value)){
+      const conf=c.conditions.find(x=>x.name==='Confused');
+      if(conf&&(!conf.sparesOrigin||conf.sourceId!==meId))throw Error(text+': Confused did not spare its caster');
+     }
+     if(/spiritsense can['’]t use that imprecise sense while it['’]s dazzled in this way/.test(doc.system.description.value)){
+      const dazz=c.conditions.find(x=>x.name==='Dazzled');
+      if(dazz&&!!dazz.suppressesSpiritsense!==(degree<2))throw Error(text+': Dazzled spiritsense suppression mismatch for '+labels[degree]);
+     }
      const held=penaltiesOf(c,meId),due=met&&!lingers?(outcome.penalties??[]).map(p=>c.id===meId?p.replace('its own turn','1'):p):[];
      if(show(held)!==show(due))throw Error(text+': '+labels[degree]+' left '+c.id+' with '+show(held)+', published '+show(due));
      if(met&&lingers)seen.add('went on');
@@ -164,6 +182,19 @@ function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
    for(let turn=0;turn<48&&(up||turn%4);turn++){
     cleaned();
     const c=who(owner),text='round '+round+', '+owner;
+    if(owner===meId&&up&&round===2){
+     const zone=c.temporaryTerrain?.[0];
+     if(zone){
+      const wantDismiss=when.dismissible&&trial%3===1,probeNonDismiss=!when.dismissible&&trial===0;
+      if(wantDismiss||probeNonDismiss){
+       const r=dispatchCombatAction(initialCombatantSnapshot(state),dismissTerrainRequest('dismiss-'+trial+'-'+round,meId,zone.id),0,{encounter,tileMap,nowSeconds:600+6*(round-1),strike:strike(meId,round)} as unknown as GroundGeometry,fixed),done=r.route.route==='resolver'?r.route.result:undefined;
+       if(wantDismiss){
+        if(done?.status!=='completed'||(r.snapshot.state as Combatant[]).find(x=>x.id===meId)!.actionsRemaining!==2||((r.snapshot.state as Combatant[]).find(x=>x.id===meId)!.temporaryTerrain?.length??0)!==0)throw Error(text+': Dismiss failed '+show(done&&'issues' in done?done.issues:''));
+        state=r.snapshot.state as Combatant[];up=false;seen.add('Dismissed');cleaned();
+       }else if(done?.status==='completed')throw Error(text+': a non-dismissible area was Dismissed');
+      }
+     }
+    }
     if(owner===meId&&when.sustained&&up&&round>1){
      const zone=c.temporaryTerrain?.[0],lapse=lazy&&round>3;
      if(!zone)throw Error(text+': the area is gone');
@@ -199,6 +230,6 @@ function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
    }
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...(save?labels:[]),'too few actions','nothing left','ran out',...(shape==='burst'?['too far']:[]),...(when.on.includes('enter')?['walked in']:[]),...(when.once?['asked only once']:[]),...(continues?['went on']:[]),...(when.sustained?['Sustained','lapsed']:[])];
+ const must=[...(save?labels:[]),'too few actions','nothing left','ran out',...(shape==='burst'?['too far']:[]),...(when.on.includes('enter')?['walked in']:[]),...(when.once?['asked only once']:[]),...(continues?['went on']:[]),...(when.sustained?['Sustained','lapsed']:[]),...(when.dismissible?['Dismissed']:[])];
  return {trials:ran,accepted,disrupted:0,gaps:failures.length?[]:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures:failures.slice(0,4)};
 }

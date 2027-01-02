@@ -202,7 +202,7 @@ export function applyPostSpawnExploration(
       const before=detectionFor(t.conditions,a.id);
       if(before==='observed'||!search&&before!=='undetected')return t;
       const precise=preciseSightPossible(a,t,encounter,tiles,lights,encounter.darknessZones??[]);
-      if(!precise&&!impreciseArchetypeSense(a,t,tiles))return t;
+      if(!precise&&!impreciseArchetypeSense(a,t,tiles,combatants))return t;
       natural??=(d20??rollD20)();
       const check=resolveRolledPerceptionCheck(a,natural,10+getEffectiveSkill(t,'stealth'),{againstActorId:t.id,targetTraits:t.traits,hearingBased:false,visionOnlyPrecise:precise});
       const outcome=seekOutcome(before,check.degree);

@@ -30,7 +30,7 @@ export function primaryCompiledInventory(inventory:PartyCompiledEffects){
  * children and unimplemented recurring lifecycles retain their own boundary. */
 function eligible(state:CompiledEffectState,g:CompiledEffectState['groups'][number],ids:ReadonlySet<string>){
  return !g.auraParent&&g.members.length>0&&g.members.every(m=>(m.kind==='modifier'||m.kind==='damage-defense')&&ids.has(m.entityId))&&
-  !state.modifiers.some(m=>m.groupId===g.id&&m.member.selectors.some(s=>['attack-other-than-origin','reactions-prohibited','vitality-healing-half','save-fortune-grant'].includes(s)));
+  !state.modifiers.some(m=>m.groupId===g.id&&m.member.selectors.some(s=>['attack-other-than-origin','reactions-prohibited','vitality-healing-half','save-fortune-grant','speed-modifiers-locked'].includes(s)));
 }
 export function portableCompiledIssue(value:unknown,party:readonly PortablePartyMember[]):string|undefined{
  try{

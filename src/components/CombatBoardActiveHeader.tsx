@@ -25,7 +25,7 @@ import {sustainTerrainRequest} from '../lib/rules/integration/terrainSustain';
 import {SustainTerrainButtons} from './SustainTerrainButtons';
 import {SustainedGiftControls} from './SustainedGiftControls';
 import {AnimatedTreeButtons} from './AnimatedTreeButtons';
-import { summonSustainReady, sustainConditionChoices, planSustainCondition, dismissSustainChoices, planNativeEffectLifecycle, compiledSustainChoices, planLiveCompiledSustain, eligibleAuraSustain } from '../lib/rules/integration/combatSustain';
+import { summonSustainReady, sustainConditionChoices, planSustainCondition, dismissSustainChoices, planNativeEffectLifecycle, compiledSustainChoices, planLiveCompiledSustain, compiledDismissChoices, planLiveCompiledDismiss, eligibleAuraSustain } from '../lib/rules/integration/combatSustain';
 import {battleMedicineRemedies} from '../lib/rules/integration/nativeBattleMedicine';
 import { medicineChoices } from '../lib/playerRules';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
@@ -164,6 +164,12 @@ export function CombatBoardActiveChoices({context}: {context:TacticalBoardViewCo
                       setCombatants(prev=>planNativeEffectLifecycle(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId,'dismiss')??prev);
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Dismiss '+choice.label,detail:'The selected effect ends.'});
                     }}>Dismiss {choice.label} · {choice.targetName} (1◆)</button>)}
+                    {compiledDismissChoices(combatants,activeCombatant.id).map(choice=><button key={'dismiss:'+choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planLiveCompiledDismiss(combatants,activeCombatant.id,turnOwner.id,choice)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
+                      if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
+                      if(!planLiveCompiledDismiss(combatants,activeCombatant.id,turnOwner.id,choice))return;
+                      setCombatants(prev=>planLiveCompiledDismiss(prev,activeCombatant.id,turnOwner.id,choice)??prev);
+                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Dismiss '+choice.name,detail:choice.recipientName+' is no longer affected.'});
+                    }}>Dismiss {choice.name} · {choice.recipientName} (1◆)</button>)}
                     {sustainConditionChoices(combatants,activeCombatant.id).map((choice,_,all)=><React.Fragment key={choice.key}><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       if(!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId))return;

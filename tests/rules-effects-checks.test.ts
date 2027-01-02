@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {type ConditionEffect,conditionModifiers,effectiveConditions,conditionRestrictions} from '../src/lib/rules/effects/conditions';
 import {actionDisruption,targetingRequirement,sensoryConsequences,resolveConfusionRecovery,breakFascination} from '../src/lib/rules/effects/conditionChecks';
-import {compulsionRestrictions,confusedTarget} from '../src/lib/rules/effects/compulsion';
+import {compulsionRestrictions,confusedExcludedOriginIds,confusedTarget} from '../src/lib/rules/effects/compulsion';
 import {recoverResourcePools} from '../src/lib/rules/resolution/resources';
 import {finishRest,clearWounded} from '../src/lib/rules/effects/vitality';
 const e=(name:string,value?:number):ConditionEffect=>({id:name,name,sourceId:'source',duration:{kind:'until-removed'},value});
@@ -25,6 +25,8 @@ assert.equal(breakFascination([e('fascinated')],true).length,0);
 assert.equal(compulsionRestrictions([e('fleeing')],{id:'open-door',facilitatesEscape:true}).length,0);
 assert.equal(compulsionRestrictions([e('confused')],{id:'react',reaction:true}).length,1);
 assert.equal(confusedTarget(['a','b'],'self',()=>0.9).targetId,'b');
+assert.equal(confusedTarget(['caster','b'],'self',()=>0,confusedExcludedOriginIds([{name:'Confused',sourceId:'caster',sparesOrigin:true}])).targetId,'b');
+assert.equal(confusedTarget(['caster'],'self',()=>0,confusedExcludedOriginIds([{name:'Confused',sourceId:'caster',sparesOrigin:true}])).automaticHit,true);
 assert.equal(confusedTarget([],'self',()=>0).automaticHit,true);
 const restored=recoverResourcePools({focus:{current:0,maximum:3},daily:{current:0,maximum:2}},[{id:'focus',amount:1}]);
 assert.ok(restored.ok);
@@ -257,3 +259,70 @@ const floored=flooredCheck({baseModifier:8,dc:18,minimumDieResult:10},()=>1);
 assert.deepEqual(floored.dice,[1]);assert.equal(floored.natural,10);assert.equal(floored.degree,'success');
 assert.equal(flooredDistribution({baseModifier:8,dc:18,minimumDieResult:10}).counts.failure,0);
 assert.throws(()=>flooredCheck({baseModifier:8,dc:18,minimumDieResult:21},()=>1),RangeError);
+
+import {BRIGHT_LIGHT_RADIUS,DOUBLE_LEAP_DISTANCE,GENTLE_LANDING_ON_END,HUNTS_BY_SCENT} from '../src/lib/rules/effects/compiledEffects';
+import {horizontalLeapDistance} from '../src/lib/rules/combat/jumping';
+import {getTargetVisibilityState,impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
+import {combatLightsForState} from '../src/lib/rules/integration/wispAbilities';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {compiledDismissChoices,planLiveCompiledDismiss} from '../src/lib/rules/integration/combatSustain';
+import {scentSuppressedAt,temporaryTerrainMovementKeys} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+
+// Double Leap distance (Augmented Body: Spring-Loaded Legs) and compiled spell Dismiss.
+const leapBaseActor={...scopedCaster,id:'pc-leaper',side:'pc' as const,speedFt:25,actionsRemaining:3} as Combatant;
+const baseLeap=horizontalLeapDistance(leapBaseActor);
+const augEffects=activateCompiledEffect(emptyCompiledEffects(),{
+ source:{id:'spells:pSepsfCrrAKuwA0N',name:'Augmented Body',kind:'spell',origin:'archive'},
+ duration:{kind:'origin-start-or-elapsed',seconds:60,rounds:10},
+ members:[{id:'spells:pSepsfCrrAKuwA0N/rule:0/double-leap-distance',kind:'modifier',selectors:[DOUBLE_LEAP_DISTANCE],type:'untyped',value:1,predicate:{all:[]},requiresEffectTraits:false}]
+},{id:'aug-app',originId:leapBaseActor.id,recipientId:leapBaseActor.id,clock:{kind:'combat',encounterId:'enc-1',turnOwnerId:leapBaseActor.id,phase:'during-turn',nowSeconds:100}});
+const augActor={...leapBaseActor,compiledEffects:augEffects};
+assert.equal(horizontalLeapDistance(augActor,100),baseLeap*2);
+const dismissChoices=compiledDismissChoices([augActor],augActor.id);
+assert.equal(dismissChoices.length,1);
+const afterDismiss=planLiveCompiledDismiss([augActor],augActor.id,augActor.id,dismissChoices[0]);
+assert.ok(afterDismiss);
+assert.equal(afterDismiss[0].actionsRemaining,2);
+assert.equal(afterDismiss[0].compiledEffects,undefined);
+
+// Keen Smell (HUNTS_BY_SCENT) downgrades Undetected hunted prey within scent range to Hidden.
+const rangerBase={...scopedCaster,id:'pc-ranger',side:'pc' as const,x:0,y:0,zFt:0,huntedPreyId:'npc-prey',senseRanges:{scent:30}} as Combatant;
+const keenEffects=activateCompiledEffect(emptyCompiledEffects(),{
+ source:{id:'spells:SXmEI4kVWVSagK4H',name:'Keen Smell',kind:'spell',origin:'archive'},
+ duration:{kind:'origin-start-or-elapsed',seconds:60,rounds:10},
+ members:[
+  {id:'spells:SXmEI4kVWVSagK4H/rule:0/hunts-by-scent',kind:'modifier',selectors:[HUNTS_BY_SCENT],type:'untyped',value:1,predicate:{all:[]},requiresEffectTraits:false},
+  {id:'spells:SXmEI4kVWVSagK4H/rule:1/published-rule',kind:'modifier',selectors:['published-rule'],type:'untyped',value:1,predicate:{all:[]},requiresEffectTraits:false}
+ ]
+},{id:'keen-app',originId:rangerBase.id,recipientId:rangerBase.id,clock:{kind:'combat',encounterId:'enc-1',turnOwnerId:rangerBase.id,phase:'during-turn',nowSeconds:100}});
+const ranger={...rangerBase,compiledEffects:keenEffects};
+const prey={...scopedTarget,id:'npc-prey',side:'enemy' as const,x:2,y:0,zFt:0,conditions:[{name:'Undetected' as const,vsId:ranger.id}]} as Combatant;
+const visEnc={id:'enc-1',name:'Test',gridWidth:20,gridHeight:20,ambientLight:'bright' as const,enemies:[],pcSpawns:[],terrainTiles:[]} as never;
+const keenVis=getTargetVisibilityState(ranger,prey,visEnc,new Map(),[], [],false,false,100);
+assert.equal(keenVis.state,'hidden');
+assert.match(keenVis.reason??'',/Keen Smell/);
+
+// Ash Cloud: difficult terrain for fliers and scent suppression inside the cloud.
+const ashCaster={...scopedCaster,id:'pc-ash',side:'pc' as const,x:0,y:0,zFt:0,temporaryTerrain:[{id:'ash-zone',sourceId:'spells:23cv1p49NFd0Onng',originId:'pc-ash',encounterId:'enc-1',cells:[{x:0,y:0,elevationFt:0},{x:1,y:0,elevationFt:0}],difficult:false,saveDC:20,duration:{kind:'turns' as const,actorId:'pc-ash',boundary:'start' as const,remaining:10},contact:{entry:'spells:23cv1p49NFd0Onng',rank:2}}]} as Combatant;
+assert.equal(temporaryTerrainMovementKeys([ashCaster],visEnc,new Map(),false)?.has('0,0')??false,false);
+assert.equal(temporaryTerrainMovementKeys([ashCaster],visEnc,new Map(),true)?.has('0,0'),true);
+assert.equal(scentSuppressedAt([ashCaster,ranger],ranger,new Map()),true);
+assert.equal(impreciseArchetypeSense(ranger,prey,new Map(),[ashCaster,ranger,prey]),undefined);
+
+// Angelic Wings: 30-ft bright light projection and Gentle Landing on duration expiry.
+const angelBase={...scopedCaster,id:'pc-angel',side:'pc' as const,x:3,y:4,zFt:20,conditions:[{name:'Flying' as const}]} as Combatant;
+const angelEffects=activateCompiledEffect(emptyCompiledEffects(),{
+ source:{id:'spells:kRsmUlSWhi6PJvZ7',name:'Angelic Wings',kind:'spell',origin:'archive'},
+ duration:{kind:'origin-start-or-elapsed',seconds:6,rounds:1},
+ members:[
+  {id:'spells:kRsmUlSWhi6PJvZ7/rule:0/bright-light-radius',kind:'modifier',selectors:[BRIGHT_LIGHT_RADIUS],type:'untyped',value:30,predicate:{all:[]},requiresEffectTraits:false},
+  {id:'spells:kRsmUlSWhi6PJvZ7/rule:1/gentle-landing-on-end',kind:'modifier',selectors:[GENTLE_LANDING_ON_END],type:'untyped',value:1,predicate:{all:[]},requiresEffectTraits:false}
+ ]
+},{id:'angel-app',originId:angelBase.id,recipientId:angelBase.id,clock:{kind:'combat',encounterId:'enc-1',turnOwnerId:angelBase.id,phase:'during-turn',nowSeconds:100}});
+const angel={...angelBase,compiledEffects:angelEffects};
+const angelLights=combatLightsForState([],[angel]);
+assert.ok(angelLights.some(l=>l.attachedToCombatantId===angel.id&&l.brightRadiusFt===30));
+const landedAngel=tickLiveCompiledEffects(angel,[angel.id],'start');
+assert.equal(landedAngel.zFt,0);
+assert.equal(landedAngel.conditions.some(c=>c.name==='Flying'),false);
+
