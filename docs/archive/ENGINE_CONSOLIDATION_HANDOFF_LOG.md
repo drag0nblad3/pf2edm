@@ -2,6 +2,12 @@
 
 Entries moved unchanged from the [tracker](../ENGINE_CONSOLIDATION_TRACKER.md), newest first. Relative links in them are written from `docs/`.
 
+### 4.4 Ancestry batch 1: start of a fight (2027-01-02, user: "Do batch 1")
+Recognize Ambush, Scurry!, Scurry! (Gremlin), Sense for Trouble play from the prompt before initiative (`initiativeFreeActions.ts`). Cases: end of `tests/shared-ancestry-rules.cases.ts`.
+- Shared: move into cover before anyone acts (`openingStride.ts`; player says what matters, map not shown yet); free draw replacing what is in hand (`instead` in `INITIATIVE_DEEDS`); reroll chosen as "a die this low or lower" (`initiativeRerollLimit`), usable by Halfling Luck and similar if a feat ever allows it.
+- An exemplar's automatic ikon shift no longer replaces an initiative action the player chose.
+- Next: batch 2 of docs/ANCESTRY_PRIORITY.md. Batch 21 is lowest priority (user).
+
 **Tracker checkpoint: ancestry and archetype entries checked (2027-01-02, Tyler: "Start filling in the trackers").** No unchecked entries are left for Human, Gnome, Leshy, Minotaur, Orc, Dromaar and Aiuvarin, or for archetypes 1 to 10. Feats that grant fixed innate spells are recorded for every ancestry. Read them with the query scripts.
 
 - **How:** printed text against the code and tests, plus probes that build a character with and without the option. Not played on the board screen. A clause nobody confirmed is partial, "not checked".
