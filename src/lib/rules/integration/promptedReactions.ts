@@ -131,6 +131,10 @@ const WHEN:Record<string,string>={
  'feats:3Y1k2eAMqCdcCGmK':'a physical attack critically hits you', // Stone Bones
  'feats:lu9ehnCfjYMIi1pV':'a physical attack critically hits you', // Iivlar's Deflection
  'feats:ByqxxJkJiNFtjghh':'you Demoralize a creature', // Mask of Pain
+ 'feats:q0SPmS77pNgiQk93':'you critically hit a demon with a Strike, if you have an action left', // Shame the Sin
+ 'feats:ehPnY1PuPK7EXkYc':'you hit a living fiend with your tusks', // Demonblood Frenzy
+ 'feats:B9IytVeJ1SMSJawB':'a creature grabs you', // Defensive Needles
+ 'feats:5AnJTAZnuWrkL8fa':'you start your turn confused, controlled or fleeing from a failed Will save', // Defiance Unto Death
  'feats:YeVDITJplindA27l':'you bring a foe to 0 Hit Points', // Victorious Vigor
  'feats:CCY6VsGjp5fdmM6K':'an ally within 30 feet brings an enemy to 0 Hit Points', // Pride in Arms
  'feats:48crF8lpg78fRdhJ':'you deal mental damage', // Feed on Pain

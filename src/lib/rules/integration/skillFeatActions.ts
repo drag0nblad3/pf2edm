@@ -1,3 +1,4 @@
+import {checkDegreeFor} from '../combat/unhurriedCheck';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import type {Combatant,DegreeOfSuccess,ConsumableItem,ConditionName,ConditionInstance} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
@@ -164,7 +165,7 @@ const trickMagicItem:SkillFeatAction={
   if(!ownsLowLevelSource(r.actor,TRICK_MAGIC_ITEM,1,'Skill'))return 'Trick Magic Item is not acquired';
   const item=trickable(r.actor).find(t=>trickKey(t)===r.mode);
   if(!item)return 'Hold a scroll or wand you cannot normally cast from, with a trained skill for its magic';
-  const dc=getLevelDC(item.level),natural=r.roll(20),total=natural+resolveCombatSkillCheck(r.actor,item.skill,[],'rolled-skill').total,degree=evaluateCheckDegree(natural,total,dc);
+  const dc=getLevelDC(item.level),natural=r.roll(20),total=natural+resolveCombatSkillCheck(r.actor,item.skill,[],'rolled-skill').total,degree=checkDegreeFor(r.actor,natural,total,dc);
   r.note({detail:item.skill[0].toUpperCase()+item.skill.slice(1)+' '+total+' vs DC '+dc+(won(degree)?': you can cast '+item.spell+' from it until the end of your turn':degree==='criticalFailure'?': no more tries on it today':': try again next turn'),degree});
   if(won(degree))return patch(r.state,r.actor.id,c=>({...c,spellcasters:[...c.spellcasters??[],trickedItem(c,item.kind,item.id,effectiveCombatSkillRank(c,item.skill)??0)]}));
   const [option,duration]:[string,EffectDuration]=degree==='criticalFailure'?['day:'+item.id,{kind:'daily-preparations',actorId:r.actor.id}]:['turn:'+item.id,{kind:'turns',actorId:r.actor.id,boundary:'end',remaining:1}];
@@ -317,7 +318,7 @@ export function conditionRemedy(id:string,dedication:string,names:readonly Condi
   const remedy=remedyChoices(t,names).find(c=>c.name===r.mode);
   if(!remedy)return 'The actual effect DC is unavailable or the condition is not eligible';
   const {name,dc}=remedy,natural=rollSkillDie(r.actor,r.roll),total=natural+resolveCombatSkillCheck(r.actor,'medicine',[],'rolled-skill','snap-out-of-it').total;
-  const degree=evaluateCheckDegree(natural,total,dc);
+  const degree=checkDegreeFor(r.actor,natural,total,dc);
   let conditions=t.conditions;
   if(won(degree))conditions=name==='Fascinated'?removeCondition(conditions,name):reduceLiveCondition(conditions,name,degree==='criticalSuccess'?2:1,t);
   if(degree==='criticalFailure')conditions=conditions.map(c=>c.name!==name?c:name==='Fascinated'?{...c,durationRounds:c.durationRounds!+1}:{...c,value:(c.value??1)+1});

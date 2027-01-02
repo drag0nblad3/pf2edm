@@ -24,6 +24,8 @@ import {REASSURING_PRESENCE} from './socialSkillSourceIds';
 import {nearMagic,ownsLivingNexus} from './livingNexus';
 import {CLAW_SNAG,DISARMING_BLOCK,DISARMING_INTERCEPT,ESCAPE_ANSWER,FIGHT_OR_FLIGHT,GRABBED_ANSWER,TALON_SWEEP,TIKLING_TWIRL} from './ancestryActionIds';
 import {ABSORB_MAGIC,COMFORTING_PRESENCE,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
+import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
+import {isUnarmedAttack} from '../combat/borrowedTraining';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
@@ -55,13 +57,14 @@ export const INSCRIBED_BLAST='feats:2NWPxJ23ncTmqP6A';
 export const STRIX_VENGEANCE='feats:wjhhlh82MABhfxCO';
 const CLEAVE='feats:GE96a0UGPYM74qjI',SCOURING_RAGE='feats:VqVgcqmG6xmYuDbK',DUELING_RIPOSTE='feats:mf2cdCRV8uowOMOm',KNIGHTS_RETALIATION='feats:jZy91ekcS9ZqmdEH',ROCK_THE_BOAT='feats:hrmQgRygMTHlMyKL',
  OPPORTUNE_BACKSTAB='feats:PuyvasWeofGMrhpu',SIDESTEP='feats:5d4AyZ0Y6Ht1OwIa',SHOVE_DOWN='feats:z5fUX9jeqfAViOd8',FIERY_RETORT='feats:6biVVoaqqUdQmQ37',STORM_RETRIBUTION='feats:F1DVDJRARfdb1Kjz',TOPPLING_TRANSFORMATION='feats:2hwNGs7WQnO6yv0Q',MISTY_TRANSFORMATION='feats:EOYxsteDMSSZovfV';
+export const SHAME_THE_SIN='feats:q0SPmS77pNgiQk93',DEMONBLOOD_FRENZY='feats:ehPnY1PuPK7EXkYc',DEFENSIVE_NEEDLES='feats:B9IytVeJ1SMSJawB',DEFIANCE_UNTO_DEATH='feats:5AnJTAZnuWrkL8fa';
 export const MASK_OF_PAIN='feats:ByqxxJkJiNFtjghh';
 type Mark=Pick<SourceScopedEffect,'targetId'|'option'>;
 interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
  /** The feat that gives it, when the action has an id of its own. */
  feat?:string;
- on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'fells'|'ally-fells'|'hurts-mind'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'critted'|'escapes'|'foe-escapes'|'missed'|'blocks'|'intercepts'|'cleaves'|'ally-hits'|'fumbled'|'sidestepped'|'shoves'|'struck'|'transforms';
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'fells'|'ally-fells'|'hurts-mind'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'critted'|'escapes'|'foe-escapes'|'missed'|'blocks'|'intercepts'|'cleaves'|'ally-hits'|'fumbled'|'sidestepped'|'shoves'|'struck'|'transforms'|'hits'|'turn-starts';
  /** Only a melee Strike sets it off. */
  melee?:true;
  conditions?:readonly ConditionName[];
@@ -147,7 +150,39 @@ export function shrugOff(actor:Combatant,mark:Pick<Mark,'option'>):Combatant{
 export const rageType=(a:Combatant)=>a.rageDamageType??(a.rageDamageMode==='spirit'?'spirit':a.rageDamageMode==='rotting'?'poison':undefined);
 /** Whoever put this hero on the ground. */
 export const topplers=(a:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==a.side&&!c.defeated&&!hasCondition(c,'Prone')&&a.conditions.some(k=>k.name==='Prone'&&k.sourceId===c.id)&&isNear(a,c,meleeReachFt(a)));
+const hasTrait=(c:Combatant|undefined,trait:string)=>!!c?.traits?.some(t=>t.trim().toLowerCase()===trait);
+/** What a demon's own vulnerability to a sin costs it: the dice its ability names, or undefined when it has none. */
+export function sinVulnerability(demon:Combatant):{name:string;formula:string}|undefined{
+ for(const a of demon.abilities??[]){
+  if(!/vulnerab|aversion|hatred/i.test(a.name))continue;
+  const found=/@Damage\[\(?\s*(\d+d\d+(?:\s*[+-]\s*\d+)?)\s*\)?\[[^\]]*mental|(\d+d\d+(?:\s*[+-]\s*\d+)?)\s+mental/i.exec(a.description??'');
+  if(found)return {name:a.name,formula:(found[1]??found[2]).replace(/\s+/g,'')};
+ }
+}
+export const shameFormula=(actor:Pick<Combatant,'level'>,demon:Combatant)=>sinVulnerability(demon)?.formula??(actor.level>=17?3:actor.level>=13?2:1)+'d6';
+/** Defensive Needles, for the two heritages that have them. */
+export const needleDamage=(actor:Combatant)=>!/^(cactus|pine) leshy$/i.test(actor.playerHeritage?.trim()??'')||!ownsPublishedFeat(actor,DEFENSIVE_NEEDLES,['Ancestry'])?0:actor.level>=17?5:actor.level>=13?4:actor.level>=9?3:2;
+/** Who is holding this creature. */
+export const grabber=(a:Combatant,state:readonly Combatant[])=>state.find(c=>c.id!==a.id&&!c.defeated&&a.conditions.some(k=>k.name==='Grabbed'&&k.sourceId===c.id));
+/** What makes this creature act against its will because it failed a Will save. */
+export const lostWill=(a:Combatant)=>a.conditions.find(c=>['Confused','Controlled','Fleeing'].includes(c.name)&&validEffectSaveOrigin(c.effectSave)&&c.effectSave.save==='will');
 const RESPONSES:readonly ConditionResponse[]=[
+ // It costs an action, so it follows a Strike of the owner's own turn.
+ {id:SHAME_THE_SIN,name:'Shame the Sin',on:'crits',traits:['elf'],free:true,per:'hour',owns:ancestryFeat(SHAME_THE_SIN),
+  requires:(a,m)=>a.actionsRemaining>0&&(!m||a.lastActionStrike?.hit===true&&a.lastActionStrike.targetId===m.targetId),
+  offer:(a,s)=>{const foe=s.find(c=>c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,SHAME_THE_SIN)?.targetId);return !!foe&&!foe.defeated&&hasTrait(foe,'demon');},
+  text:(a,m,s)=>{const foe=s.find(c=>c.id===m.targetId),own=foe&&sinVulnerability(foe);return 'You critically hit '+named(s,m.targetId)+'. Spend 1 action to make it suffer '+(own?'its '+own.name:'for its sins')+': '+(foe?shameFormula(a,foe):'1d6')+' mental damage?';},
+  uses:()=>[{label:'Spend 1 action',mode:'use'}]},
+ {id:DEMONBLOOD_FRENZY,name:'Demonblood Frenzy',on:'hits',traits:['orc'],per:'minute',owns:ancestryFeat(DEMONBLOOD_FRENZY),
+  requires:(a,m)=>!m||a.weapons.some(w=>w.id===m.option&&/\btusks?\b/i.test(w.name)&&isUnarmedAttack(w)),
+  offer:(a,s)=>{const foe=s.find(c=>c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,DEMONBLOOD_FRENZY)?.targetId);return hasTrait(foe,'fiend')&&!hasTrait(foe,'undead')&&!hasTrait(foe,'construct');},
+  text:(a,m,s)=>a.name+' tasted the blood of '+named(s,m.targetId)+'. Become quickened until the end of your next turn, for a tusks Strike, Stride or Step?'},
+ {id:DEFENSIVE_NEEDLES,name:'Defensive Needles',on:'gains',conditions:['Grabbed'],traits:['leshy'],free:true,owns:a=>needleDamage(a)>0,
+  requires:a=>hasCondition(a,'Grabbed'),offer:(a,s)=>!!grabber(a,s),
+  text:(a,_m,s)=>(grabber(a,s)?.name??'A creature')+' grabbed '+a.name+'. Thrash your needles for '+needleDamage(a)+' piercing damage to it?'},
+ {id:DEFIANCE_UNTO_DEATH,name:'Defiance Unto Death',on:'turn-starts',traits:['elf'],free:true,owns:ancestryFeat(DEFIANCE_UNTO_DEATH),
+  requires:a=>!!lostWill(a),
+  text:a=>{const c=lostWill(a)!;return a.name+' starts the turn '+c.name.toLowerCase()+'. Attempt a DC '+c.effectSave!.dc+' Will save? On a success you are paralyzed until your next turn rather than act against your will.';}},
  {id:CLEAVE,name:'Cleave',on:'cleaves',traits:['barbarian','rage'],squares:true,owns:classFeat(CLEAVE),requires:a=>hasCondition(a,'Raging'),
   offer:(a,s)=>{const down=s.find(c=>c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,CLEAVE)?.targetId);return !!down&&s.some(c=>c.id!==down.id&&c.side!==a.side&&!c.defeated&&isNear(down,c,5));},
   text:(a,m,s)=>a.name+' cut down '+named(s,m.targetId)+'. Strike another enemy beside it?'},
@@ -385,9 +420,12 @@ export function markRolledStrike(state:Combatant[],s:{attackerId:string;targetId
  if(!foe||!t||foe.side===t.side)return state;
  const hit=s.degree==='success'||s.degree==='criticalSuccess',fumbled=s.degree==='criticalFailure';
  const missed=(c:Combatant)=>{const given=markOne(c,'sidestepped',{targetId:foe.id,option:s.weaponId});return fumbled&&isNear(c,foe,meleeReachFt(c))?markOne(given,'fumbled',{targetId:foe.id,option:'fumbled'}):given;};
+ if(hit)state=state.map(c=>c===foe?markOne(c,'hits',{targetId:t.id,option:s.weaponId}):c);
  if(!hit)return mayAnswer(t)?state.map(c=>c===t?missed(c):c):state;
  return s.ranged?state:[...answerers(state.map(c=>c===t&&isNear(t,foe,5)?markOne(t,'struck',{targetId:foe.id,option:s.degree}):c),'ally-hits',c=>c.id!==foe.id&&c.side===foe.side&&sees(c,t)&&isNear(c,t,meleeReachFt(c))?{targetId:t.id,option:'hit'}:undefined)];
 }
+/** Marks whoever can answer their own turn beginning. */
+export const markTurnStart=(state:Combatant[],id:string):Combatant[]=>state.some(c=>c.id===id&&mayAnswer(c))?state.map(c=>c.id===id?markOne(c,'turn-starts',{targetId:id,option:'start'}):c):state;
 /** Whether felling an enemy with a melee Strike is worth recording. */
 export const ownsCleave=(a:Combatant)=>a.side==='pc'&&classFeat(CLEAVE)(a);
 /** Marks a hero whose own melee Strike just brought an enemy down. */

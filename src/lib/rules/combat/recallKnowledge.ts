@@ -1,4 +1,5 @@
 import {ancestryRecallKnowledgeDegree} from '../../ancestryCombatPassives';
+import {checkDegreeFor} from './unhurriedCheck';
 import {lanternAdeptActive} from '../integration/implementAdept';
 import {serpentineAdvice} from '../integration/sustainedGifts';
 import {dedicatedLore,relinquishedLoreBonus} from '../../animistPractices';
@@ -363,7 +364,8 @@ function resolveRecallKnowledgeInner(
   const fixed=current.fixedTotal;
   gm.untrained=fixed===undefined&&untrainedIn(actor,current.id.replace(/^assurance:/,''));
   gm.guidanceUsed=fixed===undefined&&(skillGuidanceBonus(actor.conditions)>0||gm.untrained&&improvisedModifiers(actor,current.id).length>0);
-  const secretRoll=fixed===undefined?rollSecretCheck(skillOption.modifier,effectiveDC,fortune,random?.roll):undefined;
+  const rolled=fixed===undefined?rollSecretCheck(skillOption.modifier,effectiveDC,fortune,random?.roll):undefined;
+  const secretRoll=rolled&&{...rolled,degree:checkDegreeFor(actor,rolled.natural,rolled.total,effectiveDC)};
   const initialDegree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,effectiveDC);
   const selectedId=current.id.replace(/^assurance:/,'');
   gm.modifier=fixed===undefined?skillOption.modifier:getRecallSkillOptions(actor,target).find(o=>o.id===selectedId)?.modifier;

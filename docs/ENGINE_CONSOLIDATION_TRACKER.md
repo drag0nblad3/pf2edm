@@ -105,21 +105,22 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 Keep at most 3 recent entries here, newest first. Older entries: [handoff log](archive/ENGINE_CONSOLIDATION_HANDOFF_LOG.md).
 
-**Ancestry fixes found by the tracker check, batch A (2027-01-02, Tyler: "Fix first").** Rules that were written but did nothing in play now work: Spell Survivor, Friendly Nudge, the light of Darklands Light, Firefly Sprite, Radiant Circuitry and Crystal Luminescence, and the terrain feats of Deep Orc, Roaming Minotaur and Stalker Minotaur.
+**Ancestry fixes found by the tracker check (2027-01-02, Tyler: "Fix first").** Rules that were written but did nothing in play now work: Spell Survivor, Friendly Nudge, Noble Bloom, Elven Persistence, Know Your Own, Aeonbound, Internal Cohesion, the light of Darklands Light, Firefly Sprite, Radiant Circuitry and Crystal Luminescence, the terrain feats of Deep Orc, Roaming Minotaur and Stalker Minotaur, and the Wellspring Gnome's tradition on every gnome feat. Cases: `published-reactions`, `level1-ancestry-rules`, `live-dm-tavern`, `rules-recall-assurance` and `character-lifecycle`.
 
-- **Shared pieces:** `ancestryNaturalLightRadii` feeds the map's lights (`carriedIlluminationLights`); a heritage gives a skill feat with a printed terrain through `TERRAIN_GIFTS` and a chosen one through `heritageChoices.ts`. A character made before this keeps its old feats.
-- **Next:** batch B, Noble Bloom (through `protectorsSacrifice.ts`) and Elven Persistence (through `ancestryLuckOptions`); then Aeonbound, Cat Nap, Know Your Own, Like a Roach, Defensive Needles and the Wellspring Gnome's tradition. After that the tracker check goes on with Elf, Dwarf, Goblin and Halfling.
+- **Shared pieces:** damage that someone keeps from landing at all (`prevented` in `DamageSacrifice`, `protectorsSacrifice.ts`) next to damage they take; `killsOutright` in `survivalReaction.ts`; a fixed result in place of a failed roll (`persistentNatural`), which is not a fortune effect; `ancestryNaturalLightRadii` feeds the map's lights; a heritage gives a skill feat with a printed terrain through `TERRAIN_GIFTS`.
+- **Import cycle to avoid:** `heritageChoices.ts` and `ancestryCombatPassives.ts` must not import `skillTrainingFeats.ts` or `ancestryHeritageRules.ts`; some test entry points then fail with "Cannot access 'damageId' before initialization". Lists they need go in `src/data/characterBuilder/craftSpecialties.ts`.
+- **Left:** Cat Nap needs temporary Hit Points that carry from a rest into a fight; Like a Roach needs downtime Subsist; a sprite's light cannot be put out; Elven Persistence is not asked for Recall Knowledge, Hide or Sneak. Characters made before this keep their old feats and traditions.
+- **Next:** the tracker check goes on with Elf, Dwarf, Goblin and Halfling.
+
+**4.4 Six level 5 ancestry feats connected (2027-01-02, user: "Connect the six").** Shame the Sin, Demonblood Frenzy, Defensive Needles, Ageless Patience, Defiance Unto Death and Mask of Power now play; their unused helpers are gone. What each leaves out is in `scripts/ancestry-findings.json`. Cases: end of `tests/shared-ancestry-rules.cases.ts`.
+
+- **Shared pieces:** two triggers in `conditionResponses.ts`, your own Strike hits (`hits`) and your turn begins (`turn-starts`, marked by `nativeTurnBoundary.ts`); a flat, non-magical answer to an unarmed hit (`strikeContactRetaliation.ts`); a check given twice its time (`combat/unhurriedCheck.ts`). Roll a hero's own check through `checkDegreeFor`, not `evaluateCheckDegree`, or the natural 1 rule is lost.
+- **Ageless Patience, as built:** spend 1 action first, then the next single action is the careful one. Not covered outside fights.
+- **Orc Warmask** now asks for its source, which trains a skill and sets the tradition. Mask of Rejection still has only an unused helper, and can use the same choice.
+- **Next:** batch 2 of [the ancestry priority list](ANCESTRY_PRIORITY.md).
 
 **4.4 Ancestry batch 1: start of a fight (2027-01-02, user: "Do batch 1").** Recognize Ambush, Scurry!, Scurry! (Gremlin) and Sense for Trouble play from the prompt before initiative (`initiativeFreeActions.ts`). Cases: end of `tests/shared-ancestry-rules.cases.ts`.
 
 - **Shared pieces:** a move into cover before anyone acts (`openingStride.ts`; the player says what matters, because the map is not shown yet), a free draw that replaces what is in hand (`instead` in `INITIATIVE_DEEDS`), and a reroll chosen as "a die this low or lower" (`initiativeRerollLimit`). Halfling Luck and similar could use the last one if a feat ever allows it.
 - **Also:** an exemplar's automatic ikon shift no longer replaces an initiative action the player chose.
-- **Found on the way:** Shame the Sin, Demonblood Frenzy, Defensive Needles, Ageless Patience, Defiance Unto Death and Mask of Power have tested helpers that nothing calls. Noted in `ancestry-findings.json`.
 - **Next:** batch 2 of [the ancestry priority list](ANCESTRY_PRIORITY.md). Batch 21 is the lowest priority (user).
-
-**Tracker checkpoint: ancestry and archetype entries checked (2027-01-02, Tyler: "Start filling in the trackers").** No unchecked entries are left for Human, Gnome, Leshy, Minotaur, Orc, Dromaar and Aiuvarin, or for archetypes 1 to 10. Feats that grant fixed innate spells are recorded for every ancestry. Read them with the query scripts.
-
-- **How:** printed text against the code and tests, plus probes that build a character with and without the option. Not played on the board screen. A clause nobody confirmed is partial, "not checked".
-- **Cheapest to fix:** rules that exist but only tests call, recorded as missing with that note (Noble Bloom, Elven Persistence, Defensive Needles, Cat Nap and others); Spell Survivor, whose mark nothing reads; Friendly Nudge, which has no button; the terrain feats that Deep Orc, Roaming Minotaur and Stalker Minotaur never get.
-- **When checking more:** a name in the code proves little. Look for a caller outside the tests, and for something that reads the condition a feat sets.
-- **Next:** Elf, Dwarf, Goblin and Halfling; then Rogue, Medic and Bard. Most classes have no findings yet.

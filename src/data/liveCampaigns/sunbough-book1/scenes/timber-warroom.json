@@ -1,0 +1,107 @@
+{
+  "id": "timber-warroom",
+  "arc": "under-caverns",
+  "title": "The Timber War Room",
+  "place": "Under-Library Caverns · Gremlin War Council",
+  "tags": [
+    "warroom",
+    "gremlins",
+    "mitflit",
+    "jinkin",
+    "orders"
+  ],
+  "opening": "Rough timber props hold up a wide chamber centered on a chalked map of Magaambya Island scratched into a flat boulder. A gnagrif commander barks orders at a jinkin and three mitflits around a brazier.",
+  "setting": "Command post of the gremlin forces beneath the library. The chalk map marks the Dining Hall, Auditorium, and Welcome Walk.",
+  "goal": "Break up the Gremlin War Council and seize their plans.",
+  "people": [],
+  "clues": [
+    {
+      "id": "gremlin-orders",
+      "topic": "What the chalk map and gremlin orders reveal about the final attack.",
+      "ease": "easy",
+      "skills": [
+        "perception",
+        "society",
+        "survival"
+      ],
+      "truth": "The chalk map shows the Basalt Shade plans to unleash agitated griffons onto Welcome Walk while the faculty is distracted.",
+      "known": "The gremlin war map shows a planned griffon assault on Welcome Walk led by the Basalt Shade."
+    }
+  ],
+  "loot": [
+    {
+      "id": "warroom-cache",
+      "where": "The gremlin commander’s ironbound supply box beside the map boulder",
+      "gold": 35,
+      "items": [
+        {
+          "equipment": "equipment:DKWuJb2rSgiotOG7",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:e0vSAQfxhHauiAoD",
+          "quantity": 3
+        }
+      ],
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-infested-caverns",
+  "foes": {
+    "gnagrif": {
+      "creature": "strength-of-thousands-bestiary:u9QNYbml4fF3htyZ",
+      "name": "Gnagrif"
+    },
+    "jinkin": {
+      "creature": "pathfinder-monster-core:lFDYJOIp2knQ0IRY",
+      "name": "Jinkin"
+    },
+    "mitflit": {
+      "creature": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+      "name": "Mitflit"
+    }
+  },
+  "encounters": [
+    {
+      "id": "cavern-warroom-council",
+      "title": "The Gremlin War Council",
+      "when": "The gremlin war council overturns the brazier and attacks.",
+      "authoredEncounterId": "sunbough-b1-cavern-warroom",
+      "foes": [
+        {
+          "kind": "gnagrif",
+          "count": 1
+        },
+        {
+          "kind": "jinkin",
+          "count": 1
+        },
+        {
+          "kind": "mitflit",
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "defeat": "The gremlins scatter down side bolts after bruising you, leaving their chalk map intact.",
+  "defeatClues": [
+    "gremlin-orders"
+  ],
+  "exits": [
+    {
+      "to": "gnawed-tunnels",
+      "label": "back to the Gnawed Tunnels",
+      "travelMinutes": 5
+    },
+    {
+      "to": "beastmaster-den",
+      "label": "east to the Beast-Driver’s Den",
+      "travelMinutes": 5
+    },
+    {
+      "to": "rescue-pens",
+      "label": "north to the Holding Pens",
+      "travelMinutes": 5
+    }
+  ]
+}

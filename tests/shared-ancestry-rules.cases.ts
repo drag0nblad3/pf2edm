@@ -1,3 +1,10 @@
+import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
+import {resolveCombatPerceptionCheck,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {checkDegreeFor} from '../src/lib/rules/combat/unhurriedCheck';
+import {demoralizeRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
+import {applyAncestryLevelUp} from '../src/lib/ancestryLevelUp';
+import {rankedAncestryInnateCasters} from '../src/lib/ancestryFeatMagic';
+import {dailyListChoices} from '../src/lib/ancestryPreparedChoices';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {initiativeActionsFor,SCURRY,SENSE_FOR_TROUBLE} from '../src/lib/rules/integration/initiativeFreeActions';
 import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encounterInitialization';
@@ -7,7 +14,7 @@ import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/native
 import {planSocialCheck} from '../src/lib/rules/integration/nativeSocialChecks';
 import {settleEscapeState} from '../src/lib/rules/integration/conditionRecoveryActions';
 import {choiceGroups,modeOptions} from '../src/lib/rules/integration/boardMapChoice';
-import {openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
+import {openConditionResponses,sinVulnerability} from '../src/lib/rules/integration/conditionResponses';
 import {clearCombatConditions,settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {createSessionRecoveryActions} from '../src/lib/campaigns/sessionRecovery';
 import {noteSunlight,restHealing,sunlightHealing,sunlightImmune,type RestSurroundings} from '../src/lib/campaigns/restHealing';
@@ -437,5 +444,110 @@ const far={...brute,x:10,y:10} as Combatant;
   assert.ok(!offered(spent).includes(SENSE_FOR_TROUBLE),"today's Cat's Luck is gone");
   assert.equal(begin(spent,entry('5'),camp,[d20(4),d20(17)]).initiativeObservations[0].die,4);
   assert.ok(!offered({...cat,feats:cat.feats.filter(f=>f.name!=="Cat's Luck")}).includes(SENSE_FOR_TROUBLE));
+ }
+}
+
+// Six feats that answer a Strike, a grab, a lost turn or a slower check.
+{
+ const clock=(nowSeconds=1000)=>({encounterId:'field',round:1+Math.floor((nowSeconds-1000)/6),nowSeconds});
+ const asked=(state:readonly Combatant[],name:string,now=1000)=>openConditionResponses(state,clock(now)).find(r=>r.name===name);
+ const mine=(a:Combatant,b:Combatant,rolls:readonly number[],weapon='own',g=on(ground()))=>did(play([a,b],strikeRequest('s',a.id,b.id,weapon),g,rolls));
+ const demon={...brute,traits:['demon','fiend'],currentHp:300,maxHp:300} as Combatant;
+
+ // Shame the Sin: a critical hit on your own turn, 1 action, once an hour.
+ {
+  const elf=hero('Elf','Woodland Elf',['Shame the Sin'],{level:13}),hit=mine(elf,demon,[d20(20),.5]);
+  const offer=asked(hit.state,'Shame the Sin')!;
+  assert.match(offer.text,/1 action.*2d6 mental/);
+  const shamed=did(feat(hit.state,'Shame the Sin',{mode:'use',rolls:[.5]}));
+  assert.deepEqual([shamed.pc.actionsRemaining,hit.foe.currentHp-shamed.foe.currentHp],[hit.pc.actionsRemaining-1,8]);
+  assert.ok(!asked(shamed.state,'Shame the Sin'));
+  const later=mine({...shamed.pc,actionsRemaining:3} as Combatant,demon,[d20(20),.5]);
+  assert.deepEqual([!!asked(later.state,'Shame the Sin',2000),!!asked(later.state,'Shame the Sin',4700)],[false,true]);
+  const kept=did(feat(hit.state,'Shame the Sin',{mode:'skip'}));
+  assert.deepEqual([kept.pc.actionsRemaining,kept.foe.currentHp],[hit.pc.actionsRemaining,hit.foe.currentHp]);
+  for(const [a,b,rolls] of [[elf,brute,[d20(20),.5]],[elf,demon,[d20(3),.5]],[{...elf,actionsRemaining:1},demon,[d20(20),.5]],[{...elf,feats:[]},demon,[d20(20),.5]]] as [Combatant,Combatant,number[]][])
+   assert.ok(!asked(mine(a,b,rolls).state,'Shame the Sin'));
+  // The printed vulnerability replaces the dice.
+  const text=(name:string,description:string)=>({...demon,abilities:[{name,description}]}) as unknown as Combatant;
+  assert.deepEqual([text('Consecration Vulnerability','takes @Damage[(3d6+6)[mental]] damage'),text('Hatred of Mirrors','takes 1d6 mental damage'),text('Jaws','2d6 mental')].map(d=>sinVulnerability(d)?.formula),['3d6+6','1d6',undefined]);
+  const real=(name:string)=>sinVulnerability({abilities:instantiateCreature({compendiumId:searchCreatures({query:name}).find(c=>c.name===name)!.id,id:'d',spawnX:1,spawnY:1}).abilities} as unknown as Combatant)?.formula;
+  assert.deepEqual(['Succubus','Abrikandilu','Brimorak','Kithangian','Urglid'].map(real),['2d6','1d6','3d6','3d6','3d6+6']);
+  const proud=mine(elf,text('Consecration Vulnerability','takes @Damage[(3d6+6)[mental]] damage'),[d20(20),.5]);
+  const fell=did(feat(proud.state,'Shame the Sin',{mode:'use',rolls:[.5]}));
+  assert.equal(proud.foe.currentHp-fell.foe.currentHp,18);
+ }
+
+ // Demonblood Frenzy: tusks, and a living fiend.
+ {
+  const tusks={...brute.weapons[0],id:'own',name:'Tusks',attackBonus:15,traits:['unarmed'],weaponCategory:'unarmed'} as WeaponAttack,orc=hero('Orc','Hold-Scarred Orc',['Demonblood Frenzy'],{weapons:[tusks],heldWeaponHands:{},freeHands:2});
+  const bitten=mine(orc,demon,[d20(12),.5]);
+  assert.ok(asked(bitten.state,'Demonblood Frenzy'));
+  const wild=did(feat(bitten.state,'Demonblood Frenzy',{mode:'use'})).pc,quick=wild.conditions.find(c=>c.name==='Quickened')!;
+  assert.deepEqual([quick.extraActions,quick.durationRounds,quick.expiresAt,wild.reactionAvailable],[['strike','stride','step'],2,'end',false]);
+  const again=(now:number)=>!!asked(mine({...wild,actionsRemaining:3,reactionAvailable:true} as Combatant,demon,[d20(12),.5]).state,'Demonblood Frenzy',now);
+  assert.deepEqual([again(1030),again(1061)],[false,true],'once a minute');
+  for(const [a,b,die] of [[orc,brute,12],[orc,{...demon,traits:['fiend','undead']},12],[orc,demon,1],[{...orc,weapons:[{...tusks,name:'Club'}]},demon,12]] as [Combatant,Combatant,number][])
+   assert.ok(!asked(mine(a,b,[d20(die),.5]).state,'Demonblood Frenzy'));
+ }
+
+ // Defensive Needles: unarmed hits from beside you, and a grab.
+ {
+  const spiny=(level:number,heritage='Cactus Leshy')=>hero('Leshy',heritage,['Defensive Needles'],{level});
+  const hurt=(a:Combatant,weapon:Partial<WeaponAttack>,foe:Partial<Combatant>={})=>{const r=strike([a],undefined,[d20(15),.5],{foe:{...foe,weapons:[{...brute.weapons[0],...weapon}]}});return brute.currentHp-r.foe.currentHp;};
+  const claw={name:'Claw',traits:['unarmed']};
+  assert.deepEqual([5,9,13,17].map(l=>hurt(spiny(l,l===9?'Pine Leshy':undefined),claw)),[2,3,4,5]);
+  assert.deepEqual([hurt(spiny(5),{name:'Jaws',traits:[]}),hurt(spiny(5),{}),hurt(spiny(5,'Leaf Leshy'),claw),hurt({...spiny(5),ac:60},claw),hurt(spiny(5),{...claw,reachFt:10},{x:5})],[2,0,0,0,0]);
+  const held=settleCombatConditionGrants([spiny(5),brute],'comb-pc-a',[{name:'Grabbed',sourceId:brute.id}]);
+  assert.match(asked(held,'Defensive Needles')!.text,/Brute grabbed Ada/);
+  assert.equal(did(feat(held,'Defensive Needles',{mode:'use',g:on(ground(),brute.id)})).foe.currentHp,brute.currentHp-2);
+  assert.ok(!asked(settleCombatConditionGrants([spiny(5),brute],'comb-pc-a',[{name:'Restrained',sourceId:brute.id}]),'Defensive Needles'));
+ }
+
+ // Defiance Unto Death: a Will save as the lost turn begins.
+ {
+  const elf=hero('Elf','Woodland Elf',['Defiance Unto Death']),lost=(name:'Confused'|'Fleeing'|'Controlled'|'Frightened',save:'will'|'fortitude'='will',a=elf)=>({...a,conditions:[{name,value:1,sourceId:brute.id,durationRounds:5,effectSave:{dc:20,save,traits:['mental']}}]}) as Combatant;
+  const begin=(pc:Combatant)=>executeEndTurn(initialCombatantSnapshot([pc,{...brute,actionsRemaining:0} as Combatant]),endTurnRequest('e',brute.id),{...on(ground(),brute.id).strike,round:1,turnOwnerId:brute.id,encounterId:'field'} as never,0,{next:()=>.5}).snapshot.state as Combatant[];
+  for(const name of ['Confused','Fleeing','Controlled'] as const){
+   const state=begin(lost(name));
+   assert.match(asked(state,'Defiance Unto Death')!.text,/DC 20 Will save/);
+   const won=did(feat(state,'Defiance Unto Death',{mode:'use',rolls:[d20(12)]})).pc.conditions;
+   assert.deepEqual(won.filter(c=>c.name==='Paralyzed').map(c=>[c.durationRounds,c.expiresOnId,c.expiresAt]),[[1,elf.id,'start']]);
+   assert.ok(won.some(c=>c.name===name),'the effect itself goes on');
+   assert.ok(!did(feat(state,'Defiance Unto Death',{mode:'use',rolls:[d20(3)]})).pc.conditions.some(c=>c.name==='Paralyzed'));
+  }
+  for(const pc of [lost('Frightened'),lost('Confused','fortitude'),lost('Confused','will',{...elf,feats:[]}),elf])assert.ok(!asked(begin(pc),'Defiance Unto Death'));
+ }
+
+ // Ageless Patience: one more action, then the very next single action is the careful one.
+ {
+  const elf=hero('Elf','Woodland Elf',['Ageless Patience']),slow=did(feat([elf,brute],'Ageless Patience')).pc;
+  assert.equal(slow.actionsRemaining,2);
+  const plain=resolveCombatSkillCheck(elf,'intimidation').total;
+  const scare=(a:Combatant,die:number)=>did(play([a,brute],demoralizeRequest('d',a.id,brute.id),on(ground()),[d20(die)]));
+  const fear=(a:Combatant,die:number)=>scare(a,die).foe.conditions.find(c=>c.name==='Frightened')?.value??0;
+  const dc=18,edge=dc-plain;
+  assert.deepEqual([fear(elf,edge-2),fear(slow,edge-2)],[0,1],'+2');
+  const calm=scare(slow,10).pc;
+  assert.ok(!calm.conditions.some(c=>c.name==='Unhurried'&&c.note!=='in use'));
+  const struck=mine(slow,brute,[d20(2),.5]).pc;
+  assert.equal(fear({...struck} as Combatant,edge-2),0,'spent on the Strike');
+  assert.deepEqual([checkDegreeFor(slow,1,20,20),checkDegreeFor(elf,1,20,20),checkDegreeFor(slow,1,10,20)],['success','failure','criticalFailure']);
+  assert.equal(resolveCombatPerceptionCheck(slow).total-resolveCombatPerceptionCheck(elf).total,2);
+  assert.match(feat([{...elf,actionsRemaining:1} as Combatant,brute],'Ageless Patience').why,/2 actions/);
+  assert.match(feat([{...elf,feats:[]} as Combatant,brute],'Ageless Patience').why,/not acquired/);
+ }
+
+ // Mask of Power: one of three spells a day, of the tradition the warmask draws on.
+ {
+  const orc=(feats:string[],warmask?:'the-gods'|'the-land'|'magic'|'the-unknown')=>buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),ancestryName:'Orc',heritageName:'Badlands Orc',selectedFeats:feats,attachCompanion:false,...(warmask?{versatileChoices:{warmask}}:{})} as never);
+  const god=orc(['Orc Warmask','Mask of Power'],'the-gods'),pool=god.spellcasters.find(s=>s.name.startsWith('Mask of Power'))!;
+  assert.deepEqual([pool.tradition,pool.spells.map(s=>[s.name,s.rank,s.innateUsesPerDay]),pool.sharedDailyUse],['divine',[['Fear',1,1],['Phantom Pain',1,1],['Sure Strike',1,1]],true]);
+  assert.ok(god.skills.religion.profRank>=2);
+  assert.ok(dailyListChoices(god).some(c=>c.feat==='Mask of Power'&&c.options.length===3));
+  for(const [w,t] of [['the-land','primal'],['magic','arcane'],['the-unknown','occult']] as const)assert.equal(rankedAncestryInnateCasters(god.feats,5,0,2,undefined,w)[0].tradition,t);
+  // A warmask from before its source was kept is asked about with the feat.
+  const old=orc(['Orc Warmask']),feat5=lookupCompendiumFeat('Mask of Power')!,record={...classifyImportedFeat(feat5.n,'Ancestry',5),slot:'Ancestry'},grown=applyAncestryLevelUp({...old,feats:[...old.feats,record]},feat5,record,['the-land'])!;
+  assert.deepEqual([grown.versatileChoices?.warmask,grown.skills.nature.profRank>=2],['the-land',true]);
  }
 }

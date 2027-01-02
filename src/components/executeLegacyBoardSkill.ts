@@ -1,3 +1,4 @@
+import {checkDegreeFor} from '../lib/rules/combat/unhurriedCheck';
 import {rollSkillDie} from '../lib/rules/combat/attackMisfortune';
 import { wallBetween } from '../lib/rules/combat/gridGeometry';
 import {markToppled,markShove} from '../lib/rules/integration/conditionResponses';
@@ -209,7 +210,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
       const escapeDegreeOf = (n: number) => {
-        const raw=fixed?.degree??evaluateDegreeOfSuccess(n,n + mod,escapeDc);
+        const raw=fixed?.degree??checkDegreeFor(escapee,n,n + mod,escapeDc);
         const inherited=inheritedActionCheckDegree(escapee,'escape',escapeSkill,raw).degree;
         return inherited!==raw||fixed?inherited:ancestryEscapeDegree(escapee,raw);
       };
@@ -474,7 +475,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
     const rolledDegreeOf=(n:number)=>{
-      const raw=evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc);
+      const raw=checkDegreeFor(maneuverActor,n,n+effectiveMod,skillMap.dc);
       const degree=temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,raw);
       const native=kind==='shove'&&raw==='success'?heritageAthleticsDegree(maneuverActor,kind,degree):degree;
       return ownedSkillDegree(maneuverActor,maneuverSkill,kind,raw,native,target);

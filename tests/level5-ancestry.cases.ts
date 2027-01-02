@@ -23,14 +23,14 @@ import {radialFollowupRequest} from '../src/lib/rules/integration/radialStrikeFo
 import {ancestryRecallSaveModifiers} from '../src/lib/rules/integration/ancestryRecallRewards';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {canNativeEnemyRetch} from '../src/lib/rules/integration/enemyRetch';
-import {ancestryWeaponAttackModifiers,agelessPatienceDegree,agelessPatienceModifiers,defensiveNeedlesDamage} from '../src/lib/ancestryCombatPassives';
+import {ancestryWeaponAttackModifiers} from '../src/lib/ancestryCombatPassives';
 import {borrowedMartialTraining} from '../src/lib/rules/combat/borrowedTraining';
 import {maneuverDefenseDC,resolveCombatSkillCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {applyAlarmingDisappearance} from '../src/lib/rules/integration/combatHide';
-import {applyNobleBloom,applyVictoriousVigor,applyDemonbloodFrenzy,applyShameTheSin,demonbloodFrenzyEligible,nobleBloomEligible,shameTheSinDice,shameTheSinEligible,victoriousVigorEligible} from '../src/lib/rules/integration/ancestryDamageReactions';
-import {applySpellSurvivor,defianceUntoDeathEligible,elvenPersistenceReady,elvenPersistenceTotal,maskOfRejectionReady,payElvenPersistence,payMaskOfRejection,resolveDefianceUntoDeath,spellSurvivorResistance} from '../src/lib/ancestryReactions';
-import {adaptiveAdeptSpell,ancestryFeatCantripOptions,maskOfPowerSpell} from '../src/lib/ancestryFeatMagic';
+import {applyNobleBloom,applyVictoriousVigor,nobleBloomEligible,victoriousVigorEligible} from '../src/lib/rules/integration/ancestryDamageReactions';
+import {applySpellSurvivor,elvenPersistenceReady,elvenPersistenceTotal,maskOfRejectionReady,payElvenPersistence,payMaskOfRejection,spellSurvivorResistance} from '../src/lib/ancestryReactions';
+import {adaptiveAdeptSpell,ancestryFeatCantripOptions} from '../src/lib/ancestryFeatMagic';
 import {characterBulkProjection} from '../src/lib/inventoryEncumbrance';
 import {hero as boardHero} from './support/castingBoard';
 import {nightlyArmorOption} from '../src/lib/inventoryArmor';
@@ -227,21 +227,12 @@ export const CRIT=[d20(20),.5];
   assert.equal(of(saved,bloom.id).conditions.find(c=>c.name==='Wounded')?.value,1,'Leshy Wounded +1');
   assert.ok(!nobleBloomEligible(of(saved,bloom.id),of(saved,ally.id),10,false),'Noble Bloom is 1/day');
 
-  assert.equal(defensiveNeedlesDamage(hero('Leshy','Cactus Leshy',['Defensive Needles'],{level:5})),2);
-  assert.equal(defensiveNeedlesDamage(hero('Leshy','Pine Leshy',['Defensive Needles'],{level:13})),4);
-  assert.equal(defensiveNeedlesDamage(hero('Leshy','Leaf Leshy',['Defensive Needles'],{level:5})),0);
-  // Played: an adjacent unarmed hit is pricked; a weapon and a longer reach are not.
-  const cactus=hero('Leshy','Cactus Leshy',['Defensive Needles'],{currentHp:200,maxHp:200}),fist=(o:Partial<WeaponAttack>={})=>({weapons:[{...maul,traits:['unarmed'],...o}]}) as Partial<Combatant>;
-  const pricked=(foe:Partial<Combatant>,rolls=[.7],who=cactus)=>300-strike([who],undefined,rolls,{foe}).foe.currentHp;
-  assert.deepEqual([pricked(fist()),pricked({}),pricked({...fist({reachFt:10}),x:5}),pricked(fist(),[.01],{...cactus,ac:90}),pricked(fist(),[.7],{...cactus,playerHeritage:'Leaf Leshy'})],[2,0,0,0,0]);
   assert.ok(isDniFeat('Climate Adaptation','feats:0u1SZ1c6gDo6l0hS'),'Climate Adaptation is recorded DNI');
  }
 
  // Elf: Ageless Patience, Elven Persistence, Martial Experience, Shame the Sin, Swamp/Forest Stealth, Ancestral Suspicion Sense Motive, Defiance Unto Death
  {
   const elf=hero('Elf','Woodland Elf',['Ageless Patience','Elven Persistence','Martial Experience','Shame the Sin','Swamp Stealth','Forest Stealth','Ancestral Suspicion','Defiance Unto Death'],{skills:{stealth:13},skillRanks:{stealth:4}});
-  assert.equal(agelessPatienceModifiers(elf,true)[0]?.value,2,'Ageless Patience +2 circ');
-  assert.equal(agelessPatienceDegree(elf,true,1,20,20,'failure'),'success','Ageless Patience prevents natural-1 downgrade');
   assert.ok(elvenPersistenceReady(elf,4,'failure')&&!elvenPersistenceReady(elf,0,'failure'));
   assert.equal(elvenPersistenceTotal(5,4),21,'Elven Persistence = 12 + level + rank');
   assert.ok(!elvenPersistenceReady(payElvenPersistence(elf),4,'failure'),'Elven Persistence is 1/day');
@@ -251,20 +242,9 @@ export const CRIT=[d20(20),.5];
   assert.equal(borrowedMartialTraining({...elf,level:11},untrainedBlade)[0]?.value,13,'Martial Experience grants trained (level+2) at L11');
   assert.equal(borrowedMartialTraining(elf,{...untrainedBlade,attackBonus:11}).length,0,'No double-count when already trained');
 
-  const demon={...brute,traits:['fiend','demon']};
-  assert.ok(shameTheSinEligible(elf,demon,true,1000)&&!shameTheSinEligible(elf,brute,true,1000));
-  assert.deepEqual([shameTheSinDice(5),shameTheSinDice(13),shameTheSinDice(17)],[1,2,3]);
-  const shamed=applyShameTheSin(elf,1000);
-  assert.ok(!shameTheSinEligible(shamed.actor,demon,true,2000)&&shameTheSinEligible(shamed.actor,demon,true,4700),'Shame the Sin is 1/hour');
-
   assert.ok(runL4([elf,brute],elf.id,'feats:qz2gKNsHDMITpGPH').snapshot.revision>0,'Swamp Stealth succeeds with expert Stealth');
   assert.ok(runL4([elf,brute],elf.id,'feats:zgriBCYR4TmBoDqO').snapshot.revision>0,'Forest Stealth succeeds with expert Stealth');
   assert.equal(ancestrySocialModifiers({id:elf.id,ancestry:'Elf',heritage:'Woodland Elf',feats:elf.feats??[],level:5},'perception','sense-motive',undefined,{detectingInfluence:'enchantment'})[0]?.value,2,'Ancestral Suspicion Sense Motive +2');
-
-  const confusedElf={...elf,conditions:[{name:'Confused' as const}]};
-  assert.ok(defianceUntoDeathEligible(confusedElf));
-  const defiant=resolveDefianceUntoDeath(confusedElf,15,20);
-  assert.ok(defiant.succeeded&&defiant.actor.conditions.some(c=>c.name==='Paralyzed')&&!defiant.actor.conditions.some(c=>c.name==='Confused'));
  }
 
  // Orc: Spell Survivor, Victorious Vigor, Demonblood Frenzy, Mask of Power, Mask of Rejection
@@ -282,13 +262,6 @@ export const CRIT=[d20(20),.5];
   assert.equal(vigorous.tempHp,2,'Victorious Vigor grants temp HP equal to Con mod');
   assert.equal(vigorous.reactionAvailable,false);
 
-  const fiend={...brute,traits:['fiend']};
-  assert.ok(demonbloodFrenzyEligible(orc,fiend,'Tusks',true,1000)&&!demonbloodFrenzyEligible(orc,brute,'Tusks',true,1000));
-  const frenzied=applyDemonbloodFrenzy(orc,1000);
-  assert.ok(frenzied.conditions.some(c=>c.name==='Quickened')&&!demonbloodFrenzyEligible({...frenzied,reactionAvailable:true},fiend,'Tusks',true,1020));
-
-  assert.equal(maskOfPowerSpell(orc.feats??[],5,'occult','Fear')?.name,'Fear');
-  assert.equal(maskOfPowerSpell(orc.feats??[],5,'occult','Fireball'),undefined,'Mask of Power restricts to Fear/Phantom Pain/Sure Strike');
   assert.ok(maskOfRejectionReady(orc,'occult',['occult','mental'],'failure',true)&&!maskOfRejectionReady(orc,'occult',['arcane'],'failure',true));
   const rej=payMaskOfRejection(orc);
   assert.equal(rej.modifier.value,2);

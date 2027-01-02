@@ -11,6 +11,7 @@ import { takeLiveBreak, bestHero, degreeLabel, canRollLiveCheck, liveCheckModifi
 import {AID_DC,challengeAidModifier} from '../lib/campaigns/challengeAid';
 import type {TavernState} from '../lib/liveDm/referee';
 import {canChooseActivity,chooseActivity,type LiveGame} from '../lib/liveDm/liveGame';
+import {isSlashCommand,runSlashCommand} from '../lib/liveDm/slashCommands';
 import {recordUsage,parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPrompt';
 import {claudeArtifactConnection,failureMessage,type DmConnection,type DmFailure} from '../lib/liveDm/connection';
 import {androidDmClient} from '../lib/liveDm/androidConnection';
@@ -195,7 +196,14 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const speaker=heroes.find(p=>p.id===speakerId);
   const say=()=>{
     const text=draft.trim();
-    if(!text||busy||owed||!connection)return;
+    if(!text||busy)return;
+    if(isSlashCommand(text)){
+      setDraft('');
+      const res=runSlashCommand(text,{game,state,purse});
+      if(res.handled)commit({state:res.state,owed});
+      return;
+    }
+    if(owed||!connection)return;
     setDraft('');
     commit({state:{...state,log:[...state.log,{kind:'player',hero:speaker?.name??'The party',heroId:speaker?.id,text:text.slice(0,1200)}]},owed:'player'});
     void ask('player');
@@ -373,7 +381,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
         <div ref={openLog} onScroll={e=>{place.current=e.currentTarget.scrollTop;}} aria-live="polite" style={{overflowAnchor:'none'}} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-4">
           {state.log.map((e,i)=>e.kind==='dm'?<DmProse key={i} text={e.text} npcs={game.allNpcs}/>
             :e.kind==='player'?<div key={i} className="ml-8 rounded-lg bg-[#D4A24C]/12 border border-[#D4A24C]/30 px-3 py-2"><div className="text-xs font-semibold text-[#E5B85C]">{e.hero}</div><p className="text-[15px] leading-relaxed text-[#F3F4F6] whitespace-pre-line">{e.text}</p></div>
-            :<p key={i} className={`rounded-lg px-3 py-2 text-sm ${e.tone==='good'?'bg-[#62C38E]/12 text-[#8FD9AE]':e.tone==='bad'?'bg-[#E26A66]/12 text-[#F09A97]':'bg-white/5 text-[#D1D5DB]'}`}>{e.text}</p>)}
+            :<p key={i} className={`rounded-lg px-3 py-2 text-sm whitespace-pre-line ${e.tone==='good'?'bg-[#62C38E]/12 text-[#8FD9AE]':e.tone==='bad'?'bg-[#E26A66]/12 text-[#F09A97]':'bg-white/5 text-[#D1D5DB]'}`}>{e.text}</p>)}
           {busy&&(stream?<DmProse text={stream} npcs={world.npcs}/>:<p role="status" className="text-sm italic text-[#9CA3AF]">{wrappingSession?'The DM is closing the session…':writing?'The DM is writing up notes…':'The DM is thinking…'}</p>)}
         </div>
         {/* Keep long settings, notices and action choices reachable inside the fixed-height scene. */}
@@ -448,7 +456,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
             <div role="group" aria-label="Who acts" className="flex gap-1.5 overflow-x-auto">{[{id:'party',name:'Party'},...heroes].map(p=><button key={p.id} type="button" aria-pressed={speakerId===p.id} onClick={()=>setSpeakerId(p.id)}
               className={`shrink-0 min-h-[40px] px-3 rounded-lg border text-sm cursor-pointer ${speakerId===p.id?'border-[#D4A24C] bg-[#D4A24C]/15 text-[#E5B85C]':'border-white/15 text-[#D1D5DB]'}`}>{p.name}</button>)}</div>
             <div className="flex items-end gap-2">
-              <textarea id="live-dm-say" value={draft} onChange={e=>setDraft(e.target.value)} rows={2} maxLength={1200} aria-label="What do you say or do?" placeholder={speaker?`What does ${speaker.name} say or do?`:'What do you say or do?'}
+              <textarea id="live-dm-say" value={draft} onChange={e=>setDraft(e.target.value)} rows={2} maxLength={1200} aria-label="What do you say or do?" placeholder={speaker?`What does ${speaker.name} say or do? (or /help)`:'What do you say or do? (or /help)'}
                 onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();say();}}}
                 className="flex-1 min-w-0 resize-none rounded-lg bg-[#11141B] border border-white/15 px-3 py-2 text-base text-[#F3F4F6] placeholder:text-[#9CA3AF]"/>
               <button type="button" onClick={say} disabled={!draft.trim()} aria-label="Send" className={`${GOLD} w-12 h-12 grid place-items-center shrink-0`}><Send className="w-5 h-5"/></button>

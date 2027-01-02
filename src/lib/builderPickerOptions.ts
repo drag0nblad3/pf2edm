@@ -68,23 +68,26 @@ export const ANCESTRY_PICKS = BUILDER_ANCESTRIES.map((a) => {
   };
 });
 
-export const BACKGROUND_FILTERS = { boost: 'Boost', skill: 'Skill', rarity: 'Rarity' };
+const ATTRIBUTES = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
+const boostBadge = (keys: readonly string[]) => ({ text: keys.map((k) => k.toUpperCase()).join(' / '), spoken: 'Boost ' + keys.map((k) => k.toUpperCase()).join(' or ') });
+export const BACKGROUND_FILTERS = { boost: { heading: 'Boosts', chips: ATTRIBUTES }, skill: 'Skill', feat: 'Feat', book: 'Book', rarity: 'Rarity' };
 const skillName = (key: string) => ALL_SKILLS.find((s) => s.key === key)?.label ?? title(key);
 export const BACKGROUND_PICKS = BUILDER_BACKGROUNDS.map((b) => {
   const skills = [...b.trainedSkills.map(skillName), ...(b.skillChoice && b.skillChoice.length > 6 ? ['a skill of your choice'] : b.skillChoice ? [b.skillChoice.map(skillName).join(' or ')] : b.deityChoice ? ['your deity’s skill'] : [])];
   const feats = [...(b.featBySkill ? [...new Set(Object.values(b.featBySkill))] : b.featChoice ? b.featChoice : b.bonusFeat ? [b.bonusFeat] : []), ...(b.generalFeat ? [b.generalFeat] : [])];
-  const boost = b.boostOptions.length === 6 ? 'any' : b.boostOptions.map((k) => k.toUpperCase()).join(' or ');
   return {
     value: b.name,
     get label() { return `${supportMark('background', b.name)}${b.name}${b.rarity ? ` (${b.rarity})` : ''}`; },
-    detail: [b.deityChoice ? 'Boost from your deity' : b.boosts === 3 ? 'Three free boosts' : `Boost ${boost}`, skills.join(', '), feats.join(' or '), b.boosts !== 3 && b.ability && b.ability.split(':')[0].replace(/\.$/, '')].filter(Boolean).join(' · '),
-    tags: { boost: b.boostOptions.map((k) => k.toUpperCase()), skill: [...b.trainedSkills, ...(b.skillChoice ?? [])].map(skillName), rarity: title(b.rarity ?? 'common') },
+    badge: b.deityChoice ? { text: 'Deity', spoken: 'Boost from your deity' } : b.boosts === 3 ? { text: '3 free', spoken: 'Three free boosts' } : b.boostOptions.length === 6 ? { text: 'Any', spoken: 'Boost any' } : boostBadge(b.boostOptions),
+    detail: [skills.join(', '), feats.join(' or '), b.boosts !== 3 && b.ability && b.ability.split(':')[0].replace(/\.$/, '')].filter(Boolean).join(' · '),
+    keywords: `${b.summary} ${b.loreName} ${b.published ?? ''}`,
+    tags: { boost: b.boostOptions.map((k) => k.toUpperCase()), skill: [...b.trainedSkills, ...(b.skillChoice ?? [])].map(skillName), feat: feats.map((f) => f.replace(/ \(.*/, '')), book: b.book, rarity: title(b.rarity ?? 'common') },
   };
 });
-export const BACKGROUND_DEITY_FILTERS = { boost: 'Divine attribute', skill: 'Divine skill' };
+export const BACKGROUND_DEITY_FILTERS = { boost: { heading: 'Divine attribute', chips: ATTRIBUTES }, skill: 'Divine skill' };
 export const BACKGROUND_DEITY_PICKS = BACKGROUND_DEITIES.map((d) => {
-  const boost = d.attributes.map((k) => k.toUpperCase()), skill = d.skills.map(skillName);
-  return { value: d.id, label: d.name, detail: `${boost.join(' or ')} · ${skill.join(' or ')}`, tags: { boost, skill } };
+  const skill = d.skills.map(skillName);
+  return { value: d.id, label: d.name, badge: boostBadge(d.attributes), detail: skill.join(' or '), tags: { boost: d.attributes.map((k) => k.toUpperCase()), skill } };
 });
 
 export const HERITAGE_FILTERS = { from: 'Kind', rarity: 'Rarity' };

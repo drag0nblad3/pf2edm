@@ -14,11 +14,15 @@ import {purposeOf} from '../src/lib/liveDm/pacing';
 import {nextStep} from '../src/lib/liveDm/agenda';
 import {sceneNow} from '../src/lib/liveDm/choices';
 import {campaignGame} from '../src/lib/liveDm/campaignGame';
+import {isSlashCommand,runSlashCommand} from '../src/lib/liveDm/slashCommands';
 import {parseDmReply} from '../src/lib/liveDm/dmPrompt';
 import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {flagLevels,giftNamed,improvisedBudget,payRewards,syncDowntimeWindow} from '../src/lib/liveDm/rewards';
 import {liveModule} from '../src/lib/liveDm/register';
+import {SUNBOUGH_BOOK1_ENCOUNTERS} from '../src/data/campaigns/sunbough/encounters';
+import {SILVER_CHIMING_BELL} from '../src/data/campaigns/sunbough/quartermaster';
+import type {SunboughApState} from '../src/data/campaigns/sunbough/types';
 import {registerAdventurePathModule} from '../src/lib/campaigns/apFramework/registry';
 import {attemptHazard,inventActivity,springHazard,type HazardScene} from '../src/lib/liveDm/activities';
 import {simulateChallenge} from '../scripts/campaign-sim/challenges';
@@ -987,4 +991,186 @@ test('strict campaigns keep to their authored fights, and maxFights 0 rules figh
     expect(tried.pendingFight).toBeNull();expect(tried.refusals.join()).toContain('no room for another fight');
     expect(campaignTurns(peaceful,calm,'player').at(-1)!.content).toContain('Foes you may use: none');
   }
+});
+
+test('engine slash commands run locally without entering AI prompts or chronicle',()=>{
+  const game=campaignGame(c,'slash-test');
+  let run=start();
+  const basePrompt=campaignTurns(c,run,'player').map(t=>t.content).join('\n');
+  const baseDeeds=run.chronicle?.deeds.length??0;
+
+  expect(isSlashCommand('/help')).toBe(true);
+  expect(isSlashCommand('hello')).toBe(false);
+
+  // /help and /status append local engine entries and never leak into the AI prompt or chronicle.
+  const helped=runSlashCommand('/help',{game,state:run,purse:'24 gp · 0 in the vault'});
+  expect(helped.handled).toBe(true);
+  run=helped.state;
+  const lastHelp=run.log.at(-1);
+  expect(lastHelp?.kind==='engine'&&lastHelp.local).toBe(true);
+  expect(lastHelp?.text).toContain('Engine slash commands run locally');
+  expect(lastHelp?.text).toContain('/tasks');
+
+  const statused=runSlashCommand('/status',{game,state:run,purse:'24 gp · 0 in the vault'});
+  run=statused.state;
+  expect(run.log.at(-1)?.text).toContain('24 gp · 0 in the vault');
+  expect(run.log.at(-1)?.text).toContain(run.party[0].name);
+
+  // Prompt sent to AI is completely unchanged by local slash replies.
+  expect(campaignTurns(c,run,'player').map(t=>t.content).join('\n')).toBe(basePrompt);
+  expect(run.chronicle?.deeds.length??0).toBe(baseDeeds);
+
+  // /remind saves a pinned open reminder, /tasks lists it, and /done closes it.
+  run=runSlashCommand('/remind Ask Sela about the lantern oil',{game,state:run}).state;
+  expect(run.notebook.some(n=>n.pinned&&n.open&&n.text.includes('lantern oil'))).toBe(true);
+  run=runSlashCommand('/tasks',{game,state:run}).state;
+  expect(run.log.at(-1)?.text).toContain('lantern oil');
+  run=runSlashCommand('/done 1',{game,state:run}).state;
+  expect(run.notebook.every(n=>!n.open&&!n.pinned)).toBe(true);
+
+  // /npcs and /exits report current scene people and open routes.
+  run=runSlashCommand('/npcs',{game,state:run}).state;
+  expect(run.log.at(-1)?.text).toContain('People here:');
+  run=runSlashCommand('/exits',{game,state:run}).state;
+  expect(run.log.at(-1)?.text).toContain('Open exits:');
+
+  // /explore updates a hero's exploration activity locally.
+  const firstHero=run.party[0].name;
+  run=runSlashCommand(`/explore ${firstHero} Search`,{game,state:run}).state;
+  expect(run.party[0].explorationActivity).toBe('Search');
+  expect(run.log.at(-1)?.text).toContain(`${firstHero} is now set to Search`);
+
+  // /wait and /rest reject outside safe scenes; /wait advances time in a safe scene.
+  const unsafeWait=runSlashCommand('/wait 10',{game,state:run}).state;
+  expect(unsafeWait.log.at(-1)?.text).toContain('safe scene');
+  const safeStory=structuredClone(c);
+  safeStory.scenes[c.startScene].safe=true;
+  const safeGame=campaignGame(safeStory,'slash-safe');
+  let safeRun=startCampaign(safeStory,party,'slash-safe');
+  safeRun=runSlashCommand('/wait 1h',{game:safeGame,state:safeRun}).state;
+  expect(safeRun.restClock?.minutesSinceDailyPrep).toBe(60);
+  safeRun=runSlashCommand('/rest',{game:safeGame,state:safeRun}).state;
+  expect(safeRun.elapsedDays).toBe(1);
+
+  // /go travels directly via an open exit.
+  const beforeScene=run.scene;
+  const open=game.openExits!(run);
+  if(open.length){
+    run=runSlashCommand('/go 1',{game,state:run}).state;
+    expect(run.scene).not.toBe(beforeScene);
+  }
+
+  // Unknown commands fail locally instead of falling through to the AI.
+  const bad=runSlashCommand('/nonexistent',{game,state:run});
+  expect(bad.handled).toBe(true);
+  expect(bad.state.log.at(-1)?.text).toContain('Unknown command "/nonexistent"');
+
+  // Campaign-custom slash commands plug into /help and execute cleanly.
+  const customGame={
+    ...game,
+    slashCommands:()=>[{name:'campus',usage:'/campus',summary:'Show Magaambya branch standing.',run:(_args:string,{state:s}:{state:CampaignRun})=>({state:s,reply:'Cascade Bearers L2'})}],
+  };
+  const customHelp=runSlashCommand('/help',{game:customGame,state:run}).state;
+  expect(customHelp.log.at(-1)?.text).toContain('/campus');
+  const customOut=runSlashCommand('/campus',{game:customGame,state:run}).state;
+  expect(customOut.log.at(-1)?.text).toContain('Cascade Bearers L2');
+});
+
+test('Sunbough Book 1 Live DM preserves printed AP encounters, Campus Hub subsystems, AI awareness, and slash commands',()=>{
+  const sb=readCampaign('sunbough-book1');
+  const checked=checkCampaign(sb);
+  expect(checked.errors).toEqual([]);
+
+  // All 20 printed Book 1 encounters are wired via authoredEncounterId.
+  const wired=new Set(Object.values(sb.scenes).flatMap(s=>(s.encounters??[]).map(e=>e.authoredEncounterId).filter(Boolean)));
+  expect(wired.size).toBe(SUNBOUGH_BOOK1_ENCOUNTERS.length);
+  for(const spec of SUNBOUGH_BOOK1_ENCOUNTERS)expect(wired.has(spec.id)).toBe(true);
+
+  // Module inherits both Live DM and Sunbough Campus Hub subsystems + combined state lifecycle.
+  const mod=liveModule(sb);
+  expect(mod.customModes?.map(m=>m.id)).toEqual(['live-dm','campus-hub']);
+  expect(mod.subsystems?.map(s=>s.id)).toEqual(['academia','peer-bonds','campus-life']);
+  expect(mod.stateLifecycle).toBeDefined();
+  const init=mod.stateLifecycle!.createInitialState();
+  expect(mod.stateLifecycle!.validateState(init)).toBe(true);
+
+  // Populate live SunboughApState (enrolled branch, mask, House Approach, peer bond, Silver Chiming Bell).
+  const sbState=init as unknown as SunboughApState;
+  const hero0=party[0];
+  const populated:SunboughApState={
+    ...sbState,
+    activeHouseApproach:'cascade-weavers',
+    activeFieldPartnerId:'kess-bonewhisper',
+    characters:{
+      ...sbState.characters,
+      [hero0.id]:{
+        characterId:hero0.id,primaryBranch:'cascade-weavers',secondaryBranch:'chroniclers-hearth',
+        primaryLevel:2,secondaryLevel:1,primaryStarred:false,secondaryStarred:false,
+        remedialSkipNext:false,cramFatiguePending:false,cramFatiguedToday:false,
+        perquisiteCompleted:true,rank:'initiate',grantedMilestones:[],
+        spiritMask:{motif:'Owl of the Banyan',craftedAtMonth:2,dailyUsed:false,tier:1},
+      },
+    },
+    peers:{
+      ...sbState.peers,
+      'kess-bonewhisper':{peerId:'kess-bonewhisper',attitude:'Friendly',completedFavorIds:['favor-lost-hen'],advantageUnlocked:true,specialtyUnlocked:false},
+    },
+  };
+  const campaign={
+    ...createCampaignState(sb.id),
+    roster:[...party],
+    activePartyIds:party.map(p=>p.id),
+    apModuleState:populated,
+    vaultItems:[{id:'bell-1',name:SILVER_CHIMING_BELL,gpValue:4,description:'Silver bell',originSession:1}],
+  };
+  const game=campaignGame(sb,'sb-live-test',()=>campaign);
+  let run=game.fresh(party,'sb-run');
+
+  // Prompt tail carries compact read-only campus state without polluting Turn 0/1.
+  const turns=game.turns(run,'player');
+  const tail=turns.at(-1)!.content;
+  expect(tail).toContain('MAGAAMBYA CAMPUS STATE');
+  expect(tail).toContain('Cascade Bearers L2');
+  expect(tail).toContain('Owl of the Banyan');
+  expect(tail).toContain('Kess Bonewhisper (Friendly, favor done)');
+  expect(tail).toContain(SILVER_CHIMING_BELL);
+  expect(turns[0].content).not.toContain('Owl of the Banyan');
+
+  // Custom slash commands (/campus, /branches, /peers) appear in /help and run locally.
+  const helpOut=runSlashCommand('/help',{game,state:run}).state;
+  expect(helpOut.log.at(-1)?.text).toContain('/campus');
+  expect(helpOut.log.at(-1)?.text).toContain('/branches');
+  expect(helpOut.log.at(-1)?.text).toContain('/peers');
+  const branchOut=runSlashCommand('/branches',{game,state:run}).state;
+  expect(branchOut.log.at(-1)?.text).toContain('Cascade Bearers L2');
+  expect(branchOut.log.at(-1)?.text).toContain('Owl of the Banyan');
+  const peerOut=runSlashCommand('/peers',{game,state:run}).state;
+  expect(peerOut.log.at(-1)?.text).toContain('Kess Bonewhisper');
+  expect(peerOut.log.at(-1)?.text).toContain('favor done');
+
+  // Storage Barn printed encounter compiles exact objectives + Silver Chiming Bell DC reduction + House Approach buffs.
+  const barnRun={...run,scene:'storage-barn'};
+  const barnPending=applyCampaignRequests(sb,barnRun,[{do:'fight',encounter:'storage-barn-gremlins',reason:'Gremlins scatter traps'}],'player');
+  expect(barnPending.pendingFight?.authoredEncounterId).toBe('sunbough-b1-storage-barn');
+  const barnBuilt=game.buildFight(barnPending,barnPending.pendingFight!,1);
+  expect(barnBuilt.id).toBe(barnPending.pendingFight!.id);
+  const rattleObj=barnBuilt.objectives?.find(o=>o.id==='rattle-gremlins');
+  expect(rattleObj).toBeDefined();
+  expect(rattleObj!.dc).toBe(14); // 16 base - 2 from Silver Chiming Bell
+  expect(barnBuilt.partyStartingConditions?.[hero0.id]?.length).toBeGreaterThan(0);
+
+  // Welcome Walk climax printed encounter automatically brings in allied NPCs (welcomeWalkAllies).
+  const l3Party=party.map(p=>({...p,level:3}));
+  const walkRun={...run,party:l3Party,scene:'welcome-walk',clues:[...run.clues,'stone-ghost-stopped']};
+  const walkPending=applyCampaignRequests(sb,walkRun,[{do:'fight',encounter:'welcome-walk-griffons',reason:'Griffons dive on Welcome Walk'}],'player');
+  expect(walkPending.pendingFight?.authoredEncounterId).toBe('sunbough-b1-welcome-griffons');
+  const walkBuilt=game.buildFight(walkPending,walkPending.pendingFight!,3);
+  expect(walkBuilt.id).toBe(walkPending.pendingFight!.id);
+  expect((walkBuilt.guests??[]).length).toBeGreaterThan(0);
+
+  // Trivial printed bout (Starday First Bout) is allowed to run rather than skipped as trivial.
+  const l2Party=party.map(p=>({...p,level:2}));
+  const boutRun={...run,party:l2Party,scene:'starday-green'};
+  const boutPending=applyCampaignRequests(sb,boutRun,[{do:'fight',encounter:'starday-bout-1',reason:'First bout begins'}],'player');
+  expect(boutPending.pendingFight?.authoredEncounterId).toBe('sunbough-b1-starday-arena');
 });

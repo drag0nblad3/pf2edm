@@ -12,7 +12,7 @@ import {isDniCompendiumSpell,isDniFeat} from './compendium/contentDni';
 import {getClassWeaponRank,getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {rogueRacketName} from './rules/integration/sneakAttack';
 import {additionalLoreRank,projectNamedLoreRankFloor} from './rules/exploration/skillTrainingFeats';
-import {CONSULT_THE_STARS_SKILLS,DWARF_CLAN_LORE_TABLE,HOLD_MARK_EMBLEMS,NATURAL_MUTAGENS,chosenAncestrySkillGrant,iruxiClawUpgrade,mergeAncestryLores,naturalAttackChoices,ownedFixedAncestryLore,resolveFreeHeartBackground} from './ancestryAcquisition';
+import {CONSULT_THE_STARS_SKILLS,DWARF_CLAN_LORE_TABLE,HOLD_MARK_EMBLEMS,WARMASK_SOURCES,NATURAL_MUTAGENS,chosenAncestrySkillGrant,iruxiClawUpgrade,mergeAncestryLores,naturalAttackChoices,ownedFixedAncestryLore,resolveFreeHeartBackground} from './ancestryAcquisition';
 import {ancestryFeatBonusGrants,ancestryTrainingPlan} from './ancestryFeatEffects';
 import {ancestryFeatWeapons} from './ancestryFeatWeapons';
 import {wellspringMagic,earlierInnateTraditions,ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,adaptiveAdeptSpell,withAdaptedCantrip,ancestryMagicFeats,rankedAncestryGrants,type AncestryMagicFeat} from './ancestryFeatMagic';
@@ -61,6 +61,9 @@ const specs:Readonly<Record<string,ChoiceSpec>>={
  'feats:ZTVvk5HgcWbXegZ6':one(['darkvision','echolocation','low-light-vision','scent','tremorsense'],a=>({naturalSense:a as Choices['naturalSense']})),
  'feats:DFSeNLLmFyUzprIx':one(['acid','cold','electricity','fire','sonic','poison','spirit','mental'],a=>({benefactorDamage:a as Choices['benefactorDamage']})),
  'feats:aQNsD2t0Tb4vToA4':one(Object.keys(HOLD_MARK_EMBLEMS),a=>({holdMark:a as Choices['holdMark']})),
+ 'feats:1HsH8hE79MDsi8kK':one(Object.keys(WARMASK_SOURCES),a=>({warmask:a as Choices['warmask']})),
+ // A warmask keeps its source; only one painted before the sheet recorded it is asked about here.
+ 'feats:RrtqD8WmoUumauJD':{parts:[pc=>pc.versatileChoices?.warmask?[]:Object.keys(WARMASK_SOURCES)],save:([a])=>a?{warmask:a as Choices['warmask']}:{}},
  'feats:AJHMnoK9Xp1DTj4g':one(Object.keys(DWARF_CLAN_LORE_TABLE),a=>({clanLore:a as Choices['clanLore']})),
  'feats:UBAARc8Zo3Gzfhul':one(Object.keys(NATURAL_MUTAGENS),a=>({naturalMutagen:a as Choices['naturalMutagen']})),
  'feats:AAYN41WtyMZaLV1N':one(['fresh','salt'],a=>({nativeWaters:a as Choices['nativeWaters']})),
@@ -152,6 +155,7 @@ function resolve(pc:CharacterSheet,feat:CompendiumFeat,answers:readonly string[]
  };
  for(const s of granted)train(s,true);
  if(out.choices.holdMark)train(HOLD_MARK_EMBLEMS[out.choices.holdMark].skill,false);
+ if(out.choices.warmask)train(WARMASK_SOURCES[out.choices.warmask].skill,false);
  if(out.choices.clanLore)for(const s of DWARF_CLAN_LORE_TABLE[out.choices.clanLore].skills)train(s,true);
  if(out.choices.freeHeartBackground){const bg=resolveFreeHeartBackground([root],pc.level,out.choices.freeHeartBackground);if(bg)train(bg.trainedSkill,false);}
  for(;replacements>0;replacements--){

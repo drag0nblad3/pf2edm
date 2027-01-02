@@ -1,0 +1,60 @@
+{
+  "id": "rescue-pens",
+  "arc": "under-caverns",
+  "title": "The Holding Pens",
+  "place": "Under-Library Caverns · Scout Pens",
+  "tags": [
+    "rescue",
+    "bracken",
+    "scouts",
+    "pens",
+    "sanctum"
+  ],
+  "opening": "Behind lashed bamboo bars, a bruised Magaambyan groundskeeper grips the poles and whispers urgently as your lantern nears.\n[Bracken] \"Initiates! Keep your voices down—it is right through that basalt archway ahead, and it listens through the rock.\"",
+  "setting": "Quiet staging chamber just before the Basalt Shade’s sanctum. Freeing Bracken and the captured scouts gives vital intelligence about the stone-phasing foe and the impending surface assault. No combat here.",
+  "goal": "Free Bracken and the campus scouts and learn how to face the Basalt Shade.",
+  "people": [
+    "bracken"
+  ],
+  "clues": [
+    {
+      "id": "bracken-freed",
+      "topic": "What Bracken overheard about the surface attack.",
+      "ease": "easy",
+      "teller": "bracken",
+      "truth": "Bracken warns that the Basalt Shade already sent gremlins to release agitated griffons near Welcome Walk—once you stop the Shade, you must race to the surface.",
+      "known": "Bracken warned that griffons are being loosed onto Welcome Walk."
+    },
+    {
+      "id": "sanctum-weakness",
+      "topic": "How the Basalt Shade fights inside its stone sanctum.",
+      "ease": "standard",
+      "skills": [
+        "arcana",
+        "occultism",
+        "nature"
+      ],
+      "teller": "bracken",
+      "truth": "The Basalt Shade melds directly through solid stone pillars to ambush foes from behind; holding open ground and keeping ready actions spoils its stone-phasing strikes.",
+      "known": "The Basalt Shade phases through stone pillars; staying in open sightlines counters its ambushes."
+    }
+  ],
+  "exits": [
+    {
+      "to": "timber-warroom",
+      "label": "south to the Timber War Room",
+      "travelMinutes": 5
+    },
+    {
+      "to": "beastmaster-den",
+      "label": "southeast to the Beast-Driver’s Den",
+      "travelMinutes": 5
+    },
+    {
+      "to": "basalt-sanctum",
+      "label": "through the basalt arch into the Sanctum",
+      "travelMinutes": 2
+    }
+  ],
+  "maxFights": 0
+}

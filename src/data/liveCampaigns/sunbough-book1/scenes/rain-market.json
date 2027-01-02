@@ -1,0 +1,51 @@
+{
+  "id": "rain-market",
+  "arc": "orientation",
+  "title": "Nantambu Rain-Market",
+  "place": "Nantambu · Covered Canal Market",
+  "tags": [
+    "nantambu",
+    "market",
+    "canals",
+    "perquisite",
+    "safe"
+  ],
+  "opening": "Painted awnings shelter rows of spice stalls, bead-carvers, and reed-boat brokers beside a singing canal. Rain drums steadily overhead while Lore-Keeper Tunde Osei chats with a tea vendor, holding a wax-sealed shopping chit.",
+  "setting": "Safe civic scene in Nantambu across the footbridge from Magaambya Island. Initiates can pick up ceremony supplies, trade gossip with merchants, and complete a civic Perquisite errand.",
+  "goal": "Complete the Nantambu Rain-Market errand and gather local news before the Introduction Ceremony.",
+  "safe": true,
+  "people": [
+    "tunde"
+  ],
+  "clues": [
+    {
+      "id": "market-contacts",
+      "topic": "What Nantambu merchants have noticed around the Magaambya footbridges lately.",
+      "ease": "easy",
+      "skills": [
+        "diplomacy",
+        "society"
+      ],
+      "teller": "tunde",
+      "truth": "Canal boatmen saw small hooded figures hauling brass wire and cracked insect jars near the island’s lower drainage grates after dusk.",
+      "known": "Nantambu boatmen spotted small hooded figures sneaking near the island’s drainage grates after dusk."
+    },
+    {
+      "id": "perquisite-market",
+      "topic": "How the market errand counts toward your Perquisite.",
+      "ease": "easy",
+      "teller": "tunde",
+      "truth": "Delivering the ceremonial pigments and tea safely earns Tunde’s signature on your Perquisite charter.",
+      "known": "You earned Tunde Osei’s signature in the Rain-Market."
+    }
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "cross back to Spire Dormitory",
+      "travelMinutes": 20,
+      "terrain": "normal"
+    }
+  ],
+  "maxFights": 0
+}

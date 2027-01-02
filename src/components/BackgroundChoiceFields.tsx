@@ -43,7 +43,7 @@ export function BackgroundChoiceFields({ context }: { context: CharacterBuilderV
   ];
   const feats = [(bg.skillChoice && !chosenSkill) || bg.deityChoice && !draft.backgroundDeityId || bg.featChoice && !draft.backgroundFeatOption ? '' : bg.bonusFeat, bg.generalFeat].filter(Boolean);
   return <div className="space-y-2">
-    <FilterPicker label="Background" value={draft.backgroundName} options={BACKGROUND_PICKS} filters={BACKGROUND_FILTERS} onChange={handleBackgroundChange} />
+    <FilterPicker label="Background" value={draft.backgroundName} options={BACKGROUND_PICKS} filters={BACKGROUND_FILTERS} browse="skill" onChange={handleBackgroundChange} />
     <p className="text-[11px] text-[#9CA3AF]">
       {bg.summary}{known.length > 0 && ` Trained in ${known.join(', ')}.`}{feats.length > 0 && ` Gives ${feats.join(' and ')}.`}
     </p>

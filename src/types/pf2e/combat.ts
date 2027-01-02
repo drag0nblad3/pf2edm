@@ -366,6 +366,7 @@ export type ConditionName =
   | 'Sanctuary'
   | 'Cat Nap'
   | 'Saoc Astrology'
+  | 'Unhurried'
   | 'Phantom Visage'
   | 'Mortal Shape'
   | 'Pest Form'

@@ -31,11 +31,12 @@ export type CheckSkill=SkillKey|'perception';
 export type Degree='criticalSuccess'|'success'|'failure'|'criticalFailure';
 export type Ease='easy'|'standard'|'hard'|'extreme';
 export interface PendingCheck {perceptionAction?:'seek'|'sense-motive';skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true;social?:SocialCheck;/** The thing it is against, as the DM named it. */thing?:string}
-export interface PendingFight extends FightStakes {activities?:Record<string,CharacterSheet['explorationActivity']>;id:string;foes:FoePick[];reason:string;xp:number;/** The battle map chosen for it. Older saves lack it and use the scene's own. */mapId?:string}
+export interface PendingFight extends FightStakes {activities?:Record<string,CharacterSheet['explorationActivity']>;id:string;foes:FoePick[];reason:string;xp:number;/** The battle map chosen for it. Older saves lack it and use the scene's own. */mapId?:string;/** Optional printed AP encounter id compiled via a LiveCampaignExtension. */authoredEncounterId?:string}
 export type LogEntry=
   |{kind:'dm';text:string;raw:string}
   |{kind:'player';hero:string;heroId?:string;text:string}
-  |{kind:'engine';text:string;tone:'good'|'bad'|'plain'};
+  |{kind:'engine';text:string;tone:'good'|'bad'|'plain';/** Local-only engine output (e.g. slash commands); never sent to the AI or filed in chronicle. */local?:true};
+export const isStoryLog=(e:LogEntry):boolean=>!(e.kind==='engine'&&e.local);
 export interface TavernState {
   version:1;
   /** Tells one playthrough's fights from the next one's. */
@@ -330,10 +331,10 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         // Even the weakest available foe can exceed the budget. Never force that encounter.
         const total=worldFoesXp(world,foes,level);
         if(total>cap){refuse('This fight exceeds the party budget. Signal the danger and offer a safe way around it.');break;}
-        if(total<b.low){refuse('No tactical fight needed. Resolve minor opposition in narration. Preserve costs, secrets and separate objectives.');break;}
+        if(total<b.low&&!enc?.authoredEncounterId){refuse('No tactical fight needed. Resolve minor opposition in narration. Preserve costs, secrets and separate objectives.');break;}
         if(missing)refuse(missing+' The fight goes on without them.');
         state={...state,pendingFight:{activities:Object.fromEntries(state.party.map(p=>[p.id,p.explorationActivity])),
-          id:`live-dm-${world.sceneId??'tavern'}-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||enc?.title||'The room erupts',xp:fightAward(total,size),...(place?{mapId:place.id}:{}),...readStakes(fightReq)}};
+          id:`live-dm-${world.sceneId??'tavern'}-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||enc?.title||'The room erupts',xp:fightAward(total,size),...(place?{mapId:place.id}:{}),...(enc?.authoredEncounterId?{authoredEncounterId:enc.authoredEncounterId}:{}),...readStakes(fightReq)}};
         break;
       }
       case 'break':{

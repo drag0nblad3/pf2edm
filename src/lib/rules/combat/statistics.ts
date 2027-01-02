@@ -18,6 +18,7 @@ import {activeClassStance} from '../../earlyClassFeatures';
 import {kineticistSkillJunctionModifiers} from '../integration/kineticistSkillJunctions';
 import {metalAuraAttackModifiers} from '../integration/kineticistAuraJunctions';
 import {improvisedModifiers} from '../integration/skillSurge';
+import {checkDegreeFor,unhurriedModifiers} from './unhurriedCheck';
 import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../exploration/lowLevelSkillFeats';
 import {investigationCheckModifier,investigationSaveModifiers} from '../integration/investigatorLead';
 import {harshJudgementModifiers,creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
@@ -143,7 +144,7 @@ export function resolveCombatSkillCheck(
   ],[
     ...extra,
     ...ownedCheckModifiers(c,{kind:'skill',statistic:skill,action:actionScope??action,targetTraits:target?.traits,targetState:target?.state,distanceFt:target?.distanceFt,rank:projectCombatTemporarySkill(c,skill,c.skills[skill]??0)?.rank??c.skillRanks?.[skill]}),
-    ...(action?[...lowHpSkillModifiers(c,skill),...improvisedModifiers(c,skill)]:[]),
+    ...(action?[...lowHpSkillModifiers(c,skill),...improvisedModifiers(c,skill),...unhurriedModifiers(c)]:[]),
     ...(action?raisedShieldSkillCandidates(c,skill,actionScope??action):[]),
     ...(action||actionScope?ancestryConditionSkillModifiers(c,skill,c.conditions):[]),
     ...ancestrySkillActionModifiers(c,skill,actionScope??action),
@@ -242,6 +243,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
    ...extra,
    ...(context.initiative&&c.side!=='enemy'?[]:ownedCheckModifiers(c,context.initiative?{kind:'perception',statistic:'perception',initiative:true}:{kind:'perception',statistic:'perception',hazard:context.findingTrap||undefined,finding:context.findingTrap?'trap':context.findingSecretDoor?'secret-door':context.action==='seek'&&context.findingConcealedObject?'concealed-object':undefined,action:context.action,targetTraits,effectTraits:context.effectTraits,targetState:state,distanceFt:distance})),
    ...seekModifiers,
+   ...(context.initiative?[]:unhurriedModifiers(c)),
    ...forebearModifiers(c,targetTraits),
    ...feyTrackerModifiers(c,seek?.traits,seek?'seek':undefined,seek?.state),
    ...mediumAwareness(c,context.initiative===true||context.action==='seek'),
@@ -264,7 +266,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
 export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:number,context:PerceptionCheckContext,extra:readonly NumericModifier[]=[]){
  const result=resolveCombatPerceptionCheck(c,context,extra);
  const rollTotal=natural+result.total;
- const rolled:DegreeOfSuccess=result.automaticCriticalFailure?'criticalFailure':evaluateDegreeOfSuccess(natural,rollTotal,dc);
+ const rolled:DegreeOfSuccess=result.automaticCriticalFailure?'criticalFailure':checkDegreeFor(c,natural,rollTotal,dc);
  const degree=result.automaticCriticalFailure?rolled:ownedCheckDegree(c,{kind:'perception',statistic:'perception',action:context.action,finding:context.findingConcealedObject?'concealed-object':undefined,targetTraits:context.targetTraits??context.seekTarget?.traits},rolled).degree;
  return {...result,natural,rollTotal,dc,degree};
 }

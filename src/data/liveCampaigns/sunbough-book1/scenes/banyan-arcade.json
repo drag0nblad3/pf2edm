@@ -1,0 +1,52 @@
+{
+  "id": "banyan-arcade",
+  "arc": "orientation",
+  "title": "Admission Interview Under the Banyan Arcade",
+  "place": "Magaambya Campus · Banyan Arcade",
+  "tags": [
+    "orientation",
+    "interview",
+    "magaambya",
+    "tunde",
+    "koride",
+    "perquisite"
+  ],
+  "opening": "Sunlight filters through braided banyan roots over a cool mosaic arcade. Brass bells chime across the river-island as initiates hurry past with ink-stained satchels. At a carved mahogany table set with five small curiosities, a grey-templed scholar adjusts his spectacles while a sharper-eyed woman examines a pinned beetle through a loupe.\n[Lore-Keeper Tunde Osei] \"Welcome to the Magaambya. Before you claim your beds in Spire Dormitory, tell us what drew you to these halls—and which of the Five Houses speaks to you.\"",
+  "setting": "First morning of orientation week on Magaambya Island. Five small aptitude objects sit on Tunde Osei’s table representing the Five Houses. Instructor Koride is also present, impatient to return to her specimens. Remind players they can enroll in their Primary and Secondary Branches in Home → Campus Hub (or check /campus).",
+  "goal": "Complete the admission interview with Tunde Osei, earn your Perquisite assignment, and head to Spire Dormitory.",
+  "people": [
+    "tunde",
+    "koride"
+  ],
+  "clues": [
+    {
+      "id": "perquisite-assignment",
+      "topic": "What service tasks initiates must finish before the Introduction Ceremony.",
+      "ease": "easy",
+      "teller": "tunde",
+      "truth": "Tunde assigns the cohort their Perquisite: settle into Spire Dormitory, clear a pest problem in the Storage Barn or Scarlet Cap Clearing, and run a civic errand in Nantambu Rain-Market before the Introduction Ceremony on the Keyhole Dais.",
+      "known": "Tunde assigned your Perquisite: settle into Spire Dormitory, help at the Storage Barn or Scarlet Cap Clearing, and visit Nantambu Rain-Market before the Introduction Ceremony."
+    },
+    {
+      "id": "koride-beetle-note",
+      "topic": "Why Instructor Koride is unusually tense about campus insects.",
+      "ease": "standard",
+      "skills": [
+        "nature",
+        "arcana",
+        "perception"
+      ],
+      "teller": "koride",
+      "truth": "Koride admits she has found subterranean beetle species near the upper quads—insects that normally live deep beneath the island’s roots and only surface when driven upward.",
+      "known": "Instructor Koride noticed subterranean insects surfacing near the upper campus quads."
+    }
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "walk to Spire Dormitory",
+      "travelMinutes": 5
+    }
+  ],
+  "maxFights": 0
+}

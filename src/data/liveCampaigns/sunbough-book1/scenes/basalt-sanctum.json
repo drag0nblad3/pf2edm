@@ -1,0 +1,97 @@
+{
+  "id": "basalt-sanctum",
+  "arc": "under-caverns",
+  "title": "Sanctum of the Basalt Shade",
+  "place": "Under-Library Caverns · Deep Basalt Vault",
+  "tags": [
+    "boss",
+    "stone-ghost",
+    "basalt-shade",
+    "sanctum",
+    "jinkin"
+  ],
+  "opening": "A vaulted cavern of dark hexagonal basalt hums with cold stillness. Stone flakes drift like snow as a gaunt, grey-skinned figure steps effortlessly out of a solid pillar, flanked by two chittering jinkins.\n[The Basalt Shade] \"Eight thousand years of chalk and ink cannot silence the stone beneath you. Come see what your teachers buried.\"",
+  "setting": "Lair of the Stone Ghost (the Basalt Shade) and two jinkins. The Shade can be parleyed with briefly to learn its grudge, though it refuses to abandon its vengeance unless defeated.",
+  "goal": "Confront and stop the Basalt Shade, then race back to the surface before the griffons overrun Welcome Walk.",
+  "people": [
+    "stone-ghost"
+  ],
+  "clues": [
+    {
+      "id": "stone-ghost-stopped",
+      "topic": "The fate of the Basalt Shade and the alarm horn sounding above.",
+      "ease": "easy",
+      "truth": "With the Basalt Shade defeated, a deep brass warning horn echoes down the root-stair from Welcome Walk—the griffon assault has begun!",
+      "known": "The Basalt Shade is stopped, and the campus alarm horn is sounding from Welcome Walk!"
+    }
+  ],
+  "loot": [
+    {
+      "id": "sanctum-vault",
+      "where": "The Basalt Shade’s carved stone dais and hide rug",
+      "gold": 30,
+      "items": [
+        {
+          "equipment": "equipment:NUEwFlFb7RJnLD4w",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:UNOHV2dnRphyNJFw",
+          "quantity": 1
+        }
+      ],
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-infested-caverns",
+  "foes": {
+    "stoneGhost": {
+      "creature": "strength-of-thousands-bestiary:caOhluoshxMJwGoE",
+      "name": "The Basalt Shade",
+      "npcId": "stone-ghost"
+    },
+    "jinkin": {
+      "creature": "pathfinder-monster-core:lFDYJOIp2knQ0IRY",
+      "name": "Jinkin"
+    }
+  },
+  "encounters": [
+    {
+      "id": "cavern-sanctum-boss",
+      "title": "Sanctum of the Basalt Shade",
+      "when": "The Basalt Shade and its two jinkins strike from the basalt pillars.",
+      "authoredEncounterId": "sunbough-b1-cavern-sanctum",
+      "dangerous": true,
+      "foes": [
+        {
+          "kind": "stoneGhost",
+          "count": 1,
+          "npcId": "stone-ghost"
+        },
+        {
+          "kind": "jinkin",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "defeat": "Bracken’s rescued scouts collapse a support strut to drive the Shade back into the deep rock; the surface alarm horn rings out above.",
+  "defeatClues": [
+    "stone-ghost-stopped"
+  ],
+  "exits": [
+    {
+      "to": "rescue-pens",
+      "label": "back to the Holding Pens",
+      "travelMinutes": 2
+    },
+    {
+      "to": "welcome-walk",
+      "label": "race up the root-stair to Welcome Walk",
+      "needs": [
+        "stone-ghost-stopped"
+      ],
+      "travelMinutes": 10
+    }
+  ]
+}
