@@ -356,3 +356,9 @@ verifyBorrowedCreatureFacts();
  assert.deepEqual(play(hunter(['Additional Recollection'],{level:5})).asked,[]);
  console.log('Know-It-All and Additional Recollection passed.');
 }
+// Know Your Own: a critical failure about an elf is only a failure.
+{
+ const scholar={...actor,sourceCharacterId:'pc',playerAncestry:'Elf',playerHeritage:'Woodland Elf',lores:[{name:'Warfare Lore',modifier:8,profRank:6 as const}],feats:[{...acquireSkillFeat('Know Your Own','Ancestry',1),slot:'Ancestry'}]} as Combatant;
+ const learned=(owner:Combatant,traits:string[])=>attempt(owner,{...difficult,traits},'lore:Warfare Lore',1).settledDegree;
+ assert.deepEqual([learned(scholar,['humanoid','elf']),learned(scholar,['humanoid']),learned({...scholar,feats:[]},['elf'])],['failure','criticalFailure','criticalFailure']);
+}

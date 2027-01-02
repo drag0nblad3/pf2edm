@@ -195,7 +195,7 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
      if(eligible.length)fixed.push(profile(fey.feat,eligible,heritageKey==='gandharva'?'divine':'primal'));
    }
  }
- return [...fixed,...rankedAncestryInnateCasters(feats,level,cha,rank),...ancestryMagicFeats.flatMap(feat=>{
+ return [...fixed,...rankedAncestryInnateCasters(feats,level,cha,rank,undefined,heritage==='Wellspring Gnome'?heritageChoice?.tradition:undefined),...ancestryMagicFeats.flatMap(feat=>{
    const ranked=chosenGrant(feat);
    if(ranked){
      const root=ownedFixedAncestrySource(feats,level,ranked,revision),picked=normalizeRulesName(choices?.[feat]??''),pick=picked?chosenSpellOptions(ranked).find(s=>normalizeRulesName(s.n)===picked):undefined;
@@ -372,9 +372,16 @@ function dailyPool(feat:string,tradition:Tradition,level:number,cha:number,rank:
  return {name:castAs(feat),tradition,castingSource:'innate',castingType:'innate',ability:'cha',proficiencyRank:rank as ProficiencyRank,
   attackBonus:cha+level+rank,spellDC:10+cha+level+rank,slotsMax:{},slotsUsed:{},spells:spells.map(s=>s.isCantrip?s:{...s,innateUsesPerDay:s.innateUsesPerDay??1})};
 }
-export function rankedAncestryInnateCasters(feats:readonly ImportedFeat[],level:number,cha:number,sharedRank:ProficiencyRank,newRootId?:string):SpellcasterProfile[]{
+/** The tradition a Wellspring Gnome chose, read from the heritage's own cantrip. */
+export function wellspringMagic(casters:readonly Pick<SpellcasterProfile,'name'|'tradition'|'spells'>[]|undefined):HeritageMagicChoice|undefined{
+ const own=casters?.find(c=>c.name==='Wellspring Gnome (Innate)'),tradition=own?.tradition;
+ return tradition==='arcane'||tradition==='divine'||tradition==='occult'?{tradition,cantrip:own?.spells[0]?.name}:undefined;
+}
+/** `wellspring` replaces the primal tradition of a gnome feat's spells. */
+export function rankedAncestryInnateCasters(feats:readonly ImportedFeat[],level:number,cha:number,sharedRank:ProficiencyRank,newRootId?:string,wellspring?:Tradition):SpellcasterProfile[]{
  const rank=Math.max(sharedRank,level>=12?4:2) as ProficiencyRank;
- return rankedAncestryGrants.flatMap(row=>{
+ return rankedAncestryGrants.flatMap(printed=>{
+  const row=wellspring&&printed.tradition==='primal'&&lookupCompendiumFeat(printed.feat)?.t.some(t=>t.toLowerCase()==='gnome')?{...printed,tradition:wellspring}:printed;
   const root=ownedFixedAncestrySource(feats,level,row,revision);
   if(!root||root.level<featLevel(row.feat)||(newRootId!==undefined&&root.id!==newRootId))return [];
   const spells=grantedSpells(row).flatMap(g=>{
@@ -399,7 +406,7 @@ export function applyRankedAncestryInnateAcquisition(pc:CharacterSheet,record:Im
  const ranks=pc.spellcasters.map(sc=>advanceVerifiedCasterRank(recorded(sc),pc.level,pc.level,pc.attributes[sc.ability],pc.attributes[sc.ability],0));
  if(ranks.some(rank=>rank===undefined))return;
  const rank=Math.max(2,...ranks.map(r=>r??0)) as ProficiencyRank;
- const [caster]=rankedAncestryInnateCasters(pc.feats,pc.level,pc.attributes.cha,rank,record.id);
+ const [caster]=rankedAncestryInnateCasters(pc.feats,pc.level,pc.attributes.cha,rank,record.id,wellspringMagic(pc.spellcasters)?.tradition);
  if(!caster)return;
  const shared=caster.proficiencyRank!;
  return {...pc,spellcasters:[...pc.spellcasters.map(sc=>({...sc,proficiencyRank:shared,attackBonus:pc.attributes[sc.ability]+pc.level+shared,spellDC:10+pc.attributes[sc.ability]+pc.level+shared})),caster]};

@@ -1,3 +1,4 @@
+import {treatedWithoutToolkit} from '../ancestryCombatPassives';
 import {agedEffects,checkParty,effectSeconds} from './effects';
 import type {CharacterSheet,DailyResources} from '../../types/pf2e';
 import {canParticipate} from '../campaigns/challengeChecks';
@@ -54,7 +55,7 @@ export function recoveryOptions(s:TavernState){
   const choices:{choice:RecoveryChoice;label:string}[]=[];
   for(const actor of s.party.filter(canParticipate))for(const target of s.party){
     const ids={actor:actor.id,target:target.id};
-    if(healing&&(target.currentHp<target.maxHp||target.persistentConditions?.some(c=>c.name==='Wounded'))&&
+    if((healing||treatedWithoutToolkit(target))&&(target.currentHp<target.maxHp||target.persistentConditions?.some(c=>c.name==='Wounded'))&&
       !target.persistentConditions?.some(c=>c.name==='Dead')&&canTreatWoundsTargets(clock,actor,[target.id])){
       choices.push({choice:{kind:'treat',...ids},label:actor.name+' · Treat Wounds on '+target.name+' · 10 min'});
     }

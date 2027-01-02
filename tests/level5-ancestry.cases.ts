@@ -230,6 +230,10 @@ export const CRIT=[d20(20),.5];
   assert.equal(defensiveNeedlesDamage(hero('Leshy','Cactus Leshy',['Defensive Needles'],{level:5})),2);
   assert.equal(defensiveNeedlesDamage(hero('Leshy','Pine Leshy',['Defensive Needles'],{level:13})),4);
   assert.equal(defensiveNeedlesDamage(hero('Leshy','Leaf Leshy',['Defensive Needles'],{level:5})),0);
+  // Played: an adjacent unarmed hit is pricked; a weapon and a longer reach are not.
+  const cactus=hero('Leshy','Cactus Leshy',['Defensive Needles'],{currentHp:200,maxHp:200}),fist=(o:Partial<WeaponAttack>={})=>({weapons:[{...maul,traits:['unarmed'],...o}]}) as Partial<Combatant>;
+  const pricked=(foe:Partial<Combatant>,rolls=[.7],who=cactus)=>300-strike([who],undefined,rolls,{foe}).foe.currentHp;
+  assert.deepEqual([pricked(fist()),pricked({}),pricked({...fist({reachFt:10}),x:5}),pricked(fist(),[.01],{...cactus,ac:90}),pricked(fist(),[.7],{...cactus,playerHeritage:'Leaf Leshy'})],[2,0,0,0,0]);
   assert.ok(isDniFeat('Climate Adaptation','feats:0u1SZ1c6gDo6l0hS'),'Climate Adaptation is recorded DNI');
  }
 

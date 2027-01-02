@@ -1,3 +1,5 @@
+import {cohesionTreatment,treatedWithoutToolkit} from '../ancestryCombatPassives';
+import {spendAncestryDailyUse} from '../ancestryReactions';
 import {planStandbyReselection} from '../rules/spellcasting/magusSpellcasting';
 import {mortalHealingDegree} from '../rules/integration/divineHealing';
 import {canPatchEquipment,settleEquipmentHp} from '../rules/resolution/equipmentDurability';
@@ -206,7 +208,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const practitioner=eligible.find(p=>p.id===medic.id);
     const patients=[patient,...additionalPatients].map(p=>party.find(member=>member.id===p.id));
     const toolkit=partyRecoveryToolkit(liveParty,'healing');
-    if(!practitioner||patients.some(p=>!p)||mode!=='blood'&&!toolkit||mode==='blood'&&!canUseVasodilation(practitioner,partyHp[practitioner.id]??practitioner.currentHp))return;
+    if(!practitioner||patients.some(p=>!p)||mode!=='blood'&&!toolkit&&!patients.every(p=>treatedWithoutToolkit(p!))||mode==='blood'&&!canUseVasodilation(practitioner,partyHp[practitioner.id]??practitioner.currentHp))return;
     const targets=patients.filter((p):p is CharacterSheet=>!!p);
     if(targets.some(p=>(partyConditions[p.id]??[]).some(c=>c.name==='Dead')))return;
     const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
@@ -234,7 +236,8 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const results=targets.map(patient=>{
       const raw=treatWoundsDegree(mode,patientModifiers.get(patient.id)!,tier.dc,natural,fixed);
       const livePatient=liveParty.find(p=>p.id===patient.id);
-      const deg=mortalHealingDegree(practitioner,partyDaily[patient.id]??patient.daily,skill==='medicine'&&livePatient?performerTreatmentDegree(practitioner,raw.degree,rank,effectiveExplorationSkillRank(practitioner,'performance')??0,()=>({modifier:challengeModifier(practitioner,'performance'),dc:challengePerceptionDC(livePatient,practitioner.id)}),()=>rollD20()):raw.degree,campaignNowSeconds);
+      const rolled=mortalHealingDegree(practitioner,partyDaily[patient.id]??patient.daily,skill==='medicine'&&livePatient?performerTreatmentDegree(practitioner,raw.degree,rank,effectiveExplorationSkillRank(practitioner,'performance')??0,()=>({modifier:challengeModifier(practitioner,'performance'),dc:challengePerceptionDC(livePatient,practitioner.id)}),()=>rollD20()):raw.degree,campaignNowSeconds);
+      const cohesion=cohesionTreatment(patient,partyDaily[patient.id]??patient.daily,rolled),deg=cohesion.degree;
       const patientCheck={...raw,degree:deg};
       let heal=0;
       if(deg==='criticalSuccess'||deg==='success'){
@@ -245,7 +248,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       heal+=medicineHealingBonus(patient,deg,medicHealingBonus(practitioner,tier.dc));
       const snackBonus=hillockTreatWoundsBonus(patient,deg,snack);
       heal+=snackBonus;
-      return {patient,heal,snackBonus,check:patientCheck};
+      return {patient,heal,snackBonus,check:patientCheck,cohesion:cohesion.spent};
     });
     const check=results[0].check,deg=check.degree;
     const success=results.some(r=>r.check.degree==='success'||r.check.degree==='criticalSuccess');
@@ -257,6 +260,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const reduced=unusual&&settleUnusualTreatment(practitioner,treated.conditions,unusual.name,tier.dc,deg,true,targets[0].id);
     if(reduced)settled.set(targets[0].id,{...treated,conditions:reduced});
     setPartyDaily(prev=>({...prev,...Object.fromEntries([...settled].flatMap(([id,result])=>result.daily?[[id,result.daily]]:[]))}));
+    if(results.some(r=>r.cohesion))setPartyDaily(prev=>({...prev,...Object.fromEntries(results.flatMap(({patient:p,cohesion})=>cohesion?[[p.id,spendAncestryDailyUse(prev[p.id]??p.daily,cohesion)]]:[]))}));
     setPartyHp(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.hp]))}));
     setPartyConditions(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.conditions]))}));
     const parallelNotes=runParallel10MinRecovery(practitioner.id);
@@ -266,7 +270,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const line=practitioner.name+' Treat Wounds'+(targets.length>1?' (Ward Medic)':'')+
       (assured?' (Assurance)':mode==='risky-surgery'?' (Risky Surgery)':'')+' on '+names+
       (split?' (shared roll '+natural+' vs DC '+tier.dc+'): ':' ('+(skill==='nature'?'Nature':'Medicine')+' '+check.total+' vs DC '+tier.dc+' → '+degreeLabel(deg)+'): ')+
-      (surgeryDamage?'Surgery deals '+surgeryDamage+' slashing damage first; ':'')+(mode==='blood'?'Vasodilation: '+practitioner.name+' spends 1 HP; ':'')+(reduced?'Unusual Treatment reduces '+unusual!.name+' on '+targets[0].name+'; ':'')+
+      (surgeryDamage?'Surgery deals '+surgeryDamage+' slashing damage first; ':'')+(mode==='blood'?'Vasodilation: '+practitioner.name+' spends 1 HP; ':'')+results.map(r=>r.cohesion?r.cohesion+' makes the treatment of '+r.patient.name+' one degree better; ':'').join('')+(reduced?'Unusual Treatment reduces '+unusual!.name+' on '+targets[0].name+'; ':'')+
       results.map(({patient,heal,snackBonus,check})=>patient.name+(split?' ('+check.total+' → '+degreeLabel(check.degree)+')':'')+' '+(heal>=0?'+':'')+heal+' HP'+(snackBonus?' (snack +'+snackBonus+')':'')).join('; ')+
       (success?(split?', wounded removed on successful targets':', wounded removed'):'')+'. Immunity '+immunity+' min from activity start.'+
       (parallelNotes.length?' Meanwhile: '+parallelNotes.join('; ')+'.':'');

@@ -3,7 +3,7 @@ import {loanLink,loanLinks} from '../../familiarGear';
 import {availableHands} from '../../playerEquipmentRules';
 import type {Combatant} from '../../../types/pf2e';
 import {changeOrdinaryHeldItem,releaseHeldConsumable,heldConsumableLink} from '../../combatCarriedItems';
-import {rankedAncestryInnateCasters} from '../../ancestryFeatMagic';
+import {rankedAncestryInnateCasters,wellspringMagic} from '../../ancestryFeatMagic';
 import {innateResourceKey} from '../spellcasting/castOptions';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -17,7 +17,7 @@ import {ADMINISTER,SURGE,VALET,TAKE} from './familiarItemIds';
 
 export function surgeChoices(owner:Combatant){
  if(owner.daily?.innateSurgeUsed||!owner.daily?.innateUsed)return [];
- const grants=rankedAncestryInnateCasters(owner.feats??[],owner.level,0,2);
+ const grants=rankedAncestryInnateCasters(owner.feats??[],owner.level,0,2,undefined,wellspringMagic(owner.spellcasters)?.tradition);
  return (owner.spellcasters??[]).flatMap((pool,index)=>{
   if(pool.castingType!=='innate')return [];
   return pool.spells.flatMap(spell=>{

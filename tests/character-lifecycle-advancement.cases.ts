@@ -1,3 +1,4 @@
+import {applyRankedAncestryInnateAcquisition} from '../src/lib/ancestryFeatMagic';
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {applyPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
@@ -330,6 +331,15 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
   subclassName:'Mirror Implement',trainedSkills:['intimidation','diplomacy','athletics','stealth'],selectedFeats:['Unexpected Shift','Divine Disharmony','Esoteric Warden'],freeArchetypeFeats:['Marshal Dedication']},{3:['Toughness'],4:['Instructive Strike','Dread Marshal Stance']});
  const innate=(pc:CharacterSheet)=>pc.spellcasters.find(s=>s.castingType==='innate')!;
  assert.equal(innate(gnome.pc).spells[0].name,'Daze');assert.equal(innate(gnome.pc).spellDC,innate(gnome.start).spellDC+2);
+ // The heritage's tradition replaces primal for what a gnome feat gives, built or learned at a new level.
+ const fizz={ancestryName:'Gnome',heritageName:'Wellspring Gnome',heritageMagic:{tradition:'occult' as const,cantrip:'Daze'}},traditions=(pc:CharacterSheet)=>pc.spellcasters.filter(s=>s.castingType==='innate').map(s=>[s.name,s.tradition]);
+ const magic=(level:number,o:object,selectedFeats:string[])=>buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',level),...fizz,attachCompanion:false,ancestryMagicChoices:{'First World Magic':'Ghost Sound'},selectedFeats,...o});
+ const nine=magic(9,{},['First World Magic','Gnome Obsession','First World Adept']);
+ assert.ok(traditions(nine).some(([n])=>n==='First World Adept (Innate)'),JSON.stringify(nine.feats.map(f=>f.name)));
+ assert.ok(traditions(nine).every(([,t])=>t==='occult'),JSON.stringify(traditions(nine)));
+ assert.equal(traditions(magic(9,{heritageName:'Chameleon Gnome',heritageMagic:undefined},['First World Magic','Gnome Obsession','First World Adept'])).find(([n])=>n==='First World Adept (Innate)')![1],'primal');
+ const learned=applyRankedAncestryInnateAcquisition({...nine,spellcasters:nine.spellcasters.filter(s=>!s.name!.startsWith('First World Adept'))},nine.feats.find(f=>f.name==='First World Adept')!)!;
+ assert.deepEqual(traditions(learned).find(([n])=>n==='First World Adept (Innate)'),['First World Adept (Innate)','occult']);
  // Marshal Dedication raises the skill its owner chose, and its aura helps allies inside it against fear.
  const {initializeCombatants}=await import('../src/lib/rules/combat/encounterInitialization');
  const {withMarshalAura}=await import('../src/lib/rules/integration/dedicationCombatEffects');

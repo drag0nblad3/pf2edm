@@ -250,6 +250,24 @@ test('multi-patient treatment validates the whole group and applies one Assuranc
   expect(recoverLive(treated,{...pair,target:c.id})).toBe(treated);
   expect(treatWoundsCooldown(recoveryClock(treated),c.id)).toBe(0);
 });
+test('Aeonbound: no toolkit is needed, and a failed treatment gets one step better once a day',()=>{
+  const s=start(),medic=hero(s,'Kyra'),val=hero(s,'Valeros'),ez=hero(s,'Ezren'),real=Math.random;
+  for(const p of [val,ez]){p.maxHp=60;p.currentHp=30;}
+  ez.ancestry='Human';ez.heritage='Nephilim';ez.level=5;ez.feats.push({...classifyImportedFeat('Aeonbound','Ancestry',1),slot:'Ancestry'});
+  for(const p of s.party){p.equipment=p.equipment.filter(e=>!/heal/i.test(e));p.inventory=p.inventory?.filter(i=>!/heal/i.test(i.name));}
+  const kind=(state:TavernState)=>recoveryOptions(state).filter(o=>o.choice.kind==='treat').map(o=>o.choice.target);
+  expect([...new Set(kind(s))]).toEqual([ez.id]);
+  const choice={kind:'treat' as const,actor:medic.id,target:ez.id};
+  try{
+    Math.random=()=>0;
+    const treated=recoverLive(s,choice),spent=hero(treated,'Ezren').daily,again=recoverLive({...s,party:s.party.map(p=>p.id===ez.id?{...p,daily:spent}:p)},choice);
+    expect(hero(treated,'Ezren').daily?.ancestryUses).toEqual(['Aeonbound']);
+    expect(treated.log.at(-1)?.text).toContain('Aeonbound');
+    expect(hero(treated,'Ezren').currentHp).toBe(30);
+    expect(again.log.at(-1)?.text).toContain('Treat Wounds on Ezren');
+    expect(again.log.at(-1)?.text).not.toContain('Aeonbound');
+  }finally{Math.random=real;}
+});
 test('a rest heals heroes whose surroundings suit them, on top of treatment, and sunlight heals a conrasu once a day',()=>{
   const s=start(),kyra=hero(s,'Kyra'),val=hero(s,'Valeros'),ez=hero(s,'Ezren');
   for(const p of [val,ez]){p.level=9;p.attributes={...p.attributes,con:3};p.maxHp=100;p.currentHp=10;}
