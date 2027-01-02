@@ -1,3 +1,5 @@
+import {touchSpellReachBonus} from '../../ancestryCombatPassives';
+import {longerTouch} from '../spellcasting/wizardSpellshape';
 import type {EventResolution} from '../core/contracts';
 import {cannotAct} from '../combat/conditionState';
 import {shapeProvokes} from './spellshapes';
@@ -137,7 +139,8 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const spell=plan?.ok?plan.spell:undefined;
  // The spell as cast: a spellshape changes range, area or traits. Source
  // admission still checks the unshaped published spell.
- const cast=spell&&shape&&selection?shapeSpell(spell,shape,selection.actionCost):spell;
+ const touchCaster=actorFor(snapshot.state,request.actorId),touched=spell&&selection&&touchCaster?longerTouch(spell,selection.actionCost,touchSpellReachBonus(touchCaster)):spell;
+ const cast=touched&&shape&&selection?shapeSpell(touched,shape,selection.actionCost):touched;
  const actualSource:RuleSource=spell?{id:reviewedAtomicDirectSaveSource(spell,actorFor(snapshot.state,request.actorId)?.level)??spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
  const area=delivered?.area??isAreaRequest(request),bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;

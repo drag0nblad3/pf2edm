@@ -204,6 +204,7 @@ const grants:Record<string,(g:Data)=>string|string[]>={
  'hunts-by-scent':()=>'Your hunted prey cannot be undetected while within your scent range',
  'double-leap-distance':()=>'Double the distance you Leap',
  'bright-light':g=>'Casts bright light in a '+g.radiusFt+'-foot radius',
+ 'leaves-difficult-terrain':()=>'The squares you Step or Stride out of become difficult terrain',
  'gentle-landing-on-end':()=>'If still flying when the spell ends, you float safely to the ground',
 };
 /** A penalty or weakness that a failed save leaves for a while. */

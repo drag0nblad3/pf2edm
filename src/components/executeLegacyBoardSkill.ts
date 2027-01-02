@@ -11,7 +11,7 @@ import {recordTerrifyingResistance} from '../lib/rules/integration/terrifyingRes
 import {accompanist,threatDisplay} from '../lib/rules/integration/familiarSupport';
 import {athleticsMapCandidates,classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
-import {ancestryEscapeDegree} from '../lib/ancestryCombatPassives';
+import {ancestryEscapeDegree,tongueManeuverReach} from '../lib/ancestryCombatPassives';
 import {tailedGoblinTrip} from '../lib/ancestryHeritageRules';
 import {staffAcrobatWaivesHand} from '../lib/rules/integration/staffAcrobat';
 import {elbowGripCondition} from '../lib/rules/integration/enemyEquipmentRecovery';
@@ -365,7 +365,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       : undefined;
 
     const distFt = creatureDistanceFt(activeCombatant,target);
-    const maneuverReachFt = meleeReachFt(activeCombatant,traitWeapon);
+    const maneuverReachFt = meleeReachFt(activeCombatant,traitWeapon)+(traitWeapon?0:tongueManeuverReach(activeCombatant,kind)??0);
     const maxSkillDistFt = kind === 'demoralize' ? 30 : maneuverReachFt;
     if (kind === 'demoralize' ? distFt > maxSkillDistFt : !withinCreatureReach(activeCombatant,target,maxSkillDistFt)) {
       pushLog({
@@ -384,7 +384,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked)return;
     }
     const holdingTarget=ownGrip.length>0;
-    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1&&!staffAcrobatWaivesHand(activeCombatant,kind)&&!tailedGoblinTrip(activeCombatant,kind)&&!(kind==='reposition'&&holdingTarget)&&!renewingHandGrip){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
+    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1&&!staffAcrobatWaivesHand(activeCombatant,kind)&&!tailedGoblinTrip(activeCombatant,kind)&&tongueManeuverReach(activeCombatant,kind)===undefined&&!(kind==='reposition'&&holdingTarget)&&!renewingHandGrip){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
     let repositionPath:ReturnType<typeof repositionOptions>[number]|undefined;
     if(kind==='reposition'){
       if(!canPay(activeCombatant,1,kind)||checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;

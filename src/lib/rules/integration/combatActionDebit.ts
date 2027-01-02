@@ -53,6 +53,8 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
 }
 /** Saoc Astrology helps only the next action: that one takes the bonus up, and the one after it finds it gone. */
 const settleSaocAstrology=(conditions:Combatant['conditions'])=>conditions.flatMap(c=>c.name!=='Saoc Astrology'?[c]:c.note==='pending'?[{...c,note:'in use'}]:[]);
+/** Well-Armed surprises only with the very next action. */
+const settleSurprise=(conditions:Combatant['conditions'])=>conditions.map(c=>!c.weaponChange?.surprise?c:{...c,weaponChange:{...c.weaponChange,surprise:c.weaponChange.surprise==='next'?'now' as const:undefined}});
 /** Shared action-start invalidation. Payment, detection and root
  * completion remain owned by their existing settlement boundaries. */
 export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit=false):Combatant{
@@ -61,6 +63,7 @@ export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit
  if(paid&&(next.lastActionStrike||next.strikeBeforeThisAction))next={...next,strikeBeforeThisAction:next.lastActionStrike,lastActionStrike:undefined};
  if(paid&&(next.mostRecentAction||next.castBeforeThisAction))next={...next,castBeforeThisAction:next.mostRecentAction,mostRecentAction:undefined};
  if(paid&&next.conditions?.some(c=>c.name==='Saoc Astrology'))next={...next,conditions:settleSaocAstrology(next.conditions)};
+ if(paid&&next.conditions?.some(c=>c.weaponChange?.surprise))next={...next,conditions:settleSurprise(next.conditions)};
  if(paid){
   next=closeMovementJunction(next);
   next=endWarpedStrides(closeGifts(closePsychicWindow(next)));

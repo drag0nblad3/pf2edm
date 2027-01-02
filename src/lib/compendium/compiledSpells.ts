@@ -3,7 +3,7 @@ import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SaveKey,SpellEntry,SpellRankProfile} from '../../types/pf2e';
 import type {Json} from '../rules/core/contracts';
 import type {CompiledDefenseMember} from '../rules/effects/compiledDamageDefenses';
-import { TARGETING_CONCEALMENT_DC, PUBLISHED_RULE, baseSpeedSelector, landSpeedShareSelector, DARKVISION_GRANT, TREMORSENSE_GRANT, DEXTERITY_CAP, UNARMORED_DEFENSE, type CompiledEffectDefinition, type CompiledMember, type GrantedMovement, CANNOT_DROP_WEAPON, HUNTS_BY_SCENT, DOUBLE_LEAP_DISTANCE, BRIGHT_LIGHT_RADIUS, GENTLE_LANDING_ON_END } from '../rules/effects/compiledEffects';
+import { LEAVES_DIFFICULT_TERRAIN, TARGETING_CONCEALMENT_DC, PUBLISHED_RULE, baseSpeedSelector, landSpeedShareSelector, DARKVISION_GRANT, TREMORSENSE_GRANT, DEXTERITY_CAP, UNARMORED_DEFENSE, type CompiledEffectDefinition, type CompiledMember, type GrantedMovement, CANNOT_DROP_WEAPON, HUNTS_BY_SCENT, DOUBLE_LEAP_DISTANCE, BRIGHT_LIGHT_RADIUS, GENTLE_LANDING_ON_END } from '../rules/effects/compiledEffects';
 import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecurringHealing';
 import {findCompiledEntry} from '../rules/imports/compiledEntries';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
@@ -26,6 +26,8 @@ export type TimedGrant=
  |{readonly kind:'double-leap-distance'}
  |{readonly kind:'bright-light';readonly radiusFt:number}
  |{readonly kind:'gentle-landing-on-end'}
+ /** Each Step or Stride leaves the squares it goes out of difficult. */
+ |{readonly kind:'leaves-difficult-terrain'}
  |{readonly kind:'fast-healing';readonly value:number;readonly heals:CompiledRecurringHealingMember['eligibility']}
  /** A rule of the published effect, played by the readers of owned feat rules. */
  |{readonly kind:'rule';readonly rule:Readonly<Record<string,unknown>>};
@@ -93,6 +95,7 @@ export function membersOf(sourceId:string,grant:TimedGrant,index:number,rank?:nu
  if(grant.kind==='hunts-by-scent')return [fact(HUNTS_BY_SCENT)];
  if(grant.kind==='double-leap-distance')return [fact(DOUBLE_LEAP_DISTANCE)];
  if(grant.kind==='bright-light')return [fact(BRIGHT_LIGHT_RADIUS,grant.radiusFt)];
+ if(grant.kind==='leaves-difficult-terrain')return [fact(LEAVES_DIFFICULT_TERRAIN)];
  if(grant.kind==='gentle-landing-on-end')return [fact(GENTLE_LANDING_ON_END)];
  // Whichever is greater: the movement owner takes the best of the two.
  if(grant.kind==='speed'&&grant.atMost)return [fact(landSpeedShareSelector(grant.movement),Number(grant.feet))];

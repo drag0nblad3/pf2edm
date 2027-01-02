@@ -1619,14 +1619,14 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return check.success ? patch(healed.state, target!.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => k !== bleed))) : healed.state;
     },
   },
-  // Stretching Reach (L5 Minotaur stance): two-handed melee weapons without reach gain 10-foot reach.
-  'feats:1yXmi6vKae6J1A0L': {
+  // Stretching Reach (L5 minotaur) and Jotun's Battle Stance (L5 jotunborn): `meleeReachFt` reads the stance.
+  ...Object.fromEntries(['feats:1yXmi6vKae6J1A0L', 'feats:ein1K7P51cs3Qusw'].map((id): [string, Behaviour] => [id, {
     run(r) {
       owned(r, 'Ancestry');
       r.note({ detail: 'Two-handed melee weapons without reach gain a reach of 10 feet while in this stance' });
       return enterFeatStance(r);
     },
-  },
+  }])),
   // Energized Font (L5 Gnome, 1/day): regain 1 Focus Point up to focusPointsMax.
   'feats:NBDwiz1NDioc2eMP': {
     run(r) {
@@ -2290,7 +2290,8 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
       return v;
     };
     try {
-      const { rows } = execute(state, ctx.actorId, spec.id, inputs, g, roll);
+      const { rows, state: after } = execute(state, ctx.actorId, spec.id, inputs, g, roll);
+      const had = state.find((c) => c.id === ctx.actorId)?.temporaryTerrain ?? [], laid = after.find((c) => c.id === ctx.actorId)?.temporaryTerrain?.find((t) => !had.some((old) => old.id === t.id));
       const instance = ctx.instance!;
       return {
         status: 'continue' as const,
@@ -2300,7 +2301,7 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
             type: L4_CLASS_FEAT_EFFECT,
             source: i.action.definition.source,
             entityId: ctx.actorId,
-            data: { actionId: spec.id, ...(inputs.targetId ? { targetId: inputs.targetId } : {}), ...(inputs.mode ? { mode: inputs.mode } : {}), ...(answers.length ? { answers } : {}), ...(inputs.afterSlotRank === undefined ? {} : { afterSlotRank: inputs.afterSlotRank }), ...(inputs.lastStrike && FOLLOW_UPS.has(spec.id) ? { lastStrike: { ...inputs.lastStrike } } : {}), dice: rolled },
+            data: { actionId: spec.id, ...(inputs.targetId ? { targetId: inputs.targetId } : {}), ...(inputs.mode ? { mode: inputs.mode } : {}), ...(answers.length ? { answers } : {}), ...(inputs.afterSlotRank === undefined ? {} : { afterSlotRank: inputs.afterSlotRank }), ...(inputs.lastStrike && FOLLOW_UPS.has(spec.id) ? { lastStrike: { ...inputs.lastStrike } } : {}), ...(laid ? { laidGround: JSON.parse(JSON.stringify(laid)) as Json } : {}), dice: rolled },
           },
         ],
         events: rows.map((row, n): RuleEvent => ({

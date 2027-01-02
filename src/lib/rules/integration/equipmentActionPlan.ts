@@ -1,3 +1,4 @@
+import {coversInBriars} from '../../ancestryFeatEffects';
 import {CLEAR_MISFIRE,POUR_BOMB,SWITCH_FORM} from '../combat/loadedShot';
 import {RETRIEVE_ITEM,beltSpent,canRetrieve} from './retrievalBelt';
 import {withHood,wornHood} from '../imports/wornItemModifiers';
@@ -117,6 +118,7 @@ export function canTakeCoverForCrossbow(state:readonly Combatant[],actor:Combata
  const adjacent=[[-1,0],[1,0],[0,-1],[0,1]];
  for(const key of occupiedSquareKeys(actor)){
    const [x,y]=key.split(',').map(Number);
+   if(coversInBriars(actor,geometry.tileMap.get(key)))return true;
    if(adjacent.some(([dx,dy])=>['cover','wall'].includes(geometry.tileMap.get(tileKey(x+dx,y+dy))?.terrain??'')))return true;
  }
  const uncovered={...actor,conditions:removeCondition(actor.conditions,'Taking Cover')};

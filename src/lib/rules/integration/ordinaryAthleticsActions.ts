@@ -1,4 +1,4 @@
-import {burningTorchGoblin} from '../../ancestryCombatPassives';
+import {burningTorchGoblin,tongueManeuverReach} from '../../ancestryCombatPassives';
 import {flyingTackleTripDegree,ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
 import {markToppled} from './conditionResponses';
 import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
@@ -170,9 +170,9 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if((ranged||lunge)&&!weapon)return;
  const devised=devisedEarly!==undefined&&(!weapon||investigatorWeapon(weapon,actor))?devisedEarly:undefined;
  if(rerollWindows&&devised===undefined)return;
- const reach=program?.rangeFt??(gust?10:ranged?(publishedRangedTrip(weapon!)??weapon!.rangeIncrementFt!):meleeReachFt(actor,weapon)+(lunge?5:0));
+ const reach=program?.rangeFt??(gust?10:ranged?(publishedRangedTrip(weapon!)??weapon!.rangeIncrementFt!):meleeReachFt(actor,weapon)+(lunge?5:weapon?0:tongueManeuverReach(actor,kind)??0));
  if(construct&&!weapon&&!renewing)return;
- if(!weapon&&!program?.withoutHand&&!renewing&&partOfDash!=='handless'&&partOfDash!=='armored'&&availableHands(actor)<1&&!(partOfDash==='slam'&&actor.weapons.some(w=>twoHandedMelee(w)&&actor.heldWeaponHands?.[w.id]===2))&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)&&!tailedGoblinTrip(actor,kind)||(ranged||gust?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged&&!gust).blocked)return;
+ if(!weapon&&!program?.withoutHand&&!renewing&&partOfDash!=='handless'&&partOfDash!=='armored'&&availableHands(actor)<1&&!(partOfDash==='slam'&&actor.weapons.some(w=>twoHandedMelee(w)&&actor.heldWeaponHands?.[w.id]===2))&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)&&!tailedGoblinTrip(actor,kind)&&tongueManeuverReach(actor,kind)===undefined||(ranged||gust?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged&&!gust).blocked)return;
  if(!target.saves)return;
  const dc=kind==='trip'?maneuverDefenseDC(target,'reflex','trip'):kind==='grapple'?resolveAthleticsDefenseDC(target,'fortitude','grapple'):kind==='shove'?maneuverDefenseDC(target,'fortitude','shove'):maneuverDefenseDC(target,'reflex','disarm');
  const fixed=assured?resolveSkillAssurance(actor,'athletics',dc):undefined;

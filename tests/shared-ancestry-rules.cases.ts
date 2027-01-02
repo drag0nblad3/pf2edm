@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import type {Combatant,GridTile,WeaponAttack} from '../src/types/pf2e';
+import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
+import type {ActionRequest} from '../src/lib/rules/core/contracts';
+import {lookupCompendiumFeat,lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
+import {availableHands} from '../src/lib/playerEquipmentRules';
+import {l4ActionModes,l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
+import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {moveActivity,moveActivityLeapRoutes,moveActivityRequest,moveActivityRoutes,moveActivityStrikes,planMoveActivity,type MoveActivitySelection,type MoveKind} from '../src/lib/rules/integration/moveActivities';
+import {ordinaryAthleticsAvailable} from '../src/lib/rules/integration/ordinaryAthleticsActions';
+import {longerTouch,spellshapeRange} from '../src/lib/rules/spellcasting/wizardSpellshape';
+import {touchSpellReachBonus} from '../src/lib/ancestryCombatPassives';
+import {movementAllowanceFt,computeReachableCells} from '../src/lib/rules/combat/reachability';
+import {moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import {ordinaryTakeCoverAvailable} from '../src/lib/rules/integration/ordinaryTacticalActions';
+import {brute,dice,field,geo,hero,of} from './level5-ancestry.cases';
+
+/** Ancestry feats that share one rule: several moves in one action, longer reach, ground that does not slow you, healing from a rest. */
+const lookupSpell=(name:string)=>lookupCompendiumSpell(name)!.sourceId!;
+const d20=(n:number)=>(n-.5)/20,id=(name:string)=>lookupCompendiumFeat(name)!.sourceId!;
+export const ground=(o:Record<string,Partial<GridTile>>={})=>{const m=new Map<string,GridTile>();for(let x=0;x<12;x++)for(let y=0;y<12;y++)m.set(x+','+y,{x,y,terrain:'open',...o[x+','+y]} as GridTile);return m;};
+export const on=(tileMap:Map<string,GridTile>,turn='comb-pc-a',now=1000,round=1)=>{const g=geo(turn,now,round);return {...g,tileMap,strike:{...g.strike,tileMap},movementConsequences:{turnOwnerId:turn,hazardsDisabled:true,encounterLevel:5}} as never as ReturnType<typeof geo>;};
+/** One request played to its end; every prompt is declined. */
+export function play(party:readonly Combatant[],request:ActionRequest,g=on(ground()),rolls:readonly number[]=[.5]){
+ const random=dice(rolls);
+ let run=dispatchCombatAction(initialCombatantSnapshot([...party]),request,0,g,random);
+ while(run.snapshot.pending)run=resumeCombatAction(run.snapshot,combatPromptDecision(pendingCombatPrompt(run.snapshot)!,null),run.snapshot.revision,g,random) as typeof run;
+ const state=run.snapshot.state as Combatant[];
+ return {ok:run.snapshot.revision>0,why:JSON.stringify(run.route,(k,v)=>k==='snapshot'?undefined:v).slice(0,700),state,pc:of(state,party[0].id),foe:of(state,brute.id)};
+}
+export const feat=(party:readonly Combatant[],name:string,o:{mode?:string;target?:string;g?:ReturnType<typeof on>;rolls?:readonly number[]}={})=>play(party,l4ClassFeatRequest('f',party[0].id,id(name),o.target?[o.target]:[],o.mode?{mode:o.mode}:undefined),o.g,o.rolls);
+export const did=<T extends {ok:boolean;why:string}>(r:T)=>{assert.ok(r.ok,r.why);return r;};
+const again=(c:Combatant)=>({...c,actionsRemaining:3}) as Combatant;
+const far={...brute,x:10,y:10} as Combatant;
+
+// Several Strides in one action.
+{
+ const go=(state:readonly Combatant[],actionId:string,move:MoveKind,to:string,o:Partial<MoveActivitySelection>={},g=on(ground()),rolls?:readonly number[])=>{
+  const r=moveActivityRoutes(state,state[0].id,move,g as never,moveActivity(actionId)).find(x=>x.path.at(-1)===to);
+  return r?play(state,moveActivityRequest('m',{actorId:state[0].id,actionId,move,path:[...r.path],...(r.stops?{stops:[...r.stops]}:{}),...o}),g,rolls):undefined;
+ };
+ const reached=(state:readonly Combatant[],actionId:string,move:MoveKind,g=on(ground()))=>new Set(moveActivityRoutes(state,state[0].id,move,g as never,moveActivity(actionId)).map(r=>r.path.at(-1)));
+ const bare={weapons:[],heldWeaponHands:{},freeHands:2,speedFt:10,speed:10,x:0,y:0} as Partial<Combatant>;
+ const dog=hero('Kholo','Dog Kholo',['Rabid Sprint'],bare),sprint=id('Rabid Sprint');
+ const cells=reached([dog,far],sprint,'three-strides');
+ assert.deepEqual([cells.has('6,0'),cells.has('7,0')],[true,false],'three Strides of 10 feet');
+ const ran=did(go([dog,far],sprint,'three-strides','6,0')!);
+ assert.deepEqual([ran.pc.x,ran.pc.actionsRemaining,ran.pc.flourishUsed],[6,1,true]);
+ const refuse=(a:Combatant,actionId:string,move:MoveKind,path:string[],o:Partial<MoveActivitySelection>={})=>{const p=planMoveActivity([a,far],{actorId:a.id,actionId,move,path,...o},on(ground()) as never);return p.ok?'':p.reason;};
+ assert.match(refuse({...dog,playerHeritage:'Ant Kholo'} as Combatant,sprint,'three-strides',['0,0','1,0'],{stops:[1]}),/dog kholo/);
+ assert.match(refuse({...dog,freeHands:1,weapons:[brute.weapons[0]],heldWeaponHands:{maul:1}} as Combatant,sprint,'three-strides',['0,0','1,0'],{stops:[1]}),/both hands/);
+ assert.match(refuse(dog,sprint,'three-strides',['0,0','1,0','2,0','3,0'],{stops:[3]}),/not reachable/,'the player’s stops are checked');
+ const ape=hero('Awakened Animal','Running Animal',['Wild Stride'],bare),wild=id('Wild Stride');
+ assert.deepEqual([reached([ape,far],wild,'two-strides').has('8,0'),reached([ape,far],wild,'two-strides').has('9,0')],[true,false],'twice 20 feet with both hands free');
+ const swung=did(go([ape,far],wild,'two-strides','8,0')!).pc;
+ assert.deepEqual([swung.x,swung.actionsRemaining,swung.activityGrant],[8,1,undefined],'the Speed goes back');
+ // Green Dash needs a plant beside you.
+ const leaf=hero('Leshy','Leaf Leshy',['Green Dash'],{...bare,level:9}),dash=id('Green Dash'),brush=on(ground({'0,1':{terrain:'difficult',ancestryTerrainCause:'foliage'}}));
+ assert.match(refuse(leaf,dash,'stride',['0,0','1,0']),/tree, shrub or plant/);
+ assert.ok(reached([leaf,far],dash,'stride',brush).has('5,0')&&!reached([leaf,far],dash,'stride',brush).has('6,0'),'25 feet');
+ const dashed=did(go([leaf,far],dash,'stride','5,0',{},brush)!);
+ assert.equal(dashed.pc.actionsRemaining,2);
+ assert.ok(!go([again(dashed.pc),far],dash,'stride','7,0',{},on(ground({'5,1':{terrain:'difficult',ancestryTerrainCause:'foliage'}})))!.ok,'once every 10 minutes');
+ // Looming Gait: 10 feet of reach, for the Strike only.
+ const loom=hero('Bugbear','Towering Bugbear',['Looming Gait'],{x:0,y:0}),gait=id('Looming Gait'),mark={...brute,x:5,y:0} as Combatant;
+ const s=(to:string):MoveActivitySelection=>({actorId:loom.id,actionId:gait,move:'stride',path:[...moveActivityRoutes([loom,mark],loom.id,'stride',on(ground()) as never,moveActivity(gait)).find(r=>r.path.at(-1)===to)!.path]});
+ assert.deepEqual([moveActivityStrikes([loom,mark],s('3,0'),on(ground()) as never).length,moveActivityStrikes([loom,mark],s('2,0'),on(ground()) as never).length],[1,0]);
+ const loomed=did(play([loom,mark],moveActivityRequest('m',{...s('3,0'),strike:{targetId:mark.id,weaponId:'own'}}),on(ground()),[d20(15),.5]));
+ assert.ok(loomed.foe.currentHp<mark.currentHp);
+ assert.deepEqual([loomed.pc.activityGrant,meleeReachFt(loomed.pc,loomed.pc.weapons[0])],[undefined,5]);
+ // Silent Step: Hide where something hides you, or Sneak on.
+ const cat=hero('Catfolk','Clawed Catfolk',['Silent Step'],{level:9,skills:{stealth:30},skillRanks:{stealth:8},x:2,y:2} as never),quiet=id('Silent Step');
+ const crept=did(go([cat,{...brute,x:9,y:2} as Combatant],quiet,'step','2,3',{},on(ground({'5,2':{terrain:'wall'},'5,3':{terrain:'wall'},'5,4':{terrain:'wall'},'5,1':{terrain:'wall'}})),[d20(15)])!);
+ assert.deepEqual([crept.pc.y,crept.pc.actionsRemaining],[3,2]);
+ const sneak:MoveActivitySelection={actorId:cat.id,actionId:quiet+':sneak',move:'step-sneak',path:['2,2','2,3']};
+ assert.ok(moveActivityLeapRoutes([cat,far],sneak,on(ground()) as never).includes('3,4'));
+ // Prompt Pratfall trips a creature three sizes larger on the way.
+ const pixie=hero('Sprite','Pixie',['Prompt Pratfall'],{...bare,speedFt:25,speed:25,size:'Small',skills:{athletics:5,performance:25},skillRanks:{athletics:2,performance:6}} as never),prank=id('Prompt Pratfall');
+ const big={...brute,size:'Huge',x:2,y:1} as Combatant,path=moveActivityRoutes([pixie,big],pixie.id,'stride',on(ground()) as never,moveActivity(prank)).find(r=>r.path.at(-1)==='4,0')!.path;
+ const fell=did(play([pixie,big],moveActivityRequest('m',{actorId:pixie.id,actionId:prank,move:'stride',path:[...path],at:path.indexOf('2,0')>0?path.indexOf('2,0'):1,maneuver:{targetId:big.id,actionId:'basic:trip'}}),on(ground()),[d20(10),.5]));
+ assert.ok(fell.foe.conditions.some(c=>c.name==='Prone'),'Performance, where Athletics would miss');
+ assert.equal(fell.pc.x,4);
+ assert.ok(!play([{...pixie,size:'Tiny'} as Combatant,big],moveActivityRequest('m',{actorId:pixie.id,actionId:prank,move:'stride',path:[...path],at:2,maneuver:{targetId:big.id,actionId:'basic:trip'}})).ok,'four sizes is too many');
+ // Water Strider runs over deep water.
+ const river=ground(Object.fromEntries([1,2,3].flatMap(x=>Array.from({length:12},(_,y)=>[x+','+y,{terrain:'water'}])))),wet=on(river);
+ const strider=hero('Azarketi','River Azarketi',['Water Strider'],{...bare,level:9}),across=id('Water Strider');
+ const walked=did(go([{...strider,speedFt:25,speed:25} as Combatant,far],across,'stride','4,0',{},wet)!);
+ assert.deepEqual([walked.pc.x,walked.pc.actionsRemaining,walked.pc.activityGrant],[4,1,undefined]);
+ assert.ok(reached([strider,far],across+':far','stride',wet).has('6,0'),'three times 10 feet');
+}
+// A longer reach.
+{
+ const great={...brute.weapons[0],id:'great',name:'Greataxe',handsRequired:2,attackBonus:15} as WeaponAttack,two={weapons:[great],heldWeaponHands:{great:2},freeHands:0} as Partial<Combatant>;
+ const near=(x:number)=>({...brute,x,y:3}) as Combatant;
+ const hit=(pc:Combatant,foe:Combatant,weaponId:string)=>play([pc,foe],strikeRequest('s',pc.id,foe.id,weaponId),on(ground()),[d20(15),.5]);
+ const giant=hero('Jotunborn','Warder Jotunborn',["Jotun's Battle Stance"],two),stance=did(feat([giant,near(5)],"Jotun's Battle Stance")).pc;
+ assert.ok(!hit(giant,near(5),'great').ok&&hit(stance,near(5),'great').ok);
+ assert.equal(meleeReachFt(stance,{...great,traits:['reach'],reachFt:10}),10,'nothing for a weapon with reach');
+ // Towering Presence.
+ const fiend=hero('Human','Nephilim',['Towering Presence']),tower=did(feat([fiend,near(8)],'Towering Presence'));
+ assert.deepEqual([tower.pc.size,meleeReachFt(tower.pc,tower.pc.weapons[0])],['Large',10]);
+ assert.equal(getEffectiveAC(tower.pc,null,[tower.pc],new Map()).ac-getEffectiveAC(fiend,null,[fiend],new Map()).ac,-1,'clumsy 1');
+ assert.ok(!feat([again({...tower.pc,size:'Medium',conditions:[]} as Combatant),near(8)],'Towering Presence').ok,'once an hour');
+ const g=on(ground()),later=settleTurnBoundary([{...tower.pc,initiative:20} as Combatant,{...near(8),initiative:10} as Combatant],near(8).id,1,new Set([near(8).id]),{sizeGeometry:{encounter:field,tileMap:g.tileMap},auraGeometry:{encounter:field,lightSources:[],darknessZones:[]},encounterId:'field'});
+ assert.equal(of(later.state,fiend.id).size,fiend.size,'gone as your next turn begins');
+ // Greater Transformation.
+ const oni=hero('Human','Hungerseed',['Oni Form','Greater Transformation'],{level:9}),grown={...oni,size:'Large',conditions:[{name:'Oni Form'}]} as Combatant;
+ assert.deepEqual([meleeReachFt(oni,oni.weapons[0]),meleeReachFt(grown,grown.weapons[0]),meleeReachFt({...grown,feats:grown.feats!.slice(0,1)},grown.weapons[0])],[5,10,5]);
+ // Mutate Weapon.
+ const tail={...brute.weapons[0],id:'zi84Xt4dTsLeJ3uD-tail',name:'Tail',attackBonus:15,traits:['unarmed'],damageDice:1,damageBonus:0} as WeaponAttack;
+ const warped=hero('Fleshwarp','Mutated Fleshwarp',['Mutate Weapon','Living Weapon'],{weapons:[tail],heldWeaponHands:{},freeHands:2});
+ assert.equal(l4ActionModes([warped,near(5)],warped.id,id('Mutate Weapon'),undefined,on(ground()).strike as never).length,2);
+ const long=did(feat([warped,near(5)],'Mutate Weapon',{mode:tail.id+':reach'})).pc,sharp=did(feat([warped,near(5)],'Mutate Weapon',{mode:tail.id+':attack'})).pc;
+ const hurt=(pc:Combatant,x:number,roll=.99)=>{const r=play([pc,near(x)],strikeRequest('s',pc.id,brute.id,tail.id),on(ground()),[d20(5),roll]);return r.ok?brute.currentHp-r.foe.currentHp:undefined;};
+ assert.deepEqual([hurt(warped,4),hurt(long,4),hurt(long,5),hurt(sharp,5)],[6,8,8,undefined]);
+ assert.equal(l4ActionModes([{...warped,weapons:brute.weapons} as Combatant,near(5)],warped.id,id('Mutate Weapon'),undefined,on(ground()).strike as never).length,0);
+ // Well-Armed.
+ const bones=hero('Skeleton','Sturdy Skeleton',['Well-Armed']),arm=did(feat([bones,near(5)],'Well-Armed',{mode:'own'})).pc;
+ assert.deepEqual([availableHands(bones),availableHands(arm),meleeReachFt(arm,arm.weapons[0])],[1,0,10]);
+ const exposed=(pc:Combatant,x:number)=>isOffGuardAgainst(near(x),pc,[pc,near(x)],true,pc.weapons[0]).offGuard;
+ assert.deepEqual([exposed(arm,5),exposed(arm,4)],[true,false],'only whoever was out of reach');
+ const struck=did(hit(arm,near(5),'own')).pc;
+ assert.deepEqual([exposed(struck,5),exposed(again(did(hit(again(struck),near(5),'own')).pc),5)],[true,false],'for the very next action');
+ const back=did(feat([again(struck),near(5)],'Well-Armed',{mode:'back'})).pc;
+ assert.deepEqual([availableHands(back),meleeReachFt(back,back.weapons[0])],[1,5]);
+ assert.ok(!feat([{...bones,freeHands:0,heldWeaponHands:{own:1,great:1},weapons:[...bones.weapons,great]} as Combatant,near(5)],'Well-Armed',{mode:'own'}).ok,'the other arm must be free');
+ // Long Tongue and Tongue Tether.
+ const frog=(feats:string[])=>hero('Tripkee','Snaptongue Tripkee',feats,{...two,level:9,skills:{athletics:20},skillRanks:{athletics:6}} as never),trips=(c:Combatant,x:number)=>ordinaryAthleticsAvailable([c,near(x)],c.id,brute.id,'trip',false,on(ground()).strike as never);
+ assert.deepEqual([frog([]),frog(['Tongue Tether']),frog(['Tongue Tether','Long Tongue'])].map(c=>[trips(c,4),trips(c,5)]),[[false,false],[true,false],[true,true]]);
+ const heal={id:'h',name:'Heal',rangeFt:30,targetType:'singleAlly',traits:[]} as never;
+ const bonus=touchSpellReachBonus(frog(['Long Tongue']));
+ assert.deepEqual([bonus,spellshapeRange(heal,1,false,bonus),spellshapeRange(heal,2,false,bonus),longerTouch(heal,1,bonus)],[5,10,30,{...(heal as object),rangeFt:10}]);
+}
+
+// Ground that does not slow you.
+{
+ const costs=(c:Combatant,tile:Partial<GridTile>,mode:'stride'|'step'|'swim'='stride',others:readonly Combatant[]=[far],all=false)=>{
+  const at=ground(all?Object.fromEntries(Array.from({length:12},(_,x)=>x).flatMap(x=>Array.from({length:12},(_,y)=>[x+','+y,tile]))):{'4,3':tile});
+  return computeReachableCells(c,field,at,[c,...others],mode).get('4,3')?.cost;
+ };
+ const mud={terrain:'difficult',movementTerrainCause:'mud'} as const,rubble={terrain:'difficult',movementTerrainCause:'rubble',ancestryTerrainCause:'stone'} as const,bog={terrain:'difficult',ancestryTerrainCause:'bog'} as const,pool={terrain:'water',shallowWater:true} as const;
+ const nymph=hero('Nymph','Dryad Nymph',['Outrun'],{level:9}),dancer=hero('Azarketi','River Azarketi',['Water Dancer'],{level:9}),carp=hero('Athamaru','Coral Athamaru',['Skilled Swimmer']),siren=hero('Merfolk','Sirenic Merfolk',['Fishblooded']);
+ assert.deepEqual([mud,rubble,bog].map(t=>[nymph,dancer,carp].map(c=>costs(c,t))),[[5,10,10],[10,10,10],[5,5,10]]);
+ assert.deepEqual([nymph,dancer,carp,siren].map(c=>costs(c,pool)),[10,5,5,5],'wading');
+ assert.equal(costs({...nymph,feats:[]} as Combatant,mud),10);
+ const spell=(sourceId:string,by:Combatant=far)=>({...by,temporaryTerrain:[{id:'t',sourceId,originId:by.id,encounterId:'field',cells:[{x:4,y:3,elevationFt:0}],difficult:true,duration:{kind:'turns',actorId:by.id,boundary:'start',remaining:5}}]}) as unknown as Combatant;
+ const vines=spell(lookupSpell('Entangling Flora')),grease=spell(lookupSpell('Grease'));
+ assert.deepEqual([vines,grease].map(z=>costs(nymph,{terrain:'open'},'stride',[z])),[5,10],'magic that shares the dryad’s traits');
+ // Briar Battler takes cover in the briars.
+ const scout=hero('Kobold','Cavernstalker Kobold',['Briar Battler'],{level:9}),hides=(c:Combatant,tile:Partial<GridTile>)=>ordinaryTakeCoverAvailable([c,far],c.id,on(ground({'3,3':tile})).strike as never);
+ assert.deepEqual([hides(scout,mud),hides(scout,{}),hides({...scout,feats:[]} as Combatant,mud)],[true,false,false]);
+ // Don't Stop Dancing.
+ const faun=hero('Human','Faun',["Don't Stop Dancing"],{level:9}),friend={...hero('Human','Skilled Human',[]),id:'comb-pc-b',name:'Bo',x:3,y:5} as Combatant;
+ const danced=did(feat([faun,friend,far],"Don't Stop Dancing",{target:friend.id})),light=of(danced.state,friend.id);
+ assert.equal(movementAllowanceFt(light,danced.state,'stride'),movementAllowanceFt(friend,[friend],'stride'),'no faster');
+ const through=(c:Combatant)=>computeReachableCells(c,field,ground({'4,5':mud}),[c,far],'stride').get('4,5')?.cost;
+ assert.deepEqual([through(friend),through(light)],[10,5]);
+ const over=settleTurnBoundary([{...light,initiative:20},{...far,initiative:15},{...of(danced.state,faun.id),initiative:10}] as Combatant[],far.id,1,new Set([far.id]),{sizeGeometry:{encounter:field,tileMap:ground()},encounterId:'field'}).state;
+ assert.deepEqual([light,of(over,friend.id)].map(c=>c.conditions.length),[1,0],'until the start of your next turn');
+ assert.ok(!feat([again(danced.pc),friend,far],"Don't Stop Dancing",{target:friend.id}).ok,'once a day');
+ // Treacherous Earth: the corner is the player's.
+ const oread=hero('Human','Oread',['Treacherous Earth']);
+ assert.equal(l4ActionModes([oread,far],oread.id,id('Treacherous Earth'),undefined,on(ground()).strike as never).length,4);
+ assert.ok(!feat([oread,far],'Treacherous Earth').ok,'no corner is picked for you');
+ const g=on(ground()),random=dice([.5]),cracked=dispatchCombatAction(initialCombatantSnapshot([oread,far]),l4ClassFeatRequest('f',oread.id,id('Treacherous Earth'),[],{mode:'se'}),0,g,random),laid=of(cracked.snapshot.state,oread.id);
+ assert.deepEqual(laid.temporaryTerrain?.map(t=>t.cells.map(c=>c.x+','+c.y)),[['3,3','4,3','3,4','4,4']]);
+ const receipts=(r:typeof cracked)=>{assert.ok(r.route.route==='resolver'&&'receipt' in r.route.result);return [r.route.result.receipt as never];};
+ validateCombatTerrainHistory(cracked.snapshot.state,receipts(cracked),field);
+ assert.equal(computeReachableCells({...friend,x:5,y:3},field,g.tileMap,[...cracked.snapshot.state,{...friend,x:5,y:3}] as Combatant[],'stride').get('4,3')?.cost,10);
+ assert.ok(!feat([again(laid),far],'Treacherous Earth',{mode:'nw'}).ok,'every 10 minutes');
+ // Flowering Path: what you leave, not where you stop.
+ const tree=hero('Human','Ardande',['Flowering Path'],{level:9}),bloom=did(feat([tree,far],'Flowering Path')).pc;
+ assert.equal(bloom.actionsRemaining,1);
+ const walked=dispatchCombatAction(initialCombatantSnapshot([bloom,far]),moveRequest('w',bloom.id,'stride',5,3,['3,3','4,3','5,3']),0,on(ground()),dice([.5]));
+ assert.deepEqual(of(walked.snapshot.state,bloom.id).temporaryTerrain?.map(t=>t.cells.map(c=>c.x+','+c.y)),[['3,3','4,3']]);
+ validateCombatTerrainHistory(walked.snapshot.state,receipts(walked),field);
+}

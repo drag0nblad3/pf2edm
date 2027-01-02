@@ -1,3 +1,4 @@
+import {touchSpellReachBonus} from '../../ancestryCombatPassives';
 import {expandedEmanation} from './spellshapes';
 import {spellReachFt} from '../combat/distortionLens';
 import {deliveryFamiliar,deliveryRoute} from './spellDelivery';
@@ -56,7 +57,7 @@ export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, act
     const courier=!spell.itemActivation&&!reachSpellActive&&!widenSpellActive&&combatants.some(c=>!c.mergedFamiliar&&c.spellDelivery&&c.masterCombatantId===activeCombatant.id)
       ?deliveryFamiliar(combatants,activeCombatant,primitiveSpellRow(spell,activeCombatant,actionCost,programChoice)):undefined;
     const delivering=!!pendingSpellCast.deliveryId;
-    const effectiveRangeFt=delivering&&courier?movementAllowanceFt(courier,combatants,'stride'):spellshapeRange(spell,actionCost,reachSpellActive);
+    const effectiveRangeFt=delivering&&courier?movementAllowanceFt(courier,combatants,'stride'):spellshapeRange(spell,actionCost,reachSpellActive,touchSpellReachBonus(activeCombatant));
 
     const isTileSpell =
       spell.targetType === 'aoeBurst' ||

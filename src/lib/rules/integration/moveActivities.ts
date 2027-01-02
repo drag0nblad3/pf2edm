@@ -589,6 +589,7 @@ function maneuverIssue(state: readonly Combatant[], s: MoveActivitySelection): s
   }
   if (row?.then.kind === 'maneuver' && row.then.prank && s.maneuver!.actionId !== 'basic:trip') return 'You can only Trip';
   if (!MANEUVERS.some((m) => m.actionId === s.maneuver!.actionId) || s.maneuver!.actionId === DIRTY_TRICK && !ownsDirtyTrick(a)) return 'Choose Trip, or Dirty Trick if you have it';
+  if (!withinCreatureReach(a, t, Math.max(meleeReachFt(a), ...a.weapons.filter((w) => !w.isRanged && weaponReady(a, w) && w.traits.some((x) => x.trim().toLowerCase() === 'trip')).map((w) => meleeReachFt(a, w))))) return 'The foe is out of reach there';
   if (a.finisherUsed || combatActionRestrictions(a, { id: s.maneuver!.actionId, traits: ['attack'] }).length) return 'You cannot make that attack now';
   return undefined;
 }

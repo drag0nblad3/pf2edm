@@ -37,5 +37,6 @@ export const TIMED_ANCESTRY_ACTIONS:readonly TimedAncestryAction[]=[
  {...haze('feats:Ewk7h9aQpKvy1RJo',halfLevel,DAY),more:'feats:lT2sOwC6Pi5P4Yq0'}, // Extraplanar Haze, with Ancillary Motes
  haze('feats:FTmw3W91nHfnAe5S',()=>1),haze('feats:wQ9aR5U9phCSM2WW',()=>1), // Veil of the First World, Plane Step
  wings('feats:vtCrMziYxNyj8kP7',10),wings('feats:FUOUyhHufNH4ri7H',10),wings('feats:YgytD4HGjWNFwiev',5), // Divine Wings, Wings of Air, Arcane Propulsion
+ {id:'feats:V6b42u8dNn7K6FwJ',every:DAY,rounds:()=>10,grants:()=>[{kind:'leaves-difficult-terrain'}],text:()=>'For 1 minute, the squares you Step or Stride out of become difficult terrain'}, // Flowering Path; riverBed.ts lays it
  {id:REPAIR,every:DAY,rounds:()=>10,grants:a=>[{kind:'fast-healing',value:halfLevel(a),heals:'any'}],text:a=>'Fast healing '+halfLevel(a)+' for 1 minute'},
 ];

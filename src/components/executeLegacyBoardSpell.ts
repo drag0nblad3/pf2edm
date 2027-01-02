@@ -1,3 +1,4 @@
+import {touchSpellReachBonus} from '../lib/ancestryCombatPassives';
 import {innateSpellIssue} from '../lib/ancestryFeatMagic';
 import {CAST_WAITS} from '../lib/rules/integration/beginCast';
 import {recordSelfCast} from '../lib/rules/integration/vitalityRiders';
@@ -259,7 +260,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(!spell.manualOnly&&lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
     if(['sure strike','true strike'].includes(lowerSpellName)&&hasCondition(activeCombatant,'Sure Strike Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
     if(!spell.manualOnly&&lowerSpellName==='guidance'&&(!chosenTarget||hasCondition(chosenTarget,'Guidance Immunity'))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a creature not temporarily immune to Guidance.'});return;}
-    const effectiveRange=spellshapeRange(spell,cost,!composition&&reachSpellActive);
+    const effectiveRange=spellshapeRange(spell,cost,!composition&&reachSpellActive,touchSpellReachBonus(activeCombatant));
     // Directed Audience: the bard chooses the emanation or a cone direction.
     const directedConeFt=directedAudienceConeFt(activeCombatant,spell,effectiveRange);
     if(directedConeFt&&picks.directedAim===undefined){ask('Directed Audience',[{label:'Keep the '+effectiveRange+'-ft emanation',value:null as {x:number;y:number}|null},...directedAudienceAims(shapeKind==='in-tune'&&combatants.find(c=>c.id===picks.shapeCreature)||activeCombatant).map(a=>({label:directedConeFt+'-ft cone toward the '+a.label,value:a.aim}))],directedAim=>({directedAim}));return;}

@@ -11,7 +11,7 @@ import {canRenewSustainCondition,isSustainedSpellCondition,refreshSelectedSustai
 import {hasActorHeritage} from '../../ancestryHeritageRules';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {computeMAP,rollFormula} from '../../pf2eRules';
-import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
+import {creatureDistanceFt,creatureSizeRank,footprintWidth,getTileElevationFt,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine,computeSquareLightLevel,getTargetVisibilityState} from '../combat/visibility';
 import {heldBy} from './conditionDependencies';
 import {isShieldBroken} from '../combat/armorClass';
@@ -36,7 +36,9 @@ import {computeReachableCells} from '../combat/reachability';
 import {safeDelegatedMove,strideAnswered} from './delegatedTacticMovement';
 import {strikeAtOnce} from './manipulateReactionDriver';
 import {strikePilotIssues} from './atomicStrike';
-import {weaponReady} from '../../playerEquipmentRules';
+import {grantCombatTerrain,terrainGround} from './temporaryBattlefieldTerrain';
+import {applySizeSpellPlan,planSizeSpell} from '../combat/sizeEffects';
+import {availableHands,weaponReady} from '../../playerEquipmentRules';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 
@@ -515,6 +517,91 @@ const tasteBlood:SkillFeatAction={run(r){
  return degree==='failure'||degree==='criticalFailure'?settleCombatConditionGrants(fed,target.id,[{name:'Drained',value:1,sourceId:a.id,applicationId:TASTE_BLOOD}]):fed;
 }};
 
+/** Towering Presence (feats:t3Eky3ijnAJTiCV5, once per hour): the shared size change, until your next turn. */
+const TOWERING_PRESENCE='feats:t3Eky3ijnAJTiCV5';
+const toweringPresence:SkillFeatAction={run(r){
+ if(!owns(r.actor,TOWERING_PRESENCE))return 'Towering Presence is not acquired';
+ if(!timedActionReady(r.actor,TOWERING_PRESENCE,clock(r.g),3600))return 'Towering Presence is usable once per hour';
+ if(creatureSizeRank(r.actor.size)>=creatureSizeRank('Large'))return 'You are already Large';
+ const plan=planSizeSpell(r.state,r.actor,[r.actor.id],'Large',{encounter:r.g.encounter,tileMap:r.g.tileMap});
+ if(!plan.ok)return plan.reason;
+ const changes=new Map([...plan.changes].map(([id,c])=>[id,{...c,condition:{...c.condition,applicationId:TOWERING_PRESENCE,durationRounds:1}}]));
+ r.note({detail:'Large until your next turn: longer reach, +2 status bonus to melee damage, clumsy 1'});
+ return patch(applySizeSpellPlan(r.state,{ok:true,changes}),r.actor.id,c=>spendTimedAction(c,TOWERING_PRESENCE,clock(r.g),3600));
+}};
+/** One weapon changed for a while; a new use replaces the old. */
+const alter=(r:Run,id:string,weaponId:string,weaponChange:NonNullable<ConditionInstance['weaponChange']>,until:Partial<ConditionInstance>={})=>
+ settleCombatConditionGrants(patch(r.state,r.actor.id,c=>({...c,conditions:c.conditions.filter(k=>k.name!=='Altered Weapon'||k.applicationId!==id)})),r.actor.id,[{name:'Altered Weapon',weaponId,weaponChange,sourceId:r.actor.id,applicationId:id,...until}]);
+/** Mutate Weapon (feats:SWNmYaj0OSPhhIqO): the attack of Living Weapon, until the end of your turn. */
+const MUTATE_WEAPON='feats:SWNmYaj0OSPhhIqO';
+/** The attack keeps the id of the feat that gave it (chosenNaturalStrikes). */
+const livingWeapons=(a:Combatant)=>a.weapons.filter(w=>!w.isRanged&&isUnarmed(w)&&w.id.includes('zi84Xt4dTsLeJ3uD'));
+const mutateWeapon:SkillFeatAction={
+ nothing:'You need the attack of Living Weapon',
+ modes:r=>livingWeapons(r.actor).flatMap(w=>[{key:w.id+':reach',label:w.name+': reach of 10 feet'},{key:w.id+':attack',label:w.name+': +1 to hit'}]),
+ run(r){
+  if(!owns(r.actor,MUTATE_WEAPON))return 'Mutate Weapon is not acquired';
+  const weapon=livingWeapons(r.actor).find(w=>r.mode===w.id+':reach'||r.mode===w.id+':attack'),far=!!r.mode?.endsWith(':reach');
+  if(!weapon)return 'Choose the attack of Living Weapon';
+  r.note({detail:weapon.name+': damage die one step larger and '+(far?'a reach of 10 feet':'+1 status bonus to attack rolls')+' until the end of your turn'});
+  return alter(r,MUTATE_WEAPON,weapon.id,{dieStep:true,...(far?{reachFloorFt:10}:{attackStatus:1})},{durationRounds:1,expiresOnId:r.actor.id,expiresAt:'end'});
+ },
+};
+/** Well-Armed (feats:OjUfwxMcM91CHLHP): one arm holds the other, and its weapon, until it is put back. */
+const WELL_ARMED='feats:OjUfwxMcM91CHLHP';
+const armed=(a:Combatant)=>a.conditions.find(c=>c.name==='Altered Weapon'&&c.applicationId===WELL_ARMED);
+const oneHanded=(a:Combatant)=>a.weapons.filter(w=>!w.isRanged&&a.heldWeaponHands?.[w.id]===1);
+const wellArmed:SkillFeatAction={
+ nothing:'Hold a melee weapon in one hand and nothing in the other',
+ modes:r=>armed(r.actor)?[{key:'back',label:'Put the arm back'}]:availableHands(r.actor)<1?[]:oneHanded(r.actor).map(w=>({key:w.id,label:w.name})),
+ run(r){
+  if(!owns(r.actor,WELL_ARMED))return 'Well-Armed is not acquired';
+  const held=armed(r.actor);
+  if(held){
+   if(r.mode!=='back')return 'You are already holding your arm';
+   r.note({detail:'The arm is back in place'});
+   return patch(r.state,r.actor.id,c=>({...c,conditions:c.conditions.filter(k=>k!==held&&k.applicationId!==WELL_ARMED)}));
+  }
+  const weapon=oneHanded(r.actor).find(w=>w.id===r.mode);
+  if(!weapon||availableHands(r.actor)<1)return 'Hold a melee weapon in one hand and nothing in the other';
+  r.note({detail:weapon.name+' reaches 5 feet farther, and no hand is free'});
+  return alter(r,WELL_ARMED,weapon.id,{reachBonusFt:5,takesArm:true,surprise:'next'});
+ },
+};
+
+/** Don't Stop Dancing (feats:TXGTkh7bcCpFVqFv, once per day): an ally ignores difficult terrain until your next turn. */
+const DONT_STOP_DANCING='feats:TXGTkh7bcCpFVqFv';
+const dontStopDancing:SkillFeatAction={run(r){
+ const ally=r.target!;
+ if(!owns(r.actor,DONT_STOP_DANCING))return 'Don’t Stop Dancing is not acquired';
+ if(!ready(r,DONT_STOP_DANCING))return 'Don’t Stop Dancing is already used today';
+ if(ally.id===r.actor.id||ally.side!==r.actor.side||creatureDistanceFt(r.actor,ally)>60)return 'Choose an ally within 60 feet';
+ if(!['observed','concealed'].includes(getTargetVisibilityState(ally,r.actor,r.g.encounter,r.g.tileMap,[...r.g.lightSources],[...r.g.darknessZones]).state))return ally.name+' must see you';
+ r.note({detail:ally.name+' ignores difficult terrain until your next turn',targetId:ally.id});
+ // The value of Quick Footed is a bonus to Speed: none here, which the shared grant would read as no condition.
+ return patch(spend(r.state,r,DONT_STOP_DANCING),ally.id,c=>({...c,conditions:[...c.conditions,{name:'Quick Footed',value:0,...nextTurn(r.actor),applicationId:DONT_STOP_DANCING}]}));
+}};
+/** Treacherous Earth (feats:VQmKNh0QPHzYMmee, every 10 minutes): a 5-foot burst around a corner of your space. */
+const TREACHEROUS_EARTH='feats:VQmKNh0QPHzYMmee';
+const corners=(r:Pick<Run,'actor'|'g'>)=>{
+ const w=footprintWidth(r.actor),{x,y}=r.actor,inside=(c:{x:number;y:number})=>c.x>=0&&c.y>=0&&c.x<r.g.encounter.gridWidth&&c.y<r.g.encounter.gridHeight&&r.g.tileMap.get(c.x+','+c.y)?.terrain!=='wall';
+ return ([['nw','Northwest corner',x,y],['ne','Northeast corner',x+w,y],['sw','Southwest corner',x,y+w],['se','Southeast corner',x+w,y+w]] as const)
+  .map(([key,label,cx,cy])=>({key,label,cells:[[cx-1,cy-1],[cx,cy-1],[cx-1,cy],[cx,cy]].map(([a,b])=>({x:a,y:b})).filter(inside)}));
+};
+const treacherousEarth:SkillFeatAction={
+ modes:r=>corners(r).map(({key,label})=>({key,label})),
+ run(r){
+  if(!owns(r.actor,TREACHEROUS_EARTH))return 'Treacherous Earth is not acquired';
+  if(!timedActionReady(r.actor,TREACHEROUS_EARTH,clock(r.g),600))return 'Treacherous Earth is usable once every 10 minutes';
+  if(r.actor.zFt>getTileElevationFt(r.actor.x,r.actor.y,r.g.tileMap))return 'Stand on the ground first';
+  const corner=corners(r).find(c=>c.key===r.mode);
+  if(!corner)return 'Choose a corner of your space';
+  r.note({detail:'The ground around the '+corner.label.toLowerCase()+' of your space is difficult terrain'});
+  return grantCombatTerrain(patch(r.state,r.actor.id,c=>spendTimedAction(c,TREACHEROUS_EARTH,clock(r.g),600)),r.g.encounter,{id:JSON.stringify([TREACHEROUS_EARTH,r.actor.id,r.g.round??1,r.g.nowSeconds??0]),sourceId:TREACHEROUS_EARTH,originId:r.actor.id,encounterId:r.g.encounter.id,
+   cells:terrainGround(corner.cells,r.g.tileMap),difficult:true,duration:{kind:'turns',actorId:r.actor.id,boundary:'start',remaining:600}});
+ },
+};
+
 export const ANCESTRY_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [JINX.id]:jinx,
  [TOXIN.id]:tailToxin,
@@ -547,6 +634,11 @@ export const ANCESTRY_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [FREEZE_IT]:freezeIt,
  [WING_BUFFET]:wingBuffet,
  [TASTE_BLOOD]:tasteBlood,
+ [DONT_STOP_DANCING]:dontStopDancing,
+ [TREACHEROUS_EARTH]:treacherousEarth,
+ [TOWERING_PRESENCE]:toweringPresence,
+ [MUTATE_WEAPON]:mutateWeapon,
+ [WELL_ARMED]:wellArmed,
 };
 /** Chameleon Gnome: the map around a fight is one setting, so the colors fit until it ends or they are changed. */
 export const CHAMELEON=heritageRow('heritages:XeXWsvcWU3Zaj5WC');

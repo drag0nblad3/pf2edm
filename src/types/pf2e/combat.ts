@@ -21,6 +21,8 @@ export type ConditionName =
   /** Extra persistent damage waiting on one weapon for its next hit. */
   | 'Weapon Venom'
   | 'Gamtu Hat'
+  /** One weapon or unarmed attack changed for a while; `weaponChange` says how. */
+  | 'Altered Weapon'
   | 'Intuitive Illusions Sustained'
   | 'Broken Construct Armor'
   | 'Lodged Projectile'
@@ -589,6 +591,16 @@ export interface ConditionInstance {
   /** An independently owned recovery restriction lasts until elapsed expiry. */
   recoveryLocked?: true;
   affectedIds?: string[];
+  /** What an Altered Weapon condition does to the weapon `weaponId`. */
+  weaponChange?: {
+    /** Its reach is at least this, or longer by this much. */
+    reachFloorFt?: number; reachBonusFt?: number;
+    attackStatus?: number; dieStep?: true;
+    /** The wielder's other arm is part of it, so no hand is free. */
+    takesArm?: true;
+    /** Creatures only the longer reach finds are off-guard to a Strike that is the very next action. */
+    surprise?: 'next' | 'now';
+  };
   /** Single temporary size transformation; the natural size is restored on expiry. */
   sizeChange?: { originalSize?: Combatant['size']; originalSpaceSquares?:number; reachBonusFt:number; meleeDamageBonus:number; polymorphSpellSourceId?:string };
 }

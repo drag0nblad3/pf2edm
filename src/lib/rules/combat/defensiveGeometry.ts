@@ -166,6 +166,8 @@ export function soloDancerOffGuard(attacker:Combatant,target:Combatant,order:rea
  const a=owners.findIndex(c=>c.id===attacker.id),b=owners.findIndex(c=>c.id===slot);
  return a<b;
 }
+/** Well-Armed, as the next action: a creature only the longer reach finds is off-guard. */
+const surprisedByReach=(target:Combatant,attacker:Combatant,weapon?:import('../../../types/pf2e').WeaponAttack)=>!!weapon&&attacker.conditions.some(c=>c.weaponChange?.surprise&&c.weaponId===weapon.id&&!withinCreatureReach(attacker,target,meleeReachFt(attacker,weapon)-(c.weaponChange.reachBonusFt??0)));
 /** Is the target off-guard against this attacker? */
 export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], meleeAttack=false,weapon?:import('../../../types/pf2e').WeaponAttack): {
   offGuard: boolean;
@@ -186,7 +188,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   // only the archetype grant and legacy class sheets resolve natively here.
   const surprise=!!attacker&&!denies&&(!hasLinkedSurpriseAttack(attacker)||!!ownedArchetypeGrant(attacker,'assassinSurprise'))&&surpriseAttackApplies(attacker,target);
   const screech=allCombatants.some(c=>c.supportBenefitActive && c.screechTargetIds?.includes(target.id));
-  const offGuard=!!attacker&&!denies&&nextAttackOffGuard(target,attacker,allCombatants,meleeAttack,weapon)||!!attacker&&containedById(attacker)===target.id||screech||clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&soloDancerOffGuard(attacker,target,allCombatants)||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies,nativeSoloDancerAuthority:true,nativeAssassinSurpriseAuthority:true})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
+  const offGuard=!!attacker&&!denies&&nextAttackOffGuard(target,attacker,allCombatants,meleeAttack,weapon)||!!attacker&&!denies&&meleeAttack&&surprisedByReach(target,attacker,weapon)||!!attacker&&containedById(attacker)===target.id||screech||clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&soloDancerOffGuard(attacker,target,allCombatants)||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies,nativeSoloDancerAuthority:true,nativeAssassinSurpriseAuthority:true})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
 }
 

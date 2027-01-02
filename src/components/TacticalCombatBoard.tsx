@@ -1,3 +1,4 @@
+import {tongueManeuverReach} from '../lib/ancestryCombatPassives';
 import {beginCastRequest} from '../lib/rules/integration/beginCast';
 import {mapWallKind} from '../data/mapWalls';
 import {mapWall} from '../lib/rules/integration/battlefieldObjectStrike';
@@ -266,7 +267,7 @@ function useTacticalBoardController({
   const repositionChoices=useMemo(()=>{
     if(!repositionDraft||!activeCombatant||!selectedTarget||repositionDraft.actorId!==activeCombatant.id||repositionDraft.targetId!==selectedTarget.id)return [];
     const weapon=activeCombatant.weapons.find(w=>!w.isRanged&&weaponReady(activeCombatant,w)&&w.traits.some(t=>t.toLowerCase()==='reposition'));
-    return repositionOptions(activeCombatant,selectedTarget,meleeReachFt(activeCombatant,weapon),10,combatants,encounter,tileMap);
+    return repositionOptions(activeCombatant,selectedTarget,meleeReachFt(activeCombatant,weapon)+(weapon?0:tongueManeuverReach(activeCombatant,'reposition')??0),10,combatants,encounter,tileMap);
   },[repositionDraft,activeCombatant,selectedTarget,combatants,encounter,tileMap]);
   const repositionPreview=repositionChoices.find(p=>tileKey(p.x,p.y)===repositionAim);
   const selectRepositionAim=(key:string)=>{if(repositionChoices.some(p=>tileKey(p.x,p.y)===key))setRepositionAim(key);};
