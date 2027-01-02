@@ -1,5 +1,4 @@
 # Campaign packs and modular rules
-
 Campaign save-slot IDs identify playthroughs; `campaignDefinitionId` identifies the authored content pack. Missing IDs are legacy Starstone Echoes; unknown explicit IDs preserve their saved content and never inherit Starstone. Custom campaigns can import session modules independently. Only the Starstone pack uses its current specialized roadmap generator.
 
 ## Layout and extension

@@ -1,5 +1,4 @@
 # Campaign relevance DNI pass (2026-12-19)
-
 The user expanded the suitability gate to exclude abilities unlikely to have a practical effect in the campaigns as built, even if a theoretical version could be programmed. The exact pinned identities and reasons are in `content-dni.json`. Preserve actual encounter roles, loot, XP, source data and meaningful existing mechanics; no substitute is required. A new authored campaign that supplies a missing trigger can prompt a user-reviewed reconsideration.
 
 - Session 3: One with Stone (global spell and Earth Scamp occurrence) and Earth Wisp Accord Essence. The optional Session 11 utility bypass offered One with Stone alongside Shape Stone and Speak with Stones; retain the two existing magic choices and Survival route without adding a replacement. The bonded-yard Wisp's allies are non-elemental humanoid guards/dockhands with no earth action. Preserve Resonance and In Concert.

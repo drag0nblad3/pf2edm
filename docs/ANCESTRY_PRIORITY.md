@@ -1,8 +1,7 @@
 # Ancestry priority list
+Ancestries and versatile heritages, each with its heritages and ancestry feats. Work from the top. Status: `node scripts/query-ancestries.mjs` (see TOKEN_EFFICIENT_WORK.md). Parsed by that script: keep `N. Name` lines (every name exactly once) and the `### Batch N: title` + `Entries: a; b` form.
 
-Ancestries and versatile heritages, each with its heritages and ancestry feats. Work from the top. For what is and isn't done, run `node scripts/query-ancestries.mjs` instead of reading feats; see [token-efficient work](TOKEN_EFFICIENT_WORK.md).
-
-Order (proposed 2027-01-02; the user may reorder it): the level 1–4 party's ancestries, then the other common ones, Player Core 2, other remastered books, rare remastered ones, OGL ones, and those built around swimming last. Keep every name on the list exactly once; the script checks.
+Order (proposed 2027-01-02, user may reorder): level 1–4 party's ancestries, other common, Player Core 2, other remastered books, rare remastered, OGL, swimmers last.
 
 1. Human
 2. Gnome
@@ -78,8 +77,7 @@ Order (proposed 2027-01-02; the user may reorder it): the level 1–4 party's an
 72. Azarketi
 
 ## Shared rules to build
-
-Most of what did nothing in play through level 9 when this was written, grouped by the rule it needs, so each rule is built once for every ancestry. Groupings come from the printed text; check [the 4.4 ancestry checkpoints](ENGINE_CONSOLIDATION_TRACKER.md) and query concepts before building. Prefer a batch to single feats when it helps the ancestry being worked on. `node scripts/query-ancestries.mjs --batch all` shows live progress and `--batch 3` one batch. `--batch none --max-level 9` lists the single entries that share no rule. Statuses are not written here.
+What did nothing in play through level 9 when written, grouped by the rule needed, so each rule is built once for all ancestries. Groupings come from printed text: check the 4.4 ancestry checkpoints (ENGINE_CONSOLIDATION_TRACKER.md) and query concepts before building. Prefer a batch to single feats when it helps the current ancestry. Live progress: `--batch all`, `--batch 3`; entries that share no rule: `--batch none --max-level 9`. No statuses here.
 
 ### Batch 1: Start of a fight
 Move, draw or reroll as initiative is rolled.

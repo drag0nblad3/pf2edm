@@ -1,13 +1,11 @@
 # Development recovery index
+Active slice: docs/ENGINE_CONSOLIDATION_TRACKER.md. Workflow: AGENTS.md.
 
-Start with the [engine consolidation tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) for the active slice and [AGENTS.md](AGENTS.md) for workflow discipline.
-
-- [Playability dashboard and snapshots](docs/playability/README.md); recompute the census with `bun run census`.
-- [Core L0–4 equipment snapshot](docs/CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md)
-- Pinned Foundry archive: `data/pf2e-source/manifest.json`.
-- [Open PRs](https://github.com/drag0nblad3/pf2edm/pulls): owners, overlaps, blockers and recovery records.
-- [Actions](https://github.com/drag0nblad3/pf2edm/actions): query exact head SHA and event.
-- Engine modules reached only by tests or census probes (greenlights, `reviewed*`, `rules/core/owned*`, afflictions, counteract, immunity, hazard commit) are intentionally kept until wired or retired by a deliberate decision (user, 2026-12-10).
+- Playability snapshots: docs/playability/README.md; recompute with `bun run census`.
+- Core L0–4 equipment snapshot: docs/CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md
+- Pinned Foundry archive: `data/pf2e-source/manifest.json`
+- Open PRs of drag0nblad3/pf2edm: owners, overlaps, blockers, recovery records. Actions: query exact head SHA and event.
+- Engine modules reached only by tests or census probes (greenlights, `reviewed*`, `rules/core/owned*`, afflictions, counteract, immunity, hazard commit) are kept on purpose until wired or retired by a deliberate decision (user, 2026-12-10).
 
 ## Per-task recovery record (put in PR description)
 - Workstream / owner and scope:

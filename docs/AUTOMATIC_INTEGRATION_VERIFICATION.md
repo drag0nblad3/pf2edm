@@ -1,5 +1,4 @@
 # Automatic integration verification
-
 Read-only diagnostic layer; native engine and existing audited mechanics remain authoritative.
 
 ```sh
@@ -9,13 +8,13 @@ node scripts/integration-verification.mjs --automation-report /tmp/automation.js
 bun tests/integration-verification-journey.test.ts
 ```
 
-| Cumulative stage | Evidence |
-| --- | --- |
-| Imported | Hash-checked pinned archive identity. |
-| Compiled | Complete structured definition or explicit reviewed evidence, not a candidate. |
-| Runtime bound | Exact production registration, ownership, context and provenance. |
-| Executable | Applicable production transaction/path receipt. |
-| Mechanically verified | Pinned RAW review plus positive/negative behavioral assertions and passing run. |
+|Cumulative stage|Evidence|
+|-|-|
+|Imported|Hash-checked pinned archive identity.|
+|Compiled|Complete structured definition or explicit reviewed evidence, not a candidate.|
+|Runtime bound|Exact production registration, ownership, context and provenance.|
+|Executable|Applicable production transaction/path receipt.|
+|Mechanically verified|Pinned RAW review plus positive/negative behavioral assertions and passing run.|
 
 Cap root claims by all required embedded/exact grant dependencies and active rules. Disabled occurrences count separately and cannot execute; no-rule roots are not automatically verified. Archive roots are not live catalog counts.
 

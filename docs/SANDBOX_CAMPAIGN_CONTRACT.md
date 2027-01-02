@@ -1,5 +1,4 @@
 # Shared sandbox integration contract (draft)
-
 This document belongs to the Beyond the Frontier workstream but is intentionally generic. Do not register a playable pack or change other campaign save schemas until integration is tested. All prototypes and fixtures are parked inside the campaign content folder; they are not imported by the main application. The route module is an isolated pure preview, not a movement executor. The settlement ledger is an isolated reducer, not a persisted authority.
 
 ## Ownership and clock

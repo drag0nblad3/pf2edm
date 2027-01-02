@@ -1,5 +1,4 @@
 # Committed PF2e databases
-
 Normal builds, tests and the installed app consume the seven checked-in JSON snapshots, not Foundry. The offline integrity check verifies counts and SHA-256 hashes. Feats, spells, familiar abilities, staves and tactics are existing snapshots; their exact upstream revision is unknown until deliberately refreshed. Creatures and equipment are ORC-tagged data from a pinned Foundry revision, excluding art and public/private creature lore. The equipment catalog covers physical items, magical gear, consumables, treasure and containers, not merely weapons and armor. Reference text and structured statistics are not a guarantee of automated effects.
 
 `added-feats.json` holds the few published feats the source database lacks, typed in from the printed text. Refreshes never touch it, and a source record of the same name replaces it.

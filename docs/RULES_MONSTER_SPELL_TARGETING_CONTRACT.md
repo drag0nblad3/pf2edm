@@ -1,5 +1,4 @@
 # Monster spell targeting parity
-
 Monster AI and generic spell execution share planMonsterSpellTargets. The planner validates the spell's supported shape, explicit save outcomes, immunity and distinct target count. It rejects manual-only, unsupported healing, summoning, lighting and explicit variable-mode entries until those handlers are available.
 
 Direct spells validate current range and line of effect. Multi-target spells respect explicit min/max and pairwise separation, using deterministic greedy selection from each possible first target. Without an explicit rule, existing two-target behavior is preserved. The search is not exhaustive and may decline a legal combination.

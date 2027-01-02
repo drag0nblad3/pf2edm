@@ -1,5 +1,4 @@
 # Inline-reference semantic review (#352)
-
 Independent from engine integration PR #351. Read the handoff first. Pinned baseline commit 660df8899f0f5df9f67a0eac8d0c7adc98e81e1b, archive 7d3884d3ef447afbb4434ec4d0802cceaa615ac7, workflow 47747126218 artifact 16028063087.
 
 The packets contain manual source-context decisions, compressed across identical full prose/operation contexts, not rules inferred from UUID target type. Membership digests bind the exact occurrence IDs and fingerprints. The validator reconstructs and expands those decisions from the pinned artifact; it rejects changed membership, duplicate IDs, stale target fingerprints, unknown dispositions, missing rationales, and nonexact anchors.
@@ -12,7 +11,6 @@ python3 scripts/validate-inline-reference-semantic.py /path/to/archive.zip data/
 Review output is evidence, not an activation list. A corroborating reference must not remove a substantive source operation or unrelated blockers; mechanical dependencies/constraints need scoped execution; unresolved items stay blocked. Child effects may represent only part of the parent rule and may have differing defaults. Never apply their rules indiscriminately.
 
 ## Supplemental rule-note validation
-
 Literal presentation-only Note references outside the description adapter are recorded separately in `note-path-*.json`. This narrow adapter validates a pinned note's exact text, anchor, canonical occurrence and target fingerprints, and its identical reviewed description. It never infers intent or promotes activation. Run:
 
 ```sh
@@ -22,7 +20,6 @@ python3 scripts/validate-inline-reference-note.py /path/to/archive.zip data/revi
 The expanded-description option checks the paired decision against the original validator's output; the separate note validation does not imply full historical description replay.
 
 ## Level-1 alternate-path validation
-
 The separate packet binds 65 non-description occurrences (60 ItemAlteration description fragments, three presentation Notes, two GM description references) by exact occurrence and structured/GM evidence digest. It does not alter description ordinals or activate linked effects. Validate against the pinned artifact and raw archive shards checked out at the pinned archive content:
 
 ```sh
