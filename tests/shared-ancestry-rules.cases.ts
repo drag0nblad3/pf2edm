@@ -1,5 +1,10 @@
+import {createSessionRecoveryActions} from '../src/lib/campaigns/sessionRecovery';
+import {noteSunlight,restHealing,sunlightHealing,sunlightImmune,type RestSurroundings} from '../src/lib/campaigns/restHealing';
+import {refreshDailyResources} from '../src/lib/dailyResources';
+import {newRestClock} from '../src/lib/restTracking';
 import assert from 'node:assert/strict';
-import type {Combatant,GridTile,WeaponAttack} from '../src/types/pf2e';
+import type {CharacterSheet,Combatant,ConditionInstance,DailyResources,GridTile,SessionNode,WeaponAttack} from '../src/types/pf2e';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
@@ -179,4 +184,54 @@ const far={...brute,x:10,y:10} as Combatant;
  const walked=dispatchCombatAction(initialCombatantSnapshot([bloom,far]),moveRequest('w',bloom.id,'stride',5,3,['3,3','4,3','5,3']),0,on(ground()),dice([.5]));
  assert.deepEqual(of(walked.snapshot.state,bloom.id).temporaryTerrain?.map(t=>t.cells.map(c=>c.x+','+c.y)),[['3,3','4,3']]);
  validateCombatTerrainHistory(walked.snapshot.state,receipts(walked),field);
+}
+
+// Healing from a ten-minute rest: each feat in its own surroundings, on top of Treat Wounds.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',9));
+ const hero=(id:string,ancestry:string,feats:[string,string][],extra:Partial<CharacterSheet>={}):CharacterSheet=>({...base,id,name:id,ancestry,heritage:'',ancestryTraits:undefined,daily:undefined,attributes:{...base.attributes,con:3},
+  feats:feats.map(([source,name])=>({id:source,publishedFeatSourceId:source,name,category:'Ancestry',level:9,summary:'',ruleStatus:'automated'})) as CharacterSheet['feats'],...extra});
+ const surki=hero('surki','Surki',[['feats:LrPfGV6snjCrZ4h2','Nodal Healing']]),leshy=hero('leshy','Leshy',[['feats:velPTcpjLXPnaYrm','Solar Rejuvenation']]),
+  azarketi=hero('azarketi','Azarketi',[['feats:zpQEOqMDoujexNfA','Replenishing Hydration']]),conrasu=hero('conrasu','Conrasu',[],{heritage:'Rite of Light'}),plain=hero('plain','Human',[]);
+ const party=[surki,leshy,azarketi,conrasu,plain];
+ const recovery=(heroes:CharacterSheet[],hp:Record<string,number>,restSurroundings:RestSurroundings[]=[],now=0)=>{
+  type Update<T>=T|((old:T)=>T);
+  const cell=<T,>(value:T)=>({read:()=>value,set:(f:Update<T>)=>{value=typeof f==='function'?(f as (old:T)=>T)(value):f;}});
+  const noop=()=>{},health=cell(hp),daily=cell<Record<string,DailyResources>>({}),clock=cell(newRestClock()),log=cell<string[]>([]),conditions=cell<Record<string,ConditionInstance[]>>({});
+  const actions=()=>createSessionRecoveryActions({party:heroes,currentNode:{id:'rest',type:'exploration',restAvailability:'short_only'} as SessionNode,restClock:clock.read(),setRestClock:clock.set,campaignNowSeconds:now+clock.read().totalMinutes*60,restSurroundings,
+   shortRestsAtNode:{},partyHp:health.read(),setPartyHp:health.set,partyFocus:{},partyDaily:daily.read(),setPartyDaily:daily.set,partyConditions:conditions.read(),setPartyConditions:conditions.set,partyShieldHp:{},partyCasters:{},
+   setPartyFocus:noop,setPartyShieldHp:noop,setPartyCasters:noop,setShortRestsAtNode:noop,setBattleMedicineImmunity:noop,setRecoveryLog:log.set,setConfirmDailyRest:noop,setDailyPrep:noop});
+  return {actions,health,daily,clock,log,conditions};
+ };
+ const hurt=()=>Object.fromEntries(party.map(p=>[p.id,10])),healedBy=(where:RestSurroundings[])=>{const r=recovery(party,hurt(),where);r.actions().handleShortRest();return party.map(p=>r.health.read()[p.id]-10);};
+ // Constitution 3 × half of level 9.
+ assert.deepEqual(healedBy([]),[12,0,0,0,0]);
+ assert.deepEqual(healedBy(['sun']),[12,12,0,0,0]);
+ assert.deepEqual(healedBy(['water']),[12,0,12,0,0]);
+ const near=recovery([surki],{surki:surki.maxHp-4});near.actions().handleShortRest();assert.equal(near.health.read().surki,surki.maxHp);
+ const down=recovery([surki],{surki:0});down.actions().handleShortRest();assert.equal(down.health.read().surki,0,'an unconscious hero is not resting');
+ assert.equal(restHealing(hero('undying','Gnome',[['feats:7vUOlVqjheZV0Nmc','Vivacious Conduit']],{ancestryTraits:['undead']})).amount,0,'vitality does not mend the undead');
+
+ // Sunlight Healing: 5d8 at level 9, once a day for each patient, and 9d8 with Ceremony of Sunlight.
+ assert.equal(sunlightHealing(conrasu)?.formula,'5d8');
+ assert.equal(sunlightHealing({...conrasu,level:1})?.formula,'1d8');
+ const ceremony=hero('ceremony','Conrasu',[['feats:ZwvSiuFFsyNGJiB3','Ceremony of Sunlight']]);
+ assert.equal(sunlightHealing(ceremony)?.formula,'9d8');
+ assert.equal(sunlightHealing(plain),undefined);
+ const sun=recovery(party,hurt());
+ sun.actions().handleSunlightHealing('conrasu');
+ const first=sun.health.read().conrasu;
+ assert.ok(first>=15&&first<=50);
+ assert.deepEqual([sun.health.read().surki,sun.clock.read().totalMinutes],[22,10],'the others rest meanwhile');
+ sun.actions().handleSunlightHealing('conrasu');
+ assert.deepEqual([sun.health.read().conrasu,sun.clock.read().totalMinutes],[first,10],'immune for a day, and no time passes');
+ sun.actions().handleSunlightHealing('conrasu','plain');
+ assert.ok(sun.health.read().plain>=15,'Rite of Light mends an ally, who keeps their own immunity');
+ const alone=recovery([ceremony,plain],{ceremony:10,plain:10});
+ alone.actions().handleSunlightHealing('ceremony','plain');
+ assert.equal(alone.health.read().plain,10,'only Rite of Light reaches an ally');
+ const tomorrow=refreshDailyResources(conrasu,sun.daily.read().conrasu);
+ assert.deepEqual([sunlightImmune(tomorrow,86399),sunlightImmune(tomorrow,86400)],[true,false],'a night does not shorten the day');
+ const untimed=noteSunlight(undefined,undefined);
+ assert.deepEqual([sunlightImmune(untimed,undefined),sunlightImmune(refreshDailyResources(conrasu,untimed),undefined)],[true,false]);
 }

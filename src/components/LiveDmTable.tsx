@@ -88,7 +88,7 @@ function RecoveryMenu({state,disabled,onTake}:{state:TavernState;disabled:boolea
       <input type="checkbox" checked={assured} disabled={disabled} onChange={e=>setAssured(e.target.checked)}/>
       Use Assurance · fixed result {info.fixed}
     </label>}
-    <p className="text-xs text-[#9CA3AF]">{picked?'A critical failure can cause damage. Other heroes recover during a full ten-minute interval.':'Eligible heroes Refocus and replenish vials. Treatment and repair require an eligible hero, a valid target and suitable tools.'}</p>
+    <p className="text-xs text-[#9CA3AF]">{picked&&picked.choice.kind!=='treat'&&picked.choice.kind!=='repair'?'Choose this only where the story allows it: in sunlight, or in deep enough water. Other heroes recover at the same time.':picked?'A critical failure can cause damage. Other heroes recover during a full ten-minute interval.':'Eligible heroes Refocus and replenish vials. Treatment and repair require an eligible hero, a valid target and suitable tools.'}</p>
     <button type="button" className={`${QUIET} min-h-[44px] px-3 text-sm`} disabled={disabled||!!selected&&!picked}
       onClick={()=>onTake(picked?{...picked.choice,additional:extra,assured}:undefined)}>{picked?(assured?'Apply Assurance':'Roll and apply'):'Take a break'}</button>
   </div>;
