@@ -45,6 +45,11 @@ export function mercyConditions(caster:Combatant):string[]{
  const extras:Record<string,string[]>={'Mercy of the Body':['Drained','Slowed'],'Mercy of Grace':['Immobilized','Restrained','Slowed',...(caster.level>=12?['Petrified']:[])],'Mercy of the Mind':['Confused','Controlled','Slowed',...(caster.level>=16?['Doomed']:[])]};
  return [...new Set(picks.flatMap(p=>[...MERCY_OPTIONS[p],...(improved?[...extras[p],...(caster.level>=16?['Stunned']:[])]:[])]))];
 }
+/** What a 2-action Lay on Hands can counteract: Mercy's conditions, and clumsy or enfeebled with Invigorating Mercy. */
+export function layOnHandsConditions(caster:Combatant):string[]{
+ const mercy=mercyConditions(caster);
+ return mercy.length&&acquiredClassFeat(caster,'champion','invigorating mercy',6)?[...new Set([...mercy,'Clumsy','Enfeebled'])]:mercy;
+}
 /** The devotion feats this caster could apply to a cast of this spell. */
 export function devotionFeatsFor(caster:Combatant,spellSourceId:string|undefined):('cruelty'|'mercy'|'security')[]{
  return [...(spellSourceId===SHIELDS_OF_THE_SPIRIT&&acquiredClassFeat(caster,'champion','security',4)?['security' as const]:[]),...(spellSourceId===TOUCH_OF_THE_VOID&&acquiredClassFeat(caster,'champion','cruelty',4)?['cruelty' as const]:[]),...(spellSourceId===LAY_ON_HANDS&&mercyConditions(caster).length?['mercy' as const]:[])];
@@ -56,7 +61,7 @@ export function devotionFeatIssue(state:readonly Combatant[],casterId:string,spe
  if(choice.kind==='security')return securityAllies(state,caster).some(a=>a.id===choice.allyId)?undefined:'Security needs an ally in your champion\'s aura';
  if(!target||!isLiving(target))return (choice.kind==='cruelty'?'Cruelty':'Mercy')+' needs a living target';
  if(choice.kind==='cruelty'&&!crueltyConditions(caster).includes(choice.condition??'Enfeebled'))return 'Cruelty condition unavailable';
- if(choice.kind==='mercy'&&!mercyConditions(caster).includes(choice.condition))return 'Mercy cannot counteract '+choice.condition;
+ if(choice.kind==='mercy'&&!layOnHandsConditions(caster).includes(choice.condition))return 'Mercy cannot counteract '+choice.condition;
 }
 type Step={primitive:string;input:Record<string,unknown>};
 const crueltyRider=(degree:string,value:number,name:CrueltyCondition)=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree},then:[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:crueltyIds[name],name,value,duration:{value:10,unit:'round'}}}]}});

@@ -15,7 +15,7 @@ import {acceleratingTouchSpeedBonusFt} from '../src/lib/rules/integration/classF
 import {executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {compiledEffectSpellRequest,withSpellshape} from '../src/lib/rules/integration/compiledSpellRequests';
-import {mercyConditions} from '../src/lib/rules/integration/devotionFeats';
+import {layOnHandsConditions,mercyConditions} from '../src/lib/rules/integration/devotionFeats';
 import {blessedConditions} from '../src/lib/rules/integration/spellshapeRiders';
 import {act,creature,encounter,geometry,rolls} from './support/castingBoard';
 
@@ -50,12 +50,32 @@ const healer=(option?:string)=>made('Cleric',8,BLESSED,option?{Mercy:{option}}:{
  assert.ok(!made('Fighter',8,BLESSED).feats.some(f=>f.name==='Blessed Spell'),'it needs spell slots');
  assert.equal(refocusGain(made('Fighter',2,['Blessed One Dedication']),undefined,0),1,'the archetype can Refocus');
  assert.deepEqual(mercyConditions(board(healer('Mercy of the Mind'))),['Fleeing','Frightened','Stupefied']);
+ // Invigorating Mercy, entered by hand: class feat 6, or 8 for a Blessed One, and only with Mercy.
+ const keen=made('Cleric',8,['Blessed One Dedication','Blessed Sacrifice','Mercy','Invigorating Mercy'],{Mercy:{option:'Mercy of the Mind'}});
+ assert.deepEqual(layOnHandsConditions(board(keen)),['Fleeing','Frightened','Stupefied','Clumsy','Enfeebled']);
+ assert.deepEqual(layOnHandsConditions(board(healer('Mercy of the Mind'))),['Fleeing','Frightened','Stupefied']);
+ const champion=buildCharacterSheetFromDraft({...createRecommendedDraft('Champion',6),selectedFeats:['Mercy','Invigorating Mercy'],dedicationChoices:{Mercy:{option:'Mercy of the Mind'}}} as never);
+ assert.ok(layOnHandsConditions(board(champion)).includes('Clumsy'),JSON.stringify(champion.feats.map(f=>f.name)));
+ const lacks=(className:string,feats:string[],name:string)=>!made(className,8,feats).feats.some(f=>f.name===name);
+ assert.ok(lacks('Cleric',['Blessed One Dedication','Blessed Sacrifice','Accelerating Touch','Invigorating Mercy'],'Invigorating Mercy'));
+ assert.ok(lacks('Druid',['Bastion Dedication','Disarming Block','Everstand Strike'],'Everstand Strike'),'it needs Everstand Stance');
  const pc=made('Cleric',6,['Blessed One Dedication','Blessed Sacrifice']),slotIndex=(advancementFeatSlots(pc.className,6,true)??[]).findIndex(s=>s.kind==='free-archetype');
  const took=acquireAdvancementFeat(pc,{slotIndex,sourceId:lookupCompendiumFeat('Mercy')!.sourceId!,extra:'Mercy of Grace'},true);
  assert.ok(took.ok,JSON.stringify(took));
  assert.deepEqual(mercyConditions(board(took.character)),['Clumsy','Grabbed','Paralyzed']);
  const touch={...board(pc),feats:[...board(pc).feats!,archetype('Accelerating Touch',6)]} as Combatant;
  assert.deepEqual([acceleratingTouchSpeedBonusFt(touch),acceleratingTouchSpeedBonusFt(board(pc))],[10,0]);
+}
+// A cast: Lay on Hands ends clumsy, which this Mercy alone does not cover.
+{
+ const me=board(made('Cleric',8,['Blessed One Dedication','Blessed Sacrifice','Mercy','Invigorating Mercy'],{Mercy:{option:'Mercy of the Mind'}}));
+ const ally={...board(made('Fighter',8,[])),id:'ally',name:'Ally',x:6,currentHp:20,conditions:[{name:'Clumsy',value:1,sourceId:'foe',applicationId:'hex',counteractTarget:{kind:'spell',rank:2,dc:18}}]} as unknown as Combatant;
+ const option=buildCastOptions(me as never).find(o=>o.spell.name==='Lay on Hands')!,plain=compiledEffectSpellRequest('touch',{actorId:'hero',optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:1},['ally']);
+ const touch=(caster:Combatant)=>executeCompiledEffectSpell(initialCombatantSnapshot([caster,ally,creature({x:15})]),{...plain,choices:{...plain.choices,devotionFeat:{kind:'mercy',condition:'Clumsy'}}},0,geometry('hero').strike!,rolls(15));
+ const done=touch(me),healed=done.snapshot.state.find(c=>c.id==='ally')!;
+ assert.equal(done.status,'completed',JSON.stringify((done as {issues?:unknown}).issues));
+ assert.deepEqual([healed.conditions.some(c=>c.name==='Clumsy'),healed.currentHp>20],[false,true]);
+ assert.notEqual(touch({...me,feats:me.feats!.filter(f=>f.name!=='Invigorating Mercy')}).status,'completed');
 }
 // Blessed Spell: a slot spell on one ally also tries to end a condition Mercy answers, once per 10 minutes.
 {

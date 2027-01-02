@@ -12,6 +12,7 @@ import { memoizeText, rulesNameKey } from './textKeys';
  * Remastered printings win over legacy printings that share a name.
  */
 import featsData from '../data/compendium/feats.json';
+import addedFeats from '../data/compendium/added-feats.json';
 import featLinks from '../data/compendium/feats-source-links.json';
 import spellLinks from '../data/compendium/spells-source-links.json';
 import spellsData from '../data/compendium/spells.json';
@@ -80,7 +81,8 @@ function normalizedIndex<T extends {n:string;rm:number;sourceId?:string}>(record
   }
   return out;
 }
-const FEATS = normalizedIndex(featsData as unknown as Record<string, CompendiumFeat>,featLinks.matches);
+// Feats the pinned source lacks are entered by hand in added-feats.json; a source record with the same name wins.
+const FEATS = normalizedIndex({...addedFeats,...featsData} as unknown as Record<string, CompendiumFeat>,featLinks.matches);
 const correctedSpellRecords=Object.fromEntries(Object.entries(spellsData as unknown as Record<string,CompendiumSpell>).map(([key,record])=>{
   const correction=(spellLinks.corrections as unknown as Record<string,{sourceId:string;hi:CompendiumSpell['hi']|null}>)[key];
   if(!Object.hasOwn(spellLinks.corrections,key)||!correction)return [key,record];
