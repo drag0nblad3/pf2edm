@@ -134,9 +134,16 @@ export function ancestryScentRange(actor:Owner,target:Pick<Combatant,'conditions
  const range=Math.max(fearsense,nose,tongue,animal,natural,heritage);
  return range>0?range:undefined;
 }
-export function ancestryTremorsenseRange(actor:Owner):number|undefined{
- return owns(actor,roots.earthsense)||owns(actor,roots.naturalSenses)&&actor.versatileChoices?.naturalSense==='tremorsense'?30:undefined;
+/** What an ancestry action is giving right now; `ancestryTimedActions.ts` starts it and the shared timed-effect owner ends it. */
+const running=(actor:Pick<Combatant,'compiledEffects'>,id:string):boolean=>!!actor.compiledEffects?.groups.some(g=>g.sourceId===id);
+export function ancestryTremorsenseRange(actor:Owner&Pick<Combatant,'compiledEffects'>):number|undefined{
+ return owns(actor,roots.earthsense)||owns(actor,roots.naturalSenses)&&actor.versatileChoices?.naturalSense==='tremorsense'?30:running(actor,'feats:nKkbEKbE9vfKWKdd')?20:undefined; // Echoes in Stone
 }
+/** Sheltering Wing covers its owner against spells as well as in Armor Class. */
+export const shelteringWingSave=(actor:Pick<Combatant,'compiledEffects'>,againstSpell:boolean):number=>againstSpell&&running(actor,'feats:iY08DGiUW8MVBR5k')?2:0;
+/** Bristle adds to the damage of a quills unarmed attack. */
+export const bristleDamage=(actor:Pick<Combatant,'compiledEffects'>,weapon:{readonly name:string;readonly traits:readonly string[]}):NumericModifier[]=>
+ running(actor,'feats:1gAehVvstGY885kJ')&&/^quills$/i.test(weapon.name.trim())&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')?[{source:'Bristle',type:'circumstance',value:1}]:[];
 /** Uncanny Awareness: moving air and vibration give nearby creatures away. */
 export const ancestryMotionSenseRange=(actor:Owner):number|undefined=>owns(actor,roots.uncannyAwareness)?30:undefined;
 /** Sea Swarmer has no published rule to read, unlike Pack Tactics and Squad Tactics. */

@@ -103,8 +103,9 @@ export function bespellStrikeDamage(a:Combatant,w:WeaponAttack,target?:Combatant
  const sanct=a.conditions.find(c=>c.name==='Sanctify Armament'&&c.weaponId===w.id);
  const sanctOpposed=!!(sanct&&target&&((sanct.applicationId==='holy'&&hasTrait(target,'unholy'))||(sanct.applicationId==='unholy'&&hasTrait(target,'holy'))));
  const toxin=a.conditions.find(c=>c.name===TAIL_TOXIN_READY&&c.weaponId===w.id);
+ const venoms=a.conditions.filter(c=>c.name==='Weapon Venom'&&c.weaponId===w.id&&c.damageFormula&&c.damageType);
  const burning=!w.isRanged&&!!target&&isNear(a,target,5)&&burningTorchGoblin(a);
- if(!mark?.damageType&&!sanctOpposed&&!toxin&&!burning)return undefined;
+ if(!mark?.damageType&&!sanctOpposed&&!toxin&&!venoms.length&&!burning)return undefined;
  const out:StrikeDamageContributions={};
  if(mark?.damageType){
   const row=bySource(mark.applicationId??'');
@@ -117,6 +118,7 @@ export function bespellStrikeDamage(a:Combatant,w:WeaponAttack,target?:Combatant
  if(sanctOpposed){
   out.activatedDamage=[{category:'ordinary',damageType:'spirit',formula:'2d6'}];
  }
+ for(const v of venoms)out.activatedDamage=[...(out.activatedDamage??[]),{category:'persistent',damageType:v.damageType!,formula:v.damageFormula!}];
  if(toxin?.value)out.activatedDamage=[...(out.activatedDamage??[]),{category:'persistent',damageType:'poison',formula:String(toxin.value)}];
  if(burning)out.activatedDamage=[...(out.activatedDamage??[]),{category:'ordinary',damageType:'fire',formula:String(Math.max(1,w.damageDice))}];
  return out;

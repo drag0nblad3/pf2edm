@@ -434,7 +434,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const strikeWeapon=original.id===change.entityId&&hitTarget?original.weapons.find(w=>w.id===d.weaponId):undefined;
      const spent=strikeWeapon&&geometry&&['success','criticalSuccess'].includes(String(d.degree))?spendConstantStrikeHit(original,strikeWeapon,{encounterId:geometry.encounter.id,round:geometry.round}):original;
      const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(spent,hitTarget,strikeWeapon):spent;
-     if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition((c.side==='pc'?consumeGuidance(consumeCriticalCooperation(c,String(d.targetId))):c.conditions).filter(k=>k.name!==TAIL_TOXIN_READY||k.weaponId!==d.weaponId),'Taking Cover'),'Monster Hunter',String(d.targetId)),
+     if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition((c.side==='pc'?consumeGuidance(consumeCriticalCooperation(c,String(d.targetId))):c.conditions).filter(k=>k.name!==TAIL_TOXIN_READY&&!(k.name==='Weapon Venom'&&d.hit===true)||k.weaponId!==d.weaponId),'Taking Cover'),'Monster Hunter',String(d.targetId)),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
        ...(c.side==='pc'&&d.ordinary===true?{lastActionStrike:{targetId:String(d.targetId),weaponId:String(d.weaponId),hit:d.hit===true,...(d.offGuard===true?{offGuard:true as const}:{})}}:{}),
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};

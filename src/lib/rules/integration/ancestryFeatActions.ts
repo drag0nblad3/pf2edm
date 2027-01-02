@@ -1,4 +1,4 @@
-import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
 import type {TimedGrant} from '../../compendium/compiledSpells';
 import type {SkillFeatAction} from './skillFeatActions';
 import type {StrikeGeometry} from './atomicStrike';
@@ -10,15 +10,22 @@ import {recordBasicFeint} from './feintAttackEffects';
 import {canRenewSustainCondition,isSustainedSpellCondition,refreshSelectedSustain,sustainConditionChoices} from './combatSustain';
 import {hasActorHeritage} from '../../ancestryHeritageRules';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
-import {computeMAP} from '../../pf2eRules';
+import {computeMAP,rollFormula} from '../../pf2eRules';
 import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
-import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
+import {checkCreatureLine,computeSquareLightLevel,getTargetVisibilityState} from '../combat/visibility';
 import {heldBy} from './conditionDependencies';
-import {maneuverDefenseDC,resolveRolledEffectSave,resolveTargetedCombatSkillCheck} from '../combat/statistics';
+import {maneuverDefenseDC,resolveCombatSkillCheck,resolveEffectiveSave,resolveRolledEffectSave,resolveTargetedCombatSkillCheck} from '../combat/statistics';
 import {athleticsTargetSizeAllowed,tripOutcome} from '../combat/athleticsManeuvers';
 import {evaluateCheckDegree,randomFromRoll} from '../resolution/checks';
 import {refreshScopedEffect,hasScopedEffect} from '../effects/sourceScopedEffects';
 import {applyCombatDamage} from './combatDamage';
+import {applyCombatHealing} from './combatHealing';
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
+import {applyLiveCompiledEffect} from './liveCompiledEffects';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
+import {membersOf} from '../../compendium/compiledSpells';
+import {isLiving} from '../../spellEffects';
+import {getConditionValue,hasCondition,reduceLiveCondition} from '../combat/conditionState';
 import {settleCombatConditionGrants,settleCombatConditionList} from './combatConditionGrants';
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
 import {takeConditionResponse} from './conditionResponses';
@@ -240,6 +247,165 @@ const tipTheScales:SkillFeatAction={
  },
 };
 
+/** Something extra on one weapon until it next hits: Hone Claws, Envenom Fangs (an hour between uses) and Left-Hand Blood, which costs 1 Hit Point. */
+const named=(pattern:RegExp)=>(w:WeaponAttack)=>!w.isRanged&&isUnarmed(w)&&pattern.test(w.name);
+const isUnarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed');
+const coating=(id:string,name:string,fits:(w:WeaponAttack)=>boolean,damage:{formula:string;type:string},needs:string,o:{lasts?:true;bleeds?:true}={}):SkillFeatAction=>{
+ const own=(r:Pick<Run,'actor'>)=>r.actor.weapons.filter(w=>fits(w)&&weaponReady(r.actor,w));
+ return {nothing:needs,modes:r=>own(r).map(w=>({key:w.id,label:w.name})),run(r){
+  if(!owns(r.actor,id))return name+' is not acquired';
+  if(!timedActionReady(r.actor,id,clock(r.g),3600))return name+' is usable once per hour';
+  const weapon=own(r).find(w=>w.id===r.mode);
+  if(!weapon)return needs;
+  r.note({detail:weapon.name+': '+damage.formula+' persistent '+damage.type+' damage on its next hit'});
+  const spent=patch(r.state,r.actor.id,c=>({...spendTimedAction(c,id,clock(r.g),3600),conditions:c.conditions.filter(k=>k.name!=='Weapon Venom'||k.applicationId!==id)}));
+  const ready=settleCombatConditionGrants(spent,r.actor.id,[{name:'Weapon Venom',weaponId:weapon.id,damageFormula:damage.formula,damageType:damage.type,sourceId:r.actor.id,applicationId:id,
+   ...(o.lasts?{}:{durationRounds:r.g.turnOwnerId===r.actor.id?2:1,expiresOnId:r.actor.id,expiresAt:'end' as const})}]);
+  return !o.bleeds?ready:applyCombatDamage(ready,{targetId:r.actor.id,rawDamage:1,damageType:'slashing',isCrit:false,extra:{attackerId:r.actor.id,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},r.g.turnOwnerId??r.actor.id,r.roll).state;
+ }};
+};
+const HONE_CLAWS='feats:GU3EQVOMjD9S2YWj',ENVENOM_FANGS='feats:IY86Kvopp4ACuQsw',LEFT_HAND_BLOOD='feats:7XA3Hm2md2tU9pEz';
+
+/** Cantorian Rejuvenation (feats:56HvICglqH7uR3AY, two actions, once per day). */
+const CANTORIAN='feats:56HvICglqH7uR3AY';
+const minute=(a:Combatant)=>({kind:'turns' as const,actorId:a.id,boundary:'start' as const,remaining:10});
+const cantorian:SkillFeatAction={run(r){
+ if(!owns(r.actor,CANTORIAN))return 'Cantorian Rejuvenation is not acquired';
+ if(!ready(r,CANTORIAN))return 'Cantorian Rejuvenation is already used today';
+ const grown=r.actor.level>=15,healed=applyCombatHealing(spend(r.state,r,CANTORIAN),r.actor.id,rollFormula(grown?'6d6':'4d6',r.roll).total,{nowSeconds:r.g.nowSeconds,healingPolarity:'vitality'}),extra=grown?15:10;
+ r.note({detail:'Regains '+healed.restored+' Hit Points and gains '+extra+' temporary Hit Points for 1 minute'});
+ return patch(healed.state,r.actor.id,c=>grantCombatTemporaryHp(c,extra,CANTORIAN,undefined,undefined,undefined,minute(c)));
+}};
+
+/** Quick Recovery (feats:aBbpdmbMGN5ox0WT, free, once per day, as your turn begins). */
+const QUICK_RECOVERY='feats:aBbpdmbMGN5ox0WT';
+const turnBegins=(r:Pick<Run,'actor'|'g'>)=>r.g.turnOwnerId===r.actor.id&&(r.actor.mostRecentAction===undefined||r.actor.actionsRemaining>=3);
+const quickRecovery:SkillFeatAction={run(r){
+ if(!owns(r.actor,QUICK_RECOVERY))return 'Quick Recovery is not acquired';
+ if(!ready(r,QUICK_RECOVERY))return 'Quick Recovery is already used today';
+ if(!getConditionValue(r.actor,'Wounded'))return 'You are not wounded';
+ if(!turnBegins(r))return 'Use it as your turn begins';
+ r.note({detail:'Wounded is 1 lower'});
+ return patch(spend(r.state,r,QUICK_RECOVERY),r.actor.id,c=>({...c,conditions:reduceLiveCondition(c.conditions,'Wounded',1,c)}));
+}};
+
+/** Life's Blood (feats:bebyS7XJ1Z3S4Ud1, two actions): your own Hit Points heal an adjacent creature, once a day for each. */
+const LIFES_BLOOD='feats:bebyS7XJ1Z3S4Ud1';
+const lifesBlood:SkillFeatAction={run(r){
+ const target=r.target!,use={ownerId:r.actor.id,targetId:target.id,sourceId:LIFES_BLOOD,option:'immune'};
+ if(!owns(r.actor,LIFES_BLOOD))return 'Life’s Blood is not acquired';
+ if(target.id===r.actor.id||!isNear(r.actor,target,5)||checkCreatureLine(r.actor,target,r.g.tileMap,5,true).blocked)return 'Choose an adjacent creature';
+ if(!isLiving(target))return 'The creature must be living';
+ if(hasScopedEffect(r.actor.sourceScopedEffects??[],use))return target.name+' was healed this way in the last 24 hours';
+ if(target.currentHp>=target.maxHp)return target.name+' is not hurt';
+ const given=rollFormula(Math.max(3,Math.floor((r.actor.level-4)/2))+'d6',r.roll).total;
+ // Nothing resists or prevents it, and temporary Hit Points do not take it.
+ const paid=patch(r.state,r.actor.id,c=>({...c,currentHp:Math.max(0,c.currentHp-given),sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],use,
+  r.g.nowSeconds===undefined?{kind:'encounter',encounterId:r.g.encounter.id}:{kind:'elapsed',expiresAtSeconds:r.g.nowSeconds+DAY})}));
+ const healed=applyCombatHealing(paid,target.id,given,{nowSeconds:r.g.nowSeconds,healingPolarity:'vitality'});
+ r.note({detail:'Loses '+given+' Hit Points; '+target.name+' regains '+healed.restored,targetId:target.id});
+ return healed.state;
+}};
+
+/** Well of Potential (feats:KU488rIt9bOdTNMA) and Dissolution's Clarity (feats:foMds7Wn9iavRuHx, in darkness): 1 Focus Point, once per day. */
+const WELL_OF_POTENTIAL='feats:KU488rIt9bOdTNMA',DISSOLUTIONS_CLARITY='feats:foMds7Wn9iavRuHx';
+const refocus=(id:string,name:string,dark?:true):SkillFeatAction=>({run(r){
+ const max=r.actor.focusPointsMax??0,now=r.actor.focusPointsCurrent??0;
+ if(!owns(r.actor,id))return name+' is not acquired';
+ if(!ready(r,id))return name+' is already used today';
+ if(!max)return 'You have no focus pool';
+ if(now>=max)return 'Your Focus Points are full';
+ if(dark&&computeSquareLightLevel(r.actor.x,r.actor.y,r.g.encounter,r.g.tileMap,[...r.g.lightSources],[...r.g.darknessZones])!=='dark')return 'You must be in darkness';
+ r.note({detail:'Regains 1 Focus Point ('+(now+1)+'/'+max+')'});
+ return patch(spend(r.state,r,id),r.actor.id,c=>({...c,focusPointsCurrent:now+1}));
+}});
+
+/** A bonus or penalty until the start of the user's next turn, through the shared timed-effect owner. */
+const untilNextTurn=(r:Run,state:readonly Combatant[],recipientId:string,id:string,name:string,grants:readonly TimedGrant[])=>applyLiveCompiledEffect([...state],
+ {source:{id,kind:'feat',name,origin:'feat'},duration:{kind:'origin-start-or-elapsed',seconds:6,rounds:1},members:grants.flatMap((g,i)=>membersOf(id,g,i))},
+ {id:[id,r.actor.id,recipientId,r.g.round??1,r.actor.actionsRemaining].join(':'),originId:r.actor.id,recipientId,encounterId:r.g.encounter.id,turnOwnerId:r.g.turnOwnerId??r.actor.id,nowSeconds:r.g.nowSeconds});
+const slower=(feet:number,type:'circumstance'|'status'):TimedGrant=>({kind:'modifier',selectors:['all-speeds'],type,value:-feet});
+
+/** Defensive Instincts (feats:RxA1PdgGbijkieJD): between two foes, +1 AC until your next turn, and a Step. */
+const DEFENSIVE_INSTINCTS='feats:RxA1PdgGbijkieJD';
+const defensiveInstincts:SkillFeatAction={
+ nothing:'You have no room to Step',
+ modes:r=>escapeSteps(r).map(({key})=>({key,label:'Step to '+key})),
+ run(r){
+  if(!owns(r.actor,DEFENSIVE_INSTINCTS))return 'Defensive Instincts is not acquired';
+  if(r.state.filter(c=>c.side!==r.actor.side&&!c.defeated&&isNear(r.actor,c,5)).length<2)return 'You must be next to at least two enemies';
+  const step=escapeSteps(r).find(s=>s.key===r.mode);
+  if(!step)return 'Choose a square to Step to';
+  const guarded=untilNextTurn(r,r.state,r.actor.id,DEFENSIVE_INSTINCTS,'Defensive Instincts',[{kind:'modifier',selectors:['ac'],type:'circumstance',value:1}]);
+  r.note({detail:'+1 circumstance bonus to AC until your next turn; Step to '+step.key});
+  const met=strideAnswered(guarded,r.actor.id,step.route,r.g,r.roll,DEFENSIVE_INSTINCTS);
+  met.told.forEach(r.note);
+  return met.state;
+ },
+};
+
+/** Fey Snare (feats:zCNzvAzbugdpHDdq, two actions) and Warp Likeness (feats:80TAzC8XeFKRl7t5, after a melee hit, once per minute): one creature saves. */
+const FEY_SNARE='feats:zCNzvAzbugdpHDdq',WARP_LIKENESS='feats:80TAzC8XeFKRl7t5';
+const saved=(r:Run,save:'fortitude'|'reflex'|'will',traits:string[])=>{
+ const dc=higherDC(r.actor),roll=resolveRolledEffectSave(r.target!,save,r.roll(20),dc,traits,[],r.actor.traits,{magical:true,originId:r.actor.id,allCombatants:r.state});
+ r.note({detail:save[0].toUpperCase()+save.slice(1)+' '+roll.rollTotal+' vs DC '+dc,degree:roll.degree,targetId:r.target!.id});
+ return roll.degree;
+};
+const nextTurn=(a:Combatant)=>({sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start' as const});
+const feySnare:SkillFeatAction={run(r){
+ const target=r.target!,a=r.actor;
+ if(!owns(a,FEY_SNARE))return 'Fey Snare is not acquired';
+ if(creatureDistanceFt(a,target)>30||checkCreatureLine(a,target,r.g.tileMap).blocked)return 'The target must be within 30 feet and in line of effect';
+ if(higherDC(a)<=0)return 'No class DC or spell DC';
+ const degree=saved(r,'reflex',['concentrate','manipulate','primal']),slow=degree==='success'?5:degree==='failure'?10:0;
+ const until={...nextTurn(a),applicationId:FEY_SNARE};
+ const given:ConditionInstance[]=[...(degree==='failure'||degree==='criticalFailure'?[{name:'Off-Guard' as const,...until}]:[]),
+  ...(degree==='criticalFailure'?[{name:'Immobilized' as const,escapeBound:true as const,spellDC:higherDC(a),...until}]:[])];
+ const state=slow?untilNextTurn(r,r.state,target.id,FEY_SNARE,'Fey Snare',[slower(slow,'circumstance')]):[...r.state];
+ return given.length?settleCombatConditionGrants(state,target.id,given):state;
+}};
+const warpLikeness:SkillFeatAction={run(r){
+ const target=r.target!,a=r.actor,last=(r as {lastStrike?:Combatant['lastActionStrike']}).lastStrike,weapon=a.weapons.find(w=>w.id===last?.weaponId);
+ if(!owns(a,WARP_LIKENESS))return 'Warp Likeness is not acquired';
+ if(!timedActionReady(a,WARP_LIKENESS,clock(r.g),60))return 'Warp Likeness is usable once per minute';
+ if(!last?.hit||last.targetId!==target.id||weapon?.isRanged)return 'Your last action must be a melee Strike that hit this creature';
+ if(higherDC(a)<=0)return 'No class DC or spell DC';
+ const degree=saved(r,'fortitude',['morph','occult']),state=patch(r.state,a.id,c=>spendTimedAction(c,WARP_LIKENESS,clock(r.g),60));
+ if(degree==='criticalSuccess')return state;
+ const long=degree==='criticalFailure';
+ return settleCombatConditionGrants(state,target.id,[{name:'Clumsy',value:1,sourceId:a.id,applicationId:WARP_LIKENESS,durationRounds:long?10:1,expiresOnId:long?a.id:target.id,expiresAt:long?'start':'end'},
+  ...(degree==='success'?[]:[{name:'Sickened' as const,value:long?2:1,sourceId:a.id,spellDC:higherDC(a),applicationId:WARP_LIKENESS}])]);
+}};
+
+/** One Performance check against the Will DC of everyone near: Catchy Tune (feats:ACXWB7a38ETc32Qj) and Alluring Performance (feats:VtFuhfIIw8OoLF6v). */
+const CATCHY_TUNE='feats:ACXWB7a38ETc32Qj',ALLURING='feats:VtFuhfIIw8OoLF6v';
+const perform=(id:string,name:string,feet:number,o:{enemies?:true;day?:true;traits:readonly string[];sense:'Blinded'|'Deafened';gives(a:Combatant,degree:DegreeOfSuccess):readonly ConditionInstance[];slows?(degree:DegreeOfSuccess):number;immune?:true}):SkillFeatAction=>({run(r){
+ const a=r.actor,mark=(t:Combatant)=>({ownerId:a.id,targetId:t.id,sourceId:id,option:'immune'});
+ if(!owns(a,id))return name+' is not acquired';
+ if(o.day&&!ready(r,id))return name+' is already used today';
+ const heard=r.state.filter(c=>c.id!==a.id&&!c.defeated&&!c.mergedFamiliar&&(!o.enemies||c.side!==a.side)&&isNear(a,c,feet)&&!checkCreatureLine(a,c,r.g.tileMap).blocked&&!hasScopedEffect(a.sourceScopedEffects??[],mark(c)));
+ if(!heard.length)return 'Nobody is near enough';
+ const natural=r.roll(20);
+ let next=o.day?spend(r.state,r,id):[...r.state];
+ for(const t of heard){
+  if(hasCondition(t,o.sense)||explicitEffectTraitImmunities(t,o.traits).length)continue;
+  const total=natural+resolveCombatSkillCheck(a,'performance').total,dc=10+resolveEffectiveSave(t,'will').total,rolled=evaluateCheckDegree(natural,total,dc);
+  // Incapacitation: a creature of more than twice the effect's rank treats the result as one degree worse for you.
+  const degree=o.traits.includes('incapacitation')&&t.level>a.level?worse[rolled]:rolled;
+  r.note({detail:'Performance '+total+' vs Will DC '+dc+' ('+t.name+')',degree,targetId:t.id});
+  const given=o.gives(a,degree);
+  if(given.length)next=settleCombatConditionGrants(next,t.id,[...given]);
+  const feet=o.slows?.(degree);
+  if(feet)next=untilNextTurn(r,next,t.id,id,name,[slower(feet,'status')]);
+  if(o.immune&&degree==='criticalFailure')next=patch(next,a.id,c=>({...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],mark(t),r.g.nowSeconds===undefined?{kind:'encounter',encounterId:r.g.encounter.id}:{kind:'elapsed',expiresAtSeconds:r.g.nowSeconds+3600})}));
+ }
+ return next;
+}});
+const worse:Readonly<Record<DegreeOfSuccess,DegreeOfSuccess>>={criticalSuccess:'success',success:'failure',failure:'criticalFailure',criticalFailure:'criticalFailure'};
+const catchyTune=perform(CATCHY_TUNE,'Catchy Tune',30,{enemies:true,immune:true,sense:'Deafened',traits:['auditory','emotion','mental'],slows:d=>d==='criticalSuccess'?10:d==='success'?5:0,gives:(a,d)=>d==='criticalSuccess'?[{name:'Off-Guard',applicationId:CATCHY_TUNE,...nextTurn(a)}]:[]});
+const alluring=perform(ALLURING,'Alluring Performance',15,{day:true,sense:'Blinded',traits:['incapacitation','mental','visual'],gives:(a,d)=>d==='criticalFailure'?[]:
+ [{name:'Dazzled',applicationId:ALLURING,...nextTurn(a)},...(d==='failure'?[]:[{name:'Fascinated' as const,applicationId:ALLURING,...nextTurn(a)}])]});
+
 export const ANCESTRY_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [JINX.id]:jinx,
  [TOXIN.id]:tailToxin,
@@ -252,6 +418,19 @@ export const ANCESTRY_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [INTUITIVE_ILLUSIONS]:intuitiveIllusions,
  [GRABBED_ANSWER]:ankleBite,
  [ESCAPE_ANSWER]:tipTheScales,
+ [HONE_CLAWS]:coating(HONE_CLAWS,'Hone Claws',named(/\bclaws?\b/i),{formula:'1d6',type:'bleed'},'You need your claws',{lasts:true}),
+ [ENVENOM_FANGS]:coating(ENVENOM_FANGS,'Envenom Fangs',named(/\b(?:fangs?|jaws)\b/i),{formula:'1d6',type:'poison'},'You need your fangs'),
+ [LEFT_HAND_BLOOD]:coating(LEFT_HAND_BLOOD,'Left-Hand Blood',w=>!isUnarmed(w),{formula:'1d4',type:'poison'},'Hold a weapon',{bleeds:true}),
+ [CANTORIAN]:cantorian,
+ [QUICK_RECOVERY]:quickRecovery,
+ [LIFES_BLOOD]:lifesBlood,
+ [WELL_OF_POTENTIAL]:refocus(WELL_OF_POTENTIAL,'Well of Potential'),
+ [DISSOLUTIONS_CLARITY]:refocus(DISSOLUTIONS_CLARITY,'Dissolution’s Clarity',true),
+ [DEFENSIVE_INSTINCTS]:defensiveInstincts,
+ [FEY_SNARE]:feySnare,
+ [WARP_LIKENESS]:warpLikeness,
+ [CATCHY_TUNE]:catchyTune,
+ [ALLURING]:alluring,
 };
 /** Chameleon Gnome: the map around a fight is one setting, so the colors fit until it ends or they are changed. */
 export const CHAMELEON=heritageRow('heritages:XeXWsvcWU3Zaj5WC');

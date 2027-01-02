@@ -126,6 +126,7 @@ import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type 
 
 import { SKILL_FEAT_ACTIONS } from './skillFeatActions';
 import { ANCESTRY_FEAT_ACTIONS, CHAMELEON, chameleonGrant, ownsChameleon } from './ancestryFeatActions';
+import { TIMED_ANCESTRY_ACTIONS } from './ancestryTimedActions';
 import { ANSWERING_ACTIONS } from './answeringActions';
 import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
 import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
@@ -433,6 +434,17 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const settled = action.run(r);
       if (typeof settled === 'string') throw new Unavailable(settled);
       return settled;
+    },
+  }])),
+  ...Object.fromEntries(TIMED_ANCESTRY_ACTIONS.map((row): [string, Behaviour] => [row.id, {
+    run(r) {
+      owned(r, 'Ancestry');
+      if (row.every) need(timedActionReady(r.actor, r.spec.id, abilityClock(r), row.every), `${r.spec.name} is not ready again yet`);
+      const refused = row.refuse?.(r.actor, r.g);
+      need(!refused, refused ?? '');
+      r.note({ detail: row.text(r.actor) });
+      const given = timed(r, r.state, r.actor.id, row.grants(r.actor), row.rounds(r.actor));
+      return row.every ? spendOnce(r, given, row.every) : given;
     },
   }])),
   [CHAMELEON.id]: {

@@ -6,7 +6,7 @@ import {blastResistance} from '../src/lib/ancestryCombatPassives';
 import {reviewedAncestrySaveModifiers} from '../src/lib/ancestrySaveRules';
 import {ancestryFeatBonusGrants} from '../src/lib/ancestryFeatEffects';
 import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
-import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
+import {getTargetVisibilityState,impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
 import {isFlankedBy} from '../src/lib/rules/combat/defensiveGeometry';
 import {ancestrySwimSpeed} from '../src/lib/rules/combat/waterMovement';
 import {characterAquaticPhysiology} from '../src/lib/rules/combat/aquaticPhysiology';
@@ -15,7 +15,10 @@ import {aimAreaAbility,routePlayerSaveAbility} from '../src/lib/rules/integratio
 import {ancestryBreath,ancestryBreathModes,dragonbloodBreathSpec} from '../src/lib/rules/integration/dragonbloodBreath';
 import {allowedExemplars} from '../src/lib/versatileHeritageChoices';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
-import {brute,dice,geo,hero,of,strike} from './level5-ancestry.cases';
+import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {movementAllowanceFt,reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {brute,field,dice,geo,hero,of,strike} from './level5-ancestry.cases';
 
 /** Level 9 ancestry feats (and the last of level 5) played through the same engine as the level 5 cases. */
 export const hero9=(ancestry:string,heritage:string,feats:readonly string[],patch:Partial<Combatant>={}):Combatant=>hero(ancestry,heritage,feats,{level:9,...patch});
@@ -149,5 +152,86 @@ for(const [ancestry,heritage,feat] of [['Athamaru','Coral Athamaru','Sea Swarmer
  const blood=hero9('Human','Dragonblood',['Breath of the Dragon (Dragonblood)','Formidable Breath'],{versatileChoices:{exemplar:'Cinder (Red)'}} as never),exemplar=allowedExemplars(blood.feats??[]).find(e=>e.shape==='cone')!;
  const spec=dragonbloodBreathSpec({...blood,versatileChoices:{exemplar:exemplar.dragon}} as Combatant);
  assert.deepEqual([spec?.range,spec?.die],[30,6]);
+}
+// Actions: a benefit for a while, healing, venom, and effects on a foe.
+{
+ const id=(name:string)=>lookupCompendiumFeat(name)!.sourceId!;
+ const act=(name:string,party:readonly Combatant[],o:{target?:string;mode?:string;rolls?:readonly number[];now?:number;round?:number;ambientLight?:string}={})=>{
+  const pc=party[0],g=geo(pc.id,o.now,o.round),random=dice(o.rolls??[.5]);
+  const at=o.ambientLight?{...g,encounter:{...g.encounter,ambientLight:o.ambientLight},strike:{...g.strike,encounter:{...g.encounter,ambientLight:o.ambientLight}}} as never:g;
+  let run=dispatchCombatAction(initialCombatantSnapshot([...party]),l4ClassFeatRequest('a',pc.id,id(name),o.target?[o.target]:[],o.mode?{mode:o.mode}:{}),0,at,random);
+  while(run.snapshot.pending)run=resumeCombatAction(run.snapshot,combatPromptDecision(pendingCombatPrompt(run.snapshot)!,null),run.snapshot.revision,at,random) as typeof run;
+  const state=run.snapshot.state as Combatant[],foe=state.find(c=>c.id===brute.id)!;
+  return {ok:run.snapshot.revision>0,why:JSON.stringify(run.route,(k,v)=>k==='snapshot'?undefined:v).slice(0,400),state,pc:of(state,pc.id),foe};
+ };
+ const acOf=(c:Combatant)=>getEffectiveAC(c,null,[c],new Map()).ac;
+ const did=(...a:Parameters<typeof act>)=>{const r=act(...a);assert.ok(r.ok,a[0]+': '+r.why);return r;};
+ const fresh=(c:Combatant)=>({...c,actionsRemaining:3}) as Combatant;
+ // Every one is owned: without the feat it is refused.
+ const ac=(name:string,ancestry:string,heritage:string,more:string[]=[])=>{const a=hero9(ancestry,heritage,[name,...more]),r=did(name,[a,brute]);assert.ok(!act(name,[{...a,feats:[]},brute]).ok,name);return acOf(r.pc)-acOf(a);};
+ assert.deepEqual([ac('Bristle','Shisk','Quillcoat Shisk'),ac('Sheltering Wing','Human','Dragonblood',["Dragon's Flight"])],[1,2]);
+ const quilled=hero9('Shisk','Quillcoat Shisk',['Bristle'],armed('Quills',{traits:['unarmed'],group:'brawling'} as never)),bristled=fresh(did('Bristle',[quilled,brute]).pc);
+ assert.equal(hurt(smite(bristled,HIT))-hurt(smite(quilled,HIT)),1);
+ const winged=did('Sheltering Wing',[hero9('Human','Dragonblood',['Sheltering Wing',"Dragon's Flight"]),brute]).pc,save=(spell:boolean)=>resolveRolledEffectSave(winged,'will',10,20,['mental'],[],[],spell?{spellOrigin:{id:brute.id,side:'enemy'}}:{}).rollTotal;
+ assert.equal(save(true)-save(false),2,'against spells only');
+ const dwarf=hero9('Dwarf','Rock Dwarf',['Echoes in Stone']),sense=(c:Combatant,x:number)=>impreciseArchetypeSense(c,{...brute,x},new Map());
+ const echo=did('Echoes in Stone',[dwarf,brute]).pc;
+ assert.deepEqual([sense(dwarf,6),sense(echo,6),sense(echo,9),act('Echoes in Stone',[{...dwarf,zFt:20} as Combatant,brute]).ok],[undefined,'tremorsense',undefined,false]);
+ for(const [name,ancestry,heritage] of [['Shadow Sight','Fetchling','Deep Fetchling'],["Dissolution's Sight",'Wayang','Moth Wayang']] as const)assert.ok(did(name,[hero9(ancestry,heritage,[name]),brute]).pc.compiledEffects?.groups.length,name);
+ for(const [name,ancestry,heritage] of [['Nanite Shroud','Android','Artisan Android'],['Extraplanar Haze','Human','Nephilim'],['Veil of the First World','Elf','Cavern Elf'],['Plane Step','Jotunborn','Warder Jotunborn']] as const)
+  assert.equal(getTargetVisibilityState(brute,did(name,[hero9(ancestry,heritage,[name]),brute]).pc,field,new Map(),[],[]).state,'concealed',name);
+ for(const [name,ancestry,heritage] of [['Divine Wings','Human','Nephilim'],['Wings of Air','Human','Sylph'],['Arcane Propulsion','Automaton','Hunter Automaton']] as const){
+  const r=did(name,[hero9(ancestry,heritage,[name]),brute]);
+  assert.equal(reviewedFlySpeed(r.pc,1000),25,name);
+  assert.ok(!act(name,[fresh(r.pc),brute],{now:40000,round:2}).ok,name+' is once per day');
+ }
+ const bot=hero9('Android','Artisan Android',['Repair Module','Nanite Shroud']),mending=did('Repair Module',[bot,brute]);
+ assert.deepEqual([mending.pc.compiledEffects?.groups.length,act('Nanite Shroud',[fresh(mending.pc),brute]).ok],[1,false],'nanites are busy');
+
+ const hob=did('Cantorian Rejuvenation',[hero9('Hobgoblin','Elfbane Hobgoblin',['Cantorian Rejuvenation'],{currentHp:50}),brute]);
+ assert.deepEqual([hob.pc.currentHp>=54&&hob.pc.currentHp<=74,hob.pc.tempHp,act('Cantorian Rejuvenation',[fresh(hob.pc),brute],{now:2000}).ok],[true,10,false]);
+ const wound=(value:number)=>({conditions:[{name:'Wounded' as const,value}],actionsRemaining:3});
+ const yao=hero9('Yaoguai','Born of Item',['Quick Recovery'],wound(2)),better=did('Quick Recovery',[yao,brute]);
+ assert.deepEqual([better.pc.conditions.find(c=>c.name==='Wounded')?.value,better.pc.actionsRemaining,act('Quick Recovery',[{...yao,conditions:[]},brute]).ok],[1,3,false]);
+ const sam=hero9('Human','Samsaran',["Life's Blood"]),ally={...hero('Human','Versatile Human',[]),id:'comb-pc-b',sourceCharacterId:'b',x:3,y:4,currentHp:100} as Combatant;
+ const blood=did("Life's Blood",[sam,ally,brute],{target:ally.id});
+ assert.equal(200-blood.pc.currentHp,of(blood.state,ally.id).currentHp-100);assert.ok(blood.pc.currentHp<200);
+ assert.ok(!act("Life's Blood",[fresh(blood.pc),of(blood.state,ally.id),brute],{target:ally.id}).ok&&!act("Life's Blood",[sam,{...ally,traits:['undead']} as Combatant,brute],{target:ally.id}).ok);
+ const pool={focusPointsMax:2,focusPointsCurrent:0},kash=did('Well of Potential',[hero9('Kashrishi','Xyloshi Kashrishi',['Well of Potential'],pool),brute]);
+ assert.deepEqual([kash.pc.focusPointsCurrent,act('Well of Potential',[fresh(kash.pc),brute]).ok],[1,false]);
+ const way=hero9('Wayang','Moth Wayang',["Dissolution's Clarity"],pool);
+ assert.ok(!act("Dissolution's Clarity",[way,brute]).ok);
+ assert.equal(did("Dissolution's Clarity",[way,brute],{ambientLight:'dark'}).pc.focusPointsCurrent,1);
+
+ // Venom lasts until the weapon next hits.
+ const claws=(name:string,traits:string[]=['unarmed'])=>armed(name,{traits,group:'brawling'} as never),hurtBy=(c:Combatant)=>c.conditions.filter(k=>k.name==='Persistent Damage').map(k=>k.damageFormula+' '+k.damageType);
+ for(const [name,ancestry,heritage,gear,what] of [['Hone Claws','Lizardfolk','Cliffscale Lizardfolk',claws('Claw'),'1d6 bleed'],['Envenom Fangs','Lizardfolk','Cliffscale Lizardfolk',claws('Fangs'),'1d6 poison'],['Left-Hand Blood','Kholo','Ant Kholo',claws('Spear',[]),'1d4 poison']] as const){
+  const a=hero9(ancestry,heritage,[name],gear),r=did(name,[a,brute],{mode:'own'});
+  assert.equal(200-r.pc.currentHp,name==='Left-Hand Blood'?1:0,name);
+  const first=smite(fresh(r.pc),HIT);
+  assert.deepEqual(hurtBy(first.foe),[what],name);
+  assert.deepEqual(hurtBy(smite(fresh(first.pc),HIT).foe),[],name+' is used up');
+  assert.ok(smite(fresh(r.pc),[.0]).pc.conditions.some(c=>c.name==='Weapon Venom'),name+' stays after a miss');
+  assert.ok(!act(name,[fresh(r.pc),brute],{mode:'own',now:2000}).ok,name+' is once per hour');
+ }
+
+ // Effects on foes.
+ const second={...brute,id:'second',x:2,y:3} as Combatant,wary=hero9('Goloma','Farsight Goloma',['Defensive Instincts']);
+ assert.ok(!act('Defensive Instincts',[wary,brute],{mode:'3,4'}).ok);
+ const stepped=did('Defensive Instincts',[wary,brute,second],{mode:'3,4'});
+ assert.deepEqual([stepped.pc.x,stepped.pc.y,acOf(stepped.pc)-acOf(wary)],[3,4,1]);
+ const caster={classDC:30},speed=(c:Combatant)=>movementAllowanceFt(c,[c],'stride',undefined,5,1000),fey=(roll:number)=>did('Fey Snare',[hero9('Elf','Cavern Elf',['Fey Snare'],caster),brute],{target:brute.id,rolls:[roll]}).foe;
+ assert.deepEqual([.99,.94,.01].map(r=>[speed(brute)-speed(fey(r)),names(fey(r)).sort().join()]),[[5,''],[10,'Off-Guard'],[0,'Immobilized,Off-Guard']]);
+ const twist=hero9('Human','Morph-Risen',['Warp Likeness'],{...caster,...claws('Fist')}),after=smite(twist,HIT);
+ assert.ok(!act('Warp Likeness',[twist,brute],{target:brute.id}).ok);
+ const warped=did('Warp Likeness',[after.pc,after.foe],{target:brute.id,rolls:[.01]});
+ assert.deepEqual(warped.foe.conditions.map(c=>c.name+c.value).sort(),['Clumsy1','Sickened2']);
+ const singer=(bonus:number,name:string)=>hero9('Sprite','Luminous Sprite',[name],{skills:{performance:bonus},skillRanks:{performance:2}} as never);
+ const tune=(bonus:number)=>did('Catchy Tune',[singer(bonus,'Catchy Tune'),{...brute,x:6},{...ally}]);
+ assert.deepEqual([speed(brute)-speed(tune(60).foe),names(tune(60).foe),names(of(tune(60).state,ally.id))],[10,['Off-Guard'],[]]);
+ const bored=tune(-40);
+ assert.deepEqual([speed(brute)-speed(bored.foe),act('Catchy Tune',[fresh(bored.pc),bored.foe]).ok],[0,false],'immune for an hour');
+ const dance=did('Alluring Performance',[{...singer(60,'Alluring Performance'),level:20},brute]);
+ assert.deepEqual([names(dance.foe).sort(),act('Alluring Performance',[fresh(dance.pc),brute]).ok],[['Dazzled','Fascinated'],false]);
 }
 console.log('Level 9 ancestry feats passed');
