@@ -35,14 +35,12 @@ const EXPLORATION_ACTIVITIES:readonly ExplorationActivity[]=[
   'Defend',
   'Detect Magic',
   'Follow the Expert',
-  'Hustle',
   'Investigate',
   'Repeat a Spell',
   'Scout',
   'Search',
   'Solo Dancer Initiative',
   'Gladiator Performance Initiative',
-  'None',
 ];
 
 const BUILT_INS:readonly SlashCommandSpec[]=[
@@ -86,7 +84,7 @@ function parseMinutes(raw:string):number|null {
 function heroSummary(pc:CharacterSheet):string {
   const conds=(pc.persistentConditions??[]).map(c=>c.value?`${c.name} ${c.value}`:c.name);
   const focus=pc.focusPointsMax>0?` · Focus ${pc.focusPointsCurrent}/${pc.focusPointsMax}`:'';
-  const act=pc.explorationActivity&&pc.explorationActivity!=='None'?` · ${pc.explorationActivity}`:'';
+  const act=pc.explorationActivity?` · ${pc.explorationActivity}`:'';
   const status=conds.length?` · [${conds.join(', ')}]`:'';
   return `• ${pc.name} (L${pc.level}): HP ${pc.currentHp}/${pc.maxHp}${focus} · Hero Pts ${pc.heroPoints}${act}${status}`;
 }
@@ -145,7 +143,7 @@ function runBuiltIn<S extends TavernState>(name:string,args:string,ctx:SlashCont
   }
 
   if(name==='status'||name==='party'){
-    const days=state.elapsedDays??0;
+    const days=(state as {elapsedDays?:number}).elapsedDays??0;
     const awake=formatDuration(state.restClock?.minutesSinceDailyPrep??0);
     const safe=game.safeBreak?.(state)?'Safe to rest':'Not a safe rest site';
     const header=`${game.title(state)} · ${game.subtitle(state)}\nDay ${days+1} · Awake ${awake} · ${safe}${purse?` · ${purse}`:''}\nParty (level ${partyLevel(state.party)}):`;
