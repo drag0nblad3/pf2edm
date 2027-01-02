@@ -87,6 +87,7 @@ const WHEN:Record<string,string>={
  'feats:AFEZ3PYAYCdyD1i9':'an ally falls to 0 Hit Points', // Keep the Party Going
  'feats:gKDRnsBPBdhJB0FI':'an ally within 30 feet starts dying', // Avenge in Glory
  'feats:95PmHIS041KiYIks':'an ally within 30 feet becomes frightened', // Reassuring Presence
+ 'feats:ePObIpaJDgDb9CQj':'you roll initiative or, when legendary in Intimidation, critically hit', // Battle Cry
  'feats:MMaUL7r99DY7nvds':'an adjacent ally first becomes frightened or stupefied', // Comforting Presence
  'feats:hSzNtRNwrma81Eeq':'you cast an innate spell from your gnome ancestry', // Life-Giving Magic
  'feats:Hmgy0GJKIawAiqHE':'you cast an occult spell or an innate changeling spell', // Maiden's Mending

@@ -1,3 +1,4 @@
+import {multilingualOptions,multilingualRankLanguages} from '../ancestryFeatSlots';
 import {offeredSkillKits,ownsSkillKit,pickedSkillKits,withSkillKits} from '../skillKits';
 import {type FreeArchetypeRule} from '../rules/core/campaignArchetypePolicy';
 import {reconcileArcaneSense} from '../rules/spellcasting/arcaneSense';
@@ -211,7 +212,6 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     advancedLores=chosen.lores;
     languages=chosen.languages;
     for(const increase of chosen.increases)highlights.push(('skill' in increase?increase.skill:increase.lore)+' proficiency '+increase.fromRank+' → '+increase.toRank);
-    if(languages.length>pc.languages.length)highlights.push('Learned language: '+languages[languages.length-1]);
   }else{
     const shouldGrantSkillIncrease=profile.skillIncreaseEveryLevel?toLevel>=2:toLevel>=3&&toLevel%2===1;
     const chosen=advanceSkills(pc.skills,pc.keyAbility,fromLevel,toLevel,attrDeltas,shouldGrantSkillIncrease,iconicPlan?.skills);
@@ -220,6 +220,8 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     advancedLores=advanceAdditionalLores(pc,toLevel,attrDeltas.int);
     if(mandatorySkill&&updatedSkills[mandatorySkill].profRank===2)updatedSkills[mandatorySkill]={...updatedSkills[mandatorySkill],profRank:4,modifier:updatedSkills[mandatorySkill].modifier+2};
   }
+  if(!draft)languages=[...languages,...multilingualOptions(languages).slice(0,multilingualRankLanguages(pc.feats,fromLevel,pc.skills.society.profRank,updatedSkills.society.profRank))];
+  if(languages.length>pc.languages.length)highlights.push((languages.length>pc.languages.length+1?'Learned languages: ':'Learned language: ')+languages.slice(pc.languages.length).join(', '));
   const updatedLores=pc.source==='builder'?mergeAncestryLores(advancedLores,pc.feats,toLevel,baseAttrs.int):advancedLores;
   if(draft&&updatedLores.some(l=>advancedLores.find(a=>a.name===l.name&&a.profRank<l.profRank)&&draft?.skillChoices.some(c=>c.kind==='lore'&&c.name.trim().toLowerCase().replace(/ lore$/,'')===l.name.trim().toLowerCase().replace(/ lore$/,''))))
     return blocked('Resolve automatic ancestry Lore progression before spending this choice');

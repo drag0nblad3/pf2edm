@@ -1,3 +1,4 @@
+import './skill-feat-gaps.cases';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,CombatEncounterData,Combatant,GridTile,CampaignState,ConsumableItem} from '../src/types/pf2e';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -124,7 +125,7 @@ const run=(state:Combatant[],actionId:string,targets:string[],patch:{mode?:strin
  const owner={...pc,feats:feats('Mortal Healing')} as unknown as Combatant,hurt={...pc,id:'hurt',currentHp:10} as Combatant;
  const heal=(divine:boolean,state=[owner,hurt])=>applyCombatHealing(state,'hurt',5,{divine,magical:true,nowSeconds:1000}).state.find(c=>c.id==='hurt')!.daily;
  assert.equal(mortalHealingDegree(medic,heal(true),'success',2000),'success');
- assert.equal(heal(false),undefined);
+ assert.equal(mortalHealingDegree(medic,heal(false),'success',2000),'criticalSuccess','other magic does not count');
  assert.equal(heal(true,[{...owner,feats:[]},hurt]),undefined,'not recorded for nobody');
  const cleric=(tradition:string)=>({...pc,mostRecentAction:{kind:'spell-cast',casterIndex:0},spellcasters:[{tradition}]}) as unknown as Combatant;
  assert.equal(castDivine(cleric('divine')),true);

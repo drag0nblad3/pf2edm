@@ -63,7 +63,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
    return ensureAquaticUnconscious(reconcileFullHealthTemporaryHp({...observed,currentHp:hp,...spent}));
  });
  const healed=next.find(c=>c.id===targetId)!;
- return {state:opts.divine&&healed.currentHp>target.currentHp?notedHealing(next,targetId,opts.nowSeconds):next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};
+ return {state:(opts.divine||opts.magical)&&healed.currentHp>target.currentHp?notedHealing(next,targetId,opts.nowSeconds,opts.divine===true):next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};
 }
 
 /** A reviewed recurring healing family supplies the exact eligible sources

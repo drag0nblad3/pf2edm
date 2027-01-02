@@ -108,7 +108,7 @@ import {createBurrowHandler} from './burrowMovementHandler';
 import {createContainmentActionHandler,containmentActionDefinitions} from './internalContainmentActions';
 import {ENEMY_ESCAPE} from './enemyEscape';
 import {createEnemyEscapeActivity} from './enemyEscapeActivity';
-import {createEnemyRetchHandler} from './enemyRetch';
+import {createEnemyRetchHandler,createEnemyRetortHandler} from './enemyRetch';
 import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
 import {createStrikeFollowupHandler} from './strikeFollowup';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
@@ -341,6 +341,7 @@ if(geometry?.strike){
  localEffects.register(createOrdinaryAthleticsHandler(geometry.strike));
  localEffects.register(createOrdinaryTacticalHandler(geometry.strike));
  localEffects.register(createEnemyRetchHandler(geometry.strike));
+ localEffects.register(createEnemyRetortHandler(geometry.strike));
  localEffects.register(createStrikeFollowupHandler(geometry.strike));
  localEffects.register(createPoisonToothHandler(geometry.strike));
  localEffects.register(createStealShadowHandler(geometry.strike));

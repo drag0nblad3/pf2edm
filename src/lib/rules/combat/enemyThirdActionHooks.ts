@@ -43,6 +43,7 @@ import { checkCreatureLine, checkLineAndCover } from './visibility';
 import { demoralizeLanguagePenalty, ordinaryDemoralizeTarget } from '../integration/combatDemoralize';
 import { combatReactionEligible } from '../integration/combatReactionDebit';
 import { previewBattleMedicine } from '../integration/battleMedicinePlan';
+import { retortWorth } from '../integration/enemyRetch';
 import { ownsNativeBattleMedicine } from '../integration/nativeBattleMedicine';
 import { isReviewedGrabWeapon } from '../integration/monsterGrab';
 import { ordinaryAthleticsAvailable } from '../integration/ordinaryAthleticsActions';
@@ -846,6 +847,26 @@ export function chooseAnimalSkillAction(
   return choices.length > 1 ? chooseEnemyOption(choices, 4.5, random) : undefined;
 }
 
+const retortHook: EnemyThirdActionHook = {
+  id: 'builtin:retort',
+  kind: 'retort',
+  role: 'defensive',
+  implemented: true,
+  minTier: 'baseline_sapient',
+  description: 'Answers a Bon Mot to end its penalty.',
+  isEligible: (ctx) => ctx.actionsLeft >= 1 && retortWorth(ctx.actor) > 0,
+  propose: (ctx) => [{
+    hookId: 'builtin:retort',
+    kind: 'retort',
+    role: 'defensive',
+    decision: { type: 'third-action', thirdActionHookId: 'builtin:retort', thirdAction: { kind: 'retort' } },
+    cost: 1,
+    immediateScore: 7 + 1.5 * retortWorth(ctx.actor) + (ctx.attacksMade >= 2 ? 3.5 : 0),
+    isAttack: false,
+    isProvoking: false,
+  }],
+};
+
 export const BUILTIN_TACTICAL_THIRD_ACTION_HOOKS: readonly EnemyThirdActionHook[] = [
   demoralizeHook,
   feintHook,
@@ -859,6 +880,7 @@ export const BUILTIN_TACTICAL_THIRD_ACTION_HOOKS: readonly EnemyThirdActionHook[
   disarmHook,
   recallKnowledgeHook,
   battleMedicineHook,
+  retortHook,
 ];
 
 let registered = false;

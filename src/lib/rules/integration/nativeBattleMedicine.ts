@@ -1,3 +1,4 @@
+import {ownsMortalHealing,unhealedByMagic} from './divineHealing';
 import type {Combatant,ConditionName} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -32,7 +33,13 @@ export const battleMedicineDefinition:ActionDefinition={
 /** A selected, actually-reducible condition is an optional rider of Battle Medicine.
  * Affliction stages, duration-based Stunned, ongoing floors and unknown prior
  * healing history are not treated as ordinary condition values. */
-export function battleMedicineRemedies(actor:Combatant,target:Combatant):ConditionName[]{
+export const EVERY_CONDITION='Every condition';
+/** With Mortal Healing, all of them at once for a patient no magic has healed in 24 hours. */
+export function battleMedicineRemedies(actor:Combatant,target:Combatant,nowSeconds?:number):(ConditionName|typeof EVERY_CONDITION)[]{
+ const names=singleRemedies(actor,target);
+ return names.length>1||names.length===1&&getConditionValue(target,names[0])>1?ownsMortalHealing(actor)&&unhealedByMagic(target.daily,nowSeconds)?[EVERY_CONDITION,...names]:names:names;
+}
+function singleRemedies(actor:Combatant,target:Combatant):ConditionName[]{
  const rank=effectiveCombatSkillRank(actor,'medicine')??0,sourceId='feats:xOMwuKCf02aFzyp3';
  if(rank<6||!(ownsLowLevelSource(actor,sourceId,7,'Skill')||ownsLowLevelSource(actor,sourceId,7,'General')))return [];
  const names:ConditionName[]=['Sickened','Enfeebled','Clumsy',...(rank>=8?['Frightened','Stunned'] as const:[]),...(ownsLowLevelSource(actor,'feats:tnzZvaJ97t0N9g6y',2,'Skill')?['Stupefied','Drained'] as const:[])];
@@ -56,8 +63,8 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
  const preview=previewBattleMedicine(actor,target,g.tileMap,g.round,g.nowSeconds);
  if(!preview.ok||!preview.tiers.some(t=>t.dc===dc))return;
  if(assured&&!actor.feats?.some(f=>f.name.toLowerCase()==='assurance (medicine)'||f.name.toLowerCase()==='assurance'&&f.extra?.toLowerCase()==='medicine'))return;
- if(remedy!==undefined&&!battleMedicineRemedies(actor,target).includes(remedy as ConditionName))return;
- return {actor,target,dc,assured,remedy:remedy as ConditionName|undefined};
+ if(remedy!==undefined&&!battleMedicineRemedies(actor,target,g.nowSeconds).includes(remedy as ConditionName))return;
+ return {actor,target,dc,assured,remedy:remedy as ConditionName|typeof EVERY_CONDITION|undefined};
 }
 function fromInvocation(state:readonly Combatant[],i:EffectInvocation,g?:StrikeGeometry){
  const ctx=i.action.context;
@@ -99,7 +106,8 @@ export function applyBattleMedicineChange(state:readonly Combatant[],change:Stat
  let next=state.map(c=>c.id===p.actor.id&&!p.assured?{...c,conditions:consumeSkillGuidance(c.conditions)}:c);
  if(plan.heal)next=applyCombatHealing(next,p.target.id,plan.heal).state;
  if(p.remedy&&(plan.check.degree==='success'||plan.check.degree==='criticalSuccess')){
-  const name=p.remedy;next=next.map(c=>c.id===p.target.id?settleCombatConditionList(c,reduceLiveCondition(c.conditions,name,1,c)):c);
+  const every=p.remedy===EVERY_CONDITION,names=every?singleRemedies(p.actor,p.target):[p.remedy as ConditionName],by=every&&plan.check.degree==='criticalSuccess'?2:1;
+  next=next.map(c=>c.id===p.target.id?settleCombatConditionList(c,names.reduce((conditions,name)=>reduceLiveCondition(conditions,name,by,c),c.conditions)):c);
  }
  // Non-attack, non-spell untyped treatment damage has no independent
  // damage roll. Reject unexpected nested dice rather than invent them.

@@ -34,7 +34,7 @@ import type {EnemyThirdActionKind} from '../combat/enemyTurnPlanner';
 import {equipmentRequest} from './basicCombatActions';
 import {enemyReloadRequest,ENEMY_REGRIP,enemyRegripWeapon} from './enemyEquipmentRecovery';
 import {enemyEscapeRequest} from './enemyEscape';
-import {enemyRetchRequest} from './enemyRetch';
+import {enemyRetchRequest,enemyRetortRequest} from './enemyRetch';
 import {PICKUP_PHYSICAL} from './physicalGroundInventory';
 import {dockhandSwigRequest} from './dockhandSwig';
 import {dockhandBottleDrawRequest} from './dockhandBottle';
@@ -74,6 +74,7 @@ const thirdActionRequestBuilders = new Map<EnemyThirdActionKind, NativeEnemyThir
   ['raise-shield', (id, actor) => shieldRequest(id, actor.id)],
   ['demoralize', (id, actor, d) => (d.targetId ? demoralizeRequest(id, actor.id, d.targetId) : undefined)],
   ['feint', (id, actor, d) => (d.targetId ? feintRequest(id, actor.id, d.targetId) : undefined)],
+  ['retort', (id, actor) => enemyRetortRequest(id, actor.id)],
   ['take-cover', (id, actor) => takeCoverRequest(id, actor.id)],
   ['hide', (id, actor) => hideRequest(id, actor.id)],
   ['seek', (id, actor) => packSeekRequest(id, actor.id)],

@@ -11,7 +11,8 @@ import {FilterPicker} from './FilterPicker';
 import {useMemo,useState} from 'react';
 import type {AttributeKey,CampaignState,CharacterSheet,SkillKey} from '../types/pf2e';
 import {ALL_SKILLS} from '../lib/pf2eRules';
-import {levelAdvancementRequirements,resumeLevelAdvancementDraft,type LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft';
+import {multilingualOptions} from '../lib/ancestryFeatSlots';
+import {levelAdvancementRequirements,societyLanguageCount,resumeLevelAdvancementDraft,type LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft';
 import {projectLevelFeatStage,type LevelUpPreview} from '../lib/campaigns/characterAdvancement';
 import {nextAdvancementFeatOptions} from '../lib/advancementFeatChoices';
 import {trainIntelligenceSkill,type SkillAdvancementChoice} from '../lib/skillAdvancement';
@@ -57,6 +58,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
  const stage=useMemo(()=>draft?withDmInterpretedChoices(interpreted,()=>projectLevelFeatStage(pc,draft,freeArchetype)):undefined,[pc,draft,freeArchetype,interpreted]);
  const options=useMemo(()=>stage?.ok&&draft?withDmInterpretedChoices(interpreted,()=>nextAdvancementFeatOptions(stage.character,draft.featChoices,freeArchetype)):undefined,[stage,draft,freeArchetype,interpreted]);
  if(!draft||!requirements)return <div className="space-y-2 text-xs"><p>No valid advancement draft is available.</p><button type="button" className={button} onClick={()=>{onSave(undefined);onClose();}}>Discard draft</button></div>;
+ const societyLanguages=societyLanguageCount(training?.ok?training.character:pc,draft);
  const update=(next:LevelAdvancementDraft)=>{setDraft(next);setPreview(undefined);setMessage('');setFeatId('');setExtra('');};
  const revise=(patch:Partial<LevelAdvancementDraft>)=>update({...draft,...patch,featChoices:[]});
  const toggleBoost=(key:AttributeKey)=>{
@@ -85,11 +87,15 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
     {attrs.map(k=><label key={k} className="flex gap-1 items-center text-xs"><input type="checkbox" checked={draft.boosts.includes(k)} disabled={!draft.boosts.includes(k)&&draft.boosts.length===requirements.boostCount} onChange={()=>toggleBoost(k)}/>{k.toUpperCase()}</label>)}
   </div></fieldset>}
   {requirements.intelligenceGrant&&<>
-    <SkillChoice lores={[]} label="New Intelligence training" value={draft.intelligenceTraining} options={ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank===0).map(s=>s.key)} allowLore onChange={value=>revise({intelligenceTraining:value,skillChoices:[]})}/>
-    <label className="block text-xs text-[#B4BAC6]">New language<select className={field} value={draft.intelligenceLanguage??''} onChange={e=>revise({intelligenceLanguage:e.target.value||undefined})}><option value="">Choose language</option>{requirements.intelligenceLanguageOptions.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+    <SkillChoice lores={[]} label="New Intelligence training" value={draft.intelligenceTraining} options={ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank===0).map(s=>s.key)} allowLore onChange={value=>revise({intelligenceTraining:value,skillChoices:[],societyLanguages:undefined})}/>
+    <label className="block text-xs text-[#B4BAC6]">New language<select className={field} value={draft.intelligenceLanguage??''} onChange={e=>revise({intelligenceLanguage:e.target.value||undefined,societyLanguages:undefined})}><option value="">Choose language</option>{requirements.intelligenceLanguageOptions.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
   </>}
   {requirements.classChoices.map(choice=><label key={choice.sourceId+choice.flag} className="block text-xs text-[#B4BAC6]">{choice.label}<select className={field} value={draft.classChoices?.find(c=>c.sourceId===choice.sourceId&&c.flag===choice.flag)?.value??''} onChange={e=>revise({classChoices:[...(draft.classChoices??[]).filter(c=>c.sourceId!==choice.sourceId||c.flag!==choice.flag),...(e.target.value?[{sourceId:choice.sourceId,flag:choice.flag,value:e.target.value}]:[])]})}><option value="">Choose option</option>{choice.options.map(v=><option key={v} value={v}>{supportMark('feature',v)}{v}</option>)}</select></label>)}
-  {(skillRequirements?.skillSlots??requirements.skillSlots).map((slot,i)=><SkillChoice key={i} lores={pc.lores.map(l=>l.name)} label={'Skill increase '+(i+1)+(slot.restriction?' · '+slot.restriction:'')} disabled={i>draft.skillChoices.length} value={draft.skillChoices[i]} options={slot.candidates} allowLore={!slot.restriction} onChange={value=>revise({skillChoices:[...draft.skillChoices.slice(0,i),...(value?[value]:[])]})}/>)}
+  {(skillRequirements?.skillSlots??requirements.skillSlots).map((slot,i)=><SkillChoice key={i} lores={pc.lores.map(l=>l.name)} label={'Skill increase '+(i+1)+(slot.restriction?' · '+slot.restriction:'')} disabled={i>draft.skillChoices.length} value={draft.skillChoices[i]} options={slot.candidates} allowLore={!slot.restriction} onChange={value=>revise({skillChoices:[...draft.skillChoices.slice(0,i),...(value?[value]:[])],societyLanguages:undefined})}/>)}
+  {Array.from({length:societyLanguages},(_,i)=>{
+   const others=(draft.societyLanguages??[]).filter((_,at)=>at!==i);
+   return <label key={'society-language-'+i} className="block text-xs text-[#B4BAC6]">Multilingual language{societyLanguages>1?' '+(i+1):''}<select className={field} disabled={i>(draft.societyLanguages?.length??0)} value={draft.societyLanguages?.[i]??''} onChange={e=>revise({societyLanguages:[...(draft.societyLanguages??[]).slice(0,i),...(e.target.value?[e.target.value]:[])]})}><option value="">Choose language</option>{multilingualOptions([...pc.languages,...(draft.intelligenceLanguage?[draft.intelligenceLanguage]:[]),...others]).map(v=><option key={v} value={v}>{v}</option>)}</select></label>;
+  })}
   {newApparitionOptions(pc,draft.toLevel).length>0&&<label className="block text-xs text-[#B4BAC6]">New attuned apparition<select className={field} value={draft.newApparition??''} onChange={e=>revise({newApparition:e.target.value||undefined})}><option value="">Choose apparition</option>{newApparitionOptions(pc,draft.toLevel).map(a=><option key={a.id} value={a.id}>{supportMark('feature',a.name)}{a.name}</option>)}</select></label>}
   <OracleAccessFields pc={pc} draft={draft} onChange={oracleAccessChoice=>revise({oracleAccessChoice,repertoireChoices:undefined})}/>
   <PreparedBookAdvancementFields interpreted={interpreted} pc={pc} draft={draft} onChange={preparedBookChoices=>revise({preparedBookChoices})}/>

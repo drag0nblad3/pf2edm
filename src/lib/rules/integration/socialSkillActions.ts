@@ -78,7 +78,7 @@ export const disturbingKnowledgeBinding:DefenseBinding={definition:disturbingKno
 export const FASCINATING_PERFORMANCE='feat:fascinating-performance';
 const performanceSource:RuleSource={id:'feats:7LB00jkh6JaJr3vS',kind:'feat',name:'Fascinating Performance'};
 const performanceTraits=['auditory','concentrate','incapacitation','mental'];
-const performancePolicy:SkillDefensePolicy={skill:'performance',defense:'will',shared:true,auditory:true,criticalFailureImmunity:false,
+const performancePolicy:SkillDefensePolicy={skill:'performance',defense:'will',shared:true,auditory:true,criticalFailureImmunity:false,immunityOnExposure:true,
  incapacitation:true,singleTargetSuccessSource:'feats:5GqjEM22n78Vmdpe',
  grants:[{condition:{name:'Fascinated'},criticalSuccessRounds:1,changeSuffix:'fascinate',eventSuffix:'cond:fascinated'}]};
 export const fascinatingPerformanceDefinition:ActionDefinition={id:FASCINATING_PERFORMANCE,source:performanceSource,automation:'automated',
@@ -91,6 +91,13 @@ export function fascinatingPerformanceLimit(actor:Combatant){
  const rank=effectiveCombatSkillRank(actor,'performance')??0;
  return rank>=8?Number.MAX_SAFE_INTEGER:rank>=6?10:rank>=4?4:1;
 }
+/** The chosen observer, then as many other foes as the performer's rank reaches, nearest first. Focused Fascination wants one alone. */
+export function fascinatingPerformanceTargets(state:readonly Combatant[],actor:Combatant,chosenId:string,geometry:Parameters<DefenseBinding['admit']>[2]):string[]{
+ if(actor.feats?.some(f=>f.publishedFeatSourceId===performancePolicy.singleTargetSuccessSource))return [chosenId];
+ const others=state.filter(c=>c.id!==chosenId&&c.side==='enemy'&&actor.side==='pc'&&!c.defeated&&!checkCreatureLine(actor,c,geometry.tileMap).blocked&&!sourceImmunityBlocks(c,performanceSource.id,actor.id,combatImmunityClock(geometry)))
+  .sort((a,b)=>creatureDistanceFt(actor,a)-creatureDistanceFt(actor,b)).map(c=>c.id);
+ return [chosenId,...others].slice(0,fascinatingPerformanceLimit(actor));
+}
 export const fascinatingPerformanceBinding:DefenseBinding={definition:fascinatingPerformanceDefinition,admit:(state,ctx,geometry)=>{
  const actor=state.find(c=>c.id===ctx.actorId);
  if(!actor||!ownsSocialFeat(actor,performanceSource.id)||geometry.turnOwnerId!==actor.id||
@@ -98,7 +105,7 @@ export const fascinatingPerformanceBinding:DefenseBinding={definition:fascinatin
  if(combatActionRestrictions(actor,{id:FASCINATING_PERFORMANCE,traits:performanceTraits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
   (hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity')))return 'Cannot Perform right now';
  if(ctx.targetIds.length>fascinatingPerformanceLimit(actor))return 'Too many observers for Performance proficiency';
- for(const id of ctx.targetIds){const target=state.find(c=>c.id===id);if(!target||target.defeated||target.id===actor.id||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose observers able to hear the performance';}
+ for(const id of ctx.targetIds){const target=state.find(c=>c.id===id);if(target&&sourceImmunityBlocks(target,performanceSource.id,actor.id,combatImmunityClock(geometry)))return target.name+' is immune to another performance for 1 hour';if(!target||target.defeated||target.id===actor.id||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose observers able to hear the performance';}
  return undefined;
 }};
 

@@ -2,7 +2,7 @@ import {COUNTERSPELL_REACTION,isCounterspell} from '../lib/rules/integration/cou
 import {PUBLISHED_REACTION_PAYMENT,publishedReactionLabel} from '../lib/rules/integration/publishedReactions';
 import {ENEMY_ESCAPE} from '../lib/rules/integration/enemyEscape';
 import {ordinaryAthleticsDefinitions} from '../lib/rules/integration/ordinaryAthleticsActions';
-import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
+import {ENEMY_RETCH,ENEMY_RETORT} from '../lib/rules/integration/enemyRetch';
 import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
 import {STRIKE_AFFLICTION} from '../lib/rules/integration/strikeAffliction';
 import {VITALITY_RIDER,VITALITY_RIDER_NAMES} from '../lib/rules/integration/vitalityRiders';
@@ -163,6 +163,7 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           const degree=event.data.degree as DegreeOfSuccess;
           pushLog({actorName:a.name,side:a.side,action:'Escape (1◆)',detail:'Rolled '+event.data.total+' vs DC '+event.data.dc+' — '+degreeLabel(degree)+'.',degree});
         }
+        if(event.actionId===ENEMY_RETORT&&event.type==='condition.remove'&&a)pushLog({actorName:a.name,side:a.side,action:'Retort (1◆)',detail:'Answers the jibe. Bon Mot ends.'});
         if(event.actionId===ENEMY_RETCH&&event.type==='check.degree'&&a){
           const degree=event.data.degree as DegreeOfSuccess,left=Number(event.data.remaining);
           pushLog({actorName:a.name,side:a.side,action:'Retch',degree,detail:'Fortitude save vs DC '+String(event.data.dc)+'; '+(left?'Sickened '+left+' remains.':'Sickened removed.')});

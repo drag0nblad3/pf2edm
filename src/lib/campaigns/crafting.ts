@@ -10,6 +10,7 @@ import {getLevelDC} from '../pf2eRules';
 import {merchantCopper} from './merchantAccounting';
 import {specialtyCraftingChoice,loreIdentity} from '../rules/exploration/skillTrainingFeats';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
+import {receiveItem} from '../inventoryTransfer';
 import {reviewedCraftConsumable} from './craftConsumables';
 import {resolveCraftTask} from '../rules/exploration/craft';
 import {knowsFormula} from './formulas';
@@ -20,8 +21,9 @@ import {earnIncomeDailyGp} from '../rules/exploration/earnIncome';
 import {ownsEfficientAlchemy} from '../alchemistClass';
 import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
 
-// Ordinary mundane equipment plus reviewed consumable stock. Kits/bundles,
-// scrolls, snares, and special crafting requirements retain separate contracts.
+// Ordinary mundane equipment, reviewed consumable stock, and what Magical Crafting, Snare
+// Crafting, Tattoo Artist and Graft Technician add (craftFeat). Scrolls, wands, staves and
+// items with special crafting requirements are not made here.
 const mundaneTypes=new Set(['weapon','armor','shield','ammo','equipment','backpack']);
 const excluded=new Set(['magical','alchemical','arcane','divine','occult','primal','invested','precious','artifact']);
 // Medical Researcher: source-pinned, nonmagical medical supplies already supported by Craft.
@@ -40,18 +42,47 @@ function medicalCraftRank(pc:CharacterSheet,item:EquipmentRecord):ProficiencyRan
  if(rank===undefined||![2,4,6,8].includes(rank)||!ownsActionSource(pc,medicalResearcherSource)||item.t.includes('magical'))return;
  return medicalTools.has(item.id)||medicalDoses.has(item.id)&&!!reviewedCraftConsumable(item,'medical-craft-preview')?rank:undefined;
 }
+const MAGICAL_CRAFTING='feats:xWY5omyIcILNR7y1',SNARE_CRAFTING='feats:DMetdzt1VJL2Y62i',TATTOO_ARTIST='feats:z0HX5L7bOOrKi0dD',GRAFT_TECHNICIAN='feats:9OaF7Lkrtvusg5AA';
+const magicTraits=new Set(['magical','arcane','divine','occult','primal']);
+/** What each needs in its making that downtime has no way to supply: a casting, a creature's remains, another item. */
+const needsMore=(item:EquipmentRecord)=>{const asks=/craft requirements?\W*([^.]*)/i.exec(item.d)?.[1];return asks!==undefined&&!/^you are an expert in crafting$/i.test(asks.trim());};
+const scribed=new Set(['scroll','wand','staff','cursed','artifact','precious','intelligent']);
+type CraftFeat='magic'|'snare'|'tattoo'|'graft';
+/** The feat this item takes to make, when it is one that the shop could also deliver. */
+function craftFeat(item:EquipmentRecord):CraftFeat|undefined{
+ if(!['weapon','armor','shield','equipment','backpack','consumable'].includes(item.type)||needsMore(item)||item.t.some(t=>scribed.has(t)))return;
+ const t=new Set(item.t);
+ return t.has('alchemical')?undefined:t.has('graft')?'graft':t.has('tattoo')?'tattoo':t.has('snare')?'snare':item.t.some(x=>magicTraits.has(x))?'magic':undefined;
+}
+/** Higher items take a better craftsman: master from 9th level, legendary from 16th. */
+const skilledEnough=(item:EquipmentRecord,rank:number)=>rank>=(item.l>=16?8:item.l>=9?6:2);
+const wields=new WeakMap<CharacterSheet,Map<string,boolean>>();
+/** A weapon or suit is only worth making when its maker could take it from the vault. */
+function usable(pc:CharacterSheet,item:EquipmentRecord):boolean{
+ if(item.type!=='weapon'&&item.type!=='armor'||!Array.isArray(pc.equipment))return true;
+ const known=wields.get(pc)??new Map<string,boolean>();wields.set(pc,known);
+ const found=known.get(item.id)??receiveItem(pc,{id:'craft-preview',name:item.n,gpValue:item.priceGp??0,description:'',originSession:0,equipmentSourceId:item.id,quantity:1}).ok;
+ known.set(item.id,found);
+ return found;
+}
+function craftsByFeat(pc:CharacterSheet,item:EquipmentRecord):boolean{
+ const kind=craftFeat(item),rank=pc.skills?.crafting?.profRank??0;
+ return kind==='graft'?ownsActionSource(pc,GRAFT_TECHNICIAN,3)&&(pc.skills?.medicine?.profRank??0)>=4&&skilledEnough(item,pc.skills.medicine.profRank)&&knowsFormula(pc,item):
+  kind!==undefined&&skilledEnough(item,rank)&&(kind==='tattoo'?ownsActionSource(pc,TATTOO_ARTIST,2):kind==='snare'?ownsActionSource(pc,SNARE_CRAFTING):rank>=4&&ownsActionSource(pc,MAGICAL_CRAFTING,2));
+}
 function craftable(item:EquipmentRecord|undefined,pc:CharacterSheet):item is EquipmentRecord{
  const rank=pc.skills?.crafting?.profRank??0;
- if(!item||isReplacedAdventuringGear(item.n)||!['ORC','OGL'].includes(item.license)||item.ra!=='common'||item.l>pc.level||(![2,4,6,8].includes(rank)&&medicalCraftRank(pc,item)===undefined)||
+ if(!item||isReplacedAdventuringGear(item.n)||!['ORC','OGL'].includes(item.license)||item.ra!=='common'||item.l>pc.level||(![2,4,6,8].includes(rank)&&medicalCraftRank(pc,item)===undefined&&craftFeat(item)!=='graft')||
   !Number.isSafeInteger(item.pricePer)||item.pricePer<1||item.priceGp===undefined||(merchantCopper(item.priceGp)??0)<=0)return false;
  const dose=reviewedCraftConsumable(item,'craft-preview');
  if(dose)return item.t.includes('alchemical')?ownsActionSource(pc,'feats:is3Oz9wt11lNq62K'):
   rank>=4&&ownsActionSource(pc,'feats:xWY5omyIcILNR7y1',2);
+ if(craftFeat(item))return craftsByFeat(pc,item)&&usable(pc,item);
  return mundaneTypes.has(item.type)&&(item.l===0||medicalTools.has(item.id))&&item.t.every(t=>!excluded.has(t));
 }
 export function craftingChoices(pc:CharacterSheet){
  const seen=new Set<string>();
- return searchEquipment({commonOnly:true,maxLevel:Math.min(pc.level,5)}).filter(item=>craftable(item,pc)&&!seen.has(item.n)&&!!seen.add(item.n))
+ return searchEquipment({commonOnly:true,maxLevel:pc.level}).filter(item=>craftable(item,pc)&&!seen.has(item.n)&&!!seen.add(item.n))
    .sort((a,b)=>a.n.localeCompare(b.n));
 }
 // Improvise Tool's explicit published formula-equivalent list. The common
@@ -131,6 +162,7 @@ function ordinaryCraftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
   const relevantRank=Math.max(rank,...(pc.lores??[]).filter(l=>['alcohol','cooking'].includes(loreIdentity(l.name))).map(l=>l.profRank));
   if(relevantRank>=2)extra.push({source:'feats:1Eceqc6zbMj2x0q9',type:'circumstance',value:relevantRank>=6?2:1});
  }
+ if(craftFeat(item)==='tattoo')extra.push({source:TATTOO_ARTIST,type:'circumstance',value:rank>=6?2:1});
  // The actual admitted project supplies its item traits. Rebuild a single
  // stack from the unprojected skill base; do not add the goggles to an
  // already projected toolkit/item subtotal.
@@ -142,6 +174,11 @@ function ordinaryCraftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
  */
 export function craftProjectStatistic(pc:CharacterSheet,item:EquipmentRecord):{skill:'crafting'|'medicine';rank:ProficiencyRank;modifier:number}{
  const rank=pc.skills?.crafting?.profRank??0,ordinary=ordinaryCraftProjectModifier(pc,item);
+ // A graft is set into its host with Medicine, whatever the Crafting modifier.
+ if(craftFeat(item)==='graft'&&craftable(item,pc)){
+  const hands=pc.skills.medicine.profRank;
+  return {skill:'medicine',rank:hands,modifier:challengeModifier(pc,'medicine')+stackModifiers([{source:GRAFT_TECHNICIAN,type:'circumstance',value:hands>=6?2:1},...acupunctureModifiers(pc),...ancestryDowntimeModifiers(pc)]).total};
+ }
  const medicineRank=craftable(item,pc)?medicalCraftRank(pc,item):undefined;
  if(medicineRank!==undefined){
   const modifier=challengeModifier(pc,'medicine')+stackModifiers([...acupunctureModifiers(pc),...ancestryDowntimeModifiers(pc)]).total;
@@ -152,7 +189,7 @@ export function craftProjectStatistic(pc:CharacterSheet,item:EquipmentRecord):{s
 export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){return craftProjectStatistic(pc,item).modifier;}
 /** Consumables are crafted in batches of up to four identical doses. Mundane gear retains its published lot. */
 export function craftBatchLimit(item:EquipmentRecord,pc?:CharacterSheet):number{
- return reviewedCraftConsumable(item,'craft-preview')?(pc&&item.t.includes('alchemical')&&ownsEfficientAlchemy(pc)?8:4):1;
+ return reviewedCraftConsumable(item,'craft-preview')?(pc&&item.t.includes('alchemical')&&ownsEfficientAlchemy(pc)?8:4):item.type==='consumable'&&item.pricePer===1?4:1;
 }
 const communalSource='feats:lUXVmSFJbaPos5pY';
 const ownsCommunal=(pc:CharacterSheet)=>(pc.skills?.crafting?.profRank??0)>=4&&ownsLowLevelSource(pc,communalSource,2,'Skill');

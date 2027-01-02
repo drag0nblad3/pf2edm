@@ -59,3 +59,28 @@ export function applyEnemyRetchChange(state:readonly Combatant[],change:StateCha
  if(!result||d.dc!==result.dc||d.degree!==result.degree||d.remaining!==result.remaining)throw Error('Retch outcome differs from live save');
  return state.map(c=>c.id===a.id?{...c,conditions:result.conditions}:c);
 }
+
+/** Retort: a foe shakes off a Bon Mot with one concentrate action. */
+export const ENEMY_RETORT='basic:enemy-retort';
+const retortSource={id:ENEMY_RETORT,kind:'basic' as const,name:'Retort'};
+export const enemyRetortDefinition:ActionDefinition={id:ENEMY_RETORT,source:retortSource,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:ENEMY_RETORT+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:ENEMY_RETORT+':effect',type:ENEMY_RETORT,data:{}}]};
+export const enemyRetortRequest=(id:string,actorId:string):ActionRequest=>({id,actorId,actionId:ENEMY_RETORT,targetIds:[]});
+const jibes=(a:Combatant)=>a.conditions.filter(c=>c.name==='Bon Mot'&&c.sourceId!==a.id);
+/** How much the Bon Mot costs this foe, when it can answer it. */
+export const retortWorth=(a:Combatant)=>a.side!=='enemy'||cannotAct(a)||!!a.companionKind||!!a.masterCombatantId||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||
+ combatActionRestrictions(a,{id:'retort',traits:['concentrate']}).length?0:Math.max(0,...jibes(a).map(c=>c.value??1));
+export function createEnemyRetortHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
+ const able=(state:readonly Combatant[],id:string)=>{const a=state.find(c=>c.id===id);return a&&g.turnOwnerId===id&&retortWorth(a)?a:undefined;};
+ return {type:ENEMY_RETORT,validate(state,i){return able(state,i.action.context.actorId)?[]:[{code:'retort-unavailable',ruleId:ENEMY_RETORT,message:'Requires a foe under a Bon Mot on its own turn',source:retortSource}];},
+ begin(state,i){
+  const a=able(state,i.action.context.actorId);if(!a)throw Error('Retort unavailable');
+  return {status:'continue',changes:[{id:i.occurrenceId,type:'enemy.retort',entityId:a.id,source:retortSource,data:{}}],
+   events:[{id:i.occurrenceId+':retort',type:'condition.remove',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:ENEMY_RETORT,targetIds:[a.id],data:{condition:'Bon Mot'}}],trace:[]};
+ }};
+}
+export function applyEnemyRetortChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const a=state.find(c=>c.id===change.entityId);
+ if(change.type!=='enemy.retort'||change.source.id!==ENEMY_RETORT||!a||!retortWorth(a))throw Error('Invalid Retort receipt');
+ const ended=jibes(a);
+ return state.map(c=>c===a?{...c,conditions:c.conditions.filter(k=>!ended.includes(k))}:c);
+}

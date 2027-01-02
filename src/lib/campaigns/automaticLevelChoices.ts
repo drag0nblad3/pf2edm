@@ -1,6 +1,7 @@
 import {newApparitionOptions} from './animistAdvancement';
 import type {AttributeKey,CharacterSheet,SkillKey} from '../../types/pf2e';
-import {createLevelAdvancementDraft,levelAdvancementRequirements,stageLevelSkillChoices,type LevelAdvancementDraft} from './levelAdvancementDraft';
+import {createLevelAdvancementDraft,levelAdvancementRequirements,stageLevelSkillChoices,societyLanguageCount,type LevelAdvancementDraft} from './levelAdvancementDraft';
+import {multilingualOptions} from '../ancestryFeatSlots';
 import {trainIntelligenceSkill,type SkillAdvancementChoice} from '../skillAdvancement';
 
 /** Produce inert intent only. Class choices are drawn from the same options
@@ -49,7 +50,8 @@ export function suggestAutomaticSkillDraft(pc:CharacterSheet,draft:LevelAdvancem
      if(budget<=0)return;
      if(picks.length===slots!.length){
        budget--;
-       const proposed={...seed,skillChoices:picks};
+       const chosen={...seed,skillChoices:picks},learned=societyLanguageCount(base,chosen);
+       const proposed=learned?{...chosen,societyLanguages:multilingualOptions([...pc.languages,...(language?[language]:[])]).slice(0,learned)}:chosen;
        return stageLevelSkillChoices(pc,proposed,attrs).ok?proposed:undefined;
      }
      const slot=slots![picks.length];

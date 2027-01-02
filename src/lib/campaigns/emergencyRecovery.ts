@@ -1,4 +1,4 @@
-import {noteDivineHealing,ownsMortalHealing} from '../rules/integration/divineHealing';
+import {noteDivineHealing,noteMagicHealing,ownsMortalHealing} from '../rules/integration/divineHealing';
 import {wieldedSheetItems} from '../rules/imports/wornItemModifiers';
 import type {CastOption} from '../rules/spellcasting/castOptions';
 import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,DailyResources,SpellcasterProfile} from '../../types/pf2e';
@@ -156,7 +156,7 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
   const actor=projectSessionParty(s.party,s.hp,s.conditions).find(p=>p.id===action.actorId)!,target=s.party.find(p=>p.id===action.targetId)!;
   const before=sessionVitality(target,hp[target.id],conditions[target.id]??[]);
   let after:Vitality=before;
-  const healedBy=(casterIndex:number)=>{if(casters[actor.id]?.[casterIndex]?.tradition==='divine'&&after.hp>before.hp&&s.nowSeconds!==undefined&&s.party.some(ownsMortalHealing))daily[target.id]=noteDivineHealing(daily[target.id]??target.daily,s.nowSeconds);};
+  const healedBy=(casterIndex:number)=>{if(after.hp>before.hp&&s.nowSeconds!==undefined&&s.party.some(ownsMortalHealing))daily[target.id]=(casters[actor.id]?.[casterIndex]?.tradition==='divine'?noteDivineHealing:noteMagicHealing)(daily[target.id]??target.daily,s.nowSeconds);};
   if(action.kind==='first-aid'){
    const dc=sessionRecoveryDc(target,before.dying)+5,check=resolveCheck({baseModifier:challengeModifier(actor,'medicine'),dc},roll);
    if(check.degree==='success'||check.degree==='criticalSuccess')after={...before,dying:0,wounded:before.wounded+1};
