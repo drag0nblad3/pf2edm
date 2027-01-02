@@ -1,6 +1,6 @@
 {
   "additional circus trick": {"status":"missing","mark":"none","note":"Also offered without a signature trick."},
-  "ancestral paragon": {"status":"partial","mark":"partial","note":"Full at creation. A level-up offers only the 15 feats listed in generalAncestryFeats.ts, so most ancestries get few and a human gets none."},
+  "ancestral paragon": {"status":"done","mark":"partial","note":"At level-up it offers what an ancestry slot would. Feats with an unproven prerequisite, such as an age, stay out of both."},
   "armor proficiency": {"status":"done","mark":"partial"},
   "axuma's awakening": {"status":"missing","mark":"none","note":"Not offered: the Well of Axuma is never met."},
   "axuma's vigor": {"status":"missing","mark":"none","note":"Not offered at level-up or creation."},
@@ -16,7 +16,7 @@
   "incredible investiture": {"status":"done","mark":"partial"},
   "incredible scout": {"status":"done","mark":"partial"},
   "keen follower": {"status":"partial","mark":"partial","note":"The +3/+4 and lending its modifier to Quiet Allies work when following a sneaking ally into a fight. Other exploration activities cannot be followed."},
-  "numb to death": {"status":"done","mark":"partial","note":"The app cannot tell whether the character has died before, so it lists that as something to check."},
+  "numb to death": {"status":"partial","mark":"partial","note":"Works, but can only be taken at creation: a level-up does not offer feats whose prerequisite the app cannot prove, here having died once."},
   "pet": {"status":"missing","mark":"partial","note":"Can be taken, but no pet is added and its abilities cannot be chosen. Only Pirate's Pet adds one."},
   "pick up the pace": {"status":"done","mark":"partial","note":"Works wherever the party can Hustle; only one Starstone journey offers it so far."},
   "prescient consumable": {"status":"done","mark":"partial"},
@@ -29,5 +29,5 @@
   "thorough search": {"status":"partial","mark":"partial","note":"Works for hazard searches. Not offered for other Seek checks in a scene."},
   "true perception": {"status":"missing","mark":"none","note":"Can be taken and does nothing."},
   "untrained improvisation": {"status":"done","mark":"partial"},
-  "weapon proficiency": {"status":"partial","mark":"partial","note":"Martial weapons and expert at 11 work. The advanced weapon is never offered: a level-up hides the feat from anyone trained in martial weapons, and taking it at creation gives them nothing."}
+  "weapon proficiency": {"status":"done","mark":"partial","note":"A second one, or the first for someone trained in every martial weapon, names an advanced weapon. A weapon the character already uses that well is not listed."}
 }

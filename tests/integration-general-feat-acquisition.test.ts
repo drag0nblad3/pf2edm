@@ -1,3 +1,4 @@
+import './paragon-weapon-proficiency.cases';
 import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {auditGeneralFeatSlots,exactGeneralFeat,generalFeatSlots,skillFeatSlots} from '../src/lib/generalFeatSlots';

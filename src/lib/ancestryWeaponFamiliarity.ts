@@ -66,6 +66,12 @@ export function weaponAncestryTraits(traits:readonly string[]):string[]{
  return traits.map(t=>t.toLowerCase()).filter(t=>!NON_ANCESTRY_WEAPON_TRAITS.has(t)&&!/^(?:deadly|fatal|thrown|two-hand|versatile|volley|scatter|capacity|area|range)-/.test(t));
 }
 type Weapon={name:string;category:WeaponProficiencyCategory;group:WeaponGroup;equipmentSourceId?:string};
+const baseName=(name:string)=>name.replace(/^\+\d+\s+/,'').replace(/^(?:(?:major|greater)\s+)?striking\s+/i,'');
+/** Whether this is a weapon the player chose by its base name, whatever runes it carries. */
+export function isChosenWeapon(choice:string,weapon:Weapon):boolean{
+ const name=baseName(weapon.name),source=resolveEquipmentReference(weapon.equipmentSourceId,[name],'weapon');
+ return !!source&&source.category===weapon.category&&matchesWeaponChoice(choice,source,name);
+}
 export function fixedAncestryWeaponTraining(owner:Owner,weapon:Weapon){
  const unchanged={category:weapon.category,rankFloor:0};
  if(weapon.category==='unarmed')return unchanged;
@@ -73,7 +79,7 @@ export function fixedAncestryWeaponTraining(owner:Owner,weapon:Weapon){
  const hasUnconventional=!!owner.versatileChoices?.unconventionalWeapon&&!!ownedFixedAncestrySource(owner.feats,owner.level,{feat:'Unconventional Weaponry',sourceId:'feats:49mBVNF4SK6iYdJm'},revision);
  const hasSamsaran=(owner.versatileChoices?.samsaranWeapons?.length??0)===2&&!!ownedFixedAncestrySource(owner.feats,owner.level,{feat:'Samsaran Weapon Memory',sourceId:'feats:5dOAR7OypjgUTz07'},revision);
  if(!rules.length&&!hasUnconventional&&!hasSamsaran)return unchanged;
- const name=weapon.name.replace(/^\+\d+\s+/,'').replace(/^(?:(?:major|greater)\s+)?striking\s+/i,'');
+ const name=baseName(weapon.name);
  const source=resolveEquipmentReference(weapon.equipmentSourceId,[name],'weapon');
  if(!source||source.category!==weapon.category||source.group!==weapon.group)return unchanged;
  let category=weapon.category;

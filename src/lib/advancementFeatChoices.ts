@@ -1,3 +1,4 @@
+import {ancestralParagonSource} from './generalAncestryAccess';
 import {PALATINE_DEDICATION,isPalatineDetective} from './palatineDetectiveSource';
 import {freeArchetypeRestriction,type FreeArchetypeRule} from './rules/core/campaignArchetypePolicy';
 import {reconcileArcaneSense} from './rules/spellcasting/arcaneSense';
@@ -141,7 +142,7 @@ export function advancementFeatCandidates(
     const fits=parameter?parameter.options.length>0||parameter.allowNewLore:fitsSlot(pc,slot,feat);
     if(!fits||!parameter&&ownedNames.has(canonicalFeatName(feat.n))&&feat.sourceId!==generalRankSources.armor)return [];
     if(feat.sourceId===generalRankSources.armor&&(pc.source!=='builder'||!(['light','medium','heavy'] as const).some(k=>pc.sheetDetails?.proficiencies?.armor?.[k]===0)))return [];
-    if(feat.sourceId===generalRankSources.weapon&&!canAcquireGeneralMartialTraining(pc))return [];
+    if(feat.sourceId===generalRankSources.weapon&&!canAcquireGeneralMartialTraining(pc)&&!parameter?.options.length)return [];
     // The exact published Automatic Knowledge prerequisite is resolved by the
     // parameter options above (actual expert rank plus the same Assurance).
     const parameterPre=advancementParameterKind(feat)==='automatic-knowledge'&&parameter?.options.length&&feat.pre?.toLowerCase()==='expert in a skill with the recall knowledge action; assurance in that skill'||reviewedLoreLanguageDedication(feat)==='linguist-languages'&&parameter?.allowNewLore&&feat.pre==='You speak at least three languages.';
@@ -320,10 +321,14 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const chosenFocusProjected=focusProjected&&applyChosenArchetypeFocusGrant(character,focusProjected,feat);
     const graveProjected=chosenFocusProjected&&applyArchetypeGraveGrant(character,chosenFocusProjected,feat);
     const ancestryProjected=graveProjected&&applyRankedAncestryInnateAcquisition(graveProjected,record);
-    const next=ancestryProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireArchetypeInnate(ancestryProjected,'magicalScholastics'):
-      feat.sourceId==='feats:chmQgMamyaZX90Tc'?acquireArchetypeInnate(ancestryProjected,'magicalEdification'):ancestryProjected);
+    // Ancestral Paragon's ancestry feat changes the sheet as one in an ancestry slot does.
+    const learned=feat.sourceId===ancestralParagonSource?ancestryProjected?.feats.filter(f=>f.category==='Ancestry'&&!character.feats.some(o=>o.id===f.id))??[]:[];
+    const taughtProjected=learned.reduce<CharacterSheet|undefined>((pc,f)=>pc&&applyRankedAncestryInnateAcquisition(applyHigherAncestryBonusAcquisition(pc,f),f),ancestryProjected);
+    const ancestral=record.category==='Ancestry'?[record]:learned;
+    const next=taughtProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireArchetypeInnate(taughtProjected,'magicalScholastics'):
+      feat.sourceId==='feats:chmQgMamyaZX90Tc'?acquireArchetypeInnate(taughtProjected,'magicalEdification'):taughtProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
-    const projected=withFeatTotals(character,{...next,...(record.category==='Ancestry'?{size:projectOwnedAncestrySize(next.ancestry,next.feats,next.level,next.size),vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal',next.versatileChoices),weapons:next.weapons.map(w=>projectDraconicNaturalUpgrade(projectAncestryNaturalUpgrade(w,next.ancestry,[record],next.level,next.heritage),next.heritage,next.feats,next.level,next.versatileChoices?.draconicAspect))}:{})});
+    const projected=withFeatTotals(character,{...next,...(ancestral.length?{size:projectOwnedAncestrySize(next.ancestry,next.feats,next.level,next.size),vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal',next.versatileChoices),weapons:next.weapons.map(w=>projectDraconicNaturalUpgrade(projectAncestryNaturalUpgrade(w,next.ancestry,ancestral,next.level,next.heritage),next.heritage,next.feats,next.level,next.versatileChoices?.draconicAspect))}:{})});
     return {ok:true,character:reconcileArcaneSense(record.publishedFeatSourceId===PILGRIM_TOKEN_SOURCE?grantPilgrimToken(projected):projected),record,highlight:slot.kind+' feat: '+record.name};
 }
 
