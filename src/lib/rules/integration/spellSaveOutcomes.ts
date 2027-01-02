@@ -18,8 +18,9 @@ const valuedConditions=new Set(['Ill Omen','Boosted','Reinforced','Unfettered','
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
 export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutcomeCondition{
- if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy','expiresWithPersistentType','expiresWhileCondition','expiresWithConditionName','conditionFloor','compelledApproach','magicalSleep','whileInAura','lingersRounds','ifAlready','untilEscape'])||
+ if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy','triggersManipulateOnTurnStart','expiresWithPersistentType','expiresWhileCondition','expiresWithConditionName','conditionFloor','compelledApproach','magicalSleep','whileInAura','lingersRounds','ifAlready','untilEscape'])||
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
+ if(value.triggersManipulateOnTurnStart!==undefined&&value.triggersManipulateOnTurnStart!==true)return false;
  if(isCommandedCondition(String(value.name))&&(![1,3].includes(Number(value.value))||Object.keys(value).length!==2))return false;
  if(value.magicalSleep!==undefined&&(value.magicalSleep!==true||value.name!=='Unconscious'||!positive(value.durationRounds)))return false;
  if(value.untilEscape!==undefined&&(value.untilEscape!==true||!['Immobilized','Grabbed','Restrained'].includes(value.name)||!positive(value.durationRounds)||value.expiresOn===undefined||value.expiresAt===undefined))return false;

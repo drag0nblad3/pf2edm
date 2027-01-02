@@ -283,8 +283,22 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    const rebuked=rebukesAt(working,id);
    working=rebuked.state;
    for(const {sourceId,formula} of rebuked.ticks)damage(id,{targetId:id,rawDamage:rollReviewedFormula(formula,roll),damageType:'mental',extra:{attackerId:sourceId,criticalAttack:false}},'Agonizing Rebuke',nextId,nowSeconds);
+   for(const manip of target&&!target.defeated?target.conditions.filter(k=>k.triggersManipulateOnTurnStart):[]){
+    event('effect.outcome',id,{window:'manipulate',trigger:'turn-start-condition',traits:['manipulate'],condition:manip.name});
+   }
    terrain(id,'turn-start',nextId,nowSeconds);
    auras(id,'start',nextId,nowSeconds===encounterRoundSeconds(g.encounterStartSeconds,g.round)?g.round:g.round+1,nowSeconds);
+  }
+  for(const target of working){
+   if(target.defeated)continue;
+   const repeats=target.conditions.filter(k=>k.repeatSave?.on==='origin-start'&&k.sourceId===nextId&&typeof k.spellDC==='number');
+   for(const cond of repeats){
+    const current=working.find(c=>c.id===target.id);
+    if(!current||current.defeated)break;
+    const natural=roll(20),check=resolveRolledEffectSave(current,cond.repeatSave!.save,natural,cond.spellDC!,['curse'],[],undefined,{effectClock:{nowSeconds}});
+    event('check.degree',current.id,{label:cond.name+' repeat save',natural,total:check.rollTotal,dc:cond.spellDC!,degree:check.degree,saveType:cond.repeatSave!.save});
+    if(check.degree==='success'||check.degree==='criticalSuccess')working=working.map(c=>c.id===current.id?{...c,conditions:c.conditions.filter(k=>k!==cond)}:c);
+   }
   }
   return working;
  });

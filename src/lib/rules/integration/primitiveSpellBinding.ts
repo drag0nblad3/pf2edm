@@ -1,4 +1,5 @@
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {hasCondition} from '../combat/conditionState';
 import {RENEWABLE_SHIELD,nativePrimitiveRenewableShield} from './nativePrimitiveRenewableShield';
 import {ACTION_OBLIGATION,nativePrimitiveActionObligation} from './nativePrimitiveActionObligation';
 import {HEAL_SOURCE} from './vitalityRiders';
@@ -173,6 +174,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(spell.itemActivation?.recipient==='bearer'&&target.id!==caster.id)return 'The activated item affects only its bearer';
  if((caster.side!=='pc'&&!plan.publishedStatistic)||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='none':profile.area||profile.spellEffectCounteract?false:profile.row.target==='enemy'?((target.side==='enemy')===(caster.side==='enemy'))||caster.id===target.id:profile.row.target==='creature'?caster.id===target.id:target.side!==caster.side)||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellReach(spell,caster,target,spellReachFt(state,caster,target,spell,profile.rangeFt),g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if('livingRecipientOnly' in profile.row&&profile.row.livingRecipientOnly===true&&!isLiving(target))return 'Requires living recipient for the implemented spell profile';
+ if('requiresPerceivingOrigin' in profile.row&&profile.row.requiresPerceivingOrigin===true&&hasCondition(target,'Blinded')&&hasCondition(target,'Deafened'))return 'Target must be able to see, hear, or otherwise understand you';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!(spell.damageType==='vitality'?canReceiveVitalDamage('vitality',target):receivesVoidHealing(target)))return 'Requires undead or void-healing recipient';
  if(profile.row.targetText==='1 creature with a land Speed greater than yours'&&movementAllowanceFt(target,state,'stride',undefined,5,g.nowSeconds)<=movementAllowanceFt(caster,state,'stride',undefined,5,g.nowSeconds))return 'Requires a target faster than the caster';
  if(profile.row.targetText==='1 living or undead creature'&&!isLiving(target)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires living or undead recipient';
@@ -301,7 +303,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const forbidden=nativePrimitiveForbiddenThought(lookup,eligible,()=>castDC,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const grantedMove=nativePrimitiveGrantedMove(lookup,eligible,g,chosen.grantedMove);
  const grantedEscape=nativeGrantedEscape(lookup,eligible);
- const attrCurse=nativeHighestAttributeCurse(lookup,eligible);
+ const attrCurse=nativeHighestAttributeCurse(lookup,eligible,()=>castDC);
  const recallBurst=nativeRecallBurst(lookup,g);
  const spellManeuver=nativePrimitiveManeuver(lookup,eligible);
  const lodgedProjectile=nativePrimitiveLodgedProjectile(lookup,eligible);

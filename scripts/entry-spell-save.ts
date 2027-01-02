@@ -26,7 +26,7 @@ export interface SpellSave {
  /** Some result moves creatures toward the center of the area. */readonly draws?:true;
  /** What the caster gains from it. */ readonly gain?:CasterGain;/** Creatures with this trait are left out. */readonly spares?:string;/** Traits it has beside those of the spell. */readonly effectTraits?:readonly string[];
  readonly saveModifiers?:readonly {readonly type:'status'|'circumstance'|'item';readonly value:number;readonly whenAny:readonly string[]}[];
- readonly hostileOnly?:true;readonly livingOnly?:true;readonly undeadOnly?:true;readonly groundedOnly?:true;readonly immunity?:Json;readonly ranks:readonly SpellSaveRank[];
+ readonly hostileOnly?:true;readonly livingOnly?:true;readonly undeadOnly?:true;readonly groundedOnly?:true;readonly requiresPerceivingOrigin?:true;readonly immunity?:Json;readonly ranks:readonly SpellSaveRank[];
 }
 /** Traits that need nothing beyond what the shared spell save already does. */
 const plainTraits=new Set(['curse','misfortune','cursebound','illusion','cantrip','focus','cleric','druid','sorcerer','bard','witch','wizard','oracle','psychic','champion','monk','ranger','magus','animist','necromancer','dream','plant','fungus','sanctified','prediction','scrying','subtle','spellshape','detection','teleportation','morph','death','disease','fire','rage','linguistic','contingency','structure','extradimensional','shadow','olfactory','amp','healing','aura','revelation','move','chronomancy','domain']);
@@ -256,21 +256,23 @@ interface Sustained {readonly told:string[];/** What each degree leaves on the c
 /** The results of a sustained spell. What has no length of its own is taken out of the words, for
  * the ordinary reader to read the rest, and a degree that repeats a failure has the words of one. */
 function readSustained(lines:readonly string[],reviewed:readonly string[],sustainRounds:number):Sustained{
- const said=new Map<string,string>(),conditions=new Map<string,Record<string,unknown>[]>(),held={durationRounds:2,sustainRounds,expiresOn:'caster',expiresAt:'end'};
+ const said=new Map<string,string>(),conditions=new Map<string,Record<string,unknown>[]>(),manip=new Set<string>(),held={durationRounds:2,sustainRounds,expiresOn:'caster',expiresAt:'end'};
+ const manipTurnStart=/ The [a-z ]+ is so involved that it has the manipulate trait\. This triggers reactions based on the manipulate trait at the start of the (?:target|creature)['’]s turn\.$/;
  const told=lines.map(line=>{
   const label=degree.exec(line)?.[0].trim();
   if(!label)return line;
   let body=line.slice(label.length+1).split(sentenceEnd).filter(s=>!reviewed.includes(labelled(s))).join(' ').replace(/ The spell can['’]t be sustained\.$/,'');
+  if(manipTurnStart.test(body)){manip.add(label);body=body.replace(manipTurnStart,'');}
   const found:Record<string,unknown>[]=[],failure=said.get('Failure')?.replace(/^The (?:target|creature) (.+)\.$/,'$1');
   // "Can't use actions or reactions for 1 round. It then takes the effects of a failure."
   const helpless=/^(The (?:target|creature) .+?) and can['’]t use actions or reactions for 1 round\. It then takes the effects of a failure\.$/.exec(body),more=/^As failure, plus the (?:target|creature) is so [^@]*? that it['’]s (@UUID\[[^\]]*\](?:\{[^}]*\})?) with you\.$/.exec(body),knocked=/^As failure, but [^@.]*? also knocks the (?:target|creature) (@UUID\[[^\]]*\.Prone\])\.$/.exec(body);
   if(failure&&helpless){body=helpless[1]+' and '+failure+'.';found.push({name:'Stunned',durationRounds:1,expiresOn:'caster',expiresAt:'start'});}
-  else if(failure&&more)body='The target is '+more[1]+' and '+failure+'.';
+  else if(failure&&more){body='The target is '+more[1]+' and '+failure+'.';if(manip.has('Failure'))manip.add(label);}
   else if(failure&&knocked)body='The target falls '+knocked[1]+' and '+failure+'.';
   body=body.replace(/^(The (?:target|creature)) [^@.]*? so [^@.]*? that it (?=can['’]t use reactions and is )/,'$1 ').replace(/ is encumbered(?= and | for |\.)/,' is @UUID[Compendium.pf2e.conditionitems.Item.Encumbered]');
   said.set(label,body);
   const one=/ until the end of your next turn\.$/.test(body)?{durationRounds:1,expiresOn:'caster',expiresAt:'end'}:held;
-  body=body.replace(/(?: and)? is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.([\w-]+)\](?:\{\w+ (\d)\})?(?: for (?:(\d+) rounds?|the duration of the spell))?(?= and |\.)/g,(all,name,value,rounds)=>{if(recovers.has(name))return all;found.push({name,...(value?{value:Number(value)}:{}),...(rounds?{durationRounds:Number(rounds),expiresOn:'caster',expiresAt:'start'}:one)});return '';})
+  body=body.replace(/(?: and)? is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.([\w-]+)\](?:\{\w+ (\d)\})?(?: for (?:(\d+) rounds?|the duration of the spell))?(?= and |\.)/g,(all,name,value,rounds)=>{if(recovers.has(name))return all;found.push({name,...(value?{value:Number(value)}:{}),...(rounds?{durationRounds:Number(rounds),expiresOn:'caster',expiresAt:'start'}:one),...(name==='Slowed'&&manip.has(label)?{triggersManipulateOnTurnStart:true}:{})});return '';})
    .replace(/(?:(?:^| )It| and|) can['’]t use reactions(?= and |\.)/,()=>{found.push({name:'No Reactions',...one});return '';}).replace(/^(?:The (?:target|creature)(?: is plagued with [^@.\d]*)?)?\.+$/,'The target is unaffected.').replace(/^(The (?:target|creature)) and /,'$1 ');
   if(found.length)conditions.set(DEGREE_KEYS[label],found);
   return label+' '+body;
@@ -313,7 +315,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
  }
  const base=Number(system.level.value),lines=plainText(String(system.description?.value??'')),rises=lines.filter(l=>l.startsWith('Heightened (')),kept=sustained?readSustained(lines.filter(l=>!l.startsWith('Heightened (')),[...flavor,...left],sustained):undefined,told=kept?.told??lines.filter(l=>!l.startsWith('Heightened ('));
  if(told.some(l=>/\bsustain/i.test(l))&&sustained)return {refused:'more than its length when sustained'};
- let gain:CasterGain|undefined,spares:string|undefined;
+ let gain:CasterGain|undefined,spares:string|undefined,requiresPerceivingOrigin=false;
  const effectTraits=new Set<string>();
  const lingering=saidPersistent(told,rises,system.damage);
  if(lingering&&height)height.damage={...height.damage,said:lingering.more};
@@ -385,6 +387,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
     .replace(/ is disoriented by [^.,@]+, becoming (?=@UUID)/,' becomes ');
    if(/^@UUID\[Compendium\.pf2e\.spell-effects\.Item\.[^\]]*\]$/.test(s))return [];
    s=s.replace(/\) and (?:are|become) (@UUID\[[^\]]+\](?:\{[^}]*\})?) on a (critical )?failure\./g,'). On a $2failure, the creature is $1.').replace(/; (on a (?:critical )?failure,)/,(_,on)=>'. O'+on.slice(1)).replace(/^(On a|If) /,'$1 ');
+   s=s.replace(/ ?The target of this spell must be able to see, hear, or otherwise understand you\./,()=>{requiresPerceivingOrigin=true;return '';});
    if(traits.includes('auditory'))s=s.replace(/ (?:that|who) can hear(?: you)?(?= must)/,'');
    const reviewed=[...flavor,...left].map(c=>atRank(c,rank));
    const first=degree.exec(s)?.[0]??'',body=reviewed.filter(c=>c.startsWith('and ')).reduce((t,c)=>t.replace(', '+c,''),s.slice(first.length)).split(sentenceEnd).filter(sentence=>!reviewed.includes(labelled(sentence))).join(' ');
@@ -475,7 +478,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
   if(kind!==save.statistic)return {refused:'another save'};
   if(new Set(stated).size!==new Set(parts.map(([,p])=>(p.category?'persistent,':'')+p.type)).size)return {refused:'damage the text does not state'};
   void at;
-  shared={save:kind,basic:!!save.basic,target,...(hostileOnly?{hostileOnly}:{}),...(living||livingOnly?{livingOnly:true}:{}),...(undeadOnly?{undeadOnly:true}:{}),...(groundedOnly?{groundedOnly:true}:{}),...(gain?{gain}:{}),...(spares?{spares}:{}),...(effectTraits.size?{effectTraits:[...effectTraits]}:{}),...(saveModifiers.length?{saveModifiers}:{}),...(immunity?{immunity}:{}),...(shared?.draws||Object.values(outcomes as Record<string,{forcedMovement?:{center?:true}}>).some(o=>o.forcedMovement?.center)?{draws:true as const}:{})};
+  shared={save:kind,basic:!!save.basic,target,...(hostileOnly?{hostileOnly}:{}),...(living||livingOnly?{livingOnly:true}:{}),...(undeadOnly?{undeadOnly:true}:{}),...(groundedOnly?{groundedOnly:true}:{}),...(requiresPerceivingOrigin?{requiresPerceivingOrigin:true}:{}),...(gain?{gain}:{}),...(spares?{spares}:{}),...(effectTraits.size?{effectTraits:[...effectTraits]}:{}),...(saveModifiers.length?{saveModifiers}:{}),...(immunity?{immunity}:{}),...(shared?.draws||Object.values(outcomes as Record<string,{forcedMovement?:{center?:true}}>).some(o=>o.forcedMovement?.center)?{draws:true as const}:{})};
   const targets=(targetSteps.filter(([r])=>rank>=r).at(-1)?.[1]??most)+(targetEvery?Math.floor((rank-base)/targetEvery.every)*targetEvery.by:0);
   ranks.push({rank,damage:[...damage.map((p:SpellDamage)=>p.type===silver[0]?.[1].type?{...p,material:'silver' as const}:p),...added],...(sizeFt?{sizeFt}:{}),...(targets>1?{targets}:{}),outcomes,...(every.length?{penalties}:{}),...(Object.keys(escapes).length?{escapes}:{}),...(Object.keys(interacts).length?{interacts}:{})});
  }

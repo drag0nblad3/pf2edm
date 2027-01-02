@@ -2395,20 +2395,9 @@
     "The spell's bonuses apply during that action."
    ]
   },
-  "spells:YWrfKetOqDwVFut7": {
-   "flavor": [
-    "The target's skin becomes tough, with a consistency like bark or wood."
-   ],
-   "unplayed": [
-    "After the target takes fire damage, it can Dismiss the spell as a free action triggered by taking the damage; doing so doesn't reduce the fire damage the target was dealt."
-   ]
-  },
   "spells:gMODOGamz88rgHuf": {
    "flavor": [
     "You ward a creature against harm."
-   ],
-   "unplayed": [
-    "Heightened (3rd) You can choose to have the benefits also affect all your allies in a @Template[emanation|distance:10] around the target."
    ]
   },
   "spells:pSNLufPPsReKQtJR": {
@@ -3484,11 +3473,6 @@
   "spells:czO0wbT1i320gcu9": {
    "flavor": [
     "The target becomes mildly distracted and applauds while it isn't fully occupied."
-   ],
-   "unplayed": [
-    "The target of this spell must be able to see, hear, or otherwise understand you.",
-    "The applause is so involved that it has the manipulate trait.",
-    "This triggers reactions based on the manipulate trait at the start of the target's turn."
    ]
   },
   "spells:06pzGkKTyPE3tHR8": {
@@ -4015,6 +3999,11 @@
      "printed": "For the duration of this spell, you can't drop your weapon, and you gain",
      "said": "You can't drop your weapon. You gain"
     }
+   ]
+  },
+  "spells:YWrfKetOqDwVFut7": {
+   "flavor": [
+    "The target's skin becomes tough, with a consistency like bark or wood."
    ]
   }
  }

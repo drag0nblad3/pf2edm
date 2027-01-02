@@ -6886,10 +6886,10 @@
         "success": [],
         "criticalSuccess": []
       },
-      "lastRank": 4,
-      "manualFollowups": [
-        "Rank-five multi-target casting is not yet available."
-      ],
+      "targetHeightening": {
+        "rank": 5,
+        "max": 10
+      },
       "orderChoice": "command"
     },
     {

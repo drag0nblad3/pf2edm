@@ -433,6 +433,10 @@ export interface ConditionInstance {
   sparesOrigin?: true;
   /** While this condition persists (e.g. Dazzled from Veil of Spirits), the creature cannot use imprecise spiritsense. */
   suppressesSpiritsense?: true;
+  /** Recurring saving throw to end this condition early (e.g. Jealous Hex at start of caster's turn). */
+  repeatSave?: { save: SaveKey; on: 'origin-start' };
+  /** At the start of the affected creature's turn, this condition triggers reactions based on the manipulate trait. */
+  triggersManipulateOnTurnStart?: true;
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;
   /** Level of the creature behind it, for an incapacitation effect that is saved against again. */
