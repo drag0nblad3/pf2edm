@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {missingDniBackgrounds} from './dni-backgrounds.mjs';
 
 const DNI_PATH = fileURLToPath(new URL('../src/data/compendium/content-dni.json', import.meta.url));
-const SCAN_PATH = fileURLToPath(new URL('../src/data/compendium/integrability-scan.json', import.meta.url));
+const SCAN_PATH = fileURLToPath(new URL('../data/integrability-scan.json', import.meta.url));
 const ALLOWED = new Set([
   'id', 'name', 'root', 'reason', 'scan', 'limit', 'full',
   'add-entry', 'add-clause', 'dry-run', 'help',

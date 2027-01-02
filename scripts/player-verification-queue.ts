@@ -10,7 +10,7 @@ const output=process.argv[2]??'/tmp/player-report';
 const mode=process.argv[3]==='schedule'?'schedule':'push';
 const limit=Number(process.env.PLAYER_VERIFICATION_BATCH??64);
 const day=new Date().toISOString().slice(0,10);
-const statePath='docs/player-verification-state.json';
+const statePath='data/player-verification-state.json';
 const read=(p:string)=>readFileSync(p,'utf8');
 const hash=(x:string|Buffer)=>createHash('sha256').update(x).digest('hex');
 const digest=(x:unknown)=>hash(JSON.stringify(x));
@@ -119,7 +119,7 @@ for(const c of candidates){
 const verification={sharedFingerprint:shared,counts,outcomes,byScope,selected:plan.chosen.length,suites:[...suites.keys()],pendingDirect:pending.length};
 report.verification=verification;
 writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');
-writeFileSync(join(output,'player-verification-state.json'),JSON.stringify(state,null,2)+'\n');
+writeFileSync(join(output,'player-verification-state.json'),JSON.stringify(state)+'\n');
 const lines=['# Incremental player verification','',
  'Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.','',
  'Input revision: '+report.sourceCommit,'',
