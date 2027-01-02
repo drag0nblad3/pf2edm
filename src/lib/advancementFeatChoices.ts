@@ -75,6 +75,8 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
   // not an elective player choice. actionDedicationContext and settlement
   // reconstruct the unique legal grant from the acquisition-time ranks.
   if(feat.sourceId==='feats:Dm0YMEvSY0qg0jA0'||reviewedMarineMarauderDedication(feat)||feat.sourceId==='feats:4M5zIlJ8EvjQDtg9'||feat.sourceId==='feats:7jqBwXq9jVsghCva'||reviewedSentinelDedication(feat)||feat.sourceId==='feats:4zaU3GlTGMNqLFS8'||isCompanionMaturityFeat(feat)||feat.sourceId===EYES_OF_NIGHT_MIDNIGHT_ID||feat.sourceId===SPOT_TRANSLATE_ID)return false;
+  // Magical Shorthand's spell is chosen each time it is learned, in downtime.
+  if(feat.sourceId==='feats:v7Bt6hjmzYnLFLeG')return false;
   const rules=feat.sourceId?lookupArchivedFeatMechanics(feat.sourceId)?.system.rules:undefined;
   if(Array.isArray(rules)&&rules.some(rule=>rule&&typeof rule==='object'&&rule.key==='ChoiceSet'))return true;
   return /^(assurance|additional lore|skill training|adopted ancestry)$/i.test(feat.n)||
