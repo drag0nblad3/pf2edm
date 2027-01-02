@@ -64,7 +64,7 @@ export function planEntryDefenseStep(state:readonly Combatant[],instance:ActionI
  })[0];
  const source={id:ENTRY_DEFENSE_STEP,kind:'creature' as const,name:'Step'};
  const change:StateChange={id:instance.id+':entry-defense-step',type:ENTRY_DEFENSE_STEP,entityId:defender.id,source,data:{x:best.x,y:best.y,zFt:best.zFt}};
- const event:RuleEvent={id:change.id+':move',type:'effect.outcome',transactionId:instance.rootId,actorId:defender.id,actionId:ENTRY_DEFENSE_STEP,targetIds:[defender.id],data:{mode:'step',x:best.x,y:best.y,zFt:best.zFt}};
+ const event:RuleEvent={id:change.id+':move',type:'movement.completed',transactionId:instance.rootId,actorId:defender.id,actionId:ENTRY_DEFENSE_STEP,targetIds:[defender.id],data:{mode:'step',x:best.x,y:best.y,zFt:best.zFt}};
  return {change,event};
 }
 export function applyEntryDefenseStep(state:readonly Combatant[],change:StateChange,geometry:StrikeGeometry):Combatant[]{
