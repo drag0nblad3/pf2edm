@@ -7,7 +7,7 @@ import {registerBuiltInAdventurePaths} from '../src/data/campaigns/registerBuilt
 import {readCampaign} from '../scripts/live-campaign';
 import { waitInSafety, resolveJourney, routeMinutes, applyCampaignRequests, beginNextSession, canEndSession, endSession, sessionOf, sessionRecapTurns, settleDowntimeOffer, resumeDowntime, buildCampaignFight, campaignTurns, checkCampaign, earnedLevel, foldPick, foldRecap, pickTurns, recapTurns, settleActivity, settleCampaignRoll, declineActivity, startCampaign, worldOf, type CampaignRun, mapLibrary, settleCampaignFight } from '../src/lib/liveDm/campaign';
 import {getDowntimeBudget,prepareDowntimeProject,settleDowntimeActivity} from '../src/lib/campaignDowntime';
-import {bestiaryFoe,rollCheck} from '../src/lib/liveDm/referee';
+import {bestiaryFoe,fitBudget,rollCheck,worldFoesXp} from '../src/lib/liveDm/referee';
 import {foeSummary} from '../src/lib/liveDm/tavernStory';
 import {hasSupportedCombatAction,searchCreatures} from '../src/lib/bestiary';
 import {purposeOf} from '../src/lib/liveDm/pacing';
@@ -884,8 +884,8 @@ test('the DM may move a fight to another battle map, by id or in its own words',
   const {mapId,...older}=usual.fight!;
   expect(game.buildFight(usual.run,older,1).backgroundMapUrl).toBe(usual.built!.backgroundMapUrl);
   expect(game.buildFight(usual.run,{...older,mapId:'gone'},1).backgroundMapUrl).toBe(usual.built!.backgroundMapUrl);
-  // Six foes at most, on any map.
-  expect(ask(c,start(),{foes:Array.from({length:7},(_,i)=>({creature:goblin,name:'Gob '+i}))}).pendingFight).toBeNull();
+  // Twelve foes at most, on any map.
+  expect(ask(c,start(),{foes:Array.from({length:13},(_,i)=>({creature:goblin,name:'Gob '+i}))}).pendingFight).toBeNull();
 });
 test('the DM may field bestiary creatures, and the fight comes back to the story in full',()=>{
   const id=bestiaryFoe({creature:goblin},1)!.id,world=worldOf(c,start());
@@ -929,6 +929,23 @@ test('the DM may field bestiary creatures, and the fight comes back to the story
   expect(told).toContain('Killed: Snik, Goblin Warrior 2.');expect(told).toContain('Knocked out, alive: Lookout.');
   const beaten=game.settleFight(reload(mixed),{...payload,victory:false,foes:[]});
   expect(beaten.log.some(e=>e.kind==='engine'&&e.text.startsWith('The party lost the fight against Lookout, Snik'))).toBe(true);
+});
+test('a fight over budget ends as close to it as its foes allow',()=>{
+  const world=worldOf(c,start()),xp=(foes:Parameters<typeof fitBudget>[1])=>worldFoesXp(world,foes,1);
+  const pick=(name:string,named?:string)=>{const x=bestiaryFoe({creature:name},1)!;return {kind:x.id,compendiumId:x.id,creatureName:x.name,...(named?{name:named}:{})};};
+  const wolf=pick('Wolf'),gob=pick(goblin),big=bestiaryFoe({creature:'undead'},3)!,giant={kind:big.id,compendiumId:big.id,creatureName:big.name};
+  expect([xp([wolf]),xp([gob]),xp([giant])]).toEqual([40,20,80]);
+  // 80 is as near to 90 as these come. The giant alone is worth that too, but this keeps more of what was asked for.
+  expect(fitBudget(world,[giant,wolf,gob,gob],1,90)).toEqual([wolf,gob,gob]);
+  expect(xp(fitBudget(world,[wolf,wolf,gob,giant],1,120))).toBe(120);
+  // A named foe stays, and the rest is fitted around it.
+  const boss={...giant,name:'Old Bones'};
+  expect(fitBudget(world,[wolf,gob,boss,gob],1,120)).toEqual([gob,boss,gob]);
+  // Nothing is touched when the fight already fits.
+  expect(fitBudget(world,[wolf,gob],1,90)).toEqual([wolf,gob]);
+  // Twelve at once still works, and the map has room for them.
+  const horde=ask(c,start(),{foes:Array(12).fill(goblin),dangerous:true,climax:true}).pendingFight!;
+  expect(horde.foes).toHaveLength(8);expect(horde.xp).toBe(160);
 });
 test('trouble can break out where the author planned none',()=>{
   const story=wilds({place:'Old market square',tags:['market']}),run=startCampaign(story,party,'wild');
