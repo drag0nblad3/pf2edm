@@ -1,22 +1,26 @@
 import type {Combatant} from '../../../types/pf2e';
-import type {ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
+import type {ActionInstance,ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
 import {entryReactionBindings,type EntryTriggerBinding} from '../core/entryTriggers';
 import {matchesPredicate} from '../core/predicates';
 import {triggerOptions as o} from '../core/triggerOptions.mjs';
 import {embeddedEntries} from '../imports/compiledEntries';
 import {entryPaymentIssue,payEntryAction} from '../resolution/entryPayment';
 import type {CompiledEntry} from '../core/contracts';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {reactionStepPlans} from './publishedScuttle';
+import type {StrikeGeometry} from './atomicStrike';
 
 /** A creature's own published reaction that raises its AC against the attack
  * that triggered it. Everything about it comes from the compiled entry. */
 export const ENTRY_DEFENSE_PAYMENT='strike.entry-defense';
-type Defense={entry:CompiledEntry;binding:EntryTriggerBinding;value:number};
+export const ENTRY_DEFENSE_STEP='strike.entry-defense-step';
+type Defense={entry:CompiledEntry;binding:EntryTriggerBinding;value:number;stepAfter:boolean};
 const byCreature=new Map<string,readonly Defense[]>();
 for(const [root,entries] of embeddedEntries)byCreature.set(root,entries.flatMap(entry=>entryReactionBindings({entry,ownerId:root,applicationId:entry.sourceId,order:0}).flatMap(binding=>{
- const {effects}=binding.action,[effect]=effects,{selector,type,scope,value}=effect?.data??{};
+ const {effects}=binding.action,[effect]=effects,{selector,type,scope,value,stepAfter}=effect?.data??{};
  if(effect?.type!=='reaction.check-modifier')return [];
  if(effects.length!==1||selector!=='ac'||type!=='circumstance'||scope!=='triggering-check'||typeof value!=='number')throw Error('Unsupported AC reaction: '+entry.sourceId);
- return [{entry,binding,value}];
+ return [{entry,binding,value,stepAfter:stepAfter===true}];
 })));
 /** The stat block must still list the ability: an authored variant that drops
  * it does not keep the reaction. */
@@ -40,13 +44,35 @@ export function entryDefenseChoices(actor:Combatant,trigger:RuleEvent,turning:re
 }
 export function entryDefensePayment(actor:Combatant,choice:ReactionChoice,trigger:RuleEvent):StateChange|undefined{
  const defense=owned(actor).find(d=>d.binding.action.id===choice.actionId);
- return defense&&{id:choice.id+':spend',type:ENTRY_DEFENSE_PAYMENT,entityId:actor.id,source:defense.binding.action.source,data:{actionId:choice.actionId,eventId:trigger.id,value:defense.value}};
+ return defense&&{id:choice.id+':spend',type:ENTRY_DEFENSE_PAYMENT,entityId:actor.id,source:defense.binding.action.source,data:{actionId:choice.actionId,eventId:trigger.id,value:defense.value,...(defense.stepAfter?{stepAfter:true}:{})}};
 }
 export function applyEntryDefensePayment(state:readonly Combatant[],change:StateChange):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId),defense=actor&&owned(actor).find(d=>d.binding.action.id===change.data.actionId);
  if(change.type!==ENTRY_DEFENSE_PAYMENT||!actor||!defense||change.source.id!==defense.entry.sourceId||change.data.value!==defense.value)throw Error('Invalid AC reaction receipt');
  const paid=payEntryAction(payer(actor,defense));
  return state.map(c=>c.id===paid.id?paid:c);
+}
+export function planEntryDefenseStep(state:readonly Combatant[],instance:ActionInstance,defenderId:string,attackerId:string,geometry:StrikeGeometry):{change:StateChange;event:RuleEvent}|undefined{
+ const defender=state.find(c=>c.id===defenderId),attacker=state.find(c=>c.id===attackerId);
+ if(!defender||defender.defeated||defender.currentHp<=0)return;
+ const plans=reactionStepPlans(state,defender,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
+ if(!plans.length)return;
+ const best=[...plans].sort((a,b)=>{
+  const da=attacker?creatureDistanceFt({...defender,x:a.x,y:a.y,zFt:a.zFt},attacker):0;
+  const db=attacker?creatureDistanceFt({...defender,x:b.x,y:b.y,zFt:b.zFt},attacker):0;
+  return db-da||a.x-b.x||a.y-b.y;
+ })[0];
+ const source={id:ENTRY_DEFENSE_STEP,kind:'creature' as const,name:'Step'};
+ const change:StateChange={id:instance.id+':entry-defense-step',type:ENTRY_DEFENSE_STEP,entityId:defender.id,source,data:{x:best.x,y:best.y,zFt:best.zFt}};
+ const event:RuleEvent={id:change.id+':move',type:'effect.outcome',transactionId:instance.rootId,actorId:defender.id,actionId:ENTRY_DEFENSE_STEP,targetIds:[defender.id],data:{mode:'step',x:best.x,y:best.y,zFt:best.zFt}};
+ return {change,event};
+}
+export function applyEntryDefenseStep(state:readonly Combatant[],change:StateChange,geometry:StrikeGeometry):Combatant[]{
+ const defender=state.find(c=>c.id===change.entityId),x=Number(change.data.x),y=Number(change.data.y),zFt=Number(change.data.zFt);
+ if(change.type!==ENTRY_DEFENSE_STEP||!defender||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||!Number.isFinite(zFt))throw Error('Invalid AC reaction step receipt');
+ const legal=reactionStepPlans(state,defender,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry}).some(p=>p.x===x&&p.y===y&&p.zFt===zFt);
+ if(!legal)throw Error('AC reaction step target is not a legal Step');
+ return state.map(c=>c.id===defender.id?{...c,x,y,zFt}:c);
 }
 
 /** A creature's own published Shield Block. Its native owner is the player's:

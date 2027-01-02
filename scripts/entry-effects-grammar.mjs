@@ -25,6 +25,7 @@ const rows=[
   ()=>({strike:{multipleAttackPenalty:'ignored'}})],
  ["(?:you deftly dodge out of the way, gaining|you gains?) an? \\+([1-9]) (circumstance|status|item) bonus to (?:(?:your|its|their|his|her) )?(?:ac|armor class) against the triggering attack",
   ([,value,type])=>({effect:{id:'defend',type:'reaction.check-modifier',data:{selector:'ac',type,value:Number(value),scope:'triggering-check'}}})],
+ [`after the attack resolves, ${subject} steps`,()=>({extend:['defend',{stepAfter:true}]})],
  ["you immediately use the raise a shield action and gain your shield's bonus to ac",()=>({effect:{id:'raise',type:'reaction.raise-shield',data:{}}})],
  ["the circumstance bonus from the shield applies to your ac when you're determining the outcome of the triggering attack",()=>({extend:['raise',{appliesTo:'triggering-check'}]})],
  ["(?:your|the) shield prevents you from taking an amount of damage up to the shield's hardness",()=>({effect:{id:'block',type:'reaction.shield-block',data:{prevents:'hardness'}}})],

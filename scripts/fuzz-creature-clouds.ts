@@ -9,7 +9,7 @@ import {auraContacts} from '../src/lib/rules/integration/creatureSaveAuras';
 import {chooseCreatureCloud,creatureCloudRequest} from '../src/lib/rules/integration/creatureCloud';
 import {chooseRush,rushRequest} from '../src/lib/rules/integration/rush';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
-import {applySmokeSusceptibility} from '../src/lib/rules/integration/smokeVision';
+import {applySmokeSusceptibility} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {advanceCombatTerrain,terrainConcealmentZones,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,DarknessZone} from '../src/types/pf2e';

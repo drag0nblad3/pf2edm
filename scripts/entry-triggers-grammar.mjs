@@ -45,6 +45,7 @@ const rows=[
  ['your turn begins',()=>[when('turn.start',option('self'))]],
  ['your turn ends|you end your turn',()=>[when('turn.end',option('self'))]],
  ['a creature targets you with an attack and you can see the attacker',()=>[when('check.before',option('attack'),option('targetsSelf'),option('seen'))]],
+ ['a creature you can see targets (?:you|it|them|him|her) with an attack',()=>[when('check.before',option('attack'),option('targetsSelf'),option('seen'))]],
  ['an enemy hits you with a melee strike',()=>[when('check.degree',option('attack'),option('targetsSelf'),option('enemy'),option('meleeStrike'),option('hit'))]],
  ["(?:an enemy|a foe) critically hits you with a melee strike",()=>[when('check.degree',option('attack'),option('targetsSelf'),option('enemy'),option('meleeStrike'),option('criticalHit'))]],
  ['you has (?:your|its) shield raised and takes damage from a physical attack',()=>[when('damage.before',option('targetsSelf'),option('physicalAttack'),option('shieldRaised'))]],

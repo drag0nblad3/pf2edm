@@ -428,7 +428,7 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
  'action.disrupt':d=>['Disrupts the action'+(d.triggerTrait?' if it has the '+d.triggerTrait+' trait':'')],
  'reaction.shield-block':d=>['Your shield prevents damage up to its '+d.prevents+(d.remainder==='defender-and-shield'?'; you and the shield both take the rest':'')],
  'reaction.raise-shield':d=>['Raise your shield, counting '+(d.appliesTo==='triggering-check'?'against this attack':words(d.appliesTo))],
- 'reaction.check-modifier':d=>[amount(d.type,d.value)+' to '+(d.selector==='ac'?'AC':words(d.selector))+(d.scope==='triggering-check'?' against the triggering attack':' ('+words(d.scope)+')')],
+ 'reaction.check-modifier':d=>[amount(d.type,d.value)+' to '+(d.selector==='ac'?'AC':words(d.selector))+(d.scope==='triggering-check'?' against the triggering attack':' ('+words(d.scope)+')'),d.stepAfter&&'Steps after the attack resolves'],
  'reaction.survive':d=>[d.hitPoints?'You stay at '+plural(d.hitPoints,'Hit Point')+' instead of falling':'You stay up and regain '+d.healing+' Hit Points',d.enfeebled&&'Enfeebled '+d.enfeebled,d.wounded&&'Wounded '+d.wounded],
 };
 

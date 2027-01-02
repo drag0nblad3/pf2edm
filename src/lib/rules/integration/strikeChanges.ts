@@ -64,7 +64,7 @@ import {AMPED_GUIDANCE_PAYMENT,applyAmpedGuidancePayment} from './ampedGuidance'
 import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './guardiansDeflection';
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
 import {INTERPOSE_PAYMENT,applyInterposePayment} from './interpose';
-import {ENTRY_DEFENSE_PAYMENT,applyEntryDefensePayment} from './entryDefenseReactions';
+import {ENTRY_DEFENSE_PAYMENT,ENTRY_DEFENSE_STEP,applyEntryDefensePayment,applyEntryDefenseStep} from './entryDefenseReactions';
 import {markCleave,markDeed,markRolledStrike} from './conditionResponses';
 import {madeAsReactiveStrike} from './legacyReactiveStrike';
 import {spendStrikeStudy} from '../combat/levelSixClassFeats';
@@ -187,6 +187,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===SCARS_OF_STEEL_PAYMENT)return applyScarsOfSteelPayment(state,change);
  if(change.type===INTERPOSE_PAYMENT)return applyInterposePayment(state,change);
  if(change.type===ENTRY_DEFENSE_PAYMENT)return applyEntryDefensePayment(state,change);
+ if(change.type===ENTRY_DEFENSE_STEP){if(!geometry)throw Error('Missing AC reaction step geometry');return applyEntryDefenseStep(state,change,geometry);}
  if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return change.data.key==='reactiveDismissal'?payReactiveDismissal(state,change.entityId,geometry?.turnOwnerId):applyL4DefensiveReactionPayment(state,change);
  if(change.type==='strike.release-hold')return state.map(c=>c.id===change.data.targetId?{...c,conditions:c.conditions.filter(x=>!(['Grabbed','Restrained'].includes(x.name)&&x.sourceId===change.entityId))}:c);
  if(change.type==='strike.end-confusion')return state.map(c=>c.id===change.entityId?{...c,conditions:removeCondition(c.conditions,'Confused')}:c);
