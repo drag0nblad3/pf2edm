@@ -5,6 +5,7 @@ import type { ActionDefinition, ActionRequest, EventResolution, RuleEvent, Json,
 import type { EffectHandler, RegisteredEffectResolution } from '../core/effectRegistry';
 import { hasCondition } from '../combat/conditionState';
 import { getTileElevationFt,isNear} from '../combat/gridGeometry';
+import { settleRadialForcedMovement } from '../combat/legacyBoardMovement';
 import { maneuverDefenseDC, resolveAthleticsDefenseDC, resolveCombatSkillCheck, resolveRolledEffectSave } from '../combat/statistics';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { explicitEffectTraitImmunities } from './creatureImmunity';
@@ -1039,6 +1040,11 @@ export function createLightningTongueHandler(geometry: StrikeGeometry | undefine
 }
 
 export function createFriendlyNudgeHandler(geometry: StrikeGeometry | undefined): EffectHandler<Combatant[]> {
+  // With no square named, the ally goes straight away from the Minotaur, as in any Shove.
+  const pushed = (state: readonly Combatant[], actorId: string, allyId: string, feet: number): Combatant | undefined => {
+    const moved = settleRadialForcedMovement(state, actorId, allyId, { direction: 'away', feet }, geometry!.encounter, geometry!.tileMap, { stopAtGroundConsequence: true });
+    return moved.status === 'moved' ? find(moved.state, allyId) : undefined;
+  };
   const issue = (state: readonly Combatant[], actorId: string, targetIds: readonly string[], destX: unknown, destY: unknown): string | undefined => {
     const actor = find(state, actorId);
     if (!actor || !geometry || geometry.turnOwnerId !== actor.id || !ownsAncestryBatchFeat(actor, 'minotaur', 'Friendly Nudge', FRIENDLY_NUDGE))
@@ -1048,6 +1054,7 @@ export function createFriendlyNudgeHandler(geometry: StrikeGeometry | undefined)
     const ally = find(state, targetIds[0]);
     if (!ally || ally.id === actor.id || ally.defeated || isEnemyOf(actor, ally) || !isNear(actor, ally,5))
       return 'Friendly Nudge requires an adjacent ally';
+    if (destX === undefined && destY === undefined) return pushed(state, actor.id, ally.id, 5) ? undefined : 'There is no room to push that ally';
     if (typeof destX !== 'number' || typeof destY !== 'number') return 'Friendly Nudge requires destination coordinates';
     if (tileDistFt(ally.x, ally.y, destX, destY) > 10) return 'Friendly Nudge destination exceeds Shove distance';
     if (state.some((c) => !c.defeated && c.id !== ally.id && c.x === destX && c.y === destY)) return 'Destination square is occupied';
@@ -1062,7 +1069,7 @@ export function createFriendlyNudgeHandler(geometry: StrikeGeometry | undefined)
     },
     begin(state, i, random): RegisteredEffectResolution {
       const f = i.action.context.facts;
-      const destX = f['batch.destX'] as number, destY = f['batch.destY'] as number;
+      const destX = f['batch.destX'] as number | undefined, destY = f['batch.destY'] as number | undefined;
       const willing = f['batch.willing'] !== false;
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds, destX, destY);
       if (msg || !geometry) throw Error(msg ?? 'Friendly Nudge unavailable');
@@ -1078,7 +1085,9 @@ export function createFriendlyNudgeHandler(geometry: StrikeGeometry | undefined)
       }
       const moved = degree === 'success' || degree === 'criticalSuccess';
       const changes: StateChange[] = [{ id: `${i.occurrenceId}:atk`, type: 'ancestry.batch-inc-attacks', entityId: actor.id, source: friendlyNudgeSource, data: { count: 1 } }];
-      if (moved) {
+      const away = moved && destX === undefined ? pushed(state, actor.id, ally.id, degree === 'criticalSuccess' ? 10 : 5) : undefined;
+      if (away) changes.push({ id: `${i.occurrenceId}:shove`, type: 'ancestry.batch-move', entityId: ally.id, source: friendlyNudgeSource, data: { x: away.x, y: away.y, zFt: away.zFt } });
+      if (moved && destX !== undefined && destY !== undefined) {
         const dist = tileDistFt(ally.x, ally.y, destX, destY);
         if (dist <= (degree === 'criticalSuccess' ? 10 : 5)) {
           changes.push({ id: `${i.occurrenceId}:shove`, type: 'ancestry.batch-move', entityId: ally.id, source: friendlyNudgeSource, data: { x: destX, y: destY, zFt: getTileElevationFt(destX, destY, geometry.tileMap) } });

@@ -1,3 +1,4 @@
+import {hasActorHeritage} from './ancestryHeritageRules';
 import type {Combatant,CharacterSheet,ConditionInstance,WeaponAttack,DamageComponent,DegreeOfSuccess} from '../types/pf2e';
 import {creatureSizeRank,isNear} from './rules/combat/gridGeometry';
 import type {NumericModifier} from './rules/resolution/modifiers';
@@ -579,12 +580,12 @@ export function activateFisheye<T extends Owner&Pick<Combatant,'daily'|'conditio
   conditions:[...actor.conditions.filter(c=>c.name!=='Fisheye'),{name:'Fisheye',expiresAtSeconds:nowSeconds+3600,persistsAcrossEncounters:true}],
  };
 }
-/** Darklands Light (feats:PBpItpKrQzk75yzl) & toggled Radiant Light (Radiant Circuitry / Crystal Luminescence):
+/** Firefly Sprite (heritages:LU4i3qXtyzeTGWZQ), Darklands Light (feats:PBpItpKrQzk75yzl) & toggled Radiant Light (Radiant Circuitry / Crystal Luminescence):
  * 20-foot bright light and 40-foot dim light. */
 export function ancestryNaturalLightRadii(actor:Owner&Partial<Pick<Combatant,'conditions'>>):{brightRadiusFt:number;dimRadiusFt:number}|undefined{
  const radiant=actor.conditions?.find(c=>c.name==='Radiant Light');
  if(radiant){const bright=radiant.value===40?40:20;return {brightRadiusFt:bright,dimRadiusFt:bright*2};}
- if(owns(actor,roots.darklandsLight))return {brightRadiusFt:20,dimRadiusFt:40};
+ if(owns(actor,roots.darklandsLight)||actor.side==='pc'&&hasActorHeritage({...actor,side:'pc'},'Sprite','Firefly Sprite'))return {brightRadiusFt:20,dimRadiusFt:40};
  return undefined;
 }
 /** Pheromonal Message (feats:baVAW4IDiCyKN8Q1): 60 ft (120 ft in water) brief ally-only olfactory message. */

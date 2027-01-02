@@ -1,3 +1,4 @@
+import {terrainExpertiseChoice} from './rules/exploration/skillTrainingFeats';
 import {heritageSkillChoice} from './heritageChoices';
 import {adoptedFeatAccess} from './generalAncestryAccess';
 import {generalMartialRankFloor} from './generalProficiencyFeats';
@@ -224,6 +225,7 @@ export function ignoresAncestryTerrain(actor:AncestryActor&Partial<Pick<Combatan
  const forest=tile.naturalTerrain==='forest';
  const hasSwimSpeed=(actor.alternateSpeeds?.swim??0)>0||ancestryIdentity(actor.playerHeritage??'')==='wetlander lizardfolk';
  return (undergrowth&&cause==='foliage')||(ownsAncestryFeat(actor,'dwarf','Rock Runner')&&cause==='stone')||
+  (cause==='stone'&&!!tile.naturalTerrain&&undergrowthBorn(actor,'minotaur','roaming minotaur')&&!!actor.feats?.some(f=>terrainExpertiseChoice(f.name,f.extra)===tile.naturalTerrain))||
   (cause==='stone'&&(owns('oread','Steady on Stone','feats:FZuQPFnQ5UkBWLU9')||owns('dragonblood','Earthbond','feats:ED4CiawXGklyubnk',5)))||
   (forest&&owns('tripkee','Jungle Strider','feats:M41PGiFlLE2tByUL'))||
   (forest&&cause==='foliage'&&owns('vanara','Jungle Runner','feats:NHlCta7B1Lmt3S7w',5))||

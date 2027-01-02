@@ -1,3 +1,4 @@
+import {ignoresAncestryTerrain} from '../src/lib/ancestryFeatEffects';
 import assert from 'node:assert/strict';
 import {chosenClassFeatures,originIds} from '../src/lib/rules/imports/ownedOriginRules';
 import {ownedCheckModifiers} from '../src/lib/rules/imports/ownedCheckRules';
@@ -209,5 +210,17 @@ const weapon=(o:Partial<WeaponAttack>)=>({id:'w',name:'Longsword',group:'Sword',
  const caster=gnome.spellcasters[fey.casterIndex],changed=realignCantrip(caster,'Frostbite',gnome.level);
  assert.deepEqual([changed.spells.map(s=>s.name),changed.spells[0].tradition,realignCantrip(caster,'Fireball',3)===caster],[['Frostbite'],caster.spells[0].tradition,true]);
  assert.equal(realignedCantrip({...gnome,heritage:'Umbral Gnome'}),undefined);
+}
+// Heritages that give a terrain skill feat: two terrains are printed, one is chosen.
+{
+ const gift=(ancestryName:string,heritageName:string,heritage?:string)=>buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName,heritageName,selectedFeats:[],attachCompanion:false,...(heritage?{versatileChoices:{heritage}}:{})});
+ const terrain=(sheet:ReturnType<typeof gift>)=>sheet.feats.filter(f=>f.name.startsWith('Terrain')).map(f=>[f.name,f.category,f.publishedFeatSourceId]);
+ assert.deepEqual(terrain(gift('Orc','Deep Orc')),[['Terrain Expertise (underground)','Skill','feats:4tTkRyOQ0VuRBac3']]);
+ assert.deepEqual(terrain(gift('Minotaur','Stalker Minotaur')),[['Terrain Stalker (rubble)','Skill','feats:beyw5bdA5hkQbmaG']]);
+ const roaming=gift('Minotaur','Roaming Minotaur','mountain');
+ assert.deepEqual(terrain(roaming),[['Terrain Expertise (mountain)','Skill','feats:4tTkRyOQ0VuRBac3']]);
+ const walker={side:'pc',sourceCharacterId:'a',playerAncestry:'Minotaur',playerHeritage:'Roaming Minotaur',level:1,feats:roaming.feats} as unknown as Parameters<typeof ignoresAncestryTerrain>[0];
+ const on=(naturalTerrain:string|undefined,ancestryTerrainCause='stone',actor=walker)=>ignoresAncestryTerrain(actor,{x:0,y:0,terrain:'difficult',naturalTerrain,ancestryTerrainCause} as never);
+ assert.deepEqual([on('mountain'),on('forest'),on(undefined),on('mountain','snow'),on('mountain','stone',{...walker,playerHeritage:'Stalker Minotaur'})],[true,false,false,false,false]);
 }
 console.log('Owned origin rules passed.');

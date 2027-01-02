@@ -105,6 +105,11 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 Keep at most 3 recent entries here, newest first. Older entries: [handoff log](archive/ENGINE_CONSOLIDATION_HANDOFF_LOG.md).
 
+**Ancestry fixes found by the tracker check, batch A (2027-01-02, Tyler: "Fix first").** Rules that were written but did nothing in play now work: Spell Survivor, Friendly Nudge, the light of Darklands Light, Firefly Sprite, Radiant Circuitry and Crystal Luminescence, and the terrain feats of Deep Orc, Roaming Minotaur and Stalker Minotaur.
+
+- **Shared pieces:** `ancestryNaturalLightRadii` feeds the map's lights (`carriedIlluminationLights`); a heritage gives a skill feat with a printed terrain through `TERRAIN_GIFTS` and a chosen one through `heritageChoices.ts`. A character made before this keeps its old feats.
+- **Next:** batch B, Noble Bloom (through `protectorsSacrifice.ts`) and Elven Persistence (through `ancestryLuckOptions`); then Aeonbound, Cat Nap, Know Your Own, Like a Roach, Defensive Needles and the Wellspring Gnome's tradition. After that the tracker check goes on with Elf, Dwarf, Goblin and Halfling.
+
 **4.4 Ancestry batch 1: start of a fight (2027-01-02, user: "Do batch 1").** Recognize Ambush, Scurry!, Scurry! (Gremlin) and Sense for Trouble play from the prompt before initiative (`initiativeFreeActions.ts`). Cases: end of `tests/shared-ancestry-rules.cases.ts`.
 
 - **Shared pieces:** a move into cover before anyone acts (`openingStride.ts`; the player says what matters, because the map is not shown yet), a free draw that replaces what is in hand (`instead` in `INITIATIVE_DEEDS`), and a reroll chosen as "a die this low or lower" (`initiativeRerollLimit`). Halfling Luck and similar could use the last one if a feat ever allows it.
@@ -118,10 +123,3 @@ Keep at most 3 recent entries here, newest first. Older entries: [handoff log](a
 - **Cheapest to fix:** rules that exist but only tests call, recorded as missing with that note (Noble Bloom, Elven Persistence, Defensive Needles, Cat Nap and others); Spell Survivor, whose mark nothing reads; Friendly Nudge, which has no button; the terrain feats that Deep Orc, Roaming Minotaur and Stalker Minotaur never get.
 - **When checking more:** a name in the code proves little. Look for a caller outside the tests, and for something that reads the condition a feat sets.
 - **Next:** Elf, Dwarf, Goblin and Halfling; then Rogue, Medic and Bard. Most classes have no findings yet.
-
-**4.4 Archetype checkpoint: the top eight through level 8 (2027-01-02, at the user's request).** Marshal, Beastmaster, Chronoskimmer, Bellflower Tiller, Champion, Archer, Psychic and Cavalier, in the order of `docs/ARCHETYPE_PRIORITY.md`. What each feat does and leaves out is in `scripts/archetype-findings.json`; read it with `node scripts/query-archetypes.mjs`. Cases: `tests/marshal-engine-hooks.test.ts` and the `*.cases.ts` files it imports.
-
-- **Shared pieces to reuse:** auras on skill checks (`combat/skillAuras.ts`); one active companion among several (`activeCompanion.ts`); choices before initiative (`initiativeFreeActions.ts`); "roll twice" on the next attack or skill check (`nextRollFortune` in `attackMisfortune.ts`); a whole reaction Strike before a foe's attack is rolled (`cropProtection.ts`); a diversion that hides others (`observerGrant` recipients); the champion's blessing for any class (`ownsDevotedBlessing`); orders that give a mount Strides (rows in `mountedActions.ts`, played by `ridingOrders.ts`); amps for an archetype's psi cantrips (`ampsPsiCantrips`).
-- **Found on the way:** a bow or crossbow with critical specialization could not use any native Strike activity; its pin now plays natively (`pinnedToSurface`) and comes off with an Interact. An archetype psychic's cantrips never ran in a fight, and one made in the builder could take a cantrip from outside the chosen mind.
-- **Left out:** see the findings. Nothing is built for Spirit of the Beast, which the spell compiler cannot read yet, or Ride-By Recovery, which needs loose items on the ground. Spontaneous casting archetypes made at level 4 or higher start with no ranked spells chosen.
-- **Next:** Bastion and Blessed One: their checked feats work, and four others are missing.

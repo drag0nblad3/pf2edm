@@ -192,14 +192,18 @@ export function ownsSpellSurvivor(actor:Combatant):boolean{
 export function spellSurvivorResistance(level:number):number{
  return 1+Math.floor(Math.max(0,level-5)/4);
 }
-export function applySpellSurvivor(actor:Combatant,casterId:string|undefined):Combatant{
+/** What a Spell Survivor resists of this creature's damage now. */
+export const spellSurvivorAgainst=(target:Pick<Combatant,'conditions'>,dealerId:string):number=>
+ Math.max(0,...target.conditions.filter(c=>c.name==='Spell Survivor'&&c.vsId===dealerId).map(c=>c.value??0));
+/** On the caster's own turn that turn's end comes first, so the mark outlasts two. */
+export function applySpellSurvivor(actor:Combatant,casterId:string|undefined,turnOwnerId?:string):Combatant{
  if(!casterId||!ownsSpellSurvivor(actor))return actor;
  const value=spellSurvivorResistance(actor.level);
  return {
   ...actor,
   conditions:[
    ...actor.conditions.filter(c=>!(c.name==='Spell Survivor'&&c.vsId===casterId)),
-   {name:'Spell Survivor',value,vsId:casterId,durationRounds:1,expiresAt:'end',expiresOnId:casterId,sourceId:actor.id,applicationId:'feats:QkDZ96UR3PzW8FDB'},
+   {name:'Spell Survivor',value,vsId:casterId,durationRounds:turnOwnerId===casterId?2:1,expiresAt:'end',expiresOnId:casterId,sourceId:actor.id,applicationId:'feats:QkDZ96UR3PzW8FDB'},
   ],
  };
 }

@@ -560,7 +560,7 @@ function applySaveResponses(state:readonly Combatant[],targetId:string,context:S
   actor=applyAncestryMagicSaveReaction(actor,selected,context.traits,context.magical,context.save,context.originId).actor;
   if(selected==='Empty Vessel')actor=openVessel(actor,context.turnOwnerId);
   if(data.ancestrySaveTempHp===true)actor=bolsterUnwaveringResilience(actor);
-  if(data.spellSurvivor===true)actor=applySpellSurvivor(actor,context.originId);
+  if(data.spellSurvivor===true)actor=applySpellSurvivor(actor,context.originId,context.turnOwnerId);
  }
  if(luck!==undefined){
   const degree=degrees.find(d=>d===first);
