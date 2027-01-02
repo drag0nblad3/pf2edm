@@ -1,3 +1,4 @@
+import {untrainedIn} from './temporaryMutagenSkills';
 import type {NumericModifier} from '../resolution/modifiers';
 import {releaseContainment,type ContainmentGeometry} from './internalContainment';
 import {resolveCombatSkillCheck} from '../combat/statistics';
@@ -132,7 +133,7 @@ export function settleEscapeRollRewards(actor:Combatant,condition:ConditionInsta
  if(assured)return actor;
  const target=escapeCreature(condition,state);
  const conditions=target?consumeCriticalCooperation({...actor,conditions:consumeRecallSubjectCheck(actor,target.id)},target.id,'escape',skill):actor.conditions;
- return {...actor,conditions:consumeSkillGuidance(conditions)};
+ return {...actor,conditions:consumeSkillGuidance(conditions,untrainedIn(actor,skill))};
 }
 export function settleEscapeConditions(actor:Combatant,selected:ConditionInstance,degree:import('../effects/afflictions').SaveDegree,context?:{skill:string;creatureId?:string}):Combatant{
  const index=actor.conditions.indexOf(selected);
@@ -151,7 +152,7 @@ export function settleEscapeConditions(actor:Combatant,selected:ConditionInstanc
  const result=resolveEscape(effects,[String(chosen)],degree);
  const remaining=new Set(result.effects.map(c=>c.id));
  if(!remaining.has(String(chosen)))actor.conditions.forEach((c,i)=>{if(sameEscapeHold(c,selectedGrant))remaining.delete(String(i));});
- let next=reconcileCombatTemporaryHp({...actor,conditions:actor.conditions.filter((c,i)=>remaining.has(String(i))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})});
+ let next=reconcileCombatTemporaryHp({...actor,conditions:reconcileConditionDependencies(actor.conditions.filter((c,i)=>remaining.has(String(i)))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})});
  const escapedCondition=actor.conditions[chosen];
  if(!remaining.has(String(chosen))&&context?.creatureId&&context.creatureId===escapedCondition.sourceId&&
     !escapedCondition.environmentalRestraint&&(!escapedCondition.spellDC||escapedCondition.combatGrabHold||escapedCondition.holdingReachFt))

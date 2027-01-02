@@ -110,9 +110,10 @@ export function consumeGuidance(conditions:ConditionInstance[]):ConditionInstanc
 }
 /** A skill check may also hold a surge (integration/skillSurge.ts); status bonuses do not add up. */
 export const skillGuidanceBonus=(conditions:ConditionInstance[]):number=>Math.max(guidanceBonus(conditions),...conditions.filter(c=>c.name==='Skill Surge').map(c=>c.value??0));
-export const consumeSkillGuidance=(conditions:ConditionInstance[]):ConditionInstance[]=>{
- const left=consumeGuidance(conditions);
- return left.some(c=>c.name==='Skill Surge')?left.filter(c=>c.name!=='Skill Surge'):left;
+/** A check in an untrained skill also spends Incredible Improvisation, which waits for one. */
+export const consumeSkillGuidance=(conditions:ConditionInstance[],untrained=false):ConditionInstance[]=>{
+ const left=consumeGuidance(conditions),spent=(c:ConditionInstance)=>c.name==='Skill Surge'||untrained&&c.name==='Brilliant Improvisation';
+ return left.some(spent)?left.filter(c=>!spent(c)):left;
 };
 export function weaponPotency(w:WeaponAttack):number {
  return w.potency??Number(w.name.match(/^\+(\d+)\b/)?.[1]??0);

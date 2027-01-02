@@ -109,6 +109,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:TXGTkh7bcCpFVqFv', name: "Don't Stop Dancing", target: 'creature', ally: true, traits: ['faun', 'visual'] },
   { id: 'feats:VQmKNh0QPHzYMmee', name: 'Treacherous Earth', target: 'self', traits: ['oread'] },
   { id: 'feats:V6b42u8dNn7K6FwJ', name: 'Flowering Path', target: 'self', traits: ['ardande', 'plant', 'primal'], cost: 2 },
+  { id: 'feats:mOWtfL7lhW9XpdBN', name: 'Stranglehold', target: 'creature', traits: ['attack', 'bugbear'] },
   { id: 'feats:rnEfO5eyRw7Fywzb', name: 'Tail Spin', target: 'creature', traits: ['attack', 'goblin'], cost: 2 },
   { id: 'feats:U5FcfRvveTKtgebq', name: 'Torch Goblin', target: 'self', traits: ['goblin'] },
   { id: 'feats:rLP6gkn74KxjqUz6', name: 'Glorious Gamtu', target: 'self', traits: ['goblin', 'occult'] },
@@ -138,6 +139,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:Rb3ndqSyDUa6KvOL', name: 'Hasty Celebration', target: 'self', traits: ['emotion', 'tanuki', 'visual'], cost: 0, triggered: true },
   // Reactions to your own skill check, pressed just before it (skillSurge.ts)
   { id: 'feats:JS24EjgLYcHB9E3T', name: 'Nanite Surge', target: 'self', traits: ['android', 'concentrate'], cost: 0 },
+  { id: 'feats:lHcDb9oXUdFupRdi', name: 'Incredible Improvisation', target: 'self', traits: ['human'], cost: 0 },
   { id: 'feats:d8SK0BQmTZiJ0VT7', name: 'Community Knowledge', target: 'self', traits: ['concentrate', 'kashrishi', 'occult'], cost: 0 },
   { id: 'class-features:gR8ODlO6au0laXo4', name: 'Tome insight', target: 'creature', traits: ['concentrate'], cost: 0, triggered: true },
   { id: 'feats:WxL8NMW9JQ5igu0C', name: 'Diabolic Certitude', target: 'creature', traits: ['archetype'], cost: 0 },

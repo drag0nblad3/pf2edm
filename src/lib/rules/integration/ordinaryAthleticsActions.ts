@@ -1,3 +1,4 @@
+import {untrainedIn} from './temporaryMutagenSkills';
 import {burningTorchGoblin,tongueManeuverReach} from '../../ancestryCombatPassives';
 import {flyingTackleTripDegree,ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
 import {markToppled} from './conditionResponses';
@@ -251,7 +252,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
   let conditions=removeCondition(used.conditions,'Taking Cover');
   if(!fixed&&!flatFailure){
    conditions=consumeRecallSubjectCheck({...used,conditions},target.id);
-   conditions=consumeMonsterHunterReward((spell===ANEMOS?consumeGuidance:consumeSkillGuidance)(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id,spell===ANEMOS?'ac':'maneuver');
+   conditions=consumeMonsterHunterReward((spell===ANEMOS?consumeGuidance:(held:Combatant['conditions'])=>consumeSkillGuidance(held,untrainedIn(c,'athletics')))(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id,spell===ANEMOS?'ac':'maneuver');
   }
   if(bravado&&validDegree(degree))conditions=panacheAfterBravado(conditions,degree,c.id);
   const settled=fixed||flatFailure?{...used,conditions}:spendCheckMisfortune({...used,conditions});

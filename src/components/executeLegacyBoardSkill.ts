@@ -15,7 +15,7 @@ import {ancestryEscapeDegree,tongueManeuverReach} from '../lib/ancestryCombatPas
 import {tailedGoblinTrip} from '../lib/ancestryHeritageRules';
 import {staffAcrobatWaivesHand} from '../lib/rules/integration/staffAcrobat';
 import {elbowGripCondition} from '../lib/rules/integration/enemyEquipmentRecovery';
-import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
+import {untrainedIn,effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {auraSaveModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {executeBoardShove} from './executeBoardShove';
@@ -468,7 +468,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     ]).total;
     const plainMod=fixed?0:modifierWith();
     let effectiveMod=plainMod;
-    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeSkillGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id,'maneuver'):conditions};}));
+    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeSkillGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,maneuverSkill),untrainedIn(c,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id,'maneuver'):conditions};}));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
     const rolledDegreeOf=(n:number)=>{

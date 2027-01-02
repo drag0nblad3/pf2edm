@@ -1,6 +1,9 @@
+import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {planSocialCheck} from '../src/lib/rules/integration/nativeSocialChecks';
+import {settleEscapeState} from '../src/lib/rules/integration/conditionRecoveryActions';
 import {choiceGroups,modeOptions} from '../src/lib/rules/integration/boardMapChoice';
 import {openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
-import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {clearCombatConditions,settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {createSessionRecoveryActions} from '../src/lib/campaigns/sessionRecovery';
 import {noteSunlight,restHealing,sunlightHealing,sunlightImmune,type RestSurroundings} from '../src/lib/campaigns/restHealing';
 import {refreshDailyResources} from '../src/lib/dailyResources';
@@ -26,7 +29,7 @@ import {movementAllowanceFt,computeReachableCells} from '../src/lib/rules/combat
 import {moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {ordinaryTakeCoverAvailable} from '../src/lib/rules/integration/ordinaryTacticalActions';
-import {brute,dice,field,geo,hero,of} from './level5-ancestry.cases';
+import {brute,dice,field,geo,hero,of,strike} from './level5-ancestry.cases';
 
 /** Ancestry feats that share one rule: several moves in one action, longer reach, ground that does not slow you, healing from a rest. */
 const lookupSpell=(name:string)=>lookupCompendiumSpell(name)!.sourceId!;
@@ -292,6 +295,66 @@ const far={...brute,x:10,y:10} as Combatant;
  const go=(mode:string)=>of(did(play(twirl,l4ClassFeatRequest('a',bull.id,source,[],{mode}))).state,bull.id);
  const ran=go('stride:0,3'),stepped=go('step:2,3'),stayed=go('skip');
  assert.deepEqual([[ran.x,ran.reactionAvailable],[stepped.x,stepped.reactionAvailable],[stayed.x,stayed.reactionAvailable]],[[0,false],[2,false],[3,true]]);
- const bow={...bull,weapons:[{...bull.weapons[0],isRanged:true,rangeIncrement:60}]} as Combatant;
+ const bow={...bull,weapons:[{...bull.weapons[0],isRanged:true,rangeIncrementFt:60}]} as Combatant;
  assert.deepEqual(open(did(play([bow,{...near,x:6} as Combatant],strikeRequest('h',bow.id,brute.id,'own'),on(ground()),[d20(20),.5])).state),[],'not from a ranged Strike');
+}
+
+// Hallucinogenic Ink: the same spray, and a Will save against fear.
+{
+ const mer=hero('Merfolk','Cecaelia Merfolk',['Spray Ink','Hallucinogenic Ink'],{level:9});
+ const seen=strike([mer],undefined,[.95]);
+ assert.ok(seen.offered.some(l=>l.startsWith('Hallucinogenic Ink'))&&!seen.offered.some(l=>l.startsWith('Spray Ink')),seen.offered.join());
+ const fear=(roll:number)=>{const r=strike([mer],'Hallucinogenic Ink',[.95,d20(roll)],{foe:{saves:{fortitude:0,reflex:0,will:10}}});return r.foe.conditions.map(c=>[c.name,c.value]);};
+ assert.deepEqual([fear(1),fear(8),fear(19)],[[['Dazzled',undefined],['Frightened',2]],[['Dazzled',undefined],['Frightened',1]],[['Dazzled',undefined]]]);
+ assert.ok(strike([{...mer,feats:mer.feats!.slice(0,1)} as Combatant],undefined,[.95]).offered.some(l=>l.startsWith('Spray Ink')));
+}
+
+// Stranglehold: twice your Strength, no roll, and a hoarse whisper while the hold lasts.
+{
+ const bear=hero('Goblin','Snow Goblin',['Stranglehold'],{level:9,playerAncestry:'Bugbear',playerHeritage:'Grabbing Bugbear'}),near={...brute,x:4,y:3} as Combatant;
+ const held=settleCombatConditionGrants([bear,near],near.id,[{name:'Grabbed',sourceId:bear.id,combatGrabHold:true}]);
+ const choked=did(feat(held,'Stranglehold',{target:near.id}));
+ assert.equal(near.currentHp-choked.foe.currentHp,8);
+ assert.ok(choked.foe.conditions.some(c=>c.name==='Strangled'));
+ assert.deepEqual([choked.pc.attacksThisTurn,choked.pc.actionsRemaining],[1,2]);
+ assert.ok(!feat([again(choked.pc),choked.foe],'Stranglehold',{target:near.id}).ok,'once per round');
+ assert.ok(!feat([bear,near],'Stranglehold',{target:near.id}).ok,'you must hold it');
+ const freed=settleEscapeState(choked.state,near.id,choked.foe.conditions.find(c=>c.name==='Grabbed')!,'success',{encounter:field,tileMap:ground()},{skill:'athletics',creatureId:bear.id});
+ assert.ok(!of(freed,near.id).conditions.some(c=>c.name==='Strangled'),'until it Escapes');
+}
+
+// Incredible Improvisation: +4, once a day, waiting for a check in an untrained skill.
+{
+ const wit=hero('Human','Skilled Human',['Incredible Improvisation'],{level:9,skills:{intimidation:12,athletics:20},skillRanks:{intimidation:0,athletics:4}} as never),near={...brute,x:4,y:3} as Combatant;
+ const inspired=did(feat([wit,near],'Incredible Improvisation'));
+ assert.deepEqual([inspired.pc.actionsRemaining,inspired.pc.reactionAvailable],[3,true]);
+ const scare=(a:Combatant)=>planSocialCheck([a,near],a,near,'demoralize',{},on(ground()).strike)!.modifier;
+ assert.equal(scare(inspired.pc)-scare(wit),4);
+ const act=(a:Combatant,actionId:string)=>did(play([a,near],{id:'c',actorId:a.id,actionId,targetIds:[near.id]},on(ground()),[.5])).pc;
+ const waits=(a:Combatant)=>a.conditions.some(c=>c.name==='Brilliant Improvisation');
+ const tripped=act(inspired.pc,'basic:trip');
+ assert.ok(waits(tripped),'a trained check does not use it up');
+ assert.ok(!waits(act(tripped,'basic:demoralize')),'spent on the untrained one');
+ assert.ok(!feat([{...inspired.pc,conditions:[]} as Combatant,near],'Incredible Improvisation').ok,'once per day');
+ assert.ok(!feat([{...wit,skillRanks:{intimidation:2,athletics:4}} as Combatant,near],'Incredible Improvisation').ok,'only for someone untrained in something');
+}
+
+// Agonizing Rebuke: mental damage as each of its turns starts, while it is frightened and near.
+{
+ const hob=hero('Hobgoblin','Elfbane Hobgoblin',['Agonizing Rebuke'],{initiative:20} as never),near={...brute,x:4,y:3,initiative:10} as Combatant;
+ const shouted=did(play([hob,near],{id:'d',actorId:hob.id,actionId:'basic:demoralize',targetIds:[near.id]},on(ground()),[d20(19)]));
+ const marked=(c:Combatant)=>c.conditions.filter(k=>k.name==='Agonizing Rebuke').map(k=>k.damageFormula);
+ assert.deepEqual(marked(shouted.foe),['1d4']);
+ const turn=(state:readonly Combatant[])=>{
+  const g={turnOwnerId:hob.id,round:1,encounterId:'field',encounterStartSeconds:600,sizeGeometry:{encounter:field,tileMap:ground()},auraGeometry:{encounter:field,tileMap:ground()}};
+  const r=executeEndTurn(initialCombatantSnapshot([...state]),endTurnRequest('t',hob.id),g as never,0,{next:()=>.99});
+  assert.equal(r.status,'completed');
+  return of(r.snapshot.state,near.id);
+ };
+ assert.equal(near.currentHp-turn(shouted.state).currentHp,4);
+ const away=turn(shouted.state.map(c=>c.id===near.id?{...c,x:11,y:11}:c));
+ assert.deepEqual([near.currentHp-away.currentHp,marked(away)],[0,[]],'it ends beyond 30 feet');
+ assert.deepEqual(marked(of(clearCombatConditions(shouted.state,near.id,['Frightened']),near.id)),[],'and with the fear');
+ const expert={...hob,skillRanks:{intimidation:8}} as Combatant;
+ assert.deepEqual(marked(did(play([expert,near],{id:'d',actorId:hob.id,actionId:'basic:demoralize',targetIds:[near.id]},on(ground()),[d20(19)])).foe),['3d4']);
 }

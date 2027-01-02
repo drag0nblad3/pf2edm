@@ -5,7 +5,7 @@ import { attackMisfortune, spendAttackMisfortune } from '../combat/attackMisfort
 import { TOME_ADEPT, ownsTomeAdept } from './implementAdept';
 import { ZEALOUS_RUSH, zealousRushStrideFt } from './vitalityRiders';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
-import { COMMUNITY_KNOWLEDGE, NANITE_SURGE, skillSurgeIssue, spendSkillSurge, type SkillSurgeId } from './skillSurge';
+import { COMMUNITY_KNOWLEDGE, INCREDIBLE_IMPROVISATION, NANITE_SURGE, surgeDetail, skillSurgeIssue, spendSkillSurge, type SkillSurgeId } from './skillSurge';
 import { KEEP_UP_APPEARANCES, foolObservers } from './keptAppearances';
 import { THEORETICAL_ACUMEN, spendAcumen } from './theoreticalAcumen';
 import { consumeSkillGuidance } from '../../playerRules';
@@ -303,12 +303,12 @@ const castMending: Behaviour = {
   },
 };
 const surgeClock = (r: Run) => ({ encounterId: r.g.encounter.id, round: r.g.round ?? 1, ...(r.g.nowSeconds !== undefined ? { nowSeconds: r.g.nowSeconds } : {}) });
-/** +2 to the owner's next skill check this turn. */
+/** A bonus to the owner's next skill check this turn. */
 const skillSurge = (id: SkillSurgeId): Behaviour => ({
   run(r) {
     const issue = r.g.turnOwnerId !== r.actor.id ? `${r.spec.name} is used on your own turn here` : skillSurgeIssue(r.actor, id, surgeClock(r));
     need(!issue, issue ?? '');
-    r.note({ detail: 'Your next skill check this turn gains a +2 status bonus' });
+    r.note({ detail: surgeDetail(id) });
     return patch(r.state, r.actor.id, (c) => spendSkillSurge(c, id, surgeClock(r)));
   },
 });
@@ -1101,6 +1101,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   },
   [NANITE_SURGE]: skillSurge(NANITE_SURGE),
   [COMMUNITY_KNOWLEDGE]: skillSurge(COMMUNITY_KNOWLEDGE),
+  [INCREDIBLE_IMPROVISATION]: skillSurge(INCREDIBLE_IMPROVISATION),
   [BOUNCE_BOOST]: {
     run(r) {
       const target = targetOf(r);

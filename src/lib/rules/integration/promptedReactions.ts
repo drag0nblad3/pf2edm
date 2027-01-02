@@ -37,6 +37,7 @@ const WHEN:Record<string,string>={
  'feats:KYTSvAEqK7KAyVwi':'an animal, beast, elemental, fey, fungus or plant attacks you', // Hunter's Defense
  'feats:H95Gh2nKUp9NKFuR':'an attack against you needs a flat check for dim light or darkness', // Shadow Blending
  'feats:6ZM8ZtLa4wwkrVJE':'a melee Strike hits you', // Spray Ink
+ 'feats:znRoE8wJCHGWpgTA':'a melee Strike hits you', // Hallucinogenic Ink
  'feats:FHK4ZEl8SkGOpKdF':'a Strike would hit you', // Mirror-Risen
  'feats:TtlbpGchHOoWc4HN':'a Strike critically hits you', // Collapse
  'feats:Bi79QIvSE9JxJGkp':'a creature within 30 feet attacks you while you stand in light', // Reflective Defense

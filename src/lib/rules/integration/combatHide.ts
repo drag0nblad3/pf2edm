@@ -3,7 +3,7 @@ import {creatureCoverBonus} from '../combat/defensiveGeometry';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {selectedTerrainShelter} from '../combat/terrainStalker';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
-import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
+import {effectiveCombatSkillRank,untrainedIn} from './temporaryMutagenSkills';
 import {waterSenseReaches} from './impreciseWaterSense';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
@@ -71,7 +71,7 @@ export function resolveCombatHide(state:readonly Combatant[],actor:Combatant,she
   conditions=setDetectionFor(conditions,observer.id,hideOutcome(detectionFor(conditions,observer.id),degree),foeIds);
   return {observer,natural,modifier,total,dc,degree};
  });
- if(fixed===undefined&&checks.length)conditions=consumeSkillGuidance(conditions);
+ if(fixed===undefined&&checks.length)conditions=consumeSkillGuidance(conditions,untrainedIn(actor,'stealth'));
  return {conditions,checks,hiddenFrom:observers.filter(o=>detectionFor(conditions,o.id)!=='observed').length};
 }
 

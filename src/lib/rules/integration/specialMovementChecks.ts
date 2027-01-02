@@ -1,3 +1,4 @@
+import {untrainedIn} from './temporaryMutagenSkills';
 import type {SkillKey} from '../../../types/pf2e';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {terrainStalkerSneak} from '../combat/terrainStalker';
@@ -86,7 +87,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const native=climb?applyDegreeAdjustments(heritageAthleticsDegree(actor,'climb',rolled),ropeRunnerDegreeAdjustments(actor,action,selected.skill)).degree:rolled;
  const degree=fixed?native:ownedSkillDegree(actor,selected.skill as SkillKey,action,rolled,native,foe);
  const id='step-check:'+index;
- const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
+ const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,untrained:untrainedIn(actor,selected.skill),...(tumble?{targetId:foe!.id}:{})});
  const resolved=result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
  return climb?{...resolved,budgetFt:climbMovementAllowance(onStone?{...actor,climbRoute:'natural-stone'}:actor,speed,degree)}:tumble?{...resolved,tumbleTerrainWaived:scamperUnderfoot(actor)||degree==='criticalSuccess'&&selected.skill==='acrobatics'&&!!ownedArchetypeGrant(actor,'acrobat')}:resolved;
 }
@@ -117,7 +118,7 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const now=geometry.strike?.nowSeconds??geometry.nowSeconds,requested=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,now).get(tileKey(to.x,to.y));
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,now,movementPenaltyFt);
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree,now,movementPenaltyFt)):undefined;
- const changes=[mutation(i,'jump-check','movement.skill-result',{degree,assured,swash:false})];
+ const changes=[mutation(i,'jump-check','movement.skill-result',{degree,assured,swash:false,untrained:untrainedIn(actor,selected.skill)})];
  const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:mode==='quick_jump'?'Quick Jump · Long Jump':'Long Jump',skill:selected.skill,degree,total,dc,natural,assured,landingFt:landing?.cell.cost??0})];
  const prone=degree==='criticalFailure'?[mutation(i,'jump-prone','movement.landing-prone',{})]:[];
  // The boost stays until the landing is settled: it is what lets the jump reach that far.
@@ -167,7 +168,7 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
    if(change.type==='movement.skill-result'){
      if(!['success','criticalSuccess','failure','criticalFailure'].includes(String(d.degree)))throw Error('Invalid movement degree');
      const degree=d.degree as DegreeOfSuccess;
-     let next={...c,conditions:d.assured===true?c.conditions:consumeSkillGuidance(c.conditions)};
+     let next={...c,conditions:d.assured===true?c.conditions:consumeSkillGuidance(c.conditions,d.untrained===true)};
      if(d.swash===true)next={...next,conditions:panacheAfterBravado(next.conditions,degree,next.id)};
      if(typeof d.targetId==='string'){
        if(d.assured!==true)next={...next,conditions:consumeRecallSubjectCheck(next,d.targetId)};
@@ -182,7 +183,7 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
        if(!row||Array.isArray(row)||typeof row!=='object'||typeof row.observerId!=='string'||!d.observerIds.includes(row.observerId)||!['observed','hidden','undetected'].includes(String(row.next)))throw Error('Invalid observer outcome');
        conditions=setDetectionFor(conditions,row.observerId,row.next as 'observed'|'hidden'|'undetected',d.observerIds as string[]);
      }
-     return {...c,conditions:d.assured===false&&d.rows.length?consumeSkillGuidance(conditions):conditions};
+     return {...c,conditions:d.assured===false&&d.rows.length?consumeSkillGuidance(conditions,untrainedIn(c,'stealth')):conditions};
    }
    throw Error('Unknown movement check mutation');
  });

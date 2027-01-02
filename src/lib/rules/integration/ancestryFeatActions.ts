@@ -16,7 +16,8 @@ import {checkCreatureLine,computeSquareLightLevel,getTargetVisibilityState} from
 import {heldBy} from './conditionDependencies';
 import {isShieldBroken} from '../combat/armorClass';
 import {maneuverDefenseDC,resolveCombatSkillCheck,resolveEffectiveSave,resolveRolledEffectSave,resolveTargetedCombatSkillCheck} from '../combat/statistics';
-import {athleticsTargetSizeAllowed,tripOutcome} from '../combat/athleticsManeuvers';
+import {roundUseIssue,spendRoundUse} from './abilityResources';
+import {heldByGrappler,athleticsTargetSizeAllowed,tripOutcome} from '../combat/athleticsManeuvers';
 import {evaluateCheckDegree,randomFromRoll} from '../resolution/checks';
 import {refreshScopedEffect,hasScopedEffect} from '../effects/sourceScopedEffects';
 import {applyCombatDamage} from './combatDamage';
@@ -602,6 +603,20 @@ const treacherousEarth:SkillFeatAction={
  },
 };
 
+/** Stranglehold (feats:mOWtfL7lhW9XpdBN): once a round, choke a creature you hold. No roll, but it is an attack. */
+const STRANGLEHOLD='feats:mOWtfL7lhW9XpdBN';
+const stranglehold:SkillFeatAction={run(r){
+ const t=r.target!,hold=heldByGrappler(t,r.actor.id)[0],amount=2*(r.actor.playerAttributes?.str??0);
+ if(!owns(r.actor,STRANGLEHOLD))return 'Stranglehold is not acquired';
+ if(!hold)return 'You must have the target Grabbed or Restrained';
+ const issue=roundUseIssue(r.actor,STRANGLEHOLD,clock(r.g));
+ if(issue)return 'Stranglehold is usable once per round';
+ r.note({detail:amount>0?amount+' bludgeoning damage, and it can barely speak until your next turn or until it Escapes':'It can barely speak until your next turn or until it Escapes',targetId:t.id});
+ const paid=patch(r.state,r.actor.id,c=>({...spendRoundUse(c,STRANGLEHOLD,clock(r.g)),attacksThisTurn:(c.attacksThisTurn??0)+1}));
+ const choked=settleCombatConditionGrants(paid,t.id,[{name:'Strangled',sourceId:r.actor.id,applicationId:STRANGLEHOLD,expiresWhileCondition:hold.name,durationRounds:1,expiresOnId:r.actor.id,expiresAt:'start'}]);
+ return amount<=0?choked:applyCombatDamage(choked,{targetId:t.id,rawDamage:amount,damageType:'bludgeoning',isCrit:false,extra:{attackerId:r.actor.id,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},r.g.turnOwnerId??r.actor.id,r.roll).state;
+}};
+
 export const ANCESTRY_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [JINX.id]:jinx,
  [TOXIN.id]:tailToxin,
@@ -639,6 +654,7 @@ export const ANCESTRY_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [TOWERING_PRESENCE]:toweringPresence,
  [MUTATE_WEAPON]:mutateWeapon,
  [WELL_ARMED]:wellArmed,
+ [STRANGLEHOLD]:stranglehold,
 };
 /** Chameleon Gnome: the map around a fight is one setting, so the colors fit until it ends or they are changed. */
 export const CHAMELEON=heritageRow('heritages:XeXWsvcWU3Zaj5WC');
