@@ -8,6 +8,8 @@ import { isDniCompendiumFeat, isDniCompendiumSpell, isDniFeat } from './compendi
 import { listCompendiumFeats, listCompendiumSpells, lookupCompendiumFeat, lookupCompendiumSpell, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from './rulesFilter';
+import { DEVOUT_BLESSING_ID } from './rules/progression/champion';
+import { applyDevoutBlessing, devoutBlessingOptions } from './campaigns/championBlessingAdvancement';
 import { advanceVerifiedCasterRank } from './characterSheetPresentation';
 import { createFamiliar } from './pf2eCompanions';
 import { projectNamedLoreRankFloor, loreIdentity } from './rules/exploration/skillTrainingFeats';
@@ -564,6 +566,7 @@ function applyChoiceDedication(pc: CharacterSheet, feat: CompendiumFeat, record:
 export function reviewedDomainInnateChoice(feat: CompendiumFeat): boolean {
   if (isDniCompendiumFeat(feat)) return false;
   if (reviewedDomainInnateChoiceDedication(feat)) return true;
+  if (feat.sourceId === DEVOUT_BLESSING_ID) return true;
   if (feat.l !== 4) return false;
   if (reviewedExistingLevelFourChoice(feat) || reviewedClassDedicationL4Choice(feat)) return true;
   return DOMAIN_FEAT_SPECS.some((s) => s.id === feat.sourceId && s.name === feat.n) ||
@@ -606,6 +609,7 @@ function oreadLevelOneOptions(pc: CharacterSheet): CompendiumFeat[] {
 
 export function domainInnateFollowupOptions(pc: CharacterSheet, feat: CompendiumFeat): { options: string[]; allowNewLore: boolean } | undefined {
   if (!reviewedDomainInnateChoice(feat) || pc.source !== 'builder' || pc.level < feat.l) return;
+  if (feat.sourceId === DEVOUT_BLESSING_ID) return { options: devoutBlessingOptions(pc), allowNewLore: false };
   if (reviewedExistingLevelFourChoice(feat)) return existingLevelFourChoiceOptions(pc, feat);
   if (reviewedClassDedicationL4Choice(feat)) return classDedicationL4ChoiceOptions(pc, feat);
 
@@ -731,6 +735,7 @@ export function applyDomainInnateChoice(pc: CharacterSheet, feat: CompendiumFeat
   if (!valid) return;
 
   if (reviewedDomainInnateChoiceDedication(feat)) return applyChoiceDedication(pc, feat, record);
+  if (feat.sourceId === DEVOUT_BLESSING_ID) return applyDevoutBlessing(pc, record);
   if (reviewedExistingLevelFourChoice(feat)) return applyExistingLevelFourChoice(before, pc, feat, record);
   if (reviewedClassDedicationL4Choice(feat)) return applyClassDedicationL4Choice(before, pc, feat, record);
 

@@ -158,3 +158,10 @@ User-directed: enemies should use skill actions, and fixed "level + N" Athletics
 - A choice that the book leaves to the player is asked for (`backgroundIssue`), never filled in. A choice that it gives to the GM (Haunted's skill, Amnesiac's third boost) is the player's in the builder, which says so.
 - Pathfinder Hopeful still takes any boost, though its source says Constitution or Intelligence: the recommended drafts rely on it.
 - Still the GM's to play: the Haunted entity's offer of +1 and its fear, and what Royalty's influence achieves. Fey's Fortune does not reach puzzles, story contests, Live DM scenes or class feats that roll their own skill check.
+
+## 2027-01-02 — Ancestry disguises, divination and object tricks are DNI
+
+User-directed, from the possible DNI batch of [the ancestry priority list](ANCESTRY_PRIORITY.md). 27 ancestry feats of level 5 and 9 joined `content-dni.json`.
+
+- **Still to build:** No Evidence, Cunning Hair, Hefting Shadow, Big Mouth, Solidarity, and Demolitionist, which must also work against walls.
+- **Built without their disguise or food clause:** False Priest Form (cantrips, Recall Knowledge), Shore Gift (land Speed) and Azarketi Purification (saves against poison).

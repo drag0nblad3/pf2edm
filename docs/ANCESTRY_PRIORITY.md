@@ -91,7 +91,7 @@ Entries: Guiding Luck; Luck of the Clowder; Luckless; Extraplanar Cloud; Wind Go
 
 ### Batch 3: Innate spells the player picks
 Once-a-day spells with a choice or a changed effect. Only spells that play count.
-Entries: Evolved Spellhorn; Dracomancer; Core Attunement; Speaker's Defense; Spiritual Echo; Anarchic Arcana; Mask of Power; Forge-Blessed Dwarf; Terrorize; Mocking Invisibility; Ferocious Gust; Build the First Walls; Dragon Prince
+Entries: Evolved Spellhorn; Dracomancer; Core Attunement; Speaker's Defense; Spiritual Echo; Anarchic Arcana; Mask of Power; Forge-Blessed Dwarf; Terrorize; Mocking Invisibility; Ferocious Gust; Build the First Walls; Dragon Prince; False Priest Form
 
 ### Batch 4: A second heritage, feat or skill
 Builder choices that reuse grants the builder already knows.
@@ -117,7 +117,7 @@ Entries: Shame the Sin; Demon Hunter; Glory and Valor!; Blood and Spirit; Goblin
 
 ### Batch 10: Hiding and scouting
 Hiding without cover in some terrain, scouting while avoiding notice, and answers to finding or losing a foe.
-Entries: Wary Skulker; Ambush Hunter; Pack Stalker; Predator's Growl; Fox Trick; Camouflage Tripkee; Unseen Lizardfolk; Woodstalker Lizardfolk
+Entries: Wary Skulker; Ambush Hunter; Pack Stalker; Predator's Growl; Fox Trick; Camouflage Tripkee; Unseen Lizardfolk; Woodstalker Lizardfolk; No Evidence
 
 ### Batch 11: Aiding
 Entries: Group Aid; Inspire Imitation; Fierce Competitor
@@ -139,13 +139,13 @@ Entries: Call to Battle; Healer's Halo; Absorb Strength; Right-Hand Blood; Nouri
 
 ### Batch 16: Cancelling or blunting an effect
 Counteract checks and extra saves against what is landing or already there.
-Entries: Resilient Physiology; Eat Fortune; Absorb Toxin; Consume Magic; Arcane Safeguards; Kneel for No God; Defiance Unto Death; Coral Detoxification
+Entries: Resilient Physiology; Eat Fortune; Absorb Toxin; Consume Magic; Arcane Safeguards; Kneel for No God; Defiance Unto Death; Coral Detoxification; Azarketi Purification
 
 ### Batch 17: Venom on weapons
 Entries: Venomous Anadi; Disorienting Venom; Keen-Venom Vishkanya; Debilitating Venom; Moderate Enhance Venom; Swift Application; Restoring Blood; Envenom Strike; Venom Gulp
 
 ### Batch 18: Animal, hybrid and larger shapes
-Entries: Vulpine Scamper; Hybrid Form; Hybrid Shape; Bold Defiance; Unleash Yaoguai Might; Four-Armed Aspect; Fickle Form; Shifting Skeleton
+Entries: Vulpine Scamper; Hybrid Form; Hybrid Shape; Bold Defiance; Unleash Yaoguai Might; Four-Armed Aspect; Fickle Form; Shifting Skeleton; Shore Gift
 
 ### Batch 19: Companions and minions
 Entries: Undead Companion; Fell Rider; Bond Companion; Spark of Independence
@@ -154,6 +154,6 @@ Entries: Undead Companion; Fell Rider; Bond Companion; Spark of Independence
 Lowest, because climbing and swimming are deprioritized (user, 2026-12-26).
 Entries: Frog Geyser; Submerged Stillness; Mud Boat's Passage; Lotus Leshy; Shadow of the Sailor; Steam Spell; Steal for the Depths; Pelagic Merfolk; Drag Down; Riptide; Marine Ally; Swimming Charge; Coerce the Current; Riptide Mount; Growing Eel Friend; Moray Eel Mount
 
-### Batch 21: Possible DNI, awaiting the user
-Disguises, divination, objects and life outside a fight, or spells that are already DNI. Do not build these, and do not record them as DNI until the user confirms.
-Entries: Brightness Seeker; Sense Thoughts; Grandmother's Wisdom; Stonewalker; One With the Earth; Mirror Refuge; Guarded Thoughts; Witness of Earth; Devil in Plain Sight; Shifting Faces; Many Guises (Kitsune); Myriad Forms; Many Faces; False Priest Form; Among Humanity; Forever Among Humanity; Accomplished Shapechanger; Unyielding Disguise; Friendform; Shore Gift; Rat Form; Internal Respirator; Inner Breath; Plague Sniffer; Gnaw; Demolitionist; Miraculous Repair; Solidarity; Cunning Hair; Hefting Shadow; Sculpt Shadows; Big Mouth; Dangle; Dangle (Vanara); No Evidence; Azarketi Purification
+### Batch 21: Objects, walls and carrying
+Kept by the user on 2027-01-02, when the rest of the possible DNI feats became DNI. Demolitionist must also work against walls. Solidarity mends objects, and a familiar for someone with Minuscule Mentee.
+Entries: Demolitionist; Hefting Shadow; Big Mouth; Cunning Hair; Solidarity
