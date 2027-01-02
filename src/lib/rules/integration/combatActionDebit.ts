@@ -1,3 +1,4 @@
+import {mountsInPassing} from './ridingOrders';
 import {characterPair} from '../combat/mountedPair';
 import {closeMovementJunction} from './kineticistJunctions';
 import {noteCast} from './recentCasts';
@@ -39,6 +40,7 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  if(!owner)return null;
  if(cost===1&&(kind==='strike'||kind==='basic:strike')&&actor.chargeStrike&&actor.chargeStrike===actor.mountedOnId&&
     state.some(c=>c.id===actor.chargeStrike&&c.mountedRiderId===actor.id&&c.chargeStrides))cost=0;
+ if(cost===1&&kind==='basic:mount'&&mountsInPassing(actor)&&!actor.mountedOnId)cost=0;
  const warped=cost===1&&isWarpedMove(actor,kind);
  if(warped)cost=0;
  const offered=cost===1?giftPaying(actor,kind):undefined,gift=offered===PACK_STRIKE&&!packFoes(state,actor).length?undefined:offered;

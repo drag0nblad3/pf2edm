@@ -1,3 +1,4 @@
+import {cavalierBannerModifiers} from './ridingOrders';
 import {ownsImplementAdept,regaliaBearers} from './implementAdept';
 import {withAuras} from './combatReadProjection';
 import {hasCondition} from '../combat/conditionState';
@@ -39,5 +40,5 @@ export function auraSaveModifiers(state:readonly Combatant[],recipient:Combatant
  const helps=against.has('fear')&&hasCondition(lit,'Marshal Aura')||against.has('mental')&&hasCondition(lit,'Inspiring Marshal Aura');
  const regalia=(against.has('fear')||against.has('mental'))&&regaliaBearers(state,recipient,(a,feet)=>creatureDistanceFt(a,recipient)<=feet&&!checkCreatureLine(recipient,a,g.tileMap).blocked&&getTargetVisibilityState(recipient,a,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state!=='hidden')
   .some(a=>against.has('fear')||ownsImplementAdept(a,'regalia'));
- return [...bannerFearModifiers(state,recipient,save,traits,g),...(regalia?[{source:'Regalia aura',type:'status' as const,value:1}]:[]),...(helps?[{source:'Marshal Aura',type:'status' as const,value:1}]:[])];
+ return [...bannerFearModifiers(state,recipient,save,traits,g),...(regalia?[{source:'Regalia aura',type:'status' as const,value:1}]:[]),...(helps?[{source:'Marshal Aura',type:'status' as const,value:1}]:[]),...(save==='will'&&against.has('fear')?cavalierBannerModifiers(state,recipient):[])];
 }

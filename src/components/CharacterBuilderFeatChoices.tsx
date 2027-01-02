@@ -1,6 +1,7 @@
 import { createdCasterClassFeatChoices, createdCasterClassFeatOptions } from '../lib/archetypeBasicClassFeats';
 import { commanderExpansionOptions, TACTICAL_EXPANSION } from '../lib/commanderTactics';
 import { esotericSpellOptions } from '../lib/archetypeDomainInnateFollowups';
+import { createdPsiOptions } from '../lib/rules/spellcasting/archetypePsychic';
 import { createdBlessingOptions } from '../lib/campaigns/championBlessingAdvancement';
 import { createdDevotionOptions } from '../lib/archetypeLevelFourExistingGrants';
 import { supportMark } from '../lib/optionSupport';
@@ -169,6 +170,16 @@ function ArchetypeFeatChoices({context}:{context:CharacterBuilderViewContext}){
                     value={livePreview.feats.find(f=>f.name==='Devout Magic')?.extra ?? ''}
                     onChange={e=>{const option=e.target.value;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,'Devout Magic':{option}}}));}}>
                     {createdDevotionOptions(livePreview).map(name=><option key={name} value={name}>{supportMark('spell',name)}{name}</option>)}
+                  </select>
+                </label>
+              )}
+              {createdPsiOptions(livePreview).length > 0 && (
+                <label className="block text-xs text-[#E5B85C]">
+                  Psi Development — second psi cantrip
+                  <select className="w-full px-3 py-2 mt-1 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                    value={livePreview.feats.find(f=>f.name==='Psi Development')?.extra ?? ''}
+                    onChange={e=>{const option=e.target.value;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,'Psi Development':{option}}}));}}>
+                    {createdPsiOptions(livePreview).map(name=><option key={name} value={name}>{supportMark('spell',name)}{name}</option>)}
                   </select>
                 </label>
               )}

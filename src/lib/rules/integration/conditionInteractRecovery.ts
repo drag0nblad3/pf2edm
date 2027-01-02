@@ -27,7 +27,7 @@ export function conditionInteractGrantValid(c:ConditionInstance):boolean{
  const unconditional=c.interactRecovery==='self'&&(validEquipmentInterference(c)||c.name==='Persistent Damage'&&c.damageType==='bleed'&&c.persistentRecoveryInteract==='pending'&&c.conditionSpeedPenaltyFt===-5||['Blinded','Dazzled'].includes(c.name)||c.name==='Immobilized'&&!c.escapeBound||c.name==='Clumsy'&&c.value===1&&!!c.sourceId&&c.applicationId==='dirty-trick:'+c.sourceId);
  const checked=c.interactRecovery==='self-athletics'&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&(
  c.name==='Clumsy'&&Number.isSafeInteger(c.value)&&c.value!>0||
- c.name==='Immobilized'&&c.spellDC===10&&c.applicationId?.startsWith('kineticist:wood-roots:')===true);
+ c.name==='Immobilized'&&c.spellDC===10&&['kineticist:wood-roots:','pinned-missile:'].some(p=>c.applicationId?.startsWith(p)));
  return (unconditional||checked||lodgedProjectileGrantValid(c))&&
  typeof c.sourceId==='string'&&!!c.sourceId&&typeof c.applicationId==='string'&&!!c.applicationId&&
  !c.affliction&&!c.afflictionGrant&&!isElapsedRecoveryLocked(c);

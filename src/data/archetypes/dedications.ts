@@ -38,6 +38,8 @@ export type DedicationSkillGrant =
   | { kind: 'trainOrExpertOneOf'; options: SkillKey[]; preferUntrained?: boolean };
 
 export interface DedicationOption {
+  /** The cantrips this option offers, when they are not the tradition's. */
+  cantrips?: readonly string[];
   name: string;
   /** Skills an option grants through a `trainOption` skill benefit. Empty means you name it. */
   skills?: SkillKey[];
@@ -397,7 +399,15 @@ export const DEDICATIONS: DedicationDefinition[] = [
     summary: 'One psi cantrip from a conscious mind (Intelligence or Charisma); trained in Occultism.',
     skills: [{ kind: 'train', skill: 'occultism' }],
     spellcasting: { tradition: 'occult', castingType: 'spontaneous', ability: ['int', 'cha'], cantripsKnown: 1 },
-    option: { label: 'Conscious mind', choices: opt(['The Distant Grasp', 'The Infinite Eye', 'The Oscillating Wave', 'The Silent Whisper', 'The Tangible Dream', 'The Unbound Step']) },
+    // The standard psi cantrips of each mind; its unique one waits for Psi Development.
+    option: { label: 'Conscious mind', choices: [
+      { name: 'The Distant Grasp', cantrips: ['Telekinetic Hand', 'Telekinetic Projectile'] },
+      { name: 'The Infinite Eye', cantrips: ['Detect Magic', 'Guidance'] },
+      { name: 'The Oscillating Wave', cantrips: ['Frostbite', 'Ignition'] },
+      { name: 'The Silent Whisper', cantrips: ['Daze', 'Message'] },
+      { name: 'The Tangible Dream', cantrips: ['Figment', 'Shield'] },
+      { name: 'The Unbound Step', cantrips: ['Phase Bolt', 'Warp Step'] },
+    ] },
   },
   {
     name: 'Ranger Dedication', foundryId: 'R00qiDE5pBctgtyU', source: PC1, level: 2, group: 'class', className: 'Ranger',

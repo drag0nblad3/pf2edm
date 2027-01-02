@@ -264,6 +264,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         if(image&&creatureDistanceFt(nextActor,{...c,...image})<creatureDistanceFt(nextActor,c))c=actFromReflection(c);
         if(c.side!=='pc')return c.id===nextActor.id&&c.lastRideFt?{...c,lastRideFt:0}:c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,chargeStrike:undefined});
+        // Vaulting Gallop's leaps end with the turn.
+        if(c.barrelsThroughIds&&endingUnitIds.has(c.masterCombatantId??c.id)){const {barrelsThroughIds:_,...landed}=c;c=landed;}
         c=reconcilePsychicUnconscious(c);
         if(c.id===nextActor.id)c=stalkPrey(c,recoveredState);
         if(c.id===nextActor.id)c=startPsychicTurn(c.lastRideFt?{...c,lastRideFt:0}:c);

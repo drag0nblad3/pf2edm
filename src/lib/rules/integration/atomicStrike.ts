@@ -17,6 +17,7 @@ import {misfireChange} from './weaponMisfire';
 import {attackMisfortune} from '../combat/attackMisfortune';
 import {jinxedAttackChange,jinxedAttackEvent} from './jinxedAttack';
 import {fakeOutMark} from './attackAid';
+import {CROSSBOW_TERROR,marksCrossbowHit} from './gunslingerReloadDemoralize';
 import {activeClassStance,stanceCriticalConditions} from '../../earlyClassFeatures';
 import {swordAndPistolOpening} from './feintAttackEffects';
 import {nextAttackHelp,nextAttackModifiers} from '../combat/nextAttack';
@@ -586,6 +587,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(!hit&&plan.misfires){const c=misfireChange(instance.id+':misfire',attacker.id,original,roll);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);
   events.push({...event(instance,'check.after',targetId,{kind:'class-feat',label:c.source.name,detail:original.name+' misfires and is jammed.'+(c.data.damage?' The bomb deals '+c.data.damage+' '+c.data.damageType+' damage to '+attacker.name+'.':'')}),id:c.id});}
  if(hit){const opening=alternatingStrikeOpening(attacker,original,geometry.turnOwnerId);if(opening){const c:StateChange={id:instance.id+':alternating-opening',type:'strike.condition',entityId:targetId,source:cuttingHeavenSource,data:{condition:json(opening)}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}}
+ if(hit&&marksCrossbowHit(attacker,original)){const c:StateChange={id:instance.id+':crossbow-hit',type:'strike.turn-source-use',entityId:attacker.id,source:{id:CROSSBOW_TERROR,kind:'feat',name:'Crossbow Terror'},data:{}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  if(hit){const mark=fakeOutMark(attacker,targetId,original);if(mark)append('strike.condition',attacker.id,{condition:json(mark)});}
  // An applied injury poison is wasted on a critical failure; a failure keeps it.
  if(check.degree==='criticalFailure'&&attacker.side==='pc'&&original.appliedPoison){const c=poisonSpentChange(instance.id+':poison-spent',attacker.id,original.id,original.appliedPoison.equipmentId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
@@ -713,7 +715,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    // A merciful weapon's wielder may give up the specialization effect for the rune's.
    const declined=plan.criticalChoice?.effect==='merciful'&&weaponRuneGrants(weapon,'merciful'),special=critical&&!declined;
    const ownSpecialization=special&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard),hasCritSpec=ownSpecialization||special&&plan.grantedCriticalSpecialization===true;
-   const specialization=special?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard,hasCritSpec&&!ownSpecialization):undefined;
+   const specialization=special?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard,hasCritSpec&&!ownSpecialization,geometry.tileMap):undefined;
    const liveAttacker=working.find(c=>c.id===attacker.id)??attacker,liveTarget=working.find(c=>c.id===targetId)??target;
    const criticalFollowup=hasCritSpec?planCriticalFollowup(working,liveAttacker,liveTarget,weapon,plan.natural+plan.bonus,damage.diceRolled,plan.criticalChoice,geometry):undefined;
    if(specialization?.save){
