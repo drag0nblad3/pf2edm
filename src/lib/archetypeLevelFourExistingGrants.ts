@@ -7,7 +7,7 @@ import {lookupCompendiumFeat, normalizeRulesName, type CompendiumFeat } from './
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { canonicalFeatName } from './rulesFilter';
 import { advanceVerifiedCasterRank } from './characterSheetPresentation';
-import { ANIMAL_COMPANION_PRESETS, createAnimalCompanion } from './pf2eCompanions';
+import { ANIMAL_COMPANION_PRESETS, createAnimalCompanion, hasMatureCompanionFeat } from './pf2eCompanions';
 import { getClassWeaponRank } from './pf2eClassProgression';
 import { mundaneWeaponProfile } from './inventoryWeapon';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -501,10 +501,11 @@ export function applyExistingLevelFourChoice(before: CharacterSheet, pc: Charact
     const animalCount = (before.companions ?? []).filter((c) => c.kind === 'animal_companion').length;
     if (animalCount >= 4) return;
     const id = `${pc.id}:${feat.sourceId}:${record.extra}:${animalCount}`;
-    const animal = createAnimalCompanion(record.extra, pc.level, { isMature: false });
+    const animal = createAnimalCompanion(record.extra, pc.level, { isMature: hasMatureCompanionFeat(pc.feats, pc.level) });
+    // The newcomer waits nearby until it is called.
     return {
       ...pc,
-      companions: [...(pc.companions ?? []), { ...animal, id }],
+      companions: [...(pc.companions ?? []), { ...animal, id, stabled: animalCount > 0 || undefined }],
     };
   }
 

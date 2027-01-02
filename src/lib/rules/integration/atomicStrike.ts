@@ -1,3 +1,4 @@
+import {bestialProtection,packStrikeIssue} from './beastmasterFeats';
 import {ownedAttackMapCandidates} from '../imports/ownedCheckRules';
 import {attackResponseModifiers} from './attackResponseSpells';
 import {alternatingStrikeOpening,cuttingHeavenSource} from './handwrapsRunes';
@@ -196,6 +197,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  state=projectStrikeState(state,geometry.tileMap);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||((a.side==='enemy')===(t.side==='enemy'))!==(strikeVariant(actionId)?.snapsAllyOut===true))return ['Invalid hostile target or weapon'];
+ {const pack=mode==='ordinary'?packStrikeIssue(state,a,t.id,w):undefined;if(pack)return [pack];}
  if(isDispersedSwarm(a))return ['A dispersed swarm eidolon cannot make Strikes'];
  if(npcPocketGrip(a)&&!weaponHeld(a,w))return ['Draw the owned weapon before Striking'];
  {const interior=internalStrikeIssue(a,t,w);if(interior)return [interior];}
@@ -339,6 +341,9 @@ export function resolvePilotStrike(
  if(issues.length)throw Error(issues.join('; '));
  const prelude=instance.actionId===GORILLA_POUND?settleMonkPrelude(state,instance,targetId,'demoralize',random):undefined;
  if(prelude)for(const change of prelude.changes)state=applyStrikeChange(state,change,undefined,undefined,geometry);
+ // Fear strikes before the roll, which it makes worse.
+ const cowed:StateChange|undefined=bestialProtection(state,instance.actorId,targetId)?{id:instance.id+':bestial-protection',type:'strike.condition',entityId:instance.actorId,source:{id:'feats:bHHBEVmrY61MIgsP',kind:'feat',name:'Bestial Protection'},data:{condition:json({name:'Frightened',value:1,sourceId:targetId})}}:undefined;
+ if(cowed)state=applyStrikeChange(state,cowed,undefined,undefined,geometry);
  const readState=projectStrikeState(state,geometry.tileMap);
  const attacker=readState.find(c=>c.id===instance.actorId)!,target=readState.find(c=>c.id===targetId)!,physical=attacker.weapons.find(w=>w.id===weaponId)!,weapon=variantRangedWeapon(instance.actionId,physical);
  if(options.damageTypeChoice!==undefined&&(mode!=='ordinary'||instance.actionId!==STRIKE||attacker.side!=='pc'||!versatileStrikeDamageType(weapon,options.damageTypeChoice)))throw Error('Invalid Strike damage type choice');
@@ -348,7 +353,8 @@ export function resolvePilotStrike(
  if(options.pressMove!==undefined&&!chosenPress)throw Error('Invalid press movement choice');
  const effectClock=combatEffectClock(state,geometry);
  const roll=dieRollerFromRandom(random);
- const changes:StateChange[]=[...(prelude?.changes??[])],events:RuleEvent[]=[...(prelude?.events??[])];
+ const changes:StateChange[]=[...(prelude?.changes??[]),...(cowed?[cowed]:[])],events:RuleEvent[]=[...(prelude?.events??[])];
+ if(cowed)events.push({...event(instance,'condition.apply',instance.actorId,{condition:'Frightened',value:1}),id:cowed.id,actionId:cowed.source.id});
  let working=[...state];
  const append=(type:string,entityId:string,data:StateChange['data'])=>{
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};

@@ -1,3 +1,4 @@
+import {tenaciousEndurance} from './beastmasterFeats';
 import {shieldBlocks} from './emblazonArmament';
 import {markBloodshed} from './implementAdept';
 import {shatterCreatedArmor} from '../effects/createdArmor';
@@ -240,7 +241,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   if(survivalChoice!==undefined&&!survivalChoices(target,dmg,isCrit,nonlethal).includes(survivalChoice))throw Error('Orc Ferocity no longer eligible');
   // A talisman keeps its wearer up with fresh healing, and no Wounded.
   const talisman=typeof survivalChoice==='string'?spendSurvivalTalisman(target,dmg,isCrit,nonlethal):undefined;
-  const anyFerocity=ferocity||pcFerocity;
+  const anyFerocity=ferocity||pcFerocity||!massive&&wouldDrop===0&&tenaciousEndurance(prev,target);
   const newHp=massive?0:talisman?Math.min(sharedEffectiveMaxHp(target,peer),rollFormula(talisman.healing,roll).total):anyFerocity?1:wouldDrop;
 
   // Both lethal and nonlethal first knockouts change initiative.

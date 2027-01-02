@@ -1,3 +1,4 @@
+import './beastmaster.cases';
 import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
 import { hero, enemy, geometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';

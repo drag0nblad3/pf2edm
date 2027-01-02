@@ -13,7 +13,7 @@ export const GARDEN_PULSE=GARDEN+':pulse',TOXIC_PROPHECY=PROPHETS+':toxic-prophe
 interface GiftProfile {readonly name:string;/** Casting the spell gives it too. */readonly cast:boolean;/** Every Sustain, not only the first each round. */readonly each?:true;
  /** The actions it pays for; one of them. */readonly actions:readonly string[];/** What the caster is told they can do now. */readonly offer:string;/** What the caster has until the end of the turn. */readonly until?:Pick<ConditionInstance,'name'|'value'>}
 const profiles:Readonly<Record<string,GiftProfile>>={
- [RIVER]:{name:'River Carving Mountains',cast:true,each:true,actions:['stride','burrow','climb','fly','swim'],offer:'Stride for free now, or Burrow, Climb, Fly or Swim with that Speed. The squares you enter become difficult terrain.'},
+ [RIVER]:{name:'River Carving Mountains',cast:true,each:true,actions:['stride','climb','fly','swim'],offer:'Stride for free now, or Burrow, Climb, Fly or Swim with that Speed. The squares you enter become difficult terrain.'},
  [ANEMOS]:{name:'Gift of the Anemos',cast:true,each:true,actions:['step','shove','leap'],offer:'Step, jump 10 feet, or Shove a creature within 10 feet with your spell attack modifier, for free now.'},
  [DARK_FORM]:{name:'Devouring Dark Form',cast:false,actions:['grapple'],offer:'Grapple a creature within reach of your tentacle for free now.'},
  [PROPHETS]:{name:'Crown of Prophets',cast:true,actions:['recall-knowledge',TOXIC_PROPHECY],offer:'Recall Knowledge with Dubious Knowledge, or use Toxic Prophecy, for free now.'},
@@ -27,7 +27,16 @@ const profiles:Readonly<Record<string,GiftProfile>>={
 };
 /** In a battle form of the spell, each Sustain gives a Strike instead. */
 const darkStrike:GiftProfile={...profiles[DARK_FORM],each:true,actions:['strike'],offer:'Strike a creature within your reach for free now.'};
-const profileOf=(actor:Combatant,sourceId:string):GiftProfile|undefined=>sourceId===DARK_FORM&&actor.battleForm?.sourceId===DARK_FORM?darkStrike:profiles[sourceId];
+/** Pack Movement (beastmaster 8) owes the beastmaster and the companion a Stride each, then a Strike each. */
+export const PACK_MOVEMENT='feats:QBOhIDAIvpHUGSji',PACK_STRIKE=PACK_MOVEMENT+':strike';
+const pack:Readonly<Record<string,GiftProfile>>={
+ [PACK_MOVEMENT]:{name:'Pack Movement',cast:true,actions:['stride','climb','fly','swim'],offer:'Move now. You and your companion both move, then may Strike.'},
+ [PACK_STRIKE]:{name:'Pack Movement',cast:true,actions:['strike'],offer:'Once both have moved, make a melee Strike against a creature you can both reach.'},
+};
+/** `shared`: ways of moving besides Stride that both of them have. */
+export const owePackMovement=(actor:Combatant,ownerId:string,shared:readonly string[]):Combatant=>({...closeGifts(actor),conditions:[...closeGifts(actor).conditions,
+ {name:SUSTAINED_GIFT,sourceId:PACK_MOVEMENT,applicationId:'gift:'+PACK_MOVEMENT,note:['stride',...shared].join(),durationRounds:1,expiresOnId:ownerId,expiresAt:'end'}]});
+const profileOf=(actor:Combatant,sourceId:string):GiftProfile|undefined=>pack[sourceId]??(sourceId===DARK_FORM&&actor.battleForm?.sourceId===DARK_FORM?darkStrike:profiles[sourceId]);
 export const isVesselGift=(sourceId:string)=>sourceId in profiles;
 const plain=(kind:string)=>kind.startsWith('basic:')?kind.slice(6):kind;
 const isGift=(c:ConditionInstance)=>c.name===SUSTAINED_GIFT;
@@ -43,6 +52,7 @@ export function openGift(actor:Combatant):{sourceId:string;name:string;offer:str
 export function giftPaying(actor:Combatant,kind:string):string|undefined{
  const gift=openGift(actor),action=plain(kind);
  if(!gift?.actions.includes(action)||(gift.sourceId===RIVER||gift.sourceId===AGILE_FEET)&&(action==='climb'||action==='swim'||action==='fly')&&!actor.alternateSpeeds?.[action])return;
+ if(gift.sourceId===PACK_MOVEMENT&&!actor.conditions.find(c=>isGift(c)&&c.sourceId===PACK_MOVEMENT)?.note?.split(',').includes(action))return;
  return gift.sourceId;
 }
 export const giftOpenFor=(actor:Combatant|undefined,sourceId:string)=>!!actor&&openGift(actor)?.sourceId===sourceId;
@@ -51,6 +61,7 @@ const shaped=(sourceId:string,action:string|undefined)=>sourceId===RIVER||source
 /** Used, by this action when it paid for one. */
 export function spendGift<T extends Combatant>(actor:T,sourceId:string,kind?:string):T{
  const action=kind===undefined?undefined:plain(kind);
+ if(sourceId===PACK_MOVEMENT&&kind!==undefined)return {...actor,conditions:actor.conditions.map(c=>isGift(c)&&c.sourceId===sourceId?{...c,sourceId:PACK_STRIKE,applicationId:'gift:'+PACK_STRIKE,note:undefined}:c)};
  const next={...actor,conditions:actor.conditions.flatMap(c=>!isGift(c)||c.sourceId!==sourceId?[c]:kind!==undefined&&c.value===undefined&&shaped(sourceId,action)?[{...c,value:1}]:[])};
  return sourceId===PROPHETS&&action==='recall-knowledge'?{...next,sourceScopedEffects:refreshScopedEffect(next.sourceScopedEffects??[],mark(actor.id,PROPHETS,ADVICE),{kind:'turns',actorId:actor.id,boundary:'end',remaining:1})}:next;
 }
