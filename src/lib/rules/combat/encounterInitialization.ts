@@ -56,7 +56,7 @@ import {wildernessSpotterInitiative,unnaturalWildernessInitiative,lowLevelSkillS
 import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import { encounterEnemySpawns, spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
 import {settleOpeningDemoralize} from '../integration/openingDemoralize';
-import { archetypeChampionCause, ownsArchetypeChampionsReaction, resolveChampionCause } from '../progression/champion';
+import { archetypeChampionCause, ownsArchetypeChampionsReaction, ownsDevotedBlessing, resolveChampionCause } from '../progression/champion';
 import {expectedDiehardAcquisitions,deathThreshold} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
@@ -447,7 +447,7 @@ export function initializeEncounterWithExploration(
       className: pc.className,
       playerAttributes:{...pc.attributes},playerSpecials:encounterPlayerSpecials(pc),playerSubclass:pc.subclass,...armor,nativeClassLandSpeed,...(pc.source==='builder'?{nativeArchetypeSpeedBaseline:true as const}:{}),
       languages: pc.languages,
-      championBlessing: pc.source==='builder'&&pc.className==='Champion'&&pc.level>=3?pc.championBlessing:undefined,
+      championBlessing: pc.source==='builder'&&ownsDevotedBlessing(pc)?pc.championBlessing:undefined,
       championCause: (pc.hasChampionsReaction || ownsArchetypeChampionsReaction(pc))
         ? (resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) ?? archetypeChampionCause(pc))
         : undefined,
