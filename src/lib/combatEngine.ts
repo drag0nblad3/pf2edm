@@ -4,7 +4,7 @@ export { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, 
 export { isWall, isLightBlocker, checkLineAndCover, checkCreatureLine, computeSquareLightLevel, getTargetVisibilityState } from './rules/combat/visibility';
 export { computeReachableCells } from './rules/combat/reachability';
 export type { ReachableCell } from './rules/combat/reachability';
-export { sizeSquares, occupiedSquareKeys, getBurstCells, getConeCells, getLineCells, getEmanationCells, findOpenTileNear } from './rules/combat/areaGeometry';
+export { sizeSquares, occupiedSquareKeys, getBurstCells, getConeCells, getLineCells, getEmanationCells } from './rules/combat/areaGeometry';
 export { statusPenalty, statusBonus, skillPenaltyTag, resolveCombatSkillCheck, getEffectiveSkill, resolveCombatPerceptionCheck, resolveRolledPerceptionCheck, resolveCombatPerceptionDC, getEffectivePerception, applySaveFeatures, isFlankedBy, isOffGuardAgainst, getEffectiveAC, getAreaCoverBonus, isShieldBroken, getEffectiveAttackBonus, getEffectiveSave, resolveAthleticsDefenseDC, resolveEffectiveSave, resolveEffectSave, resolveRolledEffectSave } from './rules/combat/statistics';
 export type { PerceptionCheckContext } from './rules/combat/statistics';
 export { attackProfRankFor, hasCritSpecializationFor, initializeEncounterWithExploration, initializeCombatants } from './rules/combat/encounterInitialization';

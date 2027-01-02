@@ -223,10 +223,10 @@ export function oppositeSides(a:Footprint,b:Footprint,target:Footprint):boolean 
   }
   return sides.some(s=>!s.far&&sides.some(t=>t.far&&t.axis===s.axis&&Math.abs(s.t-t.t)>1e-9));
 }
-export function nearestLegalAnchor(c:Footprint&{id?:string},grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,actors:Parameters<typeof canPlaceFootprint>[3],maxRadius=Math.max(grid.gridWidth,grid.gridHeight),includeOrigin=true):{x:number;y:number}|undefined {
+export function nearestLegalAnchor(c:Footprint&{id?:string},grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,actors:Parameters<typeof canPlaceFootprint>[3],maxRadius=Math.max(grid.gridWidth,grid.gridHeight),includeOrigin=true,allow?:(at:Footprint)=>boolean):{x:number;y:number}|undefined {
   for(let r=includeOrigin?0:1;r<=maxRadius;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
     if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
-    const x=c.x+dx,y=c.y+dy;if(canPlaceFootprint({...c,x,y},grid,tiles,actors))return {x,y};
+    const x=c.x+dx,y=c.y+dy,at={...c,x,y};if((!allow||allow(at))&&canPlaceFootprint(at,grid,tiles,actors))return {x,y};
   }
 }
 export function creatureSizeRank(size?:string):number{return ['Tiny','Small','Medium','Large','Huge','Gargantuan'].indexOf(normalizeCreatureSize(size)??'Medium');}

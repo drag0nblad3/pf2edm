@@ -1,3 +1,4 @@
+import { redrawnMap } from '../../redrawnBattleMapTerrain';
 import {
   CombatEncounterData,
   GridTile,
@@ -57,66 +58,6 @@ function buildManaWastesCanyonFlipMatTiles(): GridTile[] {
   for (let y = 1; y <= 30; y++) {
     for (let x = 3; x <= 20; x++) {
       add({ x, y, terrain: 'open', label: 'Sun-Baked Mana Wastes Canyon Floor' });
-    }
-  }
-
-  return tiles;
-}
-
-function buildSilentSunMesaFlipMatTiles(): GridTile[] {
-  const tiles: GridTile[] = [];
-  const seen = new Set<string>();
-  const add = (t: GridTile) => {
-    const key = `${t.x},${t.y}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    tiles.push(t);
-  };
-
-  for (let y = 0; y <= 31; y++) {
-    for (let x = 0; x <= 23; x++) {
-      if (x <= 2 || x >= 21 || y <= 1 || y >= 30) {
-        add({
-          x,
-          y,
-          terrain: 'hazard',
-          elevationFt: -20,
-          hazardDC: 27,
-          hazardDamage: '2d10 bludgeoning',
-          label: 'Sheer Silent-Sun Mesa Drop-Off',
-        });
-      }
-    }
-  }
-
-  for (const [cx, cy, label] of [
-    [5, 7, 'Shattered Azlanti Pylon'],
-    [5, 8, 'Shattered Azlanti Pylon'],
-    [18, 7, 'Shattered Azlanti Pylon'],
-    [18, 8, 'Shattered Azlanti Pylon'],
-    [5, 19, 'Copper Grounding Anchor'],
-    [6, 19, 'Copper Grounding Anchor'],
-    [17, 19, 'Copper Grounding Anchor'],
-    [18, 19, 'Copper Grounding Anchor'],
-  ] as Array<[number, number, string]>) {
-    add({ x: cx, y: cy, terrain: 'cover', label });
-  }
-
-  for (const [dx, dy] of [
-    [7, 16], [8, 16], [15, 18], [16, 18],
-  ] as Array<[number, number]>) {
-    add({ x: dx, y: dy, terrain: 'difficult', label: 'Vitrified Primal-Rift Glass Fissure' });
-  }
-
-  for (let y = 2; y <= 29; y++) {
-    for (let x = 3; x <= 20; x++) {
-      add({
-        x,
-        y,
-        terrain: 'open',
-        elevationFt: x >= 8 && x <= 14 && y >= 13 && y <= 17 ? 2.5 : 0,
-        label: x >= 8 && x <= 14 && y >= 13 && y <= 17 ? 'Azlanti Resonator Dais (+2.5 ft)' : 'Silent-Sun Mesa Sandstone Plateau',
-      });
     }
   }
 
@@ -318,25 +259,18 @@ const RAW_S11_SILENT_SUN_CLIMAX_ENCOUNTER: CombatEncounterData = {
   gridHeight: 32,
   ambientLight: 'bright',
   lightSources: [
-    { id: 'ls-s11-clx-1', x: 11, y: 15, brightRadiusFt: 35, dimRadiusFt: 70, label: 'Unshielded Azlanti Resonator Obelisk' },
+    { id: 'ls-s11-clx-1', x: 11, y: 7, brightRadiusFt: 35, dimRadiusFt: 70, label: 'Unshielded Azlanti Resonator Obelisk' },
   ],
   backgroundMapUrl: silentSunMesaMap,
-  terrainTiles: buildSilentSunMesaFlipMatTiles(),
-  pcSpawns: [
-    { x: 9, y: 24 },
-    { x: 11, y: 24 },
-    { x: 13, y: 24 },
-    { x: 9, y: 26 },
-    { x: 11, y: 26 },
-    { x: 13, y: 26 },
-  ],
+  terrainTiles: redrawnMap('silent-sun-mesa').terrainTiles,
+  pcSpawns: redrawnMap('silent-sun-mesa').pcSpawns,
   enemies: [
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:ePJcp2ADOjJYYQ5Q',
       id: 's11-climax-shining-child',
       name: 'Rift-Called Shining Child',
-      spawnX: 11,
-      spawnY: 7,
+      spawnX: 12,
+      spawnY: 8,
       portraitUrl: FULLBODY_TOKEN_ASSETS.shiningChild,
       falseRecallFact: 'Shining Children are delicate illusionists powerless in direct desert daylight.',
     }),
@@ -344,8 +278,8 @@ const RAW_S11_SILENT_SUN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:OsBQYnlQxDgVNxWp',
       id: 's11-climax-melody-wind',
       name: 'Harmonic Melody on the Wind',
-      spawnX: 14,
-      spawnY: 11,
+      spawnX: 15,
+      spawnY: 9,
       portraitUrl: FULLBODY_TOKEN_ASSETS.melodyWind,
       falseRecallFact: 'A Melody on the Wind is a harmless mirage that cannot strike armored foes.',
     }),
@@ -354,10 +288,10 @@ const RAW_S11_SILENT_SUN_CLIMAX_ENCOUNTER: CombatEncounterData = {
     {
       id: 'obj-s11-obelisk-discharge',
       title: 'Discharge Bruga’s Harmonic Dampener Into the Obelisk',
-      description: 'Clamp Master Bruga’s portable dampener leads onto the humming Azlanti obelisk dais at (11,15) to collapse the multi-continent test signal!',
+      description: 'Clamp Master Bruga’s portable dampener leads onto the humming Azlanti obelisk dais at (11,7) to collapse the multi-continent test signal!',
       kind: 'interact_check',
       x: 11,
-      y: 15,
+      y: 7,
       rangeFt: 10,
       skills: ['arcana', 'crafting', 'occultism', 'nature'],
       dc: 28,

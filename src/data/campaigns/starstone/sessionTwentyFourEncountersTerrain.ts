@@ -86,30 +86,3 @@ export function buildOuterCathedralSealsGrandMatTiles(): GridTile[] {
   return tiles;
 }
 
-/** Fight 4 (36×48 Colossal · Climax · 1 Gargantuan Guthallath): Heralds of the Convergence */
-export function buildConvergenceHeraldsColossalMatTiles(): GridTile[] {
-  const tiles: GridTile[] = [];
-  for (let y = 0; y < 48; y++) {
-    for (let x = 0; x < 36; x++) {
-      if (x <= 1 || x >= 34 || y <= 1 || y >= 46) {
-        tiles.push({ x, y, terrain: 'wall', label: 'Starstone Cathedral Outer Ring' });
-      } else if ((x === 5 || x === 6 || x === 29 || x === 30) && y >= 20 && y <= 28) {
-        tiles.push({
-          x,
-          y,
-          terrain: 'hazard',
-          label: 'Radiant Convergence Rift',
-          hazardDC: 42,
-          hazardDamage: '8d8 force',
-        });
-      } else if ((x === 10 || x === 25) && (y === 24 || y === 25 || y === 31 || y === 32)) {
-        tiles.push({ x, y, terrain: 'cover', label: 'Aroden-Era Ring Monolith' });
-      } else if (x >= 14 && x <= 21 && y >= 22 && y <= 26) {
-        tiles.push(openTile(x, y, 5));
-      } else {
-        tiles.push(openTile(x, y));
-      }
-    }
-  }
-  return tiles;
-}

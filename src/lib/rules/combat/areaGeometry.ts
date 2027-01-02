@@ -1,5 +1,5 @@
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, nearestLegalAnchor, footprintWidth, footprintCells, verticalDistanceFt, creatureDistanceFt, type Footprint } from './gridGeometry';
+import { tileKey, footprintWidth, footprintCells, verticalDistanceFt, creatureDistanceFt, type Footprint } from './gridGeometry';
 export { sizeSquares, occupiedSquareKeys } from './gridGeometry';
 import { isWall, openAbove, seePastWall, checkLineAndCover } from './visibility';
 
@@ -258,18 +258,4 @@ export function areaCatches(area: AreaVolume, c: AreaActor, actors: readonly Are
     const along = slope * h / aimFt, lineFt = slope < 0 ? Math.max(slope, along) : along;
     return verticalDistanceFt({ ...origin, zFt: (origin.zFt ?? 0) + lineFt }, c) <= 2.5;
   });
-}
-
-export function findOpenTileNear(
-  cx: number,
-  cy: number,
-  encounter: CombatEncounterData,
-  tileMap: Map<string, GridTile>,
-  existingCombatants: Combatant[],
-  maxRadius = 4,
-  size?: string
-): { x: number; y: number } {
-  const anchor=nearestLegalAnchor({x:cx,y:cy,size},encounter,tileMap,existingCombatants,maxRadius,false);
-  if(!anchor)throw new Error('No legal creature placement near '+cx+','+cy);
-  return anchor;
 }

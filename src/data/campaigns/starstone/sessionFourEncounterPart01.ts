@@ -1,3 +1,4 @@
+import { redrawnMap } from '../../redrawnBattleMapTerrain';
 import {
   CombatEncounterData,
   GridTile,
@@ -67,134 +68,6 @@ function buildBonekeepRaiderCampFlipMatTiles(): GridTile[] {
   ] as Array<[number, number]>) {
     add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Loose Cairnlands Scree' });
   }
-  return tiles;
-}
-
-/**
- * 24x32 (3:4 portrait) Northern Cairnlands Watch-Road, Overturned Caravan & Brass Survey Watch-Fort Flip-Mat.
- * Aligned to cairnlands_watchroad_battlemap artwork (24 columns x 32 rows).
- */
-export function buildCairnlandsWatchroadFlipMatTiles(): GridTile[] {
-  const tiles: GridTile[] = [];
-  const seen = new Set<string>();
-  const add = (t: GridTile) => {
-    const key = `${t.x},${t.y}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    tiles.push(t);
-  };
-
-  // West ruined siege-wall segments (NW & SW)
-  for (let y = 6; y <= 13; y++) {
-    for (let x = 0; x <= 2; x++) {
-      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Crumbled Cairnlands Wall' });
-    }
-    if (y >= 7 && y <= 12) {
-      add({ x: 3, y, terrain: 'difficult', elevationFt: 0, movementTerrainCause: 'rubble', label: 'Fallen Masonry Rubble' });
-    }
-  }
-  for (let y = 20; y <= 30; y++) {
-    for (let x = 0; x <= 2; x++) {
-      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Crumbled Cairnlands Wall' });
-    }
-    if (y >= 21 && y <= 26) {
-      add({ x: 3, y, terrain: 'difficult', elevationFt: 0, movementTerrainCause: 'rubble', label: 'Fallen Masonry Rubble' });
-    }
-  }
-
-  // Overturned pilgrim caravan wagon & spilled supply barrels (x=5..8, y=14..18)
-  for (let x = 5; x <= 8; x++) {
-    for (let y = 15; y <= 18; y++) {
-      add({ x, y, terrain: 'cover', blocksLight: false, label: 'Overturned Pilgrim Wagon' });
-    }
-  }
-  add({ x: 6, y: 14, terrain: 'cover', blocksLight: false, label: 'Spilled Supply Barrels' });
-  add({ x: 7, y: 14, terrain: 'cover', blocksLight: false, label: 'Spilled Supply Barrels' });
-  add({ x: 9, y: 15, terrain: 'difficult', elevationFt: 0, label: 'Shattered Wagon Wheel & Crates' });
-  add({ x: 9, y: 18, terrain: 'difficult', elevationFt: 0, label: 'Scattered Provision Sacks' });
-
-  // NE Ruined Watch-Tower Compound (interior open x=15..21, y=6..10; south arch open x=18..20, y=11..12)
-  for (let x = 13; x <= 23; x++) {
-    add({ x, y: 4, terrain: 'wall', blocksLight: true, label: 'Ruined Watch-Tower Wall' });
-    add({ x, y: 5, terrain: 'wall', blocksLight: true, label: 'Ruined Watch-Tower Wall' });
-  }
-  for (let y = 6; y <= 11; y++) {
-    add({ x: 13, y, terrain: 'wall', blocksLight: true, label: 'Ruined Watch-Tower Wall' });
-    add({ x: 14, y, terrain: 'wall', blocksLight: true, label: 'Ruined Watch-Tower Wall' });
-    add({ x: 22, y, terrain: 'wall', blocksLight: true, label: 'Ruined Watch-Tower Wall' });
-    add({ x: 23, y, terrain: 'wall', blocksLight: true, label: 'Ruined Watch-Tower Wall' });
-  }
-  for (const wx of [13, 14, 15, 16, 17, 21, 22, 23]) {
-    add({ x: wx, y: 11, terrain: 'wall', blocksLight: true, label: 'Ruined Watch-Tower Wall' });
-    add({ x: wx, y: 12, terrain: 'wall', blocksLight: true, label: 'Ruined Watch-Tower Wall' });
-  }
-
-  // East Watch-Fort Plaza & Glowing First Age Brass Survey Stake Pedestal (x=17..18, y=15..16)
-  add({
-    x: 17,
-    y: 15,
-    terrain: 'hazard',
-    hazardDC: 20,
-    hazardDamage: '2d6 sonic',
-    label: 'First Age Brass Survey Stake',
-  });
-  add({
-    x: 18,
-    y: 15,
-    terrain: 'hazard',
-    hazardDC: 20,
-    hazardDamage: '2d6 sonic',
-    label: 'First Age Brass Survey Stake',
-  });
-  add({
-    x: 17,
-    y: 16,
-    terrain: 'hazard',
-    hazardDC: 20,
-    hazardDamage: '2d6 sonic',
-    label: 'Harmonic Survey Pedestal',
-  });
-  add({
-    x: 18,
-    y: 16,
-    terrain: 'hazard',
-    hazardDC: 20,
-    hazardDamage: '2d6 sonic',
-    label: 'Harmonic Survey Pedestal',
-  });
-
-  // Circular low stone bastion ring around the survey pedestal (open breach on west x=13..15, y=15..17)
-  for (let x = 15; x <= 20; x++) {
-    add({ x, y: 13, terrain: 'cover', blocksLight: false, label: 'Low Watch-Fort Parapet' });
-    add({ x, y: 19, terrain: 'cover', blocksLight: false, label: 'Low Watch-Fort Parapet' });
-  }
-  for (let y = 14; y <= 18; y++) {
-    add({ x: 20, y, terrain: 'cover', blocksLight: false, label: 'Low Watch-Fort Parapet' });
-  }
-  add({ x: 15, y: 14, terrain: 'cover', blocksLight: false, label: 'Low Watch-Fort Parapet' });
-  add({ x: 15, y: 18, terrain: 'cover', blocksLight: false, label: 'Low Watch-Fort Parapet' });
-
-  // SE Ruined Watch-Fort Bastion (open north breach x=16..18, y=21..22; interior open x=15..21, y=23..28)
-  for (const wx of [13, 14, 15, 19, 20, 21, 22, 23]) {
-    add({ x: wx, y: 21, terrain: 'wall', blocksLight: true, label: 'Bastion Curtain Wall' });
-    add({ x: wx, y: 22, terrain: 'wall', blocksLight: true, label: 'Bastion Curtain Wall' });
-  }
-  for (let y = 23; y <= 30; y++) {
-    add({ x: 13, y, terrain: 'wall', blocksLight: true, label: 'Bastion Curtain Wall' });
-    add({ x: 14, y, terrain: 'wall', blocksLight: true, label: 'Bastion Curtain Wall' });
-    add({ x: 22, y, terrain: 'wall', blocksLight: true, label: 'Bastion Curtain Wall' });
-    add({ x: 23, y, terrain: 'wall', blocksLight: true, label: 'Bastion Curtain Wall' });
-  }
-  add({ x: 15, y: 26, terrain: 'cover', blocksLight: false, label: 'Shattered Siege Stone' });
-  add({ x: 19, y: 27, terrain: 'cover', blocksLight: false, label: 'Shattered Siege Stone' });
-
-  // Cairnlands scrub, bone-strewn ditches & loose cobbles (Difficult Terrain)
-  for (const [rx, ry] of [
-    [4, 3], [5, 4], [11, 6], [4, 24], [11, 28], [21, 15], [21, 17],
-  ] as Array<[number, number]>) {
-    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Cairnlands Scrub & Loose Scree' });
-  }
-
   return tiles;
 }
 
@@ -313,13 +186,8 @@ export const RAW_CARAVAN_AMBUSH_ENCOUNTER: CombatEncounterData = {
   gridHeight: 32,
   ambientLight: 'bright',
   backgroundMapUrl: cairnlandsWatchroadMap,
-  terrainTiles: buildCairnlandsWatchroadFlipMatTiles(),
-  pcSpawns: [
-    { x: 8, y: 27 },
-    { x: 9, y: 27 },
-    { x: 10, y: 27 },
-    { x: 11, y: 27 },
-  ],
+  terrainTiles: redrawnMap('cairnlands-watchroad').terrainTiles,
+  pcSpawns: redrawnMap('cairnlands-watchroad').pcSpawns,
   flagEffects: [
     {
       flag: 's4_ambush_timing_known',
