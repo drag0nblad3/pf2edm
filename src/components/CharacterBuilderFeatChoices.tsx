@@ -1,3 +1,4 @@
+import { ArchetypeRepertoireFields } from './ArchetypeRepertoireFields';
 import { createdCasterClassFeatChoices, createdCasterClassFeatOptions } from '../lib/archetypeBasicClassFeats';
 import { commanderExpansionOptions, TACTICAL_EXPANSION } from '../lib/commanderTactics';
 import { esotericSpellOptions } from '../lib/archetypeDomainInnateFollowups';
@@ -228,5 +229,6 @@ function ArchetypeFeatChoices({context}:{context:CharacterBuilderViewContext}){
                   onChange={(dedicationChoices) => setDraft((prev) => ({ ...prev, dedicationChoices }))}
                 />
               )}
+              <ArchetypeRepertoireFields pc={livePreview} choices={draft.dedicationChoices ?? {}} onChange={(dedicationChoices) => setDraft((prev) => ({ ...prev, dedicationChoices }))} />
   </>);
 }

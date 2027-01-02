@@ -88,7 +88,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   if (d.dedicationChoices) {
     const dc = Object.entries(d.dedicationChoices).flatMap(([name, pick]) => {
       if (!pick) return [];
-      const parts = [pick.option, ...(pick.skills ?? []), ...(pick.cantrips ?? []), pick.feat].filter(Boolean);
+      const parts = [pick.option, ...(pick.skills ?? []), ...(pick.cantrips ?? []), ...Object.values(pick.spells ?? {}).flat(), pick.feat].filter(Boolean);
       return parts.length ? [`${name}: ${parts.join(', ')}`] : [];
     });
     set('Archetype Dedication Choices', dc);
