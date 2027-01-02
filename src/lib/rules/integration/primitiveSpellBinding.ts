@@ -108,6 +108,8 @@ import {reviewedAuraCheckClock,combatEffectClock} from './reviewedAuraBoundary';
 import {nativePrimitiveSplash,NATIVE_SPLASH_CHANGE,type NativeSplashReview} from './nativePrimitiveSplash';
 import {nativePrimitiveGuardianTree,type NativeGuardianTreeReview} from './nativePrimitiveGuardianTree';
 import {SPELL_TREE_CHANGE} from './timberSentinelStock';
+import {boundSpellArea,type SpellAreaBinding} from '../imports/compiledSpellAreas';
+import {rememberAreaHit} from './creatureSaveAuras';
 import {nativePrimitiveTerrain,NATIVE_TERRAIN_CHANGE,type NativeTerrainReview,type NativeTerrainArea} from './nativePrimitiveTerrain';
 
 type Review=NativeTeleportReview&NativePersistentRecoveryReview&NativeSplashReview&NativeGuardianTreeReview&NativeAfflictionReview&NativeLinkedConditionReview&NativeConditionCounteractReview&NativeWeaponStrikeDamageReview&NativeAttackWardReview&NativeLodgedProjectileReview&NativeImpalementReview&NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
@@ -458,7 +460,12 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.shared-amount-roll':return sharedRoll.mutate(state,change);
    case 'primitive.native-spell-attack':return attack.mutate(state,change);
    case NATIVE_SPLASH_CHANGE:return splash.mutate(state,change);
-   case 'primitive.native-damage':return damage.mutate(state,change);
+   case 'primitive.native-damage':{
+    const next=damage.mutate(state,change),area=lookup(String(change.data.actionId))?.effects.find(e=>e.type===NATIVE_TERRAIN_CHANGE),contact=isRecord(area?.data)?area.data.contact:undefined;
+    // An area that hurts a creature only once in a round remembers whom the cast hurt.
+    if(!area||Number(change.data.damage)<=0||!isRecord(contact)||boundSpellArea(contact as unknown as SpellAreaBinding)?.data.once!=='damage')return next;
+    return rememberAreaHit(next,JSON.stringify([change.data.transactionId,area.id]),String(change.data.originId),change.entityId,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds});
+   }
    case NATIVE_SAVE_RESPONSE:return applyNativeSaveResponseChange(state,change);
    case 'primitive.native-healing':return healing.mutate(state,change);
    case 'primitive.native-condition':return condition.mutate(state,change);

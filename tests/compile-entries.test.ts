@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed,statesUnarmedAttack} from '../scripts/entry-worn-grammar.mjs';
 import {parseWeaponText} from '../scripts/entry-weapon-grammar.mjs';
-import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, strikeListedManeuverDocs, isUnplayedClause, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
+import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, strikeListedManeuverDocs, isRecordedClause, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import {linkedGrants} from '../scripts/entry-linked-effect';
 import {readGrantedActivity} from '../scripts/entry-granted-activity';
@@ -80,7 +80,7 @@ assert.equal(reactionStrikeDisrupts('reaction:shield-block','move'),false);
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>pinned.has(id)));
 const shard=(JSON.parse(readFileSync(new URL('../src/data/compendium/compiled-entries.json',import.meta.url),'utf8')) as CompiledEntry[]).filter(e=>!e.sourceId.includes('/item:'));
 // A worn item's bonuses play while the rest of its text waits, and a dose names each clause it does not play. Both stay partial.
-assert.ok(shard.every(e=>e.status===(e.worn||e.unresolvedClauses.length&&e.unresolvedClauses.every(isUnplayedClause)?'partial':'automated')),'run bun scripts/fuzz-compiled-content.ts --certify');
+assert.ok(shard.every(e=>e.status===(e.worn||e.unresolvedClauses.length&&e.unresolvedClauses.every(isRecordedClause)?'partial':'automated')),'run bun scripts/fuzz-compiled-content.ts --certify');
 assert.equal(serializeEntries(shard.map(e=>e.worn?e:{...e,status:'partial',unresolvedClauses:[awaitingVerification,...e.unresolvedClauses]})),
  serializeEntries(runtimeEntries(compileDocs(pinned.values(),reviewed))),'run bun scripts/compile-entries.ts --runtime');
 assert.equal(strike.actions[0].effects[0].data.multipleAttackPenalty,'ignored');

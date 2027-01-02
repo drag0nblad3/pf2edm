@@ -46,7 +46,34 @@ type Board=GroundGeometry['encounter'];
  * keeps a spell's area and moves it as far as it goes, so it isn't offered twice. */
 export function sustainableTerrain(state:readonly Combatant[],board:Board,ownerId:string):TemporaryTerrainGrant[]{
  if(!state.some(a=>a.temporaryTerrain?.some(g=>g.sustain||g.place)))return [];
- return combatTerrainRoster(state,board).filter(g=>g.originId===ownerId&&(g.sustain?!((g.contact||g.lens||g.ward)&&g.sustain.spent):g.place&&!g.place.used));
+ return combatTerrainRoster(state,board).filter(g=>g.originId===ownerId&&(g.sustain?!((g.contact||g.lens||g.ward)&&g.sustain.spent)||!!areaMoves(g)?.flies:g.place&&!g.place.used));
+}
+type Square={x:number;y:number};
+/** Every shortest way from one square to another, both ends included, past no wall. */
+function flights(from:Square,to:Square,g:Pick<GroundGeometry,'tileMap'>):Square[][]{
+ const left=Math.max(Math.abs(to.x-from.x),Math.abs(to.y-from.y));
+ if(!left)return [[from]];
+ const next:Square[]=[];
+ for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+  const p={x:from.x+dx,y:from.y+dy};
+  if(Math.max(Math.abs(to.x-p.x),Math.abs(to.y-p.y))===left-1&&g.tileMap.get(p.x+','+p.y)?.terrain!=='wall')next.push(p);
+ }
+ return next.flatMap(p=>flights(p,to,g).map(rest=>[from,...rest]));
+}
+/** Whom a Sustained area asks: everyone in it, and for one that flies also whoever it passes on its way. */
+function asked(state:readonly Combatant[],g:GroundGeometry,grant:TemporaryTerrainGrant,way?:readonly Square[]){
+ const strike=g.strike!;
+ if(!way)return sustainedAreaContacts(state,grant.id,strike);
+ const at=(p:Square)=>sustainedAreaContacts(state.map(c=>c.id!==grant.originId?c:{...c,temporaryTerrain:c.temporaryTerrain!.map(z=>z.id!==grant.id?z:{...z,place:{x:p.x,y:p.y},cells:terrainGround([p],g.tileMap)})}),grant.id,strike);
+ const met=new Map(way.flatMap(at).map(c=>[c.recipientId,c]));
+ return state.flatMap(c=>met.get(c.id)??[]);
+}
+/** The way a flying area takes. Of several of the same length its caster takes the one that meets the most foes, then the fewest friends. */
+function wayOf(state:readonly Combatant[],g:GroundGeometry,grant:TemporaryTerrainGrant,move:TerrainMove|undefined):readonly Square[]|undefined{
+ if(!move||!grant.place||!areaMoves(grant)?.flies)return;
+ const caster=state.find(c=>c.id===grant.originId)!,ways=flights({x:grant.place.x,y:grant.place.y},move.to,g);
+ const worth=(way:readonly Square[])=>asked(state,g,grant,way).reduce((n,c)=>n+((state.find(a=>a.id===c.recipientId)!.side==='enemy')===(caster.side==='enemy')?-1:100),0);
+ return ways.map(way=>({way,worth:worth(way)})).reduce((best,w)=>w.worth>best.worth?w:best).way;
 }
 function owned(state:readonly Combatant[],g:GroundGeometry,actorId:string,grantId:unknown){
  return typeof grantId==='string'?sustainableTerrain(state,g.encounter,actorId).find(z=>z.id===grantId):undefined;
@@ -63,7 +90,8 @@ export function moveTerrain(state:readonly Combatant[],g:Pick<GroundGeometry,'en
  if(![to.x,to.y].every(Number.isSafeInteger)||to.x<0||to.y<0||to.x>=g.encounter.gridWidth||to.y>=g.encounter.gridHeight||!footprintFits(floor(to),g.encounter,g.tileMap))return 'The area cannot be moved there';
  if(moves.ft!==undefined&&creatureDistanceFt(floor(grant.place),floor(to))>moves.ft)return 'It can move up to '+moves.ft+' ft';
  if(moves.inRange&&creatureDistanceFt({...caster,zFt:caster.zFt??getTileElevationFt(caster.x,caster.y,g.tileMap)},floor(to))>area.rangeFt)return 'It has to stay within '+area.rangeFt+' ft of you';
- const cells=[...getBurstCells(to.x,to.y,area.sizeFt,g.encounter,g.tileMap)].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});
+ if(moves.flies&&!flights(grant.place,{x:to.x,y:to.y},g).length)return 'A wall is in its way';
+ const cells=[...(grant.contact&&boundSpellArea(grant.contact)?.data.target.square?new Set([to.x+','+to.y]):getBurstCells(to.x,to.y,area.sizeFt,g.encounter,g.tileMap))].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});
  return cells.length?{to:{x:to.x,y:to.y},cells:terrainGround(cells,g.tileMap)}:'The area cannot be moved there';
 }
 /** An area whose Sustain asks everyone in it for a new save. */
@@ -84,7 +112,8 @@ function chosen(state:readonly Combatant[],g:GroundGeometry,grant:TemporaryTerra
 }
 /** Everyone the moved area would reach, for the map. */
 export function movedAreaTargets(state:readonly Combatant[],g:GroundGeometry&{strike:StrikeGeometry},grant:TemporaryTerrainGrant,move:TerrainMove):string[]{
- return sustainedAreaContacts(renew(state,grant.originId,grant.id,move),grant.id,g.strike).map(c=>c.recipientId);
+ const moved=renew(state,grant.originId,grant.id,move);
+ return asked(moved,g,grant,wayOf(moved,g,grant,move)).map(c=>c.recipientId);
 }
 function issue(state:readonly Combatant[],g:GroundGeometry|undefined,actorId:string,grantId:unknown,to?:unknown,asks?:unknown):string|undefined{
  const turn=g?.strike?.turnOwnerId,actor=state.find(a=>a.id===actorId);
@@ -99,7 +128,7 @@ function issue(state:readonly Combatant[],g:GroundGeometry|undefined,actorId:str
  const regen=nativeRegenerationIssue(state,g.encounter.id,g.strike?.regeneration);if(regen)return regen;
  // Reactions and save responses run through the ordinary damage windows
  // when the board grants them; without that authority, refuse rather than skip them.
- const met=tight?(['Grabbed','Restrained'] as const).flatMap(name=>gripped(state,grant,name)).map(c=>({recipientId:c.id,hurts:true,save:undefined,sourceTraits:grant.sourceTraits})):grant.contact?sustainedAreaContacts(renew(state,actorId,grant.id,plan.move),grant.id,g.strike!).map(c=>({recipientId:c.recipientId,sourceTraits:c.aura.traits,save:{statistic:c.aura.save},hurts:c.aura.damage.length>0})):sustainContacts(state,g,grant).map(hit=>({...hit,hurts:true}));
+ const met=tight?(['Grabbed','Restrained'] as const).flatMap(name=>gripped(state,grant,name)).map(c=>({recipientId:c.id,hurts:true,save:undefined,sourceTraits:grant.sourceTraits})):grant.contact?asked(renew(state,actorId,grant.id,plan.move),g,grant,wayOf(renew(state,actorId,grant.id,plan.move),g,grant,plan.move)).map(c=>({recipientId:c.recipientId,sourceTraits:c.aura.traits,save:{statistic:c.aura.save},hurts:c.aura.damage.length>0})):sustainContacts(state,g,grant).map(hit=>({...hit,hurts:true}));
  for(const hit of met){
   const target=state.find(a=>a.id===hit.recipientId)!;
   if(hit.hurts&&!g.strike?.defensiveWindows&&damageReactionCandidate(state,target.id,true)||!g.strike?.outcomeWindows&&hit.save&&saveResponsePossible(target,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true,spell:!(hit.sourceTraits??[]).includes('impulse')}))
@@ -124,10 +153,10 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
  const events:RuleEvent[]=[];
  const emit=(type:RuleEvent['type'],targetId:string,data:RuleEvent['data'])=>events.push({id:request.id+':sustain:'+events.length,type,transactionId:request.id,actorId,actionId:SUSTAIN_TERRAIN,targetIds:[targetId],data});
  if(grant.contact&&plan.asks){
-  const windows=createDamageWindows(request,decisions,0,nowSeconds),roll=dieRollerFromRandom(random),met=sustainedAreaContacts(working,grant.id,strike);
+  const windows=createDamageWindows(request,decisions,0,nowSeconds),roll=dieRollerFromRandom(random),way=wayOf(working,g,grant,plan.move),met=asked(working,g,grant,way);
   const shared=met[0]?.aura.damage.map(p=>({type:p.type,amount:rollReviewedFormula(p.formula,roll)}));
   for(const contact of met){
-   const live=sustainedAreaContacts(working,grant.id,strike).find(c=>c.recipientId===contact.recipientId);
+   const live=asked(working,g,grant,way).find(c=>c.recipientId===contact.recipientId);
    if(!live)continue;
    const result=settleAuraContact(working,live,strike,request.id+':sustain:'+live.recipientId,roll,windows,shared);
    working=result.state;emit('check.degree',live.recipientId,{...result.facts.save,grantId:grant.id});

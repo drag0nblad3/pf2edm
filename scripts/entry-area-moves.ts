@@ -9,6 +9,7 @@ export interface MovesRead {
  /** The text without them. */readonly html:string;
  /** The save is asked as the spell is cast, not only later. */readonly initial:boolean;
  /** "except that critically failing doesn't make them flee". */readonly spares?:'Fleeing';
+ /** "A given creature can take damage from it only once per round." */readonly once?:'damage';
 }
 const WHEN='(On subsequent rounds, t|T)he first time (?:you Sustain the spell each round|each round you Sustain the spell), you can move ',
  WHERE='(?:the area(?: of \\w+)?|your conjured \\w+)(?: up to (\\d+) feet)?( within the range of the spell| to a space within range \\(if needed\\))?';
@@ -23,9 +24,18 @@ const explosion=/Each explosion of [^.@\d]*? deals (\d+d\d+ \w+ damage) to all c
 /** "Their claws deal 2d6 slashing damage to creatures on the ground in the area when the skeletons first appear with a basic Reflex save." */
 const erupting=/[A-Z][\w ]*? deal (\d+d\d+ \w+ damage) to creatures on the ground in the area when the \w+ first appear with a (basic \w+ save)\./;
 
+/** "When you Sustain this spell, you can levitate the flame up to 10 feet. It then deals damage to each creature whose space it shared at any point during its flight." */
+const FLIGHT=/ When you Sustain this spell, you can levitate the (\w+) up to (\d+) feet\. It then deals damage to each creature whose space it shared at any point during its flight\. This uses the same damage and save, and you roll the damage once each time you Sustain\. A given creature can take damage from [^.@\d]+ only once per round\./;
+const appearing=/The (\w+) deals (\d+d\d+ \w+ damage) to each creature in the square in which it appears, with a (basic \w+) save\./;
+
 export function readAreaMoves(html:string,area:number):MovesRead|{refused:string}|undefined{
  let found:RegExpExecArray|null;
  const read=(m:RegExpExecArray,asks:AreaMoves['asks'],more:Partial<AreaMoves>={}):AreaMoves=>({...(m[2]?{ft:Number(m[2])}:{}),...(m[3]?{inRange:true as const}:{}),...(asks?{asks}:{}),...more,...(m[1].startsWith('On')?{}:{soon:true as const})});
+ if((found=FLIGHT.exec(html))){
+  const cast=appearing.exec(html);
+  if(!cast||cast[1]!==found[1]||area!==5)return {refused:'the flight differs from the cast'};
+  return {moves:{ft:Number(found[2]),asks:'moved',soon:true,flies:true},initial:true,once:'damage',html:html.replace(found[0],'').replace(cast[0],'Each creature in the area takes '+cast[2]+' with a '+cast[3]+' save.').replace(/ and moves to your commands\./,'.')};
+ }
  if((found=moving(DEALT).exec(html))){
   // The amount and the save are said twice, and have to agree.
   const cast=erupting.exec(html);

@@ -37,7 +37,9 @@ function validVariant(v:unknown):v is SpellCastVariant{
  // Legacy single-condition fields would reintroduce ambiguous name-driven
  // semantics. New offensive variants must use explicit save outcomes.
  if(v.conditionApplied!==undefined)return false;
- if((v.damageFormula!==undefined||v.damageComponents!==undefined||v.persistentDamage!==undefined)&&!v.saveType&&!v.isSpellAttack)return false;
+ // Shards that home in on everyone in a burst ask for no save.
+ const automatic=v.targetType==='aoeBurst'&&v.damageFormula!==undefined&&v.persistentDamage===undefined&&v.saveOutcomes===undefined;
+ if((v.damageFormula!==undefined||v.damageComponents!==undefined||v.persistentDamage!==undefined)&&!v.saveType&&!v.isSpellAttack&&!automatic)return false;
  if(v.saveType!==undefined&&!['singleEnemy','multiEnemy','aoeBurst','aoeCone','aoeLine','emanation'].includes(v.targetType))return false;
  if(v.saveType!==undefined&&v.saveOutcomes===undefined)return false;
  if(v.compiledEffect!==undefined){

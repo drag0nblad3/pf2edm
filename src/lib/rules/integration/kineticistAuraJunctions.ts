@@ -1,3 +1,4 @@
+import {creatureSourceFacts} from '../../../data/compendium/creature-facts';
 import {createdArmor} from '../effects/createdArmor';
 import {safeFromAura} from './safeElements';
 import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
@@ -40,7 +41,7 @@ export function metalAuraWeapon(weapon:WeaponAttack):boolean{
  return record?.type==='weapon'&&(record.t.includes('metal')||explicitMetalMaterial(record.stats.material));
 }
 function metalAuraArmor(target:Combatant):boolean{
- if(target.traits?.some(t=>materialKey(t)==='metal'))return true;
+ if(target.traits?.some(t=>materialKey(t)==='metal')||target.recallCreatureId&&creatureSourceFacts[target.recallCreatureId]?.metal)return true;
  const made=createdArmor(target);
  if(made)return !!made.metal;
  const armor=target.armorCheck?.sourceId?lookupEquipment(target.armorCheck.sourceId):undefined;

@@ -35,7 +35,7 @@ export const SELF_CONDITION_CHANGE='spell.self-condition';
 const shieldSource='spells:TVKNbcgTee19PXZR';
 const hasteSource='spells:o6YCGx4lycsYpww4';
 export function hasSelfConditionSpellSource(spell:SpellEntry):boolean{
- return isBattleFormSpell(spell)||spell.publishedSpellSourceId===WARP_STEP||spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT||spell.publishedSpellSourceId===hasteSource&&spell.rank===3;
+ return isBattleFormSpell(spell)||spell.publishedSpellSourceId===WARP_STEP||spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT||spell.publishedSpellSourceId===hasteSource&&spell.rank===3&&!!spell.conditionApplied;
 }
 /** Pinned Player Core, archive revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7.
  * Shield: +1 circumstance AC through the existing Magic Shield marker,

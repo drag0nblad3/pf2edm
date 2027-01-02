@@ -21,7 +21,7 @@ export interface SpellDamage {readonly formula:string;readonly type:string;reado
 export type CasterGain={readonly rounds:number}&({readonly damageType:string}|{readonly formula:string;readonly per:'living'});
 export interface SpellSaveRank {/** Conditions of a degree that the creature ends with an Interact. */readonly interacts?:Readonly<Record<string,readonly string[]>>;readonly penalties?:Readonly<Record<string,readonly SavePenalty[]>>;/** Conditions of a degree that an Escape against the spell DC ends. */readonly escapes?:Readonly<Record<string,readonly string[]>>;readonly rank:number;readonly damage:readonly SpellDamage[];readonly sizeFt?:number;readonly targets?:number;readonly outcomes:Json}
 export interface SpellSave {
- readonly save:'fortitude'|'reflex'|'will';readonly basic:boolean;
+ readonly save:'fortitude'|'reflex'|'will';readonly basic:boolean;/** Whoever is in the area takes the damage in full, without a save. */readonly automatic?:true;
  readonly target:{readonly kind:'creature';readonly rangeFt:number}|{readonly kind:'area';readonly shape:'burst'|'cone'|'line'|'emanation';readonly rangeFt:number;/** A cylinder: how tall it stands. */readonly heightFt?:number;/** A 5-foot cube (single square). */readonly square?:true};
  /** Some result moves creatures toward the center of the area. */readonly draws?:true;
  /** What the caster gains from it. */ readonly gain?:CasterGain;/** Creatures with this trait are left out. */readonly spares?:string;/** Traits it has beside those of the spell. */readonly effectTraits?:readonly string[];
@@ -314,6 +314,8 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
   living=!!who[3];most=Number(who[1]??who[2]??1);target={kind:'creature',rangeFt:feet};
  }
  const base=Number(system.level.value),lines=plainText(String(system.description?.value??'')),rises=lines.filter(l=>l.startsWith('Heightened (')),kept=sustained?readSustained(lines.filter(l=>!l.startsWith('Heightened (')),[...flavor,...left],sustained):undefined,told=kept?.told??lines.filter(l=>!l.startsWith('Heightened ('));
+ // A death effect slays whom it takes to 0 Hit Points: the shared damage settlement does that for the trait.
+ if(traits.includes('death'))for(const [i,l] of told.entries())told[i]=l.replace(/ If the target is reduced to 0 HP by this spell, [^.@\d]* kills it instantly\./,'');
  if(told.some(l=>/\bsustain/i.test(l))&&sustained)return {refused:'more than its length when sustained'};
  let gain:CasterGain|undefined,spares:string|undefined,requiresPerceivingOrigin=false;
  const effectTraits=new Set<string>();
@@ -378,6 +380,12 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
     // "All enemies within the area other than dragons ...; to these enemies, the spell is a fear effect."
     .replace(/\bAll enemies within the area other than ([a-z]+)s must attempt an? (\w+) save; to these enemies, ([\w' ]+) is an? ([a-z]+) effect\./,(all,kin,kind,name,trait)=>{if(name!==spell.name.toLowerCase()||!SAVE_TRAITS.has(trait))return all;spares=kin;effectTraits.add(trait);return 'All enemies in the area must attempt a '+kind+' save.';})
     .replace(/\bAll creatures in the area other than ([a-z]+)s must attempt an? (\w+) saving throw\./,(_,kin,kind)=>{spares=kin;return 'All creatures in the area must attempt a '+kind+' save.';})
+    // The printed "circumstance bonus" of -1 is a penalty.
+    .replace(/ A target wearing metal armor or made of metal takes a [–-](\d+) circumstance (?:bonus|penalty) to its save, and if damaged by the spell is @UUID\[[^\]]*\.(\w+)\]\{\w+ (\d+)\} for 1 round\./,(_,less,name,value)=>{
+     saveModifiers.push({type:'circumstance',value:-Number(less),whenAny:['self:metal']});
+     for(const d of ['criticalFailure','failure','success'])lasting.push([d,{name,value:Number(value),durationRounds:1,expiresOn:'caster',expiresAt:'start',ifDamaged:true,ifMetal:true}]);
+     return '';
+    })
     .replace(/; creatures with the ([a-z-]+) trait take a [–-](\d+) (circumstance|status|item) penalty to this save\./,(_,trait,n,kind)=>{saveModifiers.push({type:kind as 'status'|'circumstance'|'item',value:-Number(n),whenAny:['self:trait:'+trait]});return '.';});
    s=s.replace(/^An affected creature attempts /,'Each creature in the area attempts ').replace(/\b(Each creature) and object(?= in the area\b)/,'$1').replace(/; unattended objects automatically fail(?=\.)/,'')
     .replace(/\bCreatures(?: and objects)? that fail are also knocked back (\d+) feet \((\d+) feet on a critical failure\)\./,'Creatures that fail are pushed $1 feet (or $2 feet on a critical failure).')

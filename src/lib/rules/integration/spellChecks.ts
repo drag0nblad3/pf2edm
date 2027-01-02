@@ -1,3 +1,4 @@
+import {metalClad} from './kineticistAuraJunctions';
 import {bonusesAgainstMagic} from '../combat/statistics';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {castByWitch,witchSpellSaveModifiers} from '../../ancestrySaveRules';
@@ -43,6 +44,7 @@ const persistentTypes=new Set(['acid','bleed','bludgeoning','cold','electricity'
 // Bounded option domains: only projected target conditions and typed active persistence.
 function validSaveOption(value:unknown):value is string{
  if(typeof value!=='string')return false;
+ if(value==='self:metal')return true;
  if(/^self:(?:condition|trait):[a-z]+(?:-[a-z]+)*$/.test(value))return true;
  return value.startsWith('self:persistent-damage:')&&persistentTypes.has(value.slice('self:persistent-damage:'.length));
 }
@@ -65,6 +67,7 @@ export function spellSaveModifierCandidates(spell:SaveModifierSource,target:Comb
  if(!spell.saveModifiers)return [];
  const options=new Set(combatConditionOptions(target,casterId));
  for(const t of target.traits??[])if(typeof t==='string')options.add('self:trait:'+t.toLowerCase());
+ if(metalClad(target))options.add('self:metal');
  for(const c of target.conditions)if(c.name==='Persistent Damage'&&c.damageFormula&&(nominalDamageMean(c.damageFormula)??0)>0)
   options.add('self:persistent-damage:'+canonicalDamageType(c.damageType??'bleed'));
  return spell.saveModifiers.flatMap((row,index)=>row.whenAny.some(o=>options.has(o))?[{source:'spell:conditional-save:'+index,type:row.type,value:row.value}]:[]);

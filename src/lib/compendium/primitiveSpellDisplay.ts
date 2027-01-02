@@ -68,7 +68,9 @@ const damageBeforeAffliction=(steps:unknown[]):unknown[]=>{
  return steps.map(s=>isRecord(s)&&isRecord(s.input)&&isRecord(s.input.branches)?{...s,input:{...s.input,branches:Object.fromEntries(Object.entries(s.input.branches).map(([d,b])=>[d,(b as {input:object}[]).map((l,i)=>i?l:{...l,input:{...l.input,packets:[first(b)]}})]))}}:s);
 };
 /** Temporary Hit Points beside a save go to the caster: they are no part of what the target sees. */
-const casterGain=(s:unknown)=>isRecord(s)&&s.primitive==='vitality.temporary-hp'&&isRecord(s.input)&&(s.input.per!==undefined||s.input.damageType!==undefined);
+const casterGain=(s:unknown)=>isRecord(s)&&s.primitive==='vitality.temporary-hp'&&isRecord(s.input)&&(s.input.per!==undefined||s.input.damageType!==undefined)||
+ // Nor is what befalls only a hurt creature, or one of metal, part of what everyone sees.
+ isRecord(s)&&s.primitive==='condition.apply'&&isRecord(s.input)&&s.input.valueBinding==='prior-damage';
 const withoutCasterGain=(steps:unknown[]):unknown[]=>steps.filter(s=>!casterGain(s)).map(s=>isRecord(s)&&isRecord(s.input)&&isRecord(s.input.branches)&&Object.values(s.input.branches).some(b=>Array.isArray(b)&&b.some(casterGain))?{...s,input:{...s.input,branches:Object.fromEntries(Object.entries(s.input.branches).map(([d,b])=>[d,Array.isArray(b)?b.filter(l=>!casterGain(l)):b]))}}:s);
 export function hasPrimitiveRecurringHealing(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='effect.recurring-healing'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveRecurringHealing(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveRecurringHealing))));
@@ -86,14 +88,14 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:several||max>1?'multiEnemy':'singleEnemy',...(several?{targetCount:{min:several,max:several}}:max>1?{targetCount:{min:1,max}}:{}),rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
 /** Whom an area leaves out although they stand in it. */
-export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean;livingOnly:boolean;drawsIn:boolean;sparesTrait?:string}{
+export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean;livingOnly:boolean;drawsIn:boolean;/** It asks for no save. */automatic:boolean;sparesTrait?:string}{
  const row=spell.ruleStatus==='custom'?undefined:atCost(programs.records.find(r=>r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook),spell.actions);
- return {enemiesOnly:row?.areaRecipients==='enemies',groundedOnly:row?.areaGroundedOnly===true,livingOnly:row?.areaSparesNonliving===true,drawsIn:row?.areaDrawsIn===true,...(row?.areaSparesTrait?{sparesTrait:row.areaSparesTrait}:{})};
+ return {enemiesOnly:row?.areaRecipients==='enemies',groundedOnly:row?.areaGroundedOnly===true,livingOnly:row?.areaSparesNonliving===true,drawsIn:row?.areaDrawsIn===true,automatic:row?.areaAutomatic===true,...(row?.areaSparesTrait?{sparesTrait:row.areaSparesTrait}:{})};
 }
 type PlacedRow={readonly rangeFt:number;readonly rangeText?:string;readonly areaSquare?:boolean;readonly area:{readonly type:string;readonly value:number;readonly heightFt?:number}};
 /** A row's area and range as its spell is published; a cylinder is a burst that says how tall it is. */
 export const publishedPlacement=({area,rangeFt,rangeText,areaSquare}:PlacedRow,hit:Pick<CompendiumSpell,'ar'|'rng'>):boolean=>
- hit.ar?.t===(area.heightFt?'cylinder':areaSquare?'cube':area.type)&&hit.ar.v===area.value&&(area.heightFt?(hit.rng??'')===rangeText:area.type==='burst'?(hit.rng===rangeFt+' feet'||hit.rng===String(rangeFt)):(hit.rng??'')==='');
+ (hit.ar?.t===(area.heightFt?'cylinder':areaSquare?'cube':area.type)||areaSquare===true&&hit.ar?.t==='square')&&hit.ar.v===area.value&&(area.heightFt?(hit.rng??'')===rangeText:area.type==='burst'?(hit.rng===rangeFt+' feet'||hit.rng===String(rangeFt)):(hit.rng??'')==='');
 type SizedRow={readonly baseRank:number;readonly rangeFt:number;readonly area:{readonly type:string;readonly value:number};readonly areaHeightening?:{readonly rank:number;readonly value:number}|{readonly every:number;readonly by:number}};
 /** How wide the area is at a rank, and how far it reaches: a burst is placed at
  * the spell's own range, and every other shape starts at the caster. */
