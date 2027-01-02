@@ -1,9 +1,9 @@
 import { bestiarySpriteUri, pickBestiaryVariant } from './bestiaryFallbackSpriteMetadata';
-import tokenFactorKorvynFullbody from '../assets/images/token_factor_korvyn_fullbody.jpg';
-import tokenResonanceConstructFullbody from '../assets/images/token_resonance_construct_fullbody.jpg';
-import tokenTrainingAutomatonFullbody from '../assets/images/token_training_automaton_fullbody.jpg';
-import tokenSiegeHoundFullbody from '../assets/images/token_siege_hound_1796209860015.jpg';
-import tokenOsirianMummyFullbody from '../assets/images/token_osirian_mummy_1796210129231.jpg';
+import tokenFactorKorvynFullbody from '../assets/images/token_factor_korvyn_fullbody.webp';
+import tokenResonanceConstructFullbody from '../assets/images/token_resonance_construct_fullbody.webp';
+import tokenTrainingAutomatonFullbody from '../assets/images/token_training_automaton_fullbody.webp';
+import tokenSiegeHoundFullbody from '../assets/images/token_siege_hound_1796209860015.webp';
+import tokenOsirianMummyFullbody from '../assets/images/token_osirian_mummy_1796210129231.webp';
 import tokenAxiomiteHeraldFullbody from '../assets/images/token_axiomite_herald_1796261767498.webp';
 import tokenBrinePredatorFullbody from '../assets/images/token_brine_predator_1796262939118.webp';
 import tokenClockworkEnforcerFullbody from '../assets/images/token_clockwork_enforcer_1796262939574.webp';

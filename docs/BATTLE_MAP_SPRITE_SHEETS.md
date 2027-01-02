@@ -1,11 +1,11 @@
 # Battle Map Drawables & Sprite-Sheet Bundling Plan
 
 > **Status (2026-12-09):** All **5 sprite sheets (80 sprites)** have been generated and indexed in `src/data/battleMapSpriteAtlas.ts` (`BATTLE_MAP_SPRITE_SHEETS`, `BATTLE_MAP_SPRITES`, `useBattleMapSprite`):
-> - `src/assets/images/sprite_traps_hazards_1796815769181.jpg`
-> - `src/assets/images/sprite_terrain_patches_1796815772754.jpg`
-> - `src/assets/images/sprite_barriers_props_1796815775225.jpg`
-> - `src/assets/images/sprite_objectives_loot_1796815777594.jpg`
-> - `src/assets/images/sprite_magic_vfx_1796815779059.jpg`
+> - `src/assets/images/sprite_traps_hazards_1796815769181.webp`
+> - `src/assets/images/sprite_terrain_patches_1796815772754.webp`
+> - `src/assets/images/sprite_barriers_props_1796815775225.webp`
+> - `src/assets/images/sprite_objectives_loot_1796815777594.webp`
+> - `src/assets/images/sprite_magic_vfx_1796815779059.webp`
 
 This document inventories every battlefield element driven by PF2EDM's actual combat engine, spellcasting, hazards, inventory, and four campaigns (*Starstone Echoes*, *Beyond the Frontier*, *Fightin' 'Round the World*, *The World Beneath*), and bundles them into **5 cohesive 4×4 sprite sheets** optimized for AI image generation and clean runtime slicing.
 

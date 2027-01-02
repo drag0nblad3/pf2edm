@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import sheetBellsAct1 from '../assets/images/bells_token_sheet_1798314466928.jpg';
+import sheetBellsAct1 from '../assets/images/bells_token_sheet_1798314466928.webp';
 import sheetBellsAct2to7 from '../assets/images/side_bells_act2_to_7_tokens_1798421190878.webp';
-import sheetChainsAct1 from '../assets/images/chains_token_sheet_1798314466150.jpg';
+import sheetChainsAct1 from '../assets/images/chains_token_sheet_1798314466150.webp';
 import sheetChainsAct2to7 from '../assets/images/side_chains_act2_to_7_tokens_1798421191546.webp';
 import sheetFrontierRaidersWilds from '../assets/images/side_frontier_raiders_wilds_1798421194250.webp';
 import sheetFrontierRuinsThreats from '../assets/images/side_frontier_ruins_threats_1798421196959.webp';
 import sheetWbNarvothSekamina from '../assets/images/side_wb_narvoth_sekamina_1798421196200.webp';
 import sheetWbOrvAbyss from '../assets/images/side_wb_orv_abyss_1798421197218.webp';
-import sheetSeedBackdrops from '../assets/images/seed_campaign_backdrops_1798314454934.jpg';
-import sheetSeedPortraits from '../assets/images/seed_campaign_portraits_1798314458469.jpg';
-import sheetSeedRelics from '../assets/images/seed_campaign_relics_1798314460545.jpg';
+import sheetSeedBackdrops from '../assets/images/seed_campaign_backdrops_1798314454934.webp';
+import sheetSeedPortraits from '../assets/images/seed_campaign_portraits_1798314458469.webp';
+import sheetSeedRelics from '../assets/images/seed_campaign_relics_1798314460545.webp';
 import { removeBackdropToTransparentPng } from '../lib/portraitRenderer';
 import type { CombatEncounterData } from '../types/pf2e';
 import {

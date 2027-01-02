@@ -3,7 +3,7 @@ import {
   FUTURE_SESSION_BATTLEMAPS,
   NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
+import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.webp';
 
 const cairnlandsWatchroadMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchroadMap;
 const cairnlandsWolfGullyMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWolfGullyMap;

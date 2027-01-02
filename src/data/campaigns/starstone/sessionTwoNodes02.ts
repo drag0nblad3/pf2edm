@@ -1,8 +1,8 @@
 import type { SessionNode } from '../../../types/pf2e';
 import { NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.jpg';
-import mapAbsalomDistrictsHub from '../../../assets/images/map_absalom_districts_hub_1796066073036.jpg';
+import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.webp';
+import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.webp';
+import mapAbsalomDistrictsHub from '../../../assets/images/map_absalom_districts_hub_1796066073036.webp';
 import { LANTERN_ALLEY_AMBUSH_ENCOUNTER } from './sessionTwoEncounters';
 
 export const nodes: Record<string, SessionNode> = {

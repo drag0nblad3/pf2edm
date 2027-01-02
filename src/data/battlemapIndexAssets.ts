@@ -12,26 +12,26 @@ import { BATTLEMAP_INDEX } from './battlemapIndexMetadata';
 import { SIDE_CAMPAIGN_BATTLE_MAPS, type SideCampaignBattleMapId } from './sideCampaignBattleMaps';
 
 // Session 1 Starstone maps (not exported from battlemapAssets.ts; kept in core without importing campaigns/)
-import azlantiSanctumMap from '../assets/images/azlanti_sanctum_battlemap_1796123077619.jpg';
-import amberMortarApothecaryMap from '../assets/images/map_amber_mortar_apothecary_1796066069399.jpg';
-import cairnlandsTowerSevenMap from '../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
-import grandLodgeCourtyardMap from '../assets/images/map_grand_lodge_courtyard_1796066068002.jpg';
-import cairnlandsCausewayMap from '../assets/images/cairnlands_causeway_battlemap_1796123077187.jpg';
-import puddlesDocksMap from '../assets/images/puddles_docks_battlemap_1796062573089.jpg';
-import sparringYardMap from '../assets/images/sparring_yard_battlemap_1796062570728.jpg';
-import sunkenVaultMap from '../assets/images/sunken_vault_battlemap_1796053627331.jpg';
+import azlantiSanctumMap from '../assets/images/azlanti_sanctum_battlemap_1796123077619.webp';
+import amberMortarApothecaryMap from '../assets/images/map_amber_mortar_apothecary_1796066069399.webp';
+import cairnlandsTowerSevenMap from '../assets/images/map_cairnlands_tower_seven_1796066072152.webp';
+import grandLodgeCourtyardMap from '../assets/images/map_grand_lodge_courtyard_1796066068002.webp';
+import cairnlandsCausewayMap from '../assets/images/cairnlands_causeway_battlemap_1796123077187.webp';
+import puddlesDocksMap from '../assets/images/puddles_docks_battlemap_1796062573089.webp';
+import sparringYardMap from '../assets/images/sparring_yard_battlemap_1796062570728.webp';
+import sunkenVaultMap from '../assets/images/sunken_vault_battlemap_1796053627331.webp';
 
 // Classic / alternate aspect-ratio Starstone maps retained on disk
-import boilerCarClassicMap from '../assets/images/boiler_car_battlemap_1796594495031.jpg';
-import cairnlandsWolfGullyClassicMap from '../assets/images/cairnlands_wolf_gully_battlemap_1796322953028.jpg';
-import crystalBurrowClassicMap from '../assets/images/crystal_burrow_battlemap_1796594495454.jpg';
-import oasisTerracesClassicMap from '../assets/images/oasis_terraces_battlemap_1796593428352.jpg';
-import parchedDunesRidgeClassicMap from '../assets/images/parched_dunes_ridge_battlemap_1796591509270.jpg';
-import pillarsSunBridgeClassicMap from '../assets/images/pillars_sun_bridge_battlemap_1796591510494.jpg';
-import puddlesBondedYardClassicMap from '../assets/images/puddles_bonded_yard_battlemap_1796322952559.jpg';
-import skyPavilionClassicMap from '../assets/images/sky_pavilion_battlemap_1796593429426.jpg';
-import sphinxRiverDocksClassicMap from '../assets/images/sphinx_river_docks_battlemap_1796591506416.jpg';
-import watiCryptSanctumClassicMap from '../assets/images/wati_crypt_sanctum_battlemap_1796591507627.jpg';
+import boilerCarClassicMap from '../assets/images/boiler_car_battlemap_1796594495031.webp';
+import cairnlandsWolfGullyClassicMap from '../assets/images/cairnlands_wolf_gully_battlemap_1796322953028.webp';
+import crystalBurrowClassicMap from '../assets/images/crystal_burrow_battlemap_1796594495454.webp';
+import oasisTerracesClassicMap from '../assets/images/oasis_terraces_battlemap_1796593428352.webp';
+import parchedDunesRidgeClassicMap from '../assets/images/parched_dunes_ridge_battlemap_1796591509270.webp';
+import pillarsSunBridgeClassicMap from '../assets/images/pillars_sun_bridge_battlemap_1796591510494.webp';
+import puddlesBondedYardClassicMap from '../assets/images/puddles_bonded_yard_battlemap_1796322952559.webp';
+import skyPavilionClassicMap from '../assets/images/sky_pavilion_battlemap_1796593429426.webp';
+import sphinxRiverDocksClassicMap from '../assets/images/sphinx_river_docks_battlemap_1796591506416.webp';
+import watiCryptSanctumClassicMap from '../assets/images/wati_crypt_sanctum_battlemap_1796591507627.webp';
 
 const BUNDLED_BATTLEMAP_URLS: Readonly<Record<string, string>> = {
   // Session 0 & 1 Starstone maps

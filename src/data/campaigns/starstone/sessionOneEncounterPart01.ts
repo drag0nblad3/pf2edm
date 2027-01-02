@@ -3,7 +3,7 @@ import {
   GridTile,
 } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
-import sparringYardMap from '../../../assets/images/sparring_yard_battlemap_1796062570728.jpg';
+import sparringYardMap from '../../../assets/images/sparring_yard_battlemap_1796062570728.webp';
 
 function buildSparringYardFlipMatTiles(): GridTile[] {
   const tiles: GridTile[] = [];

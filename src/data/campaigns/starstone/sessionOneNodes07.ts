@@ -1,5 +1,5 @@
 import type { SessionNode } from '../../../types/pf2e';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
+import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.webp';
 
 export const nodes: Record<string, SessionNode> = {
     'node-confirmation-eve': {

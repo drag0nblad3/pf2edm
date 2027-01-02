@@ -329,7 +329,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   mockingCries: {
     id: 'b3-mocking-cries',
     label: 'Mirror-Pond Forest Clearing (Mocking Cries)',
-    url: mapUrl('b3_04_mocking_cries_24x16.jpg'),
+    url: mapUrl('b3_04_mocking_cries_24x16.webp'),
     gridWidth: 24,
     gridHeight: 16,
     pxPerSquare: 52,
@@ -342,7 +342,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   shakingBones: {
     id: 'b3-shaking-bones',
     label: 'Red-Mud Bone Flats (Shaking Bones)',
-    url: mapUrl('b3_05_shaking_bones_24x16.jpg'),
+    url: mapUrl('b3_05_shaking_bones_24x16.webp'),
     gridWidth: 24,
     gridHeight: 16,
     pxPerSquare: 52,
@@ -368,7 +368,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   aerialPredator: {
     id: 'b3-aerial-predator',
     label: 'Stony Savanna Escarpment (Aerial Predator)',
-    url: mapUrl('b3_07_aerial_predator_30x20.jpg'),
+    url: mapUrl('b3_07_aerial_predator_30x20.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,
@@ -394,7 +394,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   crossingTheRiver: {
     id: 'b3-crossing-the-river',
     label: 'Turquoise River Ford (Crossing the River)',
-    url: mapUrl('b3_09_crossing_the_river_24x16.jpg'),
+    url: mapUrl('b3_09_crossing_the_river_24x16.webp'),
     gridWidth: 24,
     gridHeight: 16,
     pxPerSquare: 52,
@@ -446,7 +446,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   vacantEyeLower: {
     id: 'b3-vacant-eye-lower',
     label: 'Prison of the Vacant Eye — Lower Level (C12–C18)',
-    url: mapUrl('b3_15_vacant_eye_lower_36x24.jpg'),
+    url: mapUrl('b3_15_vacant_eye_lower_36x24.webp'),
     gridWidth: 36,
     gridHeight: 24,
     pxPerSquare: 35,
@@ -485,7 +485,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   smugglerCaves: {
     id: 'b3-smuggler-caves',
     label: 'Smuggler Caves & Sacrifice Vault (E1–E8)',
-    url: mapUrl('b3_13_smuggler_caves_36x24.jpg'),
+    url: mapUrl('b3_13_smuggler_caves_36x24.webp'),
     gridWidth: 36,
     gridHeight: 24,
     pxPerSquare: 35,
@@ -566,7 +566,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   eclipseLevel1: {
     id: 'b4-eclipse-level1',
     label: 'Shrine of the Eclipse — Level 1 (A8–A16)',
-    url: mapUrl('b4_05_shrine_of_the_eclipse_level1_30x40.jpg'),
+    url: mapUrl('b4_05_shrine_of_the_eclipse_level1_30x40.webp'),
     gridWidth: 30,
     gridHeight: 40,
     pxPerSquare: 32,
@@ -579,7 +579,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   eclipseLevel2: {
     id: 'b4-eclipse-level2',
     label: 'Shrine of the Eclipse — Level 2 (A17–A23)',
-    url: mapUrl('b4_06_shrine_of_the_eclipse_level2_30x40.jpg'),
+    url: mapUrl('b4_06_shrine_of_the_eclipse_level2_30x40.webp'),
     gridWidth: 30,
     gridHeight: 40,
     pxPerSquare: 32,
@@ -693,7 +693,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   courtyardParley: {
     id: 'b5-courtyard-parley',
     label: 'Magaambya Ceremonial Courtyard (Dragon Parley)',
-    url: mapUrl('b5_01_courtyard_parley_24x32.jpg'),
+    url: mapUrl('b5_01_courtyard_parley_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 40,
@@ -706,7 +706,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   riverbankCarcass: {
     id: 'b5-riverbank-carcass',
     label: 'Riverbank Carcass Flats (Behemoth Ambush)',
-    url: mapUrl('b5_02_riverbank_carcass_24x32.jpg'),
+    url: mapUrl('b5_02_riverbank_carcass_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 40,
@@ -719,7 +719,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   kafiraNoodleStreets: {
     id: 'b5-kafira-noodle-streets',
     label: 'Nantambu Canal-Market Plaza (Noodle Bomb Ambush)',
-    url: mapUrl('b5_03_kafira_noodle_streets_18x24.jpg'),
+    url: mapUrl('b5_03_kafira_noodle_streets_18x24.webp'),
     gridWidth: 18,
     gridHeight: 24,
     pxPerSquare: 50,
@@ -732,7 +732,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   deepCanopyClearing: {
     id: 'b5-deep-canopy-clearing',
     label: 'Deep Canopy Vine Clearing (Pollen Harvest)',
-    url: mapUrl('b5_04_deep_canopy_clearing_24x32.jpg'),
+    url: mapUrl('b5_04_deep_canopy_clearing_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 40,
@@ -745,7 +745,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   cathedralOfTheHollow: {
     id: 'b5-cathedral-of-the-hollow',
     label: 'Cathedral of the Hollow & Crimson Monoliths (A1–A6)',
-    url: mapUrl('b5_05_cathedral_of_the_hollow_30x40.jpg'),
+    url: mapUrl('b5_05_cathedral_of_the_hollow_30x40.webp'),
     gridWidth: 30,
     gridHeight: 40,
     pxPerSquare: 32,
@@ -758,7 +758,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   cathedralUpperTowers: {
     id: 'b5-cathedral-upper-towers',
     label: 'Cathedral Upper Towers — Taonor’s Sanctum (A7) & Dwandor’s Arcanum (A8)',
-    url: mapUrl('b5_06_cathedral_upper_towers_24x16.jpg'),
+    url: mapUrl('b5_06_cathedral_upper_towers_24x16.webp'),
     gridWidth: 24,
     gridHeight: 16,
     pxPerSquare: 48,
@@ -771,7 +771,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   hallOfClarity: {
     id: 'b5-hall-of-clarity',
     label: 'Hall of Clarity — Mind-Sage Observatory (B1–B6)',
-    url: mapUrl('b5_07_hall_of_clarity_30x20.jpg'),
+    url: mapUrl('b5_07_hall_of_clarity_30x20.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,
@@ -784,7 +784,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   tanTaknaCamp: {
     id: 'b5-tan-takna-camp',
     label: 'Tan-Takna’s Ridge Camp (Auto-Turret Ambush)',
-    url: mapUrl('b5_08_tan_takna_camp_24x32.jpg'),
+    url: mapUrl('b5_08_tan_takna_camp_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 40,
@@ -797,7 +797,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   skartikCantina: {
     id: 'b5-skartik-cantina',
     label: 'Boss Skartik’s Cantina & Sand-Skimmer Garage (C1–C6)',
-    url: mapUrl('b5_09_skartik_cantina_30x20.jpg'),
+    url: mapUrl('b5_09_skartik_cantina_30x20.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,
@@ -810,7 +810,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   scarletChasmRift: {
     id: 'b5-scarlet-chasm-rift',
     label: 'Scarlet Chasm Rift (Pursuit Leg 2)',
-    url: mapUrl('b5_10_scarlet_chasm_24x32.jpg'),
+    url: mapUrl('b5_10_scarlet_chasm_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 40,
@@ -823,7 +823,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   scarletChasmBadlands: {
     id: 'b5-scarlet-chasm-badlands',
     label: 'Red-Sand Badlands & Mesa Outcrops (Road & Pursuit Legs 1 & 3)',
-    url: mapUrl('b5_11_red_sand_badlands_30x20.jpg'),
+    url: mapUrl('b5_11_red_sand_badlands_30x20.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,
@@ -836,7 +836,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   chitinHivelands: {
     id: 'b5-chitin-hivelands',
     label: 'Chitin Hivelands Spire Ridge (Pursuit Leg 4)',
-    url: mapUrl('b5_12_chitin_hivelands_24x32.jpg'),
+    url: mapUrl('b5_12_chitin_hivelands_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 40,
@@ -849,7 +849,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   mandiblesTopDeck: {
     id: 'b5-mandibles-top-deck',
     label: 'The Mandibles of Ruin — Top Deck (D1–D3)',
-    url: mapUrl('b5_13_mandibles_top_deck_24x36.jpg'),
+    url: mapUrl('b5_13_mandibles_top_deck_24x36.webp'),
     gridWidth: 24,
     gridHeight: 36,
     pxPerSquare: 36,
@@ -862,7 +862,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   mandiblesLowerDeck: {
     id: 'b5-mandibles-lower-deck',
     label: 'The Mandibles of Ruin — Lower Deck & Bridge (D4–D8)',
-    url: mapUrl('b5_14_mandibles_lower_deck_24x36.jpg'),
+    url: mapUrl('b5_14_mandibles_lower_deck_24x36.webp'),
     gridWidth: 24,
     gridHeight: 36,
     pxPerSquare: 36,
@@ -884,7 +884,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   theBarb: {
     id: 'b6-the-barb',
     label: 'The Antler Lab ("The Barb", Areas A1–A5)',
-    url: mapUrl('b6_01_the_barb_24x16.jpg'),
+    url: mapUrl('b6_01_the_barb_24x16.webp'),
     gridWidth: 24,
     gridHeight: 16,
     pxPerSquare: 48,
@@ -897,7 +897,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   proteaGrounds: {
     id: 'b6-protea-grounds',
     label: 'Protea Pavilion — Grounds & Lower Hall (B1–B5)',
-    url: mapUrl('b6_02_protea_grounds_24x18.jpg'),
+    url: mapUrl('b6_02_protea_grounds_24x18.webp'),
     gridWidth: 24,
     gridHeight: 18,
     pxPerSquare: 48,
@@ -910,7 +910,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   proteaUpper: {
     id: 'b6-protea-upper',
     label: 'Protea Pavilion — Second & Third Floors (B6–B8)',
-    url: mapUrl('b6_03_protea_upper_24x16.jpg'),
+    url: mapUrl('b6_03_protea_upper_24x16.webp'),
     gridWidth: 24,
     gridHeight: 16,
     pxPerSquare: 48,
@@ -923,7 +923,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   endlessTableOverview: {
     id: 'b6-endless-table-overview',
     label: 'The Endless Table — Fable Realm Overview',
-    url: mapUrl('b6_04_endless_table_24x16.jpg'),
+    url: mapUrl('b6_04_endless_table_24x16.webp'),
     gridWidth: 24,
     gridHeight: 16,
     book: 6,
@@ -936,7 +936,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   pottedPlant: {
     id: 'b6-potted-plant',
     label: 'Endless Table — Potted Plant & Halaka’s Cottage (C1–C2)',
-    url: mapUrl('b6_05_potted_plant_18x18.jpg'),
+    url: mapUrl('b6_05_potted_plant_18x18.webp'),
     gridWidth: 18,
     gridHeight: 18,
     pxPerSquare: 52,
@@ -949,7 +949,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   theDrum: {
     id: 'b6-the-drum',
     label: 'Endless Table — The Drum (D1–D3)',
-    url: mapUrl('b6_06_the_drum_24x16.jpg'),
+    url: mapUrl('b6_06_the_drum_24x16.webp'),
     gridWidth: 24,
     gridHeight: 16,
     pxPerSquare: 48,
@@ -962,7 +962,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   ashDesert: {
     id: 'b6-ash-desert',
     label: 'Endless Table — Ash Desert, Snuffbox & Golden Ring (E1–E4)',
-    url: mapUrl('b6_07_ash_desert_32x18.jpg'),
+    url: mapUrl('b6_07_ash_desert_32x18.webp'),
     gridWidth: 32,
     gridHeight: 18,
     pxPerSquare: 38,
@@ -975,7 +975,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   gourdFortress: {
     id: 'b6-gourd-fortress',
     label: 'Endless Table — Gourd Fortress & Mold Bog (F1–F4)',
-    url: mapUrl('b6_08_gourd_fortress_24x18.jpg'),
+    url: mapUrl('b6_08_gourd_fortress_24x18.webp'),
     gridWidth: 24,
     gridHeight: 18,
     pxPerSquare: 48,
@@ -988,7 +988,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   acidLakeshore: {
     id: 'b6-acid-lakeshore',
     label: 'Endless Table — Acid Lakeshore & Mushroom Woods (G1–G2)',
-    url: mapUrl('b6_09_acid_lakeshore_18x24.jpg'),
+    url: mapUrl('b6_09_acid_lakeshore_18x24.webp'),
     gridWidth: 18,
     gridHeight: 24,
     pxPerSquare: 48,
@@ -1001,7 +1001,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   greenhouseRescue: {
     id: 'b6-greenhouse-rescue',
     label: 'The Unfurling — Greenhouse Rescue (H1–H4)',
-    url: mapUrl('b6_10_greenhouse_rescue_24x32.jpg'),
+    url: mapUrl('b6_10_greenhouse_rescue_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 38,
@@ -1014,7 +1014,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   roofAndSky: {
     id: 'b6-roof-and-sky',
     label: 'The Unfurling — Across Roof and Sky (I1–I3)',
-    url: mapUrl('b6_11_roof_and_sky_24x32.jpg'),
+    url: mapUrl('b6_11_roof_and_sky_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 38,
@@ -1027,7 +1027,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   holdingLine: {
     id: 'b6-holding-line',
     label: 'The Unfurling — Holding the Line (J1–J2)',
-    url: mapUrl('b6_12_holding_the_line_24x32.jpg'),
+    url: mapUrl('b6_12_holding_the_line_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 38,
@@ -1040,7 +1040,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   topplingTower: {
     id: 'b6-toppling-tower',
     label: 'The Unfurling — Toppling Whistle Tower (K1–K3)',
-    url: mapUrl('b6_13_toppling_tower_24x32.jpg'),
+    url: mapUrl('b6_13_toppling_tower_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 38,
@@ -1053,7 +1053,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   theSunCircle: {
     id: 'b6-the-sun-circle',
     label: 'The Sun-Circle — Containment Ritual Gazebo',
-    url: mapUrl('b6_14_the_sun_circle_36x24.jpg'),
+    url: mapUrl('b6_14_the_sun_circle_36x24.webp'),
     gridWidth: 36,
     gridHeight: 24,
     pxPerSquare: 36,
@@ -1066,7 +1066,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
   mindOfSovereign: {
     id: 'b6-mind-of-sovereign',
     label: 'Mind of the Sovereign — Psychic Shoreline Climax',
-    url: mapUrl('b6_15_mind_of_sovereign_30x20.jpg'),
+    url: mapUrl('b6_15_mind_of_sovereign_30x20.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,

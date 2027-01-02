@@ -97,7 +97,7 @@ function runBook5Tests() {
   assert.equal(ALL_SUNBOUGH_BOOK5_MAPS.length, 14, 'Expected 14 custom gridless Book 5 maps (incl. A7–A8 towers, Scarlet Chasm split, Top/Lower airship)');
   for (const map of ALL_SUNBOUGH_BOOK5_MAPS) {
     assert.ok(
-      map.url.startsWith('/assets/aistudio/b5_') && map.url.endsWith('.jpg'),
+      map.url.startsWith('/assets/aistudio/b5_') && map.url.endsWith('.webp'),
       `Expected dedicated Book 5 map asset URL for ${map.id}, got ${map.url}`,
     );
     const diskPath = path.join(process.cwd(), 'public', map.url.replace(/^\//, ''));

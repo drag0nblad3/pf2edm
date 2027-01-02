@@ -1,19 +1,19 @@
-import npcScholarNefreti from '../../../assets/images/npc_sun_scholar_nefreti_1796596553279.jpg';
-import npcRiverCaptain from '../../../assets/images/npc_river_captain_khafra_1796596555514.jpg';
-import npcKreighton from '../../../assets/images/npc_kreighton_shaine_1796062577526.jpg';
-import npcSorrina from '../../../assets/images/npc_sorrina_westyr_1796210132883.jpg';
-import npcLadySelvara from '../../../assets/images/npc_lady_selvara_1796596556938.jpg';
-import npcBreena from '../../../assets/images/npc_quartermaster_breena_1796333236298.jpg';
-import npcArtificer from '../../../assets/images/npc_dwarven_artificer_1796331120471.jpg';
-import npcTrackerYsra from '../../../assets/images/npc_tracker_ysra_1796333241270.jpg';
-import npcReliefNera from '../../../assets/images/npc_relief_nera_1796322958814.jpg';
-import npcWatchClerkSela from '../../../assets/images/npc_watch_clerk_sela_1796322955199.jpg';
-import npcWardenTorren from '../../../assets/images/npc_warden_torren_1796322957318.jpg';
+import npcScholarNefreti from '../../../assets/images/npc_sun_scholar_nefreti_1796596553279.webp';
+import npcRiverCaptain from '../../../assets/images/npc_river_captain_khafra_1796596555514.webp';
+import npcKreighton from '../../../assets/images/npc_kreighton_shaine_1796062577526.webp';
+import npcSorrina from '../../../assets/images/npc_sorrina_westyr_1796210132883.webp';
+import npcLadySelvara from '../../../assets/images/npc_lady_selvara_1796596556938.webp';
+import npcBreena from '../../../assets/images/npc_quartermaster_breena_1796333236298.webp';
+import npcArtificer from '../../../assets/images/npc_dwarven_artificer_1796331120471.webp';
+import npcTrackerYsra from '../../../assets/images/npc_tracker_ysra_1796333241270.webp';
+import npcReliefNera from '../../../assets/images/npc_relief_nera_1796322958814.webp';
+import npcWatchClerkSela from '../../../assets/images/npc_watch_clerk_sela_1796322955199.webp';
+import npcWardenTorren from '../../../assets/images/npc_warden_torren_1796322957318.webp';
 import npcNexianEnvoy from '../../../assets/images/npc_nexian_envoy_1796331119910.webp';
-import npcAmbrus from '../../../assets/images/npc_ambrus_valsin_1796062574844.jpg';
-import npcMarcos from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
-import npcTessa from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
-import npcCalisro from '../../../assets/images/npc_calisro_benarry_1796209806180.jpg';
+import npcAmbrus from '../../../assets/images/npc_ambrus_valsin_1796062574844.webp';
+import npcMarcos from '../../../assets/images/npc_marcos_farabellus_1796062577529.webp';
+import npcTessa from '../../../assets/images/npc_tessa_vane_1796062575743.webp';
+import npcCalisro from '../../../assets/images/npc_calisro_benarry_1796209806180.webp';
 
 const EXACT_NPC_PORTRAITS: Readonly<Record<string, string>> = {
   'mentor-tunde-osei': npcScholarNefreti,

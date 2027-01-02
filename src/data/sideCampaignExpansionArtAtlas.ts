@@ -1,9 +1,9 @@
-import wbLeadersBossesSheetSrc from '../assets/images/side_wb_leaders_and_bosses_1797101334547.jpg';
-import tournamentGildedLedgerSheetSrc from '../assets/images/side_tournament_gilded_ledger_1797101335925.jpg';
-import tournamentPaddockIconsSheetSrc from '../assets/images/side_tournament_paddock_icons_1797101338970.jpg';
-import tournamentOutfitterGearSheetSrc from '../assets/images/side_tournament_outfitter_gear_1797101342736.jpg';
-import wbIconicBattleMapsSheetSrc from '../assets/images/side_map_sheet_wb_iconic_1797101342803.jpg';
-import frontierTerritoryBattleMapsSheetSrc from '../assets/images/side_map_sheet_frontier_territories_1797101344331.jpg';
+import wbLeadersBossesSheetSrc from '../assets/images/side_wb_leaders_and_bosses_1797101334547.webp';
+import tournamentGildedLedgerSheetSrc from '../assets/images/side_tournament_gilded_ledger_1797101335925.webp';
+import tournamentPaddockIconsSheetSrc from '../assets/images/side_tournament_paddock_icons_1797101338970.webp';
+import tournamentOutfitterGearSheetSrc from '../assets/images/side_tournament_outfitter_gear_1797101342736.webp';
+import wbIconicBattleMapsSheetSrc from '../assets/images/side_map_sheet_wb_iconic_1797101342803.webp';
+import frontierTerritoryBattleMapsSheetSrc from '../assets/images/side_map_sheet_frontier_territories_1797101344331.webp';
 import { useAtlasSliceCell } from './sideCampaignArtAtlas';
 import {
   TOURNAMENT_DRILL_ICONS,

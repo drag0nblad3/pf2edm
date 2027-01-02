@@ -1,8 +1,8 @@
 import { nodes as continuation } from './sessionOneNodes04Continuation';
 import type { SessionNode } from '../../../types/pf2e';
-import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.jpg';
-import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.jpg';
-import mapAmberMortarApothecary from '../../../assets/images/map_amber_mortar_apothecary_1796066069399.jpg';
+import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.webp';
+import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.webp';
+import mapAmberMortarApothecary from '../../../assets/images/map_amber_mortar_apothecary_1796066069399.webp';
 import { PUDDLES_DOCKS_ENCOUNTER } from './sessionOneEncounters';
 
 export const nodes: Record<string, SessionNode> = {
