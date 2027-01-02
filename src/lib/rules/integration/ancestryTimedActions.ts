@@ -9,6 +9,8 @@ export interface TimedAncestryAction {
  id:string;text(a:Combatant):string;grants(a:Combatant):readonly TimedGrant[];rounds(a:Combatant):number;
  /** Seconds until it can be used again. */
  every?:number;
+ /** A feat that adds one use for each time it was taken. */
+ more?:string;
  /** Why it cannot be used here. */
  refuse?(a:Combatant,g:StrikeGeometry):string|undefined;
 }
@@ -32,7 +34,7 @@ export const TIMED_ANCESTRY_ACTIONS:readonly TimedAncestryAction[]=[
  {id:'feats:nKkbEKbE9vfKWKdd',rounds:()=>1,text:()=>'Imprecise tremorsense 20 feet until your next turn',grants:()=>[{kind:'sense',sense:'tremorsense'}], // Echoes in Stone; `ancestryTremorsenseRange` reads it while it runs
   refuse:(a,g)=>a.zFt>getTileElevationFt(a.x,a.y,g.tileMap)||g.tileMap.get(a.x+','+a.y)?.terrain==='water'?'Stand on stone or earth first':undefined},
  haze('feats:tB6V6rWv8vAFsKsX',halfLevel,DAY,nanitesBusy), // Nanite Shroud
- haze('feats:Ewk7h9aQpKvy1RJo',halfLevel,DAY), // Extraplanar Haze
+ {...haze('feats:Ewk7h9aQpKvy1RJo',halfLevel,DAY),more:'feats:lT2sOwC6Pi5P4Yq0'}, // Extraplanar Haze, with Ancillary Motes
  haze('feats:FTmw3W91nHfnAe5S',()=>1),haze('feats:wQ9aR5U9phCSM2WW',()=>1), // Veil of the First World, Plane Step
  wings('feats:vtCrMziYxNyj8kP7',10),wings('feats:FUOUyhHufNH4ri7H',10),wings('feats:YgytD4HGjWNFwiev',5), // Divine Wings, Wings of Air, Arcane Propulsion
  {id:REPAIR,every:DAY,rounds:()=>10,grants:a=>[{kind:'fast-healing',value:halfLevel(a),heals:'any'}],text:a=>'Fast healing '+halfLevel(a)+' for 1 minute'},

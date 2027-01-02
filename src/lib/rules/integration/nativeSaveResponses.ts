@@ -1,7 +1,7 @@
 import {SPELL_RETALIATION,spellRetaliationReady,spellRetaliationOwnerReady,CAPTURE_MAGIC,captureMagicOwnerReady,captureMagicAmplificationReady,amplifyCapturedMagic} from './magusFollowups';
 import {PUT_OFF_CHOICE,type PutOffEffect} from '../combat/suppressedEffects';
 import {AMPED_GUIDANCE,ampedGuidanceBonus,ampedGuidanceCasters,payAmpedGuidance} from './ampedGuidance';
-import {SAVE_AID,paySaveAid,planSkillAid,saveAiders} from './preparedAid';
+import {SAVE_AID,paySaveAid,planSkillAid,saveAidSkill,saveAiders} from './preparedAid';
 import {spendNextSave} from './monsterHunter';
 import {openVessel} from './emptyVessel';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
@@ -29,6 +29,7 @@ import {classOrSpellDC,resolveRolledEffectSave} from '../combat/statistics';
 import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,applySpellSurvivor,hasSpentAncestryDailyUse,ownsAncestryAbility,bolsterUnwaveringResilience,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 import {bloodRisingChoices,settleBloodRising} from './sorcererBloodMagic';
+import {formationTraining} from '../../ancestryCombatPassives';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {isNear} from '../combat/gridGeometry';
 import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
@@ -289,10 +290,10 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
  /** Walls between them; without a board no ally's spell is offered. */
  tileMap?:ReadonlyMap<string,GridTile>):C&SaveResponseReceipt{
  let actor=target,twice=false,borrowed:NumericModifier|undefined;
- const extra:NumericModifier[]=[],receipt:SaveResponseReceipt={heroPointSpent:false};
+ const extra:NumericModifier[]=formationTraining(actor,around),receipt:SaveResponseReceipt={heroPointSpent:false};
  if(enabled&&windows&&target.side==='pc')for(const aider of saveAiders(around,target,context.save)){
   if(windows.chooseSaveBeforeRoll(target,[SAVE_AID],aider)!==SAVE_AID)continue;
-  const {value}=planSkillAid(around,aider,target,'acrobatics',()=>roll(20));
+  const {value}=planSkillAid(around,aider,target,saveAidSkill(aider,target,context.save),()=>roll(20));
   extra.push({source:'Aid',type:'circumstance',value});receipt.saveAid={aiderId:aider.id,value};
   break;
  }

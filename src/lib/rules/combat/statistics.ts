@@ -86,7 +86,7 @@ import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
 import {liveCompiledModifiers,thicketUntrainedDeception} from '../integration/liveCompiledEffects';
 import { heritageManeuverDefense } from '../../ancestryHeritageRules';
-import { practicedBrawn, shelteringWingSave } from '../../ancestryCombatPassives';
+import { formationTraining, practicedBrawn, shelteringWingSave } from '../../ancestryCombatPassives';
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import {ancestryAreaSaveDegree,witchSpellSaveDegree,reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
@@ -536,6 +536,7 @@ export function resolveRolledEffectSave(
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
    {source:'Sheltering Wing',type:'circumstance',value:shelteringWingSave(c,!!contributions.spellOrigin)},
+   ...formationTraining(c,contributions.allCombatants,save==='reflex'&&contributions.areaOriginSize!==undefined),
    {source:'Spell Parry',type:'circumstance',value:contributions.magical===true||!!contributions.spellOrigin?spellParryBonus(c):0},
    {source:'Emblazon Energy',type:'circumstance',value:emblazonedShieldSave(c,normalized)},
    {source:'Esoteric Warden',type:'status',value:esotericWardenBonus(c,contributions.originId,'save')},

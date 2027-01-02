@@ -71,11 +71,13 @@ export function shieldTakeCoverAC(actor:Pick<Combatant,'shield'|'shieldHeld'|'co
    !actor.conditions.some(c=>c.name==='Shield Raised')||!actor.conditions.some(c=>c.name==='Taking Cover'))return 0;
  return shieldCanTakeCover(actor)?4:0;
 }
+/** Fortify Shield (oread): until your next turn, your level is added to the shield's Hardness when you block. */
+const FORTIFIED_SHIELD='feats:DidzozerKLZ2UYLx';
 /** Deflecting is a contextual Hardness modifier, not a permanent shield stat.
  * The shared Strike damage window supplies the actual attack damage type and
  * whether the attack was ranged. No matching source means ordinary Hardness. */
 export function shieldBlockHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>&Partial<Combatant>,attack:{damageType?:unknown;rangedWeapon?:unknown}):number{
- const base=effectiveShieldHardness(actor),shield=actor.shield;
+ const base=effectiveShieldHardness(actor)+(actor.sourceScopedEffects?.some(e=>e.sourceId===FORTIFIED_SHIELD&&e.targetId===actor.id)?actor.level??0:0),shield=actor.shield;
  const source=shield?.equipmentSourceId?lookupEquipment(shield.equipmentSourceId):undefined;
  if(shield?.conditionalHardness&&actor.shieldHeld!==false&&shield.conditionalHardness.types.includes(String(attack.damageType)))return base+shield.conditionalHardness.bonus;
  if(!shield||actor.shieldHeld===false||source?.type!=='shield'||source.n!==shield.name)return base;

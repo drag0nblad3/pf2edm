@@ -30,7 +30,7 @@ export function hasReviewedKeenEyes(actor:Combatant):boolean{
 }
 /** The halfling ancestry feature (ancestry-features:y1EmCv2cEb5hXBwx). Its Seek bonus plays from its own published rule. */
 const halflingKeenEyes=(actor:Combatant):boolean=>actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='halfling';
-export type TargetingFlatDC=0|3|5|9|11;
+export type TargetingFlatDC=0|3|5|6|9|11|12;
 export function keenEyesTargetDC(actor:Combatant,dc:0|5|11):TargetingFlatDC{
  return hasReviewedKeenEyes(actor)||halflingKeenEyes(actor)||whisperElfHears(actor)||supernaturalSensesActive(actor)?dc===5?3:dc===11?9:0:dc;
 }

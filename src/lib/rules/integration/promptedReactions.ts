@@ -52,6 +52,8 @@ const WHEN:Record<string,string>={
  'feats:gVx6ZbeNBhxdGECB':'a creature flanking you attempts to Strike you', // Talon Sweep
  'feats:SVcaYXIj8rmvg096':'a creature frightens you', // Fight or Flight
  'feats:7qBuzHY8kEG8SdEP':'you fail a Reflex save and can still reroll it today', // Cat's Luck
+ 'feats:2NWPxJ23ncTmqP6A':'a creature next to you damages you, once a day', // Inscribed Blast
+ 'feats:wjhhlh82MABhfxCO':'an enemy’s critical hit damages you or a strix ally you can see', // Strix Vengeance
  'feats:ZbRVqf14RTJJIZXG':'you fail a skill check or a saving throw and can still reroll it today', // Halfling Luck
  'feats:3kH0fGOIoYvPNQsq':'combat begins, before initiative is rolled', // After You
  'feats:NHheDmNB7L4REmlr':'combat begins, before initiative is rolled', // Swaggering Initiative

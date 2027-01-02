@@ -15,6 +15,7 @@ type ActionRule={source:string;minimumLevel:number;minimumRank:number;minimumStr
 const rules:readonly ActionRule[]=[
  {source:'feats:XFJiGllNZp8Xebda',minimumLevel:2,minimumRank:4,minimumStrength:3,actions:['demoralize','coerce'],physicalMenace:true,
   circumstance:1,increased:{rank:6,strength:5,value:2},ignoreLanguagePenalty:true},
+ {source:'feats:QNgnwkKZmJR5jT7K',minimumLevel:9,minimumRank:6,actions:['demoralize'],ignoreLanguagePenalty:true}, // Laughing Kholo
  {source:'feats:dc8X2Mbtwq6kGp7F',minimumLevel:7,minimumRank:6,actions:['demoralize'],
   condition:{degree:'criticalSuccess',lowerLevelTarget:true,grant:{name:'Fleeing',durationRounds:1,expiresAt:'end'}}},
 ];

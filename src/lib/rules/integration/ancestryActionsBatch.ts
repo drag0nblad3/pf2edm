@@ -986,8 +986,9 @@ export function createSaocAstrologyHandler(geometry: StrikeGeometry | undefined)
       if (msg) throw Error(msg);
       const actor = find(state, i.action.context.actorId)!;
       const key = nextDailyKey(actor)!;
-      const d8 = checkedDie(dieRollerFromRandom(random), 8);
-      const bonus = d8 >= 6 ? 2 : d8 >= 3 ? 1 : d8 === 2 ? 0 : -1;
+      const heir = ownsAncestryBatchFeat(actor, 'human', 'Heir of the Saoc', 'feats:MTp2j4N4H4wj07pH');
+      const d8 = checkedDie(dieRollerFromRandom(random), heir ? 4 : 8);
+      const bonus = heir ? (d8 === 1 ? -1 : d8) : d8 >= 6 ? 2 : d8 >= 3 ? 1 : d8 === 2 ? 0 : -1;
       // Pending until the next action pays; that action's checks use it (settleActionStart).
       const cond: ConditionInstance = { name: 'Saoc Astrology', value: bonus, note: 'pending', durationRounds: 1, expiresOnId: actor.id, expiresAt: 'end', sourceId: actor.id };
       return {

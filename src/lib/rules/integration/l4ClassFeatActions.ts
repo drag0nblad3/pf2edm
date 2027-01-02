@@ -12,9 +12,9 @@ import { consumeSkillGuidance } from '../../playerRules';
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
-import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, FEED_ON_PAIN, MASK_OF_PAIN, PRIDE_IN_ARMS, VICTORIOUS_VIGOR, fedOn, maskDice, vigor, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
+import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, INSCRIBED_BLAST, STRIX_VENGEANCE, FEED_ON_PAIN, MASK_OF_PAIN, PRIDE_IN_ARMS, VICTORIOUS_VIGOR, fedOn, maskDice, vigor, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
 import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
-import { GRACEFUL_GUIDANCE, prepareSaveAid } from './preparedAid';
+import { SAVE_AIDS, prepareSaveAid } from './preparedAid';
 import { ABLATION_ENERGY } from './spellshapes';
 import { canTellMonsterHunter } from './monsterHunter';
 import { dealtDamageThisTurn } from '../combat/dealtDamage';
@@ -445,12 +445,14 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   ...Object.fromEntries(TIMED_ANCESTRY_ACTIONS.map((row): [string, Behaviour] => [row.id, {
     run(r) {
       owned(r, 'Ancestry');
-      if (row.every) need(timedActionReady(r.actor, r.spec.id, abilityClock(r), row.every), `${r.spec.name} is not ready again yet`);
+      const spare = row.more ? r.actor.feats!.filter((f) => f.publishedFeatSourceId === row.more && f.category === 'Ancestry' && f.level <= r.actor.level).length : 0;
+      const use = row.every && [r.spec.id, ...Array.from({ length: spare }, (_, n) => `${r.spec.id}:${n + 2}`)].find((key) => timedActionReady(r.actor, key, abilityClock(r), row.every!));
+      if (row.every) need(use, `${r.spec.name} is not ready again yet`);
       const refused = row.refuse?.(r.actor, r.g);
       need(!refused, refused ?? '');
       r.note({ detail: row.text(r.actor) });
       const given = timed(r, r.state, r.actor.id, row.grants(r.actor), row.rounds(r.actor));
-      return row.every ? spendOnce(r, given, row.every) : given;
+      return use ? patch(given, r.actor.id, (c) => spendTimedAction(c, use, abilityClock(r), row.every!)) : given;
     },
   }])),
   [CHAMELEON.id]: {
@@ -1050,6 +1052,26 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(r.state, actor.id, () => grantCombatTemporaryHp(actor, fedOn(given), FEED_ON_PAIN, undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'start', remaining: 10 }));
     },
   },
+  [INSCRIBED_BLAST]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Inscribed Blast answers an adjacent creature that damaged you');
+      const state = patch(r.state, actor.id, () => actor);
+      if (r.mode === 'skip') return state;
+      const amount = rollFormula(`${1 + Math.floor(actor.level / 5)}d4`, r.roll).total;
+      r.note({ detail: `${amount} force damage`, targetId: given.targetId });
+      return applyCombatDamage(state, { targetId: given.targetId, rawDamage: amount, damageType: 'force', isCrit: false, extra: { attackerId: actor.id, magical: true, damageSource: { magical: true } } }, r.g.turnOwnerId ?? actor.id, r.roll).state;
+    },
+  },
+  [STRIX_VENGEANCE]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Strix Vengeance answers an enemy’s critical hit');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      r.note({ detail: 'Extra precision damage on Strikes against this enemy until the end of your next turn', targetId: given.targetId });
+      return patch(r.state, actor.id, () => mark(actor, STRIX_VENGEANCE, given.targetId, 'vengeance', turns(actor.id, 'end', r.g.turnOwnerId === actor.id ? 2 : 1)));
+    },
+  },
   [HASTY_CELEBRATION]: {
     modes: useOrSkip('Use the reaction'),
     run(r) {
@@ -1074,15 +1096,16 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(patch(r.state, r.actor.id, (c) => spendCombatReaction(c, bounceAction())), target.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, BOUNCE_BOOST, { targetId: r.actor.id, option: String(bonus), duration: turns(c.id, 'end', 1) }) }));
     },
   },
-  [GRACEFUL_GUIDANCE]: {
+  // Encourage an ally, ready to Aid one kind of save.
+  ...Object.fromEntries((Object.keys(SAVE_AIDS) as (keyof typeof SAVE_AIDS)[]).map((id): [string, Behaviour] => [id, {
     run(r) {
       const target = targetOf(r);
       owned(r, 'Ancestry');
       need(target.id !== r.actor.id && !target.defeated, 'Choose an ally to encourage');
-      r.note({ detail: `Encourages ${target.name}: ready to Aid their next Reflex save until the start of your next turn`, targetId: target.id });
-      return patch(r.state, r.actor.id, (c) => prepareSaveAid(c, target.id));
+      r.note({ detail: `Encourages ${target.name}: ready to Aid their next ${SAVE_AIDS[id].name} save until the start of your next turn`, targetId: target.id });
+      return patch(r.state, r.actor.id, (c) => prepareSaveAid(c, target.id, id));
     },
-  },
+  }])),
   [DIVERTING_VORTEX]: {
     run(r) {
       owned(r);

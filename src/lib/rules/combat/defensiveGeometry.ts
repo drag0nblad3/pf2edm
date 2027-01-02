@@ -10,6 +10,7 @@ import {timedConsumableAllAroundVision} from '../integration/timedConsumableEffe
 import {pincerAttackOffGuard} from '../integration/commanderTacticAuthority';
 import {publishedEnemyOffGuard} from '../imports/enemyEphemeralOffGuard';
 import {liveEffectRules} from '../imports/liveEffectRules';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import type {Combatant} from '../../../types/pf2e';
 import {meleeReachFt} from './sizeEffects';
 import {footprintCenter,footprintWidth,creatureSizeRank,withinCreatureReach,oppositeSides,type Footprint,isNear} from './gridGeometry';
@@ -44,6 +45,8 @@ function rawFlankedBy(
   allCombatants: Combatant[]
 ): boolean {
   if(timedConsumableAllAroundVision(target.conditions)||publishedAllAroundVision(target)||hasCondition(target,'Watchful Gaze')||liveEffectRules(target).some(({rule})=>rule.key==='RollOption'&&rule.option==='self:condition:off-guard:ignore:flanking'))return false;
+  // Constant Gaze: nobody of its owner's level or lower flanks it.
+  if((attacker.level??0)<=(target.level??0)&&ownsPublishedFeat(target,'feats:kPyyZGD5L6b2Kl8C',['Ancestry']))return false;
   // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
   if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
 

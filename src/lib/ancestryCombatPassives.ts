@@ -1,5 +1,5 @@
 import type {Combatant,CharacterSheet,ConditionInstance,WeaponAttack,DamageComponent,DegreeOfSuccess} from '../types/pf2e';
-import {creatureSizeRank} from './rules/combat/gridGeometry';
+import {creatureSizeRank,isNear} from './rules/combat/gridGeometry';
 import type {NumericModifier} from './rules/resolution/modifiers';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
@@ -9,6 +9,7 @@ import type {ArmorCatalogItem} from '../data/characterBuilder/types';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ formationTraining:{feat:'Formation Training',sourceId:'feats:aoz9dCq2NynyUYEf',trait:'hobgoblin',minimumLevel:5},
  powerfulGuts:{feat:'Powerful Guts',sourceId:'feats:F4W5a2vkhUP7Lr4j',trait:'fleshwarp',minimumLevel:5},
  brightsoul:{feat:'Brightsoul',sourceId:'feats:ICLUKJc9P0LgwVyt',trait:'naari',minimumLevel:1},
  fearsense:{feat:'Fearsense',sourceId:'feats:m4m5udXiXFS2pCPG',trait:'bugbear',minimumLevel:1},
@@ -133,6 +134,16 @@ export function ancestryScentRange(actor:Owner,target:Pick<Combatant,'conditions
  const heritage=heritageId&&scentHeritages.has(heritageId)?30:0;
  const range=Math.max(fearsense,nose,tongue,animal,natural,heritage);
  return range>0?range:undefined;
+}
+const gremlinHide:Root={feat:'Gremlin Hide',sourceId:'feats:jc7FwozKhGJsp8Fp',trait:'gremlin',minimumLevel:9};
+/** Gremlin Hide's other side: weakness to cold iron. */
+export const ancestryWeaknesses=(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>):NonNullable<Combatant['weaknesses']>=>
+ matchesAncestryFeat([gremlinHide.trait],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,gremlinHide,revision)?.level??0)>=gremlinHide.minimumLevel?[{type:'cold iron',value:Math.floor(pc.level/2)}]:[];
+/** Formation Training: beside two hobgoblin allies, +1 to Armor Class and saves, and +2 to Reflex saves against areas. */
+export function formationTraining(actor:Owner&Combatant,everyone:readonly Combatant[]|undefined,reflexVsArea=false):NumericModifier[]{
+ if(!everyone||!owns(actor,roots.formationTraining))return [];
+ const beside=everyone.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&isNear(actor,c,5)&&c.traits?.some(t=>t.trim().toLowerCase()==='hobgoblin'));
+ return beside.length>1?[modifier(roots.formationTraining,reflexVsArea?2:1)]:[];
 }
 /** What an ancestry action is giving right now; `ancestryTimedActions.ts` starts it and the shared timed-effect owner ends it. */
 const running=(actor:Pick<Combatant,'compiledEffects'>,id:string):boolean=>!!actor.compiledEffects?.groups.some(g=>g.sourceId===id);

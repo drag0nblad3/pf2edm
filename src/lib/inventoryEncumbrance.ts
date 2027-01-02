@@ -1,3 +1,4 @@
+import {ownsPublishedFeat} from './rules/imports/ownedRuleAdmission';
 import {ownsBeastOfBurden} from './ancestryCombatPassives';
 import {weightlessItems} from './rules/effects/compiledUtilityOils';
 import {regimentArmorBulk} from './inventoryArmor';
@@ -31,7 +32,8 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  const rageOwner={...pc,side:'pc' as const,conditions:pc.persistentConditions??[]};
  const rageCapacity=adrenalineRushCapacity(rageOwner);
  const beastBonus=ownsBeastOfBurden(pc)?4:0;
- const baseCapacity=(owned?2:0)+beastBonus;
+ const traveler=ownsPublishedFeat(rageOwner,'feats:aznyI5mfMdEFSDr8',['Ancestry']);
+ const baseCapacity=(owned?2:0)+beastBonus+(traveler?1:0);
  const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,baseCapacity+rageCapacity,size,reviewedMutagenBulkReduction(pc.persistentConditions??[]));
  let issue:string|undefined;
  if(!pc.inventory||!Number.isFinite(pc.attributes.str))issue='Structured inventory or Strength not recorded.';

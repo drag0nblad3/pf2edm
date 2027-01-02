@@ -22,6 +22,18 @@ import {openConditionResponses} from '../src/lib/rules/integration/conditionResp
 import {applyNativeSaveResponses,resolveNativeSaveResponses,saveResponseData,type SaveResponseContext} from '../src/lib/rules/integration/nativeSaveResponses';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {ancestrySocialModifiers} from '../src/lib/ancestrySocialPassives';
+import {characterBulkProjection} from '../src/lib/inventoryEncumbrance';
+import {saocAstrologyRequest} from '../src/lib/rules/integration/ancestryActionsBatch';
+import {shieldBlockHardness} from '../src/lib/playerEquipmentRules';
+import {aidValue,planSkillAid,saveAiders} from '../src/lib/rules/integration/preparedAid';
+import {grantedActionCards} from '../src/components/buildTacticalActionList';
+import {emitDefensiveOdorRequest} from '../src/lib/rules/integration/ancestryActions';
+import {ownedVitality} from '../src/lib/rules/imports/ownedVitalityRuntime';
+import {ancestryWeaknesses} from '../src/lib/ancestryCombatPassives';
+import {applyUnexpectedShift} from '../src/lib/ancestryReactions';
+import {chosenNaturalStrikes} from '../src/lib/ancestryAcquisition';
+import {skillActionContributions} from '../src/lib/rules/combat/skillActionContributions';
 import {blast,brute,field,dice,geo,hero,lost,of,offers,strike} from './level5-ancestry.cases';
 
 /** Level 9 ancestry feats (and the last of level 5) played through the same engine as the level 5 cases. */
@@ -237,6 +249,65 @@ for(const [ancestry,heritage,feat] of [['Athamaru','Coral Athamaru','Sea Swarmer
  assert.deepEqual([speed(brute)-speed(bored.foe),act('Catchy Tune',[fresh(bored.pc),bored.foe]).ok],[0,false],'immune for an hour');
  const dance=did('Alluring Performance',[{...singer(60,'Alluring Performance'),level:20},brute]);
  assert.deepEqual([names(dance.foe).sort(),act('Alluring Performance',[fresh(dance.pc),brute]).ok],[['Dazzled','Fascinated'],false]);
+
+ // Lasting damage, fear and a stronger shield.
+ const burns=(type:string)=>({name:'Persistent Damage' as const,damageType:type,damageFormula:'1d6'}),bath=(roll:number)=>did('Moisture Bath',[hero9('Tripkee','Riverside Tripkee',['Moisture Bath'],{conditions:[burns('fire'),burns('acid')]}),brute],{rolls:[roll]}).pc;
+ assert.deepEqual([hurtBy(bath(.9)),hurtBy(bath(.1))],[['1d6 acid'],['1d6 fire','1d6 acid']]);
+ assert.equal(200-applyCombatDamage([bath(.9),brute],{targetId:'comb-pc-a',rawDamage:10,damageType:'cold',isCrit:false,extra:{attackerId:brute.id}},brute.id,()=>1).state[0].currentHp,6);
+ assert.deepEqual(hurtBy(did('Skin Split',[hero9('Nagaji','Hooded Nagaji',['Skin Split'],{conditions:[burns('fire'),burns('bleed')]}),brute]).pc),['1d6 bleed']);
+ const scared={conditions:[{name:'Frightened' as const,value:2}]},faun=hero9('Human','Faun',['Dance Against Fear'],scared),joy=did('Dance Against Fear',[faun,{...ally,...scared} as Combatant,{...brute,...scared}]);
+ assert.deepEqual([joy.pc,of(joy.state,ally.id),joy.foe].map(c=>c.conditions.find(k=>k.name==='Frightened')?.value),[1,1,2]);
+ const shield={shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},shieldHeld:true} as never,oread=hero9('Human','Oread',['Fortify Shield'],shield),walled=did('Fortify Shield',[oread,brute]).pc;
+ assert.deepEqual([shieldBlockHardness(oread,{}),shieldBlockHardness(walled,{}),names(walled)],[5,14,['Shield Raised']]);
+ assert.ok(!act('Fortify Shield',[{...oread,shield:undefined} as Combatant,brute]).ok);
+ // Athletics against one or two foes.
+ const strong=(bonus:number,rank=6)=>({skills:{athletics:bonus},skillRanks:{athletics:rank}}) as never,snow=(bonus:number,rank?:number)=>hero9('Goblin','Snow Goblin',['Freeze It!'],strong(bonus,rank)),clumsy=(c:Combatant)=>c.conditions.find(k=>k.name==='Clumsy')?.value;
+ const iced=did('Freeze It!',[snow(60),brute,second],{target:brute.id,mode:'second'});
+ assert.deepEqual([clumsy(iced.foe),clumsy(of(iced.state,'second'))],[2,2]);
+ assert.ok(!act('Freeze It!',[snow(60,4),brute,second],{target:brute.id,mode:'second'}).ok,'two foes need a master');
+ const thawed=did('Freeze It!',[snow(-40),brute],{target:brute.id,mode:'one'});
+ assert.ok(!act('Freeze It!',[fresh(thawed.pc),thawed.foe],{target:brute.id,mode:'one'}).ok,'immune for a minute');
+ const wings=(bonus:number,mode='second')=>did('Wing Buffet',[hero9('Human','Dragonblood',['Wing Buffet'],strong(bonus)),brute,second],{target:brute.id,mode}),gust=wings(60);
+ assert.deepEqual([300-gust.foe.currentHp,300-of(gust.state,'second').currentHp,gust.pc.attacksThisTurn,gust.foe.x-brute.x],[18,18,2,2]);
+ assert.deepEqual([names(wings(-40).pc),300-of(wings(60,'one').state,'second').currentHp],[['Prone'],0]);
+ const vampire=hero9('Human','Dhampir',['Taste Blood','Svetocher'],{...caster,...claws('Fangs')}),prey={...brute,traits:['humanoid']} as Combatant,bitten=smite(vampire,HIT,prey);
+ const drunk=did('Taste Blood',[bitten.pc,bitten.foe],{target:brute.id,rolls:[.01]});
+ assert.deepEqual([drunk.pc.tempHp,drunk.foe.conditions.find(k=>k.name==='Drained')?.value],[brute.level,1]);
+ assert.ok(!act('Taste Blood',[vampire,prey],{target:brute.id}).ok&&!act('Taste Blood',[{...bitten.pc,sourceScopedEffects:drunk.pc.sourceScopedEffects} as Combatant,bitten.foe],{target:brute.id}).ok);
+ const motes=(n:number)=>{const a=hero9('Human','Nephilim',['Extraplanar Haze',...Array(n).fill('Ancillary Motes')]),again=(c:Combatant,round:number)=>act('Extraplanar Haze',[fresh(c),brute],{now:1000+round*60,round});let c:Combatant=a,uses=0;for(let round=1;round<5;round++){const r=again(c,round);if(!r.ok)break;uses++;c=r.pc;}return uses;};
+ assert.deepEqual([motes(0),motes(1)],[1,2]);
+ // Encouragement readies Aid for one kind of save.
+ const empath={...hero9('Shoony','Rite of Invocation',['Loyal Empath'],{skills:{diplomacy:40},skillRanks:{diplomacy:4}} as never)},heart=did('Loyal Empath',[empath,ally,brute],{target:ally.id});
+ assert.deepEqual(['will','reflex'].map(save=>saveAiders(heart.state,of(heart.state,ally.id),save).length),[1,0]);
+ assert.ok(grantedActionCards(empath).some(c=>c.name==='Loyal Empath'),'it has a button');
+ const stink=(feats:string[])=>{const a=hero9('Athamaru','Deep Athamaru',['Emit Defensive Odor',...feats],caster),run=dispatchCombatAction(initialCombatantSnapshot([a,brute]),emitDefensiveOdorRequest('o',a.id,brute.id),0,geo(a.id),dice([.5,.5,.5,.5,.5,.5,.01]));assert.ok(run.snapshot.revision>0,JSON.stringify(run.route).slice(0,300));return of(run.snapshot.state,brute.id);};
+ assert.deepEqual([names(stink([])),stink(['Noxious Odor','Persistent Odor']).conditions.map(k=>k.name+(k.value??k.damageFormula))],[[],['Sickened2','Persistent Damage1d6']]);
+}
+// What is always on, second pass.
+{
+ const seen=(eye:Combatant,target:Combatant,smoke:boolean,dust=false)=>getTargetVisibilityState(eye,target,field,new Map(),[],[{id:'z',x:target.x,y:target.y,radiusFt:0,level:'dim',concealCells:[target.x+','+target.y],...(smoke?{smoke:true}:{}),...(dust?{dust:true}:{})}] as never).flatCheckDC;
+ const eyes=(ancestry:string,heritage:string,feat:string)=>{const a=hero9(ancestry,heritage,[feat]);return [seen(a,brute,true),seen(a,brute,false),seen(a,brute,false,true)];};
+ assert.deepEqual([eyes('Human','Naari','Firesight'),eyes('Dwarf','Rock Dwarf','Smoke Sight'),eyes('Human','Sylph','Cloud Gazer'),eyes('Human','Versatile Human','Toughness')],[[0,5,5],[0,5,5],[5,0,0].map((n,i)=>i===2?5:n),[5,5,5]]);
+ const veiled=(a:Combatant,name:'Concealed'|'Hidden')=>getTargetVisibilityState(brute,{...a,conditions:[{name}]} as Combatant,field,new Map(),[],[]).flatCheckDC,mist=hero9('Human','Changeling',['Mist Child']);
+ assert.deepEqual([veiled(mist,'Concealed'),veiled(mist,'Hidden'),veiled({...mist,feats:[]},'Concealed'),seen(brute,hero9('Dwarf','Rock Dwarf',['Smoke Sight']),true)],[6,12,5,6]);
+ const goloma=hero9('Goloma','Farsight Goloma',['Constant Gaze']),round=(a:Combatant,level:number)=>{const l={...brute,x:3,y:4,level},r={...l,id:'r',x:5};const c={...a,x:4,y:4} as Combatant;return isFlankedBy(c,l,[c,l,r]);};
+ assert.deepEqual([round(goloma,9),round(goloma,10),round({...goloma,feats:[]},9)],[false,true,true]);
+ const rank=hero9('Hobgoblin','Elfbane Hobgoblin',['Formation Training'],{traits:['hobgoblin'],x:4,y:4}),mate=(n:number)=>({...rank,id:'m'+n,feats:[],x:4,y:4+n}) as Combatant,ac=(all:Combatant[])=>getEffectiveAC(rank,brute,all,new Map()).ac;
+ assert.equal(ac([rank,mate(1),mate(-1)])-ac([rank,mate(1)]),1);
+ const reflex=(all:Combatant[],area?:'Medium')=>resolveRolledEffectSave(rank,'reflex',10,20,[],[],[],{allCombatants:all,...(area?{areaOriginSize:area}:{})}).rollTotal;
+ assert.deepEqual([reflex([rank,mate(1),mate(-1)])-reflex([rank]),reflex([rank,mate(1),mate(-1)],'Medium')-reflex([rank])],[1,2]);
+ const gremlin=hero9('Gremlin','Pugwampi Gremlin',['Gremlin Hide']),hide=ownedVitality(gremlin);
+ assert.deepEqual([hide.hp,hide.recoveryReduction,ancestryWeaknesses({...gremlin,ancestry:'Gremlin',heritage:'Pugwampi Gremlin'} as never)],[9,1,[{type:'cold iron',value:4}]]);
+ const gnome=(feats:string[])=>applyUnexpectedShift(hero9('Gnome','Umbral Gnome',['Unexpected Shift',...feats]),10,12);
+ assert.deepEqual([gnome([]).succeeded,gnome(['Fortuitous Shift']).succeeded,names(gnome(['Fortuitous Shift']).actor)],[false,true,[]]);
+ const aider=(ancestry:string,heritage:string,feats:string[],rank:number)=>hero9(ancestry,heritage,feats,{skills:{athletics:5},skillRanks:{athletics:rank}} as never),aid=(a:Combatant,natural:number)=>planSkillAid([a,brute],a,{...goloma,id:'helped'},'athletics',()=>natural);
+ const halfling=(rank:number)=>aider('Halfling','Gutsy Halfling',['Helpful Halfling'],rank),friend=(rank:number)=>aider('Human','Versatile Human',['Cooperative Soul'],rank);
+ assert.deepEqual([aid(halfling(4),1).value,aid({...halfling(4),feats:[]},1).value,aid(friend(4),1).degree,aid(friend(2),1).degree],[0,-1,'success','criticalFailure']);
+ assert.deepEqual([aidValue(halfling(4),'criticalSuccess',4),aidValue(halfling(6),'criticalSuccess',6),aidValue(friend(4),'criticalSuccess',4)],[3,4,2]);
+ const conrasu=(pick:string)=>chosenNaturalStrikes(hero9('Conrasu','Rite of Passage',['Ceremony of the Evened Hand','Ceremony of Strengthened Hand']).feats!,9,'conrasu',{ceremonyOfTheEvenedHand:pick})[0].strike.traits;
+ assert.ok(conrasu('Claw').includes('deadly d8')&&conrasu('Branch').includes('shove')&&conrasu('Branch').includes('trip'));
+ assert.ok(ancestryFeatBonusGrants(hero9('Kholo','Ant Kholo',['Laughing Kholo']).feats!).some(g=>g.name==='Battle Cry'));
+ assert.equal(skillActionContributions(hero9('Kholo','Ant Kholo',['Laughing Kholo'],{skillRanks:{intimidation:6}} as never),{action:'demoralize',skill:'intimidation',physicalMenace:false,targetLevel:5}).ignoreLanguagePenalty,true);
 }
 // Reactions to damage, in the prompt the board shows.
 {
@@ -296,3 +367,27 @@ for(const [ancestry,heritage,feat] of [['Athamaru','Coral Athamaru','Sea Swarmer
  assert.deepEqual([['Orc Ferocity'],['Orc Ferocity','Undying Ferocity']].map(f=>[doomed(f).currentHp,doomed(f).tempHp]),[[1,0],[1,9]]);
 }
 console.log('Level 9 ancestry feats passed');
+// Small upgrades to earlier feats, on the sheet and in checks.
+{
+ const sheet=(ancestry:string,heritage:string,feats:string[])=>({...hero9(ancestry,heritage,feats),ancestry,heritage,className:'Fighter',attributes:{str:2},inventory:[],equipment:[],persistentConditions:[]}) as never;
+ const sense=(feats:string[])=>ancestrySocialModifiers(sheet('Elf','Cavern Elf',feats),'perception','sense-motive',['elf']).map(m=>m.value);
+ assert.deepEqual([Math.max(...sense(['Political Acumen'])),Math.max(...sense(['Political Acumen','Political Virtuoso']))],[2,4]);
+ assert.equal(characterBulkProjection(sheet('Human','Versatile Human',['Hardy Traveler'])).capacityBonus,1);
+ const star=(feats:string[],roll:number)=>{const a=hero9('Human','Versatile Human',['Saoc Astrology',...feats]),run=dispatchCombatAction(initialCombatantSnapshot([a]),saocAstrologyRequest('s',a.id),0,geo(a.id),dice([roll]));assert.ok(run.snapshot.revision>0,JSON.stringify(run.route).slice(0,300));return of(run.snapshot.state,a.id).conditions.find(c=>c.name==='Saoc Astrology')?.value;};
+ assert.deepEqual([star([],.99),star(['Heir of the Saoc'],.99),star(['Heir of the Saoc'],0)],[2,4,-1]);
+}
+// Answers to an enemy's blow.
+{
+ const open=(s:readonly Combatant[])=>openConditionResponses(s,{encounterId:'field',round:1,nowSeconds:1000}),answer=(s:readonly Combatant[],turn:string)=>{
+  const [o]=open(s);assert.ok(o,'something to answer');
+  const run=dispatchCombatAction(initialCombatantSnapshot([...s]),l4ClassFeatRequest('a',o.actorId,o.actionId,[],{mode:'use'}),0,geo(turn),dice([.5]));
+  assert.ok(run.snapshot.revision>0,JSON.stringify(run.route).slice(0,300));return run.snapshot.state as Combatant[];};
+ const blow=(party:Combatant[],victim:string,isCrit:boolean,foe=brute as Combatant)=>applyCombatDamage([...party,foe],{targetId:victim,rawDamage:10,damageType:'slashing',isCrit,extra:{attackerId:foe.id,strike:true}},foe.id,()=>1).state;
+ const bot=hero9('Automaton','Hunter Automaton',['Inscribed Blast']),zapped=answer(blow([bot],bot.id,false),brute.id);
+ assert.deepEqual([of(zapped,brute.id).currentHp,of(zapped,bot.id).reactionAvailable],[294,false],'2d4 force');
+ assert.equal(open(blow([bot],bot.id,false,{...brute,x:12} as Combatant)).length,0,'adjacent only');
+ const strix=hero9('Strix','Shoreline Strix',['Strix Vengeance'],{...armed('Spear',{}),traits:['strix']}),kin={...strix,id:'kin',sourceCharacterId:'kin',feats:[],x:3} as Combatant;
+ assert.deepEqual([open(blow([strix],strix.id,false)).length,open(blow([strix,{...kin,traits:['human']} as Combatant],'kin',true)).length],[0,0]);
+ const sworn=answer(blow([strix,kin],'kin',true),brute.id),angry={...of(sworn,strix.id),actionsRemaining:3} as Combatant;
+ assert.equal(hurt(smite(angry,HIT))-hurt(smite({...angry,sourceScopedEffects:[]} as Combatant,HIT)),4,'1d6 precision');
+}

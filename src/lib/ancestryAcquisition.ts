@@ -229,6 +229,7 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
  {feat:"Web Weaver",sourceId:"feats:CUrxG9CzT1hSfuhP",grant:"Specialty Crafting",category:"Skill",extra:"Weaving"},
  {feat:'Wind Pillow',sourceId:'feats:0198lXWmDdrVWolN',grant:'Powerful Leap',category:'Skill'},
  {feat:'Slither',sourceId:'feats:TW5TY7kSf50uaX71',grant:'Quick Squeeze',category:'Skill'},
+ {feat:'Laughing Kholo',sourceId:'feats:QNgnwkKZmJR5jT7K',grant:'Battle Cry',category:'Skill',minimumLevel:9},
  {feat:"Gecko's Grip",sourceId:'feats:kGed3uQbZ7x5SBB8',grant:'Combat Climber',category:'Skill',minimumLevel:5},
  {feat:'Anchoring Roots',sourceId:'feats:1miLVRtvsnZU6TTk',grant:'Steady Balance',category:'Skill',minimumLevel:5},
  {feat:'Healing Flame',sourceId:'feats:L5CFLpFYR5DfaZFG',grant:'Natural Medicine',category:'Skill',minimumLevel:5},
@@ -277,11 +278,13 @@ export const naturalAttackChoices:readonly {key:NaturalChoiceKey;feat:string;sou
  {key:'toothAndClaw',feat:'Tooth and Claw',sourceId:'feats:hLJgvbq1uJwMMl0C',ancestry:'awakened animal',options:[claw,attack('Beak',6,'piercing',['finesse','unarmed']),attack('Hoof',6,'bludgeoning',['finesse','unarmed']),attack('Horn',6,'piercing',['finesse','unarmed']),attack('Jaws',6,'piercing',['finesse','unarmed']),attack('Talon',4,'slashing',['agile','finesse','unarmed']),attack('Tail',6,'bludgeoning',['finesse','unarmed']),attack('Tentacle',4,'bludgeoning',['agile','finesse','unarmed']),attack('Wing',4,'bludgeoning',['agile','finesse','unarmed'])]},
 ];
 export const ownedNaturalAttackChoices=(feats:readonly ImportedFeat[],level:number)=>naturalAttackChoices.filter(r=>ownedFixedAncestrySource(feats,level,r,skillGrantRevision));
+const strengthenedHand={feat:'Ceremony of Strengthened Hand',sourceId:'feats:bpNpqxtsBJIPYSX9'};
 export function chosenNaturalStrikes(feats:readonly ImportedFeat[],level:number,ancestry:string,choices?:Partial<Record<NaturalChoiceKey,string>>,heritage=''){
  return ownedNaturalAttackChoices(feats,level).flatMap(row=>{
   const pick=row.ancestry===ancestry&&(!row.heritage||row.heritage===heritage)&&row.options.find(o=>o.name===choices?.[row.key]);
   if(!pick||row.key==='iruxiArmaments'&&pick.name==='Claw')return [];
-  return [{strike:{...pick,id:row.sourceId.slice(6)+'-'+pick.name.toLowerCase()}}];
+  const grown=row.key==='ceremonyOfTheEvenedHand'&&ownedFixedAncestrySource(feats,level,strengthenedHand,skillGrantRevision)?pick.name==='Claw'?['deadly d8']:['shove','trip']:[];
+  return [{strike:{...pick,traits:[...pick.traits,...grown],id:row.sourceId.slice(6)+'-'+pick.name.toLowerCase()}}];
  });
 }
 export function iruxiClawUpgrade(feats:readonly ImportedFeat[],level:number,ancestry:string,choice?:string){

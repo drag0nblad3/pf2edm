@@ -20,7 +20,7 @@ import {perchOf, LEDGE_FT, verticalDistanceFt, wallBetween, tileKey, getPf2eDist
 import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals,visualFidelity} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
-import {ignoresSmoke} from '../integration/smokeVision';
+import {blendedDC,ignoresFog,ignoresSmoke} from '../integration/smokeVision';
 import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from '../integration/publishedSenseSource';
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
@@ -249,9 +249,10 @@ function sensedVisibilityState(
 ): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string; /** The light that causes it. */ light?: 'dim' | 'dark'; /** Fog, haze, mist or smoke causes it. */ vapor?: true } {
   // The visibility calculation supplies the sense/geometry facts. The universal
   // targeting mechanic supplies the base DC; ancestry effects modify that DC.
+  const inSmoke=darknessZones.some(z=>z.smoke&&z.concealCells&&footprintCells(target).some(p=>z.concealCells!.includes(tileKey(p.x,p.y))));
   const dc=(detection:Detection,concealed:boolean)=>{
     const check=targetingRequirement({detection,concealed,area:false,guessedSpace:true}).check;
-    return timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden');
+    return blendedDC(target,timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden'),inSmoke);
   };
   const senseAllies=attacker.side===target.side&&attacker.id!==target.id&&!attacker.defeated&&!target.defeated&&(attacker.level??0)>=5&&
     !!attacker.feats?.some(f=>f.publishedFeatSourceId==='feats:m5JYglEObpWC3dhP'||f.name.trim().toLowerCase()==='sense allies')&&
@@ -312,7 +313,7 @@ function sensedVisibilityState(
   // Concealing clouds (Smoke Bomb): a creature inside is concealed, and
   // everything is concealed to a creature inside.
   if(!nonvisualPrecise){
-    const smokeSight=ignoresSmoke(attacker),clouds=(c:Footprint)=>darknessZones.filter(z=>z.concealCells&&!(z.smoke&&smokeSight)&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y)))),
+    const smokeSight=ignoresSmoke(attacker),fogSight=ignoresFog(attacker),clouds=(c:Footprint)=>darknessZones.filter(z=>z.concealCells&&!(z.smoke&&smokeSight)&&!(fogSight&&!z.smoke&&!z.dust)&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y)))),
      over=clouds(target),around=clouds(attacker),vapor=(zones:readonly DarknessZone[])=>zones.some(z=>!z.dust)?{vapor:true as const}:{};
     if(!spellRevealed&&over.length)return {state:'concealed',flatCheckDC:concealedDC,...vapor(over),reason:`Target is in smoke (DC ${concealedDC} flat check)`};
     if(!spellRevealed&&around.length)return {state:'concealed',flatCheckDC:concealedDC,...vapor(around),reason:`Attacker is in smoke (DC ${concealedDC} flat check)`};

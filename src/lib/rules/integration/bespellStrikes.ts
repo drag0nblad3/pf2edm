@@ -96,6 +96,9 @@ export function bespellAfterCast(a:Combatant):Combatant{
  const held=a.weapons.filter(w=>!w.isRanged&&weaponReady(a,w)).sort((x,y)=>(y.damageDice*(y.damageDie+1)/2+y.damageBonus)-(x.damageDice*(x.damageDie+1)/2+x.damageBonus))[0];
  return held?applyBespellStrikes([{...a}],{id:source.id,type:BESPELL_STRIKES_CHANGE,entityId:a.id,source,data:{weaponId:held.id,damageType:bespellDamageTypes(a)[0]}})[0]:a;
 }
+/** Strix Vengeance: more precision damage against the sworn enemy, by the weapon's striking rune. */
+const vengeance=(a:Combatant,w:WeaponAttack,target:Combatant|undefined):ActivatedStrikeDamage[]=>target&&hasScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:target.id,sourceId:'feats:wjhhlh82MABhfxCO',option:'vengeance'})?
+ [{category:'precision',formula:(w.damageDice>=4?3:w.damageDice>=2?2:1)+'d6'}]:[];
 const hasTrait=(c:Combatant|undefined,trait:string)=>!!c?.traits?.some(t=>t.trim().toLowerCase()===trait);
 /** The Strike's extra damage while the weapon is bespelled or sanctified. */
 export function bespellStrikeDamage(a:Combatant,w:WeaponAttack,target?:Combatant):StrikeDamageContributions|undefined{
@@ -104,8 +107,8 @@ export function bespellStrikeDamage(a:Combatant,w:WeaponAttack,target?:Combatant
  const sanctOpposed=!!(sanct&&target&&((sanct.applicationId==='holy'&&hasTrait(target,'unholy'))||(sanct.applicationId==='unholy'&&hasTrait(target,'holy'))));
  const toxin=a.conditions.find(c=>c.name===TAIL_TOXIN_READY&&c.weaponId===w.id);
  const venoms=a.conditions.filter(c=>c.name==='Weapon Venom'&&c.weaponId===w.id&&c.damageFormula&&c.damageType);
- const burning=!w.isRanged&&!!target&&isNear(a,target,5)&&burningTorchGoblin(a);
- if(!mark?.damageType&&!sanctOpposed&&!toxin&&!venoms.length&&!burning)return undefined;
+ const burning=!w.isRanged&&!!target&&isNear(a,target,5)&&burningTorchGoblin(a),sworn=vengeance(a,w,target);
+ if(!mark?.damageType&&!sanctOpposed&&!toxin&&!venoms.length&&!burning&&!sworn.length)return undefined;
  const out:StrikeDamageContributions={};
  if(mark?.damageType){
   const row=bySource(mark.applicationId??'');
@@ -120,6 +123,7 @@ export function bespellStrikeDamage(a:Combatant,w:WeaponAttack,target?:Combatant
  }
  for(const v of venoms)out.activatedDamage=[...(out.activatedDamage??[]),{category:'persistent',damageType:v.damageType!,formula:v.damageFormula!}];
  if(toxin?.value)out.activatedDamage=[...(out.activatedDamage??[]),{category:'persistent',damageType:'poison',formula:String(toxin.value)}];
+ if(sworn.length)out.activatedDamage=[...(out.activatedDamage??[]),...sworn];
  if(burning)out.activatedDamage=[...(out.activatedDamage??[]),{category:'ordinary',damageType:'fire',formula:String(Math.max(1,w.damageDice))}];
  return out;
 }

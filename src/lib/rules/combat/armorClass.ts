@@ -46,7 +46,7 @@ import {trapFinderModifiers} from './trapFinderModifiers';
 import {stalkedOffGuard} from '../integration/rangerTerrain';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
 import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus,defendSummonerAcBonusLeaf as defendSummonerAcBonus} from '../integration/priorityClassDefenses';
-import {traditionalResistances,twitchyHazardDefenseModifiers,webWalkerAcModifiers} from '../../ancestryCombatPassives';
+import {formationTraining,traditionalResistances,twitchyHazardDefenseModifiers,webWalkerAcModifiers} from '../../ancestryCombatPassives';
 import {oracleCurseACModifiers} from '../../oracleClass';
 
 /** "This bonus increases to +3 against physical ranged attacks", while the guard is up. */
@@ -87,6 +87,7 @@ export function getEffectiveAC(
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
     ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
+    ...formationTraining(target,allCombatants),
     {source:'Shields of the Spirit',type:'status',value:spiritShieldProtection(target,allCombatants,tileMap)?1:0},
     ...twitchyHazardDefenseModifiers(target,opts?.trapAttack===true||attacker?.traits?.some(t=>['hazard','trap'].includes(t.toLowerCase()))),
     ...webWalkerAcModifiers(target,opts?.effectTraits??attacker?.traits),

@@ -112,6 +112,20 @@ const bindings=[
   "value": 2
  },
  {
+  "feat": "Political Virtuoso",
+  "sourceId": "feats:S4rYzJqW3tbdXS1Z",
+  "trait": "elf",
+  "minimumLevel": 9,
+  "skill": "perception",
+  "actions": [
+   "sense-motive"
+  ],
+  "targets": [
+   "elf"
+  ],
+  "value": 4
+ },
+ {
   "feat": "Clan Pistol",
   "sourceId": "feats:LvVg83ZDj8mabcWF",
   "trait": "dwarf",

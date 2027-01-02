@@ -10,6 +10,7 @@ import {MONSTER_SCAMPER,monsterScamperSource,ownsMonsterScamper} from './publish
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {runSequentialActivity} from './sequentialActivity';
 import {createActivity} from '../resolution/activities.mjs';
+import { ownsPublishedFeat } from '../imports/ownedRuleAdmission';
 import type { Combatant, CombatEncounterData, ConditionInstance, GridTile, WeaponAttack } from '../../../types/pf2e';
 import { resolveRolledEffectSave, resolveCombatSkillCheck, resolveWillDefenseDC } from '../combat/statistics';
 import type { ActionDefinition, ActionRequest, EventResolution, RuleEvent, Json, RandomSource, ReactionDecision, RuleIssue, RuleSource, StateChange } from '../core/contracts';
@@ -1308,6 +1309,12 @@ export function createEmitDefensiveOdorHandler(geometry: StrikeGeometry | undefi
           targetIds: [target.id],
           data: { kind: 'save', statistic: 'fortitude', natural, total: save.rollTotal, dc, degree: save.degree, rolled, amount },
         });
+        const failed = save.degree === 'failure' || save.degree === 'criticalFailure';
+        const lasting: ConditionInstance[] = !failed ? [] : [
+          ...(ownsPublishedFeat(actor, 'feats:UiN0XrglcEfYtsSl', ['Ancestry']) ? [{ name: 'Sickened' as const, value: save.degree === 'criticalFailure' ? 2 : 1, sourceId: actor.id, spellDC: dc }] : []), // Noxious Odor
+          ...(ownsPublishedFeat(actor, 'feats:czFQyDI8Wur7F8bO', ['Ancestry']) ? [{ name: 'Persistent Damage' as const, damageType: 'poison', damageFormula: `${Math.max(1, Math.floor((actor.level - 1) / 4) - 1)}d6`, sourceId: actor.id }] : []), // Persistent Odor
+        ];
+        changes.push(...lasting.map((condition, n): StateChange => ({ id: `${i.occurrenceId}:lasting:${n}`, type: 'ancestry.condition', entityId: target.id, source: emitDefensiveOdorSource, data: { condition: JSON.parse(JSON.stringify(condition)) as Json } })));
         if (amount > 0) {
           changes.push({
             id: `${i.occurrenceId}:dmg`,

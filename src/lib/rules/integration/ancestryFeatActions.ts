@@ -14,6 +14,7 @@ import {computeMAP,rollFormula} from '../../pf2eRules';
 import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine,computeSquareLightLevel,getTargetVisibilityState} from '../combat/visibility';
 import {heldBy} from './conditionDependencies';
+import {isShieldBroken} from '../combat/armorClass';
 import {maneuverDefenseDC,resolveCombatSkillCheck,resolveEffectiveSave,resolveRolledEffectSave,resolveTargetedCombatSkillCheck} from '../combat/statistics';
 import {athleticsTargetSizeAllowed,tripOutcome} from '../combat/athleticsManeuvers';
 import {evaluateCheckDegree,randomFromRoll} from '../resolution/checks';
@@ -36,6 +37,7 @@ import {safeDelegatedMove,strideAnswered} from './delegatedTacticMovement';
 import {strikeAtOnce} from './manipulateReactionDriver';
 import {strikePilotIssues} from './atomicStrike';
 import {weaponReady} from '../../playerEquipmentRules';
+import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 
 /** Actions that an ancestry feat or a heritage gives, run from the shared
@@ -320,9 +322,9 @@ const refocus=(id:string,name:string,dark?:true):SkillFeatAction=>({run(r){
  return patch(spend(r.state,r,id),r.actor.id,c=>({...c,focusPointsCurrent:now+1}));
 }});
 
-/** A bonus or penalty until the start of the user's next turn, through the shared timed-effect owner. */
-const untilNextTurn=(r:Run,state:readonly Combatant[],recipientId:string,id:string,name:string,grants:readonly TimedGrant[])=>applyLiveCompiledEffect([...state],
- {source:{id,kind:'feat',name,origin:'feat'},duration:{kind:'origin-start-or-elapsed',seconds:6,rounds:1},members:grants.flatMap((g,i)=>membersOf(id,g,i))},
+/** A bonus or penalty until the start of the user's next turn, or for more rounds, through the shared timed-effect owner. */
+const untilNextTurn=(r:Run,state:readonly Combatant[],recipientId:string,id:string,name:string,grants:readonly TimedGrant[],rounds=1)=>applyLiveCompiledEffect([...state],
+ {source:{id,kind:'feat',name,origin:'feat'},duration:{kind:'origin-start-or-elapsed',seconds:rounds*6,rounds},members:grants.flatMap((g,i)=>membersOf(id,g,i))},
  {id:[id,r.actor.id,recipientId,r.g.round??1,r.actor.actionsRemaining].join(':'),originId:r.actor.id,recipientId,encounterId:r.g.encounter.id,turnOwnerId:r.g.turnOwnerId??r.actor.id,nowSeconds:r.g.nowSeconds});
 const slower=(feet:number,type:'circumstance'|'status'):TimedGrant=>({kind:'modifier',selectors:['all-speeds'],type,value:-feet});
 
@@ -406,6 +408,112 @@ const catchyTune=perform(CATCHY_TUNE,'Catchy Tune',30,{enemies:true,immune:true,
 const alluring=perform(ALLURING,'Alluring Performance',15,{day:true,sense:'Blinded',traits:['incapacitation','mental','visual'],gives:(a,d)=>d==='criticalFailure'?[]:
  [{name:'Dazzled',applicationId:ALLURING,...nextTurn(a)},...(d==='failure'?[]:[{name:'Fascinated' as const,applicationId:ALLURING,...nextTurn(a)}])]});
 
+/** Moisture Bath (feats:IwETJ7fhszmlNo7X, once per day): a flat check against lasting fire and cold, and resistance to both for a minute. */
+const MOISTURE_BATH='feats:IwETJ7fhszmlNo7X',SKIN_SPLIT='feats:HEvk4ja8nJ3RVEqi';
+const lasting=(c:Combatant,types:readonly string[])=>c.conditions.filter(k=>k.name==='Persistent Damage'&&types.includes(k.damageType??''));
+const without=(state:readonly Combatant[],id:string,gone:readonly ConditionInstance[])=>gone.length?patch(state,id,c=>settleCombatConditionList(c,c.conditions.filter(k=>!gone.includes(k)))):[...state];
+const moistureBath:SkillFeatAction={run(r){
+ const a=r.actor,value=Math.floor(a.level/2),hurting=lasting(a,['fire','cold']);
+ if(!owns(a,MOISTURE_BATH))return 'Moisture Bath is not acquired';
+ if(!ready(r,MOISTURE_BATH))return 'Moisture Bath is already used today';
+ const natural=hurting.length?r.roll(20):0,ends=natural>=10;
+ r.note({detail:(hurting.length?'Flat check '+natural+' vs DC 10: persistent damage '+(ends?'ends':'goes on')+'. ':'')+'Resistance '+value+' to fire and cold for 1 minute'});
+ return untilNextTurn(r,without(spend(r.state,r,MOISTURE_BATH),a.id,ends?hurting:[]),a.id,MOISTURE_BATH,'Moisture Bath',['fire','cold'].map(damageType=>({kind:'damage-defense' as const,defense:'resistance' as const,damageType,value})),10);
+}};
+/** Skin Split (feats:HEvk4ja8nJ3RVEqi, two actions, once per day): fire and acid come off with the skin. */
+const skinSplit:SkillFeatAction={run(r){
+ const coating=lasting(r.actor,['fire','acid']);
+ if(!owns(r.actor,SKIN_SPLIT))return 'Skin Split is not acquired';
+ if(!ready(r,SKIN_SPLIT))return 'Skin Split is already used today';
+ if(!coating.length)return 'You have no persistent fire or acid damage';
+ r.note({detail:'Persistent '+coating.map(k=>k.damageType).join(' and ')+' damage ends'});
+ return without(spend(r.state,r,SKIN_SPLIT),r.actor.id,coating);
+}};
+
+/** Dance Against Fear (feats:pF3vNVTgMk2cxFKa, two actions, once per day): you and allies within 60 feet are less frightened. */
+const DANCE_AGAINST_FEAR='feats:pF3vNVTgMk2cxFKa';
+const danceAgainstFear:SkillFeatAction={run(r){
+ const a=r.actor,calmed=r.state.filter(c=>c.side===a.side&&!c.defeated&&(c.id===a.id||isNear(a,c,60))&&getConditionValue(c,'Frightened')>0&&!explicitEffectTraitImmunities(c,['emotion','mental']).length);
+ if(!owns(a,DANCE_AGAINST_FEAR))return 'Dance Against Fear is not acquired';
+ if(!ready(r,DANCE_AGAINST_FEAR))return 'Dance Against Fear is already used today';
+ if(!calmed.length)return 'Nobody near is frightened';
+ for(const c of calmed)r.note({detail:c.name+' is 1 less frightened',targetId:c.id});
+ return spend(r.state,r,DANCE_AGAINST_FEAR).map(c=>calmed.some(o=>o.id===c.id)?{...c,conditions:reduceLiveCondition(c.conditions,'Frightened',1,c)}:c);
+}};
+
+/** Fortify Shield (feats:DidzozerKLZ2UYLx, once per day): Raise a Shield whose Hardness is your level higher (playerEquipmentRules.ts). */
+const FORTIFIED_SHIELD='feats:DidzozerKLZ2UYLx';
+const fortifyShield:SkillFeatAction={run(r){
+ const a=r.actor;
+ if(!owns(a,FORTIFIED_SHIELD))return 'Fortify Shield is not acquired';
+ if(!ready(r,FORTIFIED_SHIELD))return 'Fortify Shield is already used today';
+ if(!a.shield||a.shieldHeld===false||isShieldBroken(a.shield))return 'Hold a shield that is not broken';
+ if(hasCondition(a,'Shield Raised'))return 'Your shield is already raised';
+ r.note({detail:'Shield raised, with +'+a.level+' Hardness for Shield Block until your next turn'});
+ const hard=patch(spend(r.state,r,FORTIFIED_SHIELD),a.id,c=>({...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,targetId:c.id,sourceId:FORTIFIED_SHIELD,option:'hard'},{kind:'turns',actorId:c.id,boundary:'start',remaining:1})}));
+ return settleCombatConditionGrants(hard,a.id,[{name:'Shield Raised',durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]);
+}};
+
+/** One or two adjacent foes against your Athletics: Freeze It! (feats:LhpE0NsfNwYP6MOz, a check for each) and Wing Buffet (feats:tPi6FAnHYe6ijuyk, one check for both). */
+const FREEZE_IT='feats:LhpE0NsfNwYP6MOz',WING_BUFFET='feats:tPi6FAnHYe6ijuyk';
+const besideFoes=(r:Pick<Run,'actor'|'state'|'g'>,id='')=>r.state.filter(c=>c.side!==r.actor.side&&!c.defeated&&c.currentHp>0&&!!c.saves&&isNear(r.actor,c,5)&&!checkCreatureLine(r.actor,c,r.g.tileMap,5,true).blocked&&
+ !hasScopedEffect(r.actor.sourceScopedEffects??[],{ownerId:r.actor.id,targetId:c.id,sourceId:id,option:'immune'}));
+const pair=(id:string,two:(a:Combatant)=>boolean)=>(r:Pick<Run,'actor'|'state'|'g'>&{target?:Combatant})=>[...(two(r.actor)?besideFoes(r,id).filter(c=>c.id!==r.target?.id).map(c=>({key:c.id,label:'Also '+c.name})):[]),{key:'one',label:'Only '+(r.target?.name??'this foe')}];
+const masterAthlete=(a:Combatant)=>(a.skillRanks?.athletics??0)>=6;
+const freezeIt:SkillFeatAction={
+ modes:pair(FREEZE_IT,masterAthlete),
+ run(r){
+  const a=r.actor;
+  if(!owns(a,FREEZE_IT)||!hasActorHeritage(a,'Goblin','Snow Goblin'))return 'Freeze It! needs the snow goblin heritage';
+  const targets=besideFoes(r,FREEZE_IT).filter(c=>c.id===r.target!.id||c.id===r.mode&&masterAthlete(a));
+  if(!targets.some(c=>c.id===r.target!.id))return 'Choose an adjacent foe that is not immune';
+  let next=[...r.state];
+  for(const t of targets){
+   const natural=r.roll(20),total=natural+resolveTargetedCombatSkillCheck(a,'athletics',t,'freeze-it').total,dc=10+resolveEffectiveSave(t,'fortitude').total,degree=evaluateCheckDegree(natural,total,dc);
+   r.note({detail:'Athletics '+total+' vs Fortitude DC '+dc+' ('+t.name+')',degree,targetId:t.id});
+   if(degree==='criticalSuccess'||degree==='success')next=settleCombatConditionGrants(next,t.id,[{name:'Clumsy',value:degree==='success'?1:2,applicationId:FREEZE_IT,...nextTurn(a)}]);
+   else if(degree==='criticalFailure')next=patch(next,a.id,c=>({...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,targetId:t.id,sourceId:FREEZE_IT,option:'immune'},minute(c))}));
+  }
+  return next;
+ },
+};
+const wingBuffet:SkillFeatAction={
+ modes:pair(WING_BUFFET,()=>true),
+ run(r){
+  const a=r.actor,targets=besideFoes(r).filter(c=>c.id===r.target!.id||c.id===r.mode);
+  if(!owns(a,WING_BUFFET))return 'Wing Buffet is not acquired';
+  if(!targets.some(c=>c.id===r.target!.id))return 'Choose an adjacent foe';
+  const natural=r.roll(20),map=computeMAP(a.attacksThisTurn??0,[],a.rangerEdge==='flurry'&&a.huntedPreyId===r.target!.id);
+  let next:Combatant[]=patch(r.state,a.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+2})),fell=false;
+  for(const t of targets){
+   const total=natural+resolveTargetedCombatSkillCheck(a,'athletics',t,'wing-buffet',map?[{source:'multiple-attack-penalty',type:'untyped',value:map}]:[]).total,dc=10+resolveEffectiveSave(t,'fortitude').total,degree=evaluateCheckDegree(natural,total,dc);
+   const amount=degree==='criticalSuccess'?a.level*2:degree==='success'?a.level:degree==='failure'?Math.floor(a.level/2):0,feet=degree==='criticalSuccess'?10:degree==='success'?5:0;
+   r.note({detail:'Athletics '+total+' vs Fortitude DC '+dc+' ('+t.name+')'+(amount?': '+amount+' bludgeoning damage':''),degree,targetId:t.id});
+   if(amount)next=applyCombatDamage(next,{targetId:t.id,rawDamage:amount,damageType:'bludgeoning',isCrit:false,extra:{attackerId:a.id,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},r.g.turnOwnerId??a.id,r.roll).state;
+   if(feet)next=settleRadialForcedMovement(next,a.id,t.id,{direction:'away',feet},r.g.encounter,r.g.tileMap).state;
+   fell||=degree==='criticalFailure';
+  }
+  return fell?settleCombatConditionGrants(next,a.id,[{name:'Prone'}]):next;
+ },
+};
+
+/** Taste Blood (feats:WWSwcvIjGUQOKKuD): after drawing blood, temporary Hit Points, and a Fortitude save against drained 1. Once a day for each creature. */
+const TASTE_BLOOD='feats:WWSwcvIjGUQOKKuD',VAMPIRE_LINES=['Cel Rau','Straveika','Svetocher'];
+const tasteBlood:SkillFeatAction={run(r){
+ const target=r.target!,a=r.actor,last=(r as {lastStrike?:Combatant['lastActionStrike']}).lastStrike,weapon=a.weapons.find(w=>w.id===last?.weaponId),mark={ownerId:a.id,targetId:target.id,sourceId:TASTE_BLOOD,option:'immune'};
+ if(!owns(a,TASTE_BLOOD)||!a.feats?.some(f=>VAMPIRE_LINES.includes(f.name)))return 'Taste Blood needs the feat and a vampire lineage';
+ const fangs=!!weapon&&!weapon.isRanged&&isUnarmed(weapon)&&/\b(?:fangs?|jaws)\b/i.test(weapon.name),still=hasCondition(target,'Restrained')||hasCondition(target,'Unconscious');
+ if(!last?.hit||last.targetId!==target.id||!fangs&&!(still&&/^(piercing|slashing)$/i.test(weapon?.damageType??'')))return 'Your last action must be a fangs Strike that hurt it, or a piercing or slashing one if it is restrained or unconscious';
+ if(!isLiving(target)||!target.traits?.some(t=>t.trim().toLowerCase()==='humanoid'))return 'Choose a living humanoid';
+ if(hasScopedEffect(a.sourceScopedEffects??[],mark))return 'You tasted its blood in the last day';
+ if(higherDC(a)<=0)return 'No class DC or spell DC';
+ const degree=saved(r,'fortitude',['void']);
+ r.note({detail:target.level+' temporary Hit Points for 10 minutes'});
+ const fed=patch(r.state,a.id,c=>({...grantCombatTemporaryHp(c,Math.max(0,target.level),TASTE_BLOOD,undefined,undefined,undefined,{...minute(c),remaining:100}),sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],mark,
+  r.g.nowSeconds===undefined?{kind:'encounter',encounterId:r.g.encounter.id}:{kind:'elapsed',expiresAtSeconds:r.g.nowSeconds+DAY})}));
+ return degree==='failure'||degree==='criticalFailure'?settleCombatConditionGrants(fed,target.id,[{name:'Drained',value:1,sourceId:a.id,applicationId:TASTE_BLOOD}]):fed;
+}};
+
 export const ANCESTRY_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [JINX.id]:jinx,
  [TOXIN.id]:tailToxin,
@@ -431,6 +539,13 @@ export const ANCESTRY_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [WARP_LIKENESS]:warpLikeness,
  [CATCHY_TUNE]:catchyTune,
  [ALLURING]:alluring,
+ [MOISTURE_BATH]:moistureBath,
+ [SKIN_SPLIT]:skinSplit,
+ [DANCE_AGAINST_FEAR]:danceAgainstFear,
+ [FORTIFIED_SHIELD]:fortifyShield,
+ [FREEZE_IT]:freezeIt,
+ [WING_BUFFET]:wingBuffet,
+ [TASTE_BLOOD]:tasteBlood,
 };
 /** Chameleon Gnome: the map around a fight is one setting, so the colors fit until it ends or they are changed. */
 export const CHAMELEON=heritageRow('heritages:XeXWsvcWU3Zaj5WC');

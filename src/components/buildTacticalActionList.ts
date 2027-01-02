@@ -1,3 +1,5 @@
+import { SAVE_AIDS } from '../lib/rules/integration/preparedAid';
+import { ownsPublishedFeat } from '../lib/rules/imports/ownedRuleAdmission';
 import { HAT_CONJURED, HAT_TRICK, heritageActions } from '../lib/rules/integration/ancestryActionIds';
 import { hasActorHeritage } from '../lib/ancestryHeritageRules';
 import {ALCHEMICAL_SHOT,RISKY_RELOAD} from '../lib/rules/combat/loadedShot';
@@ -30,12 +32,13 @@ const OWN_CONTROL = new Set<string | undefined>([
   'feats:xlparPCGhkgjdhx2', 'feats:qmx8QwVepqI9FqiD', 'feats:RonS3ZJs4poFTckH', // Defend Summoner, Tandem Movement, Shrink Down (with the eidolon)
   'feats:Bj0GvPgyPiC2kDH1', 'feats:s97nKj9Uye1KXr7A', // Glider Form, Meld into Eidolon (with the eidolon)
 ]);
-/** Cards for actions that no feat stands for: a heritage's own, and what a conjured hat can do. */
+/** Cards for actions that no feat stands for: a heritage's own, what a conjured hat can do, and the encouragement that readies a passive feat's Aid. */
 export function grantedActionCards(actor: Combatant | undefined): ImportedFeat[] {
   if (!actor || actor.side !== 'pc') return [];
   const card = (id: string, name: string, actions: 1 | 2, traits: readonly string[], summary: string): ImportedFeat =>
     ({ id: 'granted:' + id, publishedFeatSourceId: id, name, category: 'Ancestry', level: 1, actions, traits: [...traits], summary, rulesText: summary, combatActionKey: 'custom_active', ruleStatus: 'automated' });
   return [
+    ...Object.entries(SAVE_AIDS).filter(([id]) => ownsPublishedFeat(actor, id, ['Ancestry'])).map(([id, aid]) => card(id, actor.feats!.find((f) => f.publishedFeatSourceId === id)!.name, 1, [], `Encourage an ally. Until your next turn you can use your reaction to Aid their next ${aid.name} save.`)),
     ...heritageActions.filter((h) => hasActorHeritage(actor, h.ancestry, h.heritage)).map((h) => card(h.id, h.name, h.actions, h.traits, h.summary)),
     ...(actor.conditions.some((c) => c.name === HAT_CONJURED) ? [card(HAT_TRICK, 'Hat Trick', 2, ['illusion', 'magical', 'manipulate'], 'Tap your gamtu hat to turn invisible for 10 minutes, or until you use a hostile action. The hat is then gone.')] : []),
   ];
