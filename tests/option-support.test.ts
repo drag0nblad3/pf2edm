@@ -77,3 +77,12 @@ for(const [shown,title,kind] of [
 }
 for(const plain of ['Hide','Medium','Horizon Hunters','Save draft','Kyra: Scout · Ezren: Avoid Notice','You find a fireball scorch on the wall.'])assert.equal(detailForText(plain),undefined,plain);
 assert.equal(detailForRef(inspectRef('subclass','Thief'))?.title,'Thief');
+
+// The archetype tracker reads these marks, the priority list and the recorded findings.
+const archetypes=(...args:string[])=>execFileSync('node',['scripts/query-archetypes.mjs',...args],{encoding:'utf8'}).trim().split('\n');
+assert.match(archetypes('--limit','1')[0],/^1\. Marshal: \d+ /);
+const feat=(archetype:string,name:string)=>archetypes('--name',archetype).map(line=>JSON.parse(line)).find(row=>row.feat===name);
+assert.equal(feat('Jalmeri Heavenseeker','Skyseeker')?.level,8,'a prerequisite with "and" in its name');
+assert.equal(feat('Beastmaster','Pack Takedown')?.level,20,'a chain of prerequisites');
+assert.equal(feat('Wizard','Basic Wizard Spellcasting')?.status,'partial','a recorded finding outranks the mark');
+assert.throws(()=>execFileSync('node',['scripts/query-archetypes.mjs','--set','No Such Feat','--status','done'],{stdio:'pipe'}));

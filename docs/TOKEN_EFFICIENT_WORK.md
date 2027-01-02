@@ -16,6 +16,11 @@ Read relevant modules and line ranges, not entire screen files, megabyte JSONs, 
   - `node scripts/query-dni.mjs --name "Draft Contract" --scan`
   - `node scripts/query-dni.mjs --id EXACT_ID --scan --full`
   - `node scripts/query-dni.mjs --add-entry '{"id":"...","name":"...","status":"DNI","reason":"...","note":"..."}'`
+- **Archetype progress ([priority list](ARCHETYPE_PRIORITY.md)):**
+  - `node scripts/query-archetypes.mjs` (one line per archetype, in priority order; `--limit 10`, `--max-level 8`)
+  - `node scripts/query-archetypes.mjs --name "Mauler"` (each feat with its status and what is missing)
+  - `node scripts/query-archetypes.mjs --set "Clear the Way" --status done --note "..."` after checking or building a feat, so nobody has to read it again (`--clear "<feat>"` removes it)
+  - done = every rule checked; partial = checked, and the note says what is missing; unchecked = live code acts on it but nobody has confirmed all of it; missing = nothing in play reads it; dni = skip; `recheck` = the app's own mark changed since it was recorded. Class feats an archetype opens (such as Archer's fighter feats) are not listed.
 - **Large runtime & review catalogs (`runtime-*.json`, `primitive-spell-program-reviews.json`, etc.):**
   - `node scripts/query-compendium.mjs --list`
   - `node scripts/query-compendium.mjs --catalog runtime-spell-save-rules --name "Fireball" --full`
