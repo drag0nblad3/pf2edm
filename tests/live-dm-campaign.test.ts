@@ -14,6 +14,7 @@ import {purposeOf} from '../src/lib/liveDm/pacing';
 import {nextStep} from '../src/lib/liveDm/agenda';
 import {sceneNow} from '../src/lib/liveDm/choices';
 import {campaignGame} from '../src/lib/liveDm/campaignGame';
+import {isSlashCommand,runSlashCommand} from '../src/lib/liveDm/slashCommands';
 import {parseDmReply} from '../src/lib/liveDm/dmPrompt';
 import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -987,4 +988,87 @@ test('strict campaigns keep to their authored fights, and maxFights 0 rules figh
     expect(tried.pendingFight).toBeNull();expect(tried.refusals.join()).toContain('no room for another fight');
     expect(campaignTurns(peaceful,calm,'player').at(-1)!.content).toContain('Foes you may use: none');
   }
+});
+
+test('engine slash commands run locally without entering AI prompts or chronicle',()=>{
+  const game=campaignGame(c,'slash-test');
+  let run=start();
+  const basePrompt=campaignTurns(c,run,'player').map(t=>t.content).join('\n');
+  const baseDeeds=run.chronicle?.deeds.length??0;
+
+  expect(isSlashCommand('/help')).toBe(true);
+  expect(isSlashCommand('hello')).toBe(false);
+
+  // /help and /status append local engine entries and never leak into the AI prompt or chronicle.
+  const helped=runSlashCommand('/help',{game,state:run,purse:'24 gp · 0 in the vault'});
+  expect(helped.handled).toBe(true);
+  run=helped.state;
+  const lastHelp=run.log.at(-1);
+  expect(lastHelp?.kind==='engine'&&lastHelp.local).toBe(true);
+  expect(lastHelp?.text).toContain('Engine slash commands run locally');
+  expect(lastHelp?.text).toContain('/tasks');
+
+  const statused=runSlashCommand('/status',{game,state:run,purse:'24 gp · 0 in the vault'});
+  run=statused.state;
+  expect(run.log.at(-1)?.text).toContain('24 gp · 0 in the vault');
+  expect(run.log.at(-1)?.text).toContain(run.party[0].name);
+
+  // Prompt sent to AI is completely unchanged by local slash replies.
+  expect(campaignTurns(c,run,'player').map(t=>t.content).join('\n')).toBe(basePrompt);
+  expect(run.chronicle?.deeds.length??0).toBe(baseDeeds);
+
+  // /remind saves a pinned open reminder, /tasks lists it, and /done closes it.
+  run=runSlashCommand('/remind Ask Sela about the lantern oil',{game,state:run}).state;
+  expect(run.notebook.some(n=>n.pinned&&n.open&&n.text.includes('lantern oil'))).toBe(true);
+  run=runSlashCommand('/tasks',{game,state:run}).state;
+  expect(run.log.at(-1)?.text).toContain('lantern oil');
+  run=runSlashCommand('/done 1',{game,state:run}).state;
+  expect(run.notebook.every(n=>!n.open&&!n.pinned)).toBe(true);
+
+  // /npcs and /exits report current scene people and open routes.
+  run=runSlashCommand('/npcs',{game,state:run}).state;
+  expect(run.log.at(-1)?.text).toContain('People here:');
+  run=runSlashCommand('/exits',{game,state:run}).state;
+  expect(run.log.at(-1)?.text).toContain('Open exits:');
+
+  // /explore updates a hero's exploration activity locally.
+  const firstHero=run.party[0].name;
+  run=runSlashCommand(`/explore ${firstHero} Search`,{game,state:run}).state;
+  expect(run.party[0].explorationActivity).toBe('Search');
+  expect(run.log.at(-1)?.text).toContain(`${firstHero} is now set to Search`);
+
+  // /wait and /rest reject outside safe scenes; /wait advances time in a safe scene.
+  const unsafeWait=runSlashCommand('/wait 10',{game,state:run}).state;
+  expect(unsafeWait.log.at(-1)?.text).toContain('safe scene');
+  const safeStory=structuredClone(c);
+  safeStory.scenes[c.startScene].safe=true;
+  const safeGame=campaignGame(safeStory,'slash-safe');
+  let safeRun=startCampaign(safeStory,party,'slash-safe');
+  safeRun=runSlashCommand('/wait 1h',{game:safeGame,state:safeRun}).state;
+  expect(safeRun.restClock?.minutesSinceDailyPrep).toBe(60);
+  safeRun=runSlashCommand('/rest',{game:safeGame,state:safeRun}).state;
+  expect(safeRun.elapsedDays).toBe(1);
+
+  // /go travels directly via an open exit.
+  const beforeScene=run.scene;
+  const open=game.openExits!(run);
+  if(open.length){
+    run=runSlashCommand('/go 1',{game,state:run}).state;
+    expect(run.scene).not.toBe(beforeScene);
+  }
+
+  // Unknown commands fail locally instead of falling through to the AI.
+  const bad=runSlashCommand('/nonexistent',{game,state:run});
+  expect(bad.handled).toBe(true);
+  expect(bad.state.log.at(-1)?.text).toContain('Unknown command "/nonexistent"');
+
+  // Campaign-custom slash commands plug into /help and execute cleanly.
+  const customGame={
+    ...game,
+    slashCommands:()=>[{name:'campus',usage:'/campus',summary:'Show Magaambya branch standing.',run:(_args:string,{state:s}:{state:CampaignRun})=>({state:s,reply:'Cascade Bearers L2'})}],
+  };
+  const customHelp=runSlashCommand('/help',{game:customGame,state:run}).state;
+  expect(customHelp.log.at(-1)?.text).toContain('/campus');
+  const customOut=runSlashCommand('/campus',{game:customGame,state:run}).state;
+  expect(customOut.log.at(-1)?.text).toContain('Cascade Bearers L2');
 });

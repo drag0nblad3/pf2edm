@@ -3,6 +3,7 @@ import {withStakes} from './stakes';
 import type {LiveGame} from './liveGame';
 import { openExits, travelDirect, restInSafety, waitInSafety, resolveJourney, applyCampaignRequests, beginNextSession, canEndSession, endSession, sessionOf, sessionRecapTurns, settleDowntimeOffer, resumeDowntime, buildCampaignFight, campaignTurns, campaignPromptSections, declineActivity, settleActivity, foldPick, foldRecap, mapLibrary, pickTurns, recapTier, recapTurns, settleCampaignFight, settleCampaignRoll, startCampaign, worldOf, type CampaignRun, type LiveCampaign, keepRecord, npcOf } from './campaign';
 import {historyLines} from './chronicle';
+import {closeNote,writeNote} from './notebook';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
 
 export function campaignGame(c:LiveCampaign,saveId:string):LiveGame<CampaignRun> {
@@ -24,6 +25,29 @@ export function campaignGame(c:LiveCampaign,saveId:string):LiveGame<CampaignRun>
     promptSections:(s,after)=>campaignPromptSections(c,safe(s),after),
     pick:s=>pickTurns(c,safe(s)),foldPick,memory:s=>({deep:s.memory==='deep',lookups:s.lookups}),setMemory:(s,deep)=>({...s,memory:deep?'deep':'fast',picked:[],pickStamp:undefined}),
     editNote:(s,id,keep)=>({...s,notebook:keep?s.notebook.map(n=>n.id===id?{...n,pinned:!n.pinned}:n):s.notebook.filter(n=>n.id!==id)}),
+    addReminder:(s,text)=>{
+      const clean=text.trim(),title=clean.length>60?clean.slice(0,57)+'...':clean;
+      const {book,issue}=writeNote(s.notebook,{kind:'thread',title,text:clean,weight:2,open:true},{scene:s.scene,turn:s.turn});
+      if(issue)return {state:s,ok:false,message:issue};
+      const saved=book.map(n=>n.title===title?{...n,pinned:true}:n);
+      return {state:{...s,notebook:saved},ok:true,message:`Saved pinned reminder: ${clean}`};
+    },
+    closeReminder:(s,query)=>{
+      const open=[...s.notebook].reverse().filter(n=>n.open||n.pinned);
+      const q=query.trim(),idx=/^\d+$/.test(q)?Number(q)-1:-1;
+      const byIndex=idx>=0&&idx<open.length?open[idx]:undefined;
+      if(byIndex){
+        return {state:{...s,notebook:s.notebook.map(n=>n.id===byIndex.id?{...n,open:false,pinned:false}:n)},ok:true,message:`Closed: ${byIndex.title}`};
+      }
+      const res=closeNote(s.notebook,q,'Completed');
+      if(!res.issue){
+        const closed=res.book.map((n,i)=>n!==s.notebook[i]?{...n,pinned:false}:n);
+        return {state:{...s,notebook:closed},ok:true,message:`Closed reminder matching "${q}".`};
+      }
+      const hit=open.find(n=>`${n.title} ${n.text}`.toLowerCase().includes(q.toLowerCase()));
+      if(!hit)return {state:s,ok:false,message:`No open reminder matches "${q}". Type /tasks to see open items.`};
+      return {state:{...s,notebook:s.notebook.map(n=>n.id===hit.id?{...n,open:false,pinned:false}:n)},ok:true,message:`Closed: ${hit.title}`};
+    },
     wait:(s,minutes)=>kept(s,x=>waitInSafety(c,x,minutes)),
     openExits:s=>openExits(c,safe(s)),
     travelDirect:(s,to)=>kept(s,x=>travelDirect(c,x,to)),
