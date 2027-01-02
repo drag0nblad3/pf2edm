@@ -10,6 +10,7 @@ import {publishedReactionLabel} from './publishedReactions';
 import {WOUNDED_RAGE,woundedRageLabel} from './rage';
 import {INSTANT_BACKUP} from '../combat/loadedShot';
 import {FAKE_OUT} from './attackAid';
+import {CROP_PROTECTION} from './bellflowerCrop';
 import {featStepName} from './publishedScuttle';
 import {SAVE_REROLLS,saveAnswer,savePreparation} from './nativeSaveResponses';
 const labels:Record<string,string>={
@@ -34,6 +35,7 @@ const labels:Record<string,string>={
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:exploit-blunder':'Exploit Blunder (Step)',
  'feats:dC14a0DZqDBA9B8g':'Instant Backup — drop it and draw',
+ 'feats:yHiH50dPLyvemeL5':'Crop Protection — Strike the attacker with',
  'feats:Stydu9VtrhQZFZxt':'Fake Out — Aid this attack with',
  'reaction:no-escape':'No Escape (Stride)',
  'reaction:reactive-pursuit':'Reactive Pursuit (Stride)',
@@ -138,7 +140,7 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
   try{const parts=JSON.parse(choice.id);const w=state.find(a=>a.id===choice.reactorId)?.weapons.find(w=>w.id===parts[3]);if(w)return base+' — '+w.name;}catch{}
  }
  if(choice.actionId===WOUNDED_RAGE)return woundedRageLabel(state.find(a=>a.id===choice.reactorId),choice.id);
- if(choice.actionId===INSTANT_BACKUP||choice.actionId===FAKE_OUT){
+ if(choice.actionId===INSTANT_BACKUP||choice.actionId===FAKE_OUT||choice.actionId===CROP_PROTECTION){
   try{const id=JSON.parse(choice.id)[3],w=state.find(a=>a.id===choice.reactorId)?.weapons.find(x=>x.id===id);if(w)return base+' '+w.name;}catch{}
  }
  if(choice.actionId==='reaction:reactive-strike'){

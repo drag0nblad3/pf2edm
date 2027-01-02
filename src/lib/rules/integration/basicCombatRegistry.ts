@@ -46,7 +46,7 @@ import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceAction
 import { l4ClassFeatActionDefinitions } from './l4ClassFeatActions';
 import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {disturbingKnowledgeDefinition,bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition,noCauseForAlarmDefinition} from './socialSkillActions';
-import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
+import {createDiversionDefinition,distractingPerformanceDefinition,siloCropBinding} from './createDiversion';
 import {dismissTerrainDefinition,sustainTerrainDefinition} from './terrainSustain';
 import {deathBlastDefinition} from './deathBlast';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition, ancestryDefenseDefinitions, invigoratingMelodyDefinition, planeSteppingDashDefinition, elementalAssaultDefinition, howlingAspectDefinition, warpedReflectionDefinition, oniFormDefinition, radiantCircuitryDefinition, crystalLuminescenceDefinition, emitDefensiveOdorDefinition, suddenTerrorDefinition, terrifyingCroakDefinition, playDeadDefinition, decomposeDefinition, askTheBonesDefinition, danceOfTheMousedeerDefinition } from './ancestryActions';
@@ -378,6 +378,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(dirtyTrickDefinition);
  registry.registerAction(createDiversionDefinition);
   registry.registerAction(distractingPerformanceDefinition);
+  registry.registerAction(siloCropBinding.definition);
  registry.registerAction(fascinatingPerformanceDefinition);
  registry.registerAction(noCauseForAlarmDefinition);
  registry.registerAction(catfolkDanceDefinition);

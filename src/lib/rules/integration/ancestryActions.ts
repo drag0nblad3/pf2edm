@@ -29,7 +29,7 @@ import { settleSquawk } from './squawk';
 import { consumeSkillGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
 import {DISTURBING_KNOWLEDGE,disturbingKnowledgeBinding,BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding,DIRTY_TRICK,dirtyTrickBinding,ownsDirtyTrick,NO_CAUSE_FOR_ALARM,noCauseForAlarmBinding} from './socialSkillActions';
-import {CREATE_DIVERSION,createDiversionBinding,DISTRACTING_PERFORMANCE,distractingPerformanceBinding} from './createDiversion';
+import {CREATE_DIVERSION,createDiversionBinding,DISTRACTING_PERFORMANCE,distractingPerformanceBinding,siloCropBinding} from './createDiversion';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 import { ownedFixedAncestrySource } from '../../ancestryAcquisition';
 import { matchesAncestryFeat } from '../../ancestryFeatSlots';
@@ -633,6 +633,7 @@ const defenseBindings=new Map<string,DefenseBinding>([
   [NO_CAUSE_FOR_ALARM,noCauseForAlarmBinding],
   [CREATE_DIVERSION,createDiversionBinding],
   [DISTRACTING_PERFORMANCE,distractingPerformanceBinding],
+  [siloCropBinding.definition.id,siloCropBinding],
   [FASCINATING_PERFORMANCE,fascinatingPerformanceBinding],
   [GOBLIN_SONG,{definition:goblinSongDefinition,
     admit:(state,c,g)=>goblinSongIssues(state,c.actorId,c.targetIds,g),

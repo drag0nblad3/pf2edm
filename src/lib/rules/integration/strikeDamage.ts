@@ -1,3 +1,4 @@
+import {scarecrowDamage} from './bellflowerCrop';
 import {naturesPrecisionDice} from './beastmasterFeats';
 import {equipmentInterferenceModifiers} from './combatConditionModifiers';
 import {ownedTearingBleed} from '../../weaponEquipmentFacts';
@@ -178,6 +179,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'feat:Burn It! (alchemical fire)',type:'status',value:burnItAlchemicalFireBonus(attacker,weapon,weapon.sourceItemLevel)},
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'feat:furious-finish',type:'circumstance',value:options?.furiousFinish?furiousFinishBonus(attacker):0},
+      {source:'feat:scarecrow',type:'circumstance',value:scarecrowDamage(combatants,attacker,target,weapon.damageDice)},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
       {source:'weapon:twin',type:'circumstance',value:history.twin?weapon.damageDice:0},
       ...rushingGoatDamage(attacker,weapon,options?.previousMovementEvidence),

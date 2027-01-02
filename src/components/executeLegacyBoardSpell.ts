@@ -4,7 +4,7 @@ import {CAST_WAITS} from '../lib/rules/integration/beginCast';
 import {recordSelfCast} from '../lib/rules/integration/vitalityRiders';
 import {markMagic,markTransformed} from '../lib/rules/integration/conditionResponses';
 import {spellTraditionModifiers} from '../lib/rules/spellcasting/spellWeakness';
-import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
+import {attackMisfortune,spendAttackMisfortune,nextRollFortune} from '../lib/rules/combat/attackMisfortune';
 import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
 import {canReceiveItem,sendableItems,sendsItem} from '../lib/rules/integration/thoughtfulGift';
 import {ownsCoreFinishFeat} from '../lib/rules/integration/classFeatsL4CoreFinish';
@@ -745,7 +745,7 @@ export function executeLegacyBoardSpell(ports:Ports,
 
     if (spell.isSpellAttack && primaryTarget) {
       // Spell attacks are attacks: multiple attack penalty, status penalties/bonuses, and concealment flat checks apply.
-      const sure=hasCondition(activeCombatant,'Sure Strike');
+      const sure=hasCondition(activeCombatant,'Sure Strike')||!!nextRollFortune(activeCombatant);
       spendActions(activeCombatant.id,0,1);
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?consumeFeintAttackEffects(c,primaryTarget.id,false):c));
       const immunities=spellEffectImmunity(primaryTarget,spell,activeCombatant);
@@ -766,7 +766,7 @@ export function executeLegacyBoardSpell(ports:Ports,
           return;
         }
       }
-      const jinxed=!!attackMisfortune(activeCombatant);
+      const jinxed=!!attackMisfortune(activeCombatant),spentRoll=jinxed||!!nextRollFortune(activeCombatant);
       const firstNat = sure===jinxed?rollD20():(sure?Math.max:Math.min)(rollD20(),rollD20());
       const spellCaster = activeCombatant;
       const spellTarget = primaryTarget;
@@ -856,8 +856,8 @@ export function executeLegacyBoardSpell(ports:Ports,
         });
       }
       };
-      if(jinxed){
-        const harm=sure?undefined:jinxedAttackChange(spell.id+':jinxed:'+Date.now(),spellCaster,attackOf(firstNat).degree,sides=>Math.floor(Math.random()*sides)+1);
+      if(spentRoll){
+        const harm=sure||!jinxed?undefined:jinxedAttackChange(spell.id+':jinxed:'+Date.now(),spellCaster,attackOf(firstNat).degree,sides=>Math.floor(Math.random()*sides)+1);
         setCombatants(prev=>{const spent=prev.map(c=>c.id===spellCaster.id?spendAttackMisfortune(c):c);return harm?applyJinxedAttack(spent,harm,spellCaster.id):spent;});
         if(harm)pushLog({actorName:spellCaster.name,side:'pc',action:harm.source.name,detail:jinxedAttackLine(spellCaster,harm)});
       }

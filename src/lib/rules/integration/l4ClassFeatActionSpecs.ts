@@ -252,6 +252,12 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:R7c4PyTNkZb0yvoT', name: 'Dread Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
   { id: 'feats:pKNnFOuHBkJEvmS1', name: 'Haft Striker Stance', target: 'self', traits: ['fighter', 'ranger', 'rogue', 'stance'] },
   { id: 'feats:OqqytsF2RIjB0EPR', name: "Devrin's Cunning Stance", target: 'self', traits: ['archetype', 'stance'] },
+  // Bellflower Tiller
+  { id: 'feats:dPOH2iZ6ZT1jwpz9', name: 'Quick Harvest', target: 'creature', ally: true, traits: ['archetype'] },
+  // Chronoskimmer
+  { id: 'feats:Ek1CoyGKxsozDsaD', name: 'Guide the Timeline', target: 'creature', ally: true, traits: ['archetype', 'concentrate'] },
+  { id: 'feats:Ek1CoyGKxsozDsaD:foe', feat: 'feats:Ek1CoyGKxsozDsaD', name: 'Guide the Timeline (foe)', target: 'creature', traits: ['archetype', 'concentrate'] },
+  { id: 'feats:EoKgJXfNfHwsy2sk', name: 'Superimpose Time Duplicates', target: 'self', traits: ['archetype'] },
   // Beastmaster
   { id: 'feats:QBOhIDAIvpHUGSji', name: 'Pack Movement', target: 'self', traits: ['archetype', 'flourish'], cost: 2 },
   { id: 'feats:fJwsZM6WXwP8EStV', name: 'Strategist Stance', target: 'self', traits: ['archetype', 'stance'] },

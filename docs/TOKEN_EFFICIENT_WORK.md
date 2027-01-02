@@ -16,6 +16,10 @@ Read relevant modules and line ranges, not entire screen files, megabyte JSONs, 
   - `node scripts/query-dni.mjs --name "Draft Contract" --scan`
   - `node scripts/query-dni.mjs --id EXACT_ID --scan --full`
   - `node scripts/query-dni.mjs --add-entry '{"id":"...","name":"...","status":"DNI","reason":"...","note":"..."}'`
+- **Ancestry progress ([priority list and shared rules](ANCESTRY_PRIORITY.md)):**
+  - `node scripts/query-ancestries.mjs` (ancestries and versatile heritages in priority order; same options and statuses as archetypes, `--name "Dwarf"`, `--set "Boulder Roll" --status done`)
+  - `node scripts/query-ancestries.mjs --batch all` (shared rules to build, with live counts), `--batch 3` (one batch), `--batch none` (missing entries in no batch)
+  - Lists the ancestry itself, its heritages and its ancestry feats. `ogl` marks older content, which comes after ORC. Rare feats nobody allowed count as dni. Heritage marks come from names in the code, so a `missing` heritage may already play from its own rules; probe it before building.
 - **Archetype progress ([priority list](ARCHETYPE_PRIORITY.md)):**
   - `node scripts/query-archetypes.mjs` (one line per archetype, in priority order; `--limit 10`, `--max-level 8`)
   - `node scripts/query-archetypes.mjs --name "Mauler"` (each feat with its status and what is missing)
@@ -25,7 +29,7 @@ Read relevant modules and line ranges, not entire screen files, megabyte JSONs, 
   - `node scripts/query-classes.mjs` (one line per class; `--max-level 8`)
   - `node scripts/query-classes.mjs --name "Rogue" --max-level 8 --only missing,partial` (what is left, and why)
   - `node scripts/query-classes.mjs --set "Watch Your Back" --status partial --note "..."`, or `--set "Druid: Wildsong"` for a feature or subclass, after checking or building it (`--clear` removes it). Findings are in `scripts/class-findings.json`.
-  - `node scripts/query-player-options.mjs` does the same for all player content without a tracker of its own: ancestries, general, skill and mythic feats, backgrounds, equipment by type, companions, familiars, tactics, and choices inside a class. Try `--name "Skill feats" --max-level 2 --only missing --limit 20`, or `--set "Item: Longsword"`. Findings are in `scripts/player-option-findings.json`.
+  - `node scripts/query-player-options.mjs` does the same for all player content without a tracker of its own: general, skill and mythic feats, backgrounds, equipment by type, companions, familiars, tactics, and choices inside a class. Try `--name "Skill feats" --max-level 2 --only missing --limit 20`, or `--set "Item: Longsword"`. Findings are in `scripts/player-option-findings.json`.
   - The first run after a code change takes about 10 seconds and 2 GB, so do not run several at once.
 - **Large runtime & review catalogs (`runtime-*.json`, `primitive-spell-program-reviews.json`, etc.):**
   - `node scripts/query-compendium.mjs --list`

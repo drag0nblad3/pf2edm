@@ -1,3 +1,4 @@
+import {SILO_CROP} from './bellflowerCrop';
 import {thrallsNear} from './thrallLifecycle';
 import {justUnleashed} from './psychicPsyche';
 import {MANEUVER_FLURRY} from './maneuverFlurry';
@@ -228,7 +229,8 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     // Skill-defense actions derive required sound/concentration from their registered traits.
     if(d.id==='feat:one-for-all'||d.id==='feat:enjoy-the-show'||d.id===GOBLIN_SONG||d.id===INVIGORATING_MELODY||d.id===TERRIFYING_CROAK||d.id===DISTURBING_KNOWLEDGE||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE||
       d.effects.some(e=>e.type==='check.skill-vs-defense')&&d.traits.action?.some(t=>t.id==='auditory'||t.id==='concentrate')){
-      if(d.id===DISTRACTING_PERFORMANCE&&typeof r.choices?.observerRecipientId==='string')facts['observerGrant.recipientId']=r.choices.observerRecipientId;
+      if((d.id===DISTRACTING_PERFORMANCE||d.id===SILO_CROP)&&typeof r.choices?.observerRecipientId==='string')facts['observerGrant.recipientId']=r.choices.observerRecipientId;
+      if(d.id===SILO_CROP&&typeof r.choices?.observerAlsoId==='string')facts['observerGrant.alsoId']=r.choices.observerAlsoId;
       const singer=actorFor(state,r.actorId);
       if(singer){
         facts['trait.canProduceRequiredSound']=!cannotAct(singer)&&(d.id===TERRIFYING_CROAK||singer.languages===undefined||singer.languages.length>0);

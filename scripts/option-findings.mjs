@@ -1,4 +1,4 @@
-// What query-archetypes.mjs, query-classes.mjs and query-player-options.mjs share: how far an option is done. The answer comes from the app's own
+// What query-ancestries.mjs, query-archetypes.mjs, query-classes.mjs and query-player-options.mjs share: how far an option is done. The answer comes from the app's own
 // option marks, the DNI list and a small file of findings, so nothing generated is committed.
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';

@@ -1,4 +1,4 @@
-// What is and isn't done for the player content that the class, archetype and spell trackers do not cover: ancestries, general,
+// What is and isn't done for the player content that the class, ancestry, archetype and spell trackers do not cover: general,
 // skill and mythic feats, backgrounds, equipment, companions, familiars, tactics and choices inside a class. Status comes from
 // the app's own option marks, the DNI list and player-option-findings.json. Usage: docs/TOKEN_EFFICIENT_WORK.md.
 import {publishedBackgroundGrants} from './dni-backgrounds.mjs';
@@ -29,11 +29,6 @@ runQuery({
   path: 'scripts/player-option-findings.json',
   hint: 'Write anything but a feat with its kind, as in "Item: Longsword" or "Background: Acolyte".',
   sections: [
-    ['Ancestries', [
-      ['ancestries', named('Ancestry', 'ancestry', marked('ancestry'))],
-      ['heritages', named('Heritage', 'heritage', marked('heritage'))],
-      ['feats', featsOf((f) => f.c === 'ancestry')],
-    ]],
     ['General feats', [['', featsOf((f) => f.c === 'general')]]],
     ['Skill feats', [['', featsOf((f) => f.c === 'skill')]]],
     ['Mythic feats', [['', featsOf((f) => ['class', 'classfeature'].includes(f.c) && !f.t.some((t) => classNames.has(key(t))))]]],

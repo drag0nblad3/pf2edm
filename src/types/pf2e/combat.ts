@@ -184,6 +184,12 @@ export type ConditionName =
   | 'Dread Marshal Aura'
   | 'Strategist Marshal Aura'
   | 'Devrin Marshal Aura'
+  /** The next attack roll or skill check is rolled twice: for the better result with note 'fortune', else the worse. */
+  | 'Guided Timeline'
+  /** Flanks with itself against every enemy in its reach. */
+  | 'Time Duplicates'
+  /** Quick Harvest: part of the Bellflower Tiller's crop (sourceId). */
+  | 'Crop'
   | 'Regalia Aura'
   | 'Strategist Stance'
   | 'Marshal Stance Lockout'

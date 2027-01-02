@@ -1,3 +1,4 @@
+import {guidedAidDegree} from './bellflowerCrop';
 import {ancestryAidCheckModifiers} from '../../ancestryCombatPassives';
 import {elementalWispAidDegree} from './lowLevelMonsterPassives';
 import {familiarAid,spendFamiliarAid} from './familiarAid';
@@ -54,14 +55,14 @@ export const aidHelp=(aider:Combatant,helped:Combatant)=>[{source:'recipient:coo
 /** Aid by an attack roll with this weapon, for a reaction that needs no preparation. */
 export function planAttackAid(state:readonly Combatant[],aider:Combatant,helped:Combatant,weapon:WeaponAttack,extra:NumericModifier[],roll:()=>number){
  const mod=resolveContextualFeatCheck(aider,'aid','attack',weapon.attackBonus-statusPenalty(aider,weapon.isRanged?'attack-ranged':'attack-melee'),[...accompanist(state,aider,undefined),...aidHelp(aider,helped),...extra]).total;
- const natural=roll(),degree=aidDegree(aider,'attack',evaluateDegreeOfSuccess(natural,natural+mod,15),0);
+ const natural=roll(),degree=guidedAidDegree(aider,helped,aidDegree(aider,'attack',evaluateDegreeOfSuccess(natural,natural+mod,15),0));
  const value=aidValue(aider,degree,aider.attackProfRank??2);
  return {degree,value,natural,detail:'Aids '+helped.name+': '+(natural+mod)+' vs DC 15 → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).'};
 }
 /** Aid by a skill check, for a reaction that needs no preparation. */
 export function planSkillAid(state:readonly Combatant[],aider:Combatant,helped:Combatant,skill:SkillKey,roll:()=>number){
  const mod=resolveCombatSkillCheck(aider,skill,[...accompanist(state,aider,skill),...aidHelp(aider,helped)],'aid').total;
- const rank=aider.skillRanks?.[skill]??0,natural=roll(),degree=aidDegree(aider,skill,evaluateDegreeOfSuccess(natural,natural+mod,15),rank);
+ const rank=aider.skillRanks?.[skill]??0,natural=roll(),degree=guidedAidDegree(aider,helped,aidDegree(aider,skill,evaluateDegreeOfSuccess(natural,natural+mod,15),rank));
  const value=aidValue(aider,degree,rank);
  return {degree,value,natural,detail:'Aids '+helped.name+': '+(natural+mod)+' vs DC 15 → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).'};
 }
@@ -88,7 +89,7 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  const mod=fixed?0:modFor(aidSkill);
  const rank=aidSkill?aider.skillRanks?.[aidSkill]??2:aider.attackProfRank??2;
  const natural=fixed||overture&&rank>=8?null:roll();
- const adjusted=aidDegree(aider,aidSkill??'attack',fixed?fixed.degree:natural===null?'criticalSuccess':evaluateDegreeOfSuccess(natural,natural+mod,15),rank);
+ const adjusted=guidedAidDegree(aider,helped,aidDegree(aider,aidSkill??'attack',fixed?fixed.degree:natural===null?'criticalSuccess':evaluateDegreeOfSuccess(natural,natural+mod,15),rank));
  const degree=overture?overtureAidDegree(adjusted,rank):adjusted;
  const value=aidValue(aider,degree,rank);
  const detail='Aids '+helped.name+': '+(fixed?'Assurance '+fixed.total+' vs DC 15':natural===null?'Legendary Performance':(natural+mod)+' vs DC 15')+' → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).';

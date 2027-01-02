@@ -1,3 +1,5 @@
+import {SiloCrop} from './SiloCrop';
+import {SILO_CROP,inCrop,ownsTillerFeat} from '../lib/rules/integration/bellflowerCrop';
 import {giftPaying} from '../lib/rules/integration/sustainedGifts';
 import {rescueChoices,containmentRequest,CUT_FREE} from '../lib/rules/integration/internalContainmentActions';
 import {containmentGrant} from '../lib/rules/effects/internalContainment';
@@ -55,7 +57,7 @@ import {
 } from './InspectOverlay';
 import {isNativeDrinkConsumable,healingDoseReadiness} from '../lib/rules/integration/nativeHealingConsumable';
 import {HOOD_ACTION,planEquipmentAction} from '../lib/rules/integration/equipmentActions';
-import {createDiversionRequest,spokenDiversionEligible,distractingPerformanceRequest,ownsDistractingPerformance} from '../lib/rules/integration/createDiversion';
+import {createDiversionRequest,spokenDiversionEligible,distractingPerformanceRequest,siloCropRequest,ownsDistractingPerformance} from '../lib/rules/integration/createDiversion';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 /** An area a dose or form lends its user; the map takes over once it is chosen. */
@@ -216,6 +218,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                               <button type="button" disabled={!canPay(activeCombatant,1)||!diversionTargets.length} onClick={()=>divert(diversionTargets.map(c=>c.id))} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Diversion · all {diversionTargets.length} (1◆)</button>
                               <span className="col-span-2 text-[10px] text-[#9CA3AF]">Distracting words · requires a shared language</span>
                               {ownsDistractingPerformance(activeCombatant)&&storedCombatants.filter(c=>c.id!==activeCombatant.id&&c.side===activeCombatant.side&&!c.defeated).map(ally=><button key={ally.id} type="button" disabled={!canPay(activeCombatant,1)||!diversionTargets.length} onClick={()=>dispatchBoardTransaction(distractingPerformanceRequest('board:diversion-ally:'+(++pilotSequence.current),activeCombatant.id,ally.id,diversionTargets.map(c=>c.id)),boardStrikeGeometry())} className="col-span-2 px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Distract for {ally.name} · all observers (1◆)</button>)}
+                              {ownsTillerFeat(activeCombatant,SILO_CROP)&&<SiloCrop key={activeCombatant.id} crop={storedCombatants.filter(c=>inCrop(activeCombatant,c))} disabled={!canPay(activeCombatant,1)||!diversionTargets.length} use={ids=>dispatchBoardTransaction(siloCropRequest('board:silo:'+(++pilotSequence.current),activeCombatant.id,ids,diversionTargets.map(c=>c.id)),boardStrikeGeometry())}/>}
                             </div>
 
                             {storedCombatants.filter(c=>combatRepairEligible(storedCombatants,activeCombatant.id,c.id,IMPROVISED_REPAIR,false,boardStrikeGeometry().strike)).map(t=><button key={'patch:'+t.id} type="button" disabled={!canPay(activeCombatant,3)} onClick={()=>dispatchBoardTransaction(improvisedRepairRequest('board:patch:'+(++pilotSequence.current),activeCombatant.id,t.id),boardStrikeGeometry())} className="px-2 py-1.5 min-h-[38px] rounded border border-white/15 text-xs disabled:opacity-40">Patch {t.name}'s shield (3◆)</button>)}
