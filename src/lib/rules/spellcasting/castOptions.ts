@@ -102,6 +102,7 @@ export interface CasterLike extends ScrollHands {
   hexCastThisTurn?: boolean;
   conditions?: ConditionInstance[];
   daily?: DailyResources;
+  sourceScopedEffects?: import('../../../types/pf2e').Combatant['sourceScopedEffects'];
   equipment?:CharacterSheet['equipment'];
   inventory?:CharacterSheet['inventory'];
   weapons?:CharacterSheet['weapons'];

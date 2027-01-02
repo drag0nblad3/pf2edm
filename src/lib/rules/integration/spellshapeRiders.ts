@@ -18,6 +18,7 @@ import {applyCombatHealing} from './combatHealing';
 import {settleCombatHpLoss} from './dyingState';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
+import {spellAreaShape} from './spellTargeting';
 import {isEidolonBoost} from './eidolonFeatures';
 import {isFocusSpellshape,graspingFeet,spellshapeAction,spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
 import type {StrikeGeometry} from './atomicStrike';
@@ -138,6 +139,13 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
   const grant=affected(events,spellshapeCreatureId(choice)!)?snow(before,request,g):undefined;
   return grant?[change(request.actorId,{kind,terrainGrant:JSON.parse(JSON.stringify(grant)) as Json})]:[];
  }
+ if(kind==='knockback'){
+  const pushes=before.flatMap(a=>{
+   const degree=a.id===request.actorId?undefined:events.findLast(e=>e.type==='check.degree'&&e.targetIds.includes(a.id))?.data.degree,feet=degree==='criticalFailure'?10:degree==='failure'?5:0;
+   return feet?[{id:a.id,feet}]:[];
+  });
+  return pushes.length?[change(request.actorId,{kind,pushes,burst:spellAreaShape(spell)==='burst'})]:[];
+ }
  if(kind==='vampiric-spell'){
   // Half the initial damage the most damaged creature took.
   const taken=new Map<string,number>();
@@ -186,6 +194,17 @@ function dragged(state:readonly Combatant[],casterId:string,targetId:string,feet
  }
  return [...state];
 }
+/** Everyone who failed goes away from the caster, or from the middle of a burst. Whoever is farthest goes first, to make room. */
+function knockedBack(state:readonly Combatant[],change:StateChange,request:ActionRequest,g:StrikeGeometry):Combatant[]{
+ const pushes=Array.isArray(change.data.pushes)?change.data.pushes as {id:string;feet:number}[]:[],{aimX,aimY}=request.choices??{},caster=state.find(a=>a.id===request.actorId);
+ if(change.entityId!==request.actorId||!caster||!pushes.length||pushes.some(p=>p.feet!==5&&p.feet!==10||!request.targetIds.includes(p.id)))throw Error('Invalid Knockback Spell');
+ const center=change.data.burst===true&&typeof aimX==='number'&&typeof aimY==='number'?{x:aimX,y:aimY}:undefined;
+ const from=center??caster,far=(id:string)=>{const a=state.find(c=>c.id===id);return a?Math.hypot(a.x-from.x,a.y-from.y):0;};
+ return [...pushes].sort((a,b)=>far(b.id)-far(a.id)).reduce<Combatant[]>((now,p)=>{
+  for(let feet=p.feet;feet>0;feet-=5){const moved=settleRadialForcedMovement(now,request.actorId,p.id,{direction:'away',feet,...(center?{center:true as const}:{})},g.encounter,g.tileMap,center?{center}:{});if(moved.status!=='manual')return moved.state;}
+  return now;
+ },[...state]);
+}
 export function applySpellshapeRider(state:readonly Combatant[],change:StateChange,request:ActionRequest,g:StrikeGeometry):Combatant[]{
  const kind=spellshapeKind(request.choices?.spellshape),{data}=change;
  if(!kind||data.kind!==kind||change.id!==request.id+':spellshape-rider'||change.source.id!==spellshapeSource(kind).id)throw Error('Unbound spellshape rider');
@@ -221,6 +240,7 @@ export function applySpellshapeRider(state:readonly Combatant[],change:StateChan
   if(!request.targetIds.includes(change.entityId)||data.feet!==graspingFeet(request.choices?.spellshape))throw Error('Invalid Grasping Spirits Spell');
   return dragged(state,request.actorId,change.entityId,Number(data.feet),g);
  }
+ if(kind==='knockback')return knockedBack(state,change,request,g);
  if(kind==='snowdrift'){
   const grant=data.terrainGrant as unknown as TemporaryTerrainGrant;
   if(change.entityId!==request.actorId||!grant||grant.originId!==request.actorId)throw Error('Invalid Snowdrift Spell snow');

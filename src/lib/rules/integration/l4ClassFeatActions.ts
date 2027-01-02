@@ -136,6 +136,9 @@ import { SKILL_FEAT_ACTIONS } from './skillFeatActions';
 import { ANCESTRY_FEAT_ACTIONS, CHAMELEON, chameleonGrant, ownsChameleon } from './ancestryFeatActions';
 import { TIMED_ANCESTRY_ACTIONS } from './ancestryTimedActions';
 import { ANSWERING_ACTIONS } from './answeringActions';
+import { RAGE_AND_STUDY_ACTIONS } from './martialFeatActions';
+import { CASTER_FEAT_ACTIONS } from './casterFeatActions';
+import { loneMeleeWeapon } from '../combat/levelSixClassFeats';
 import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
 import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
 
@@ -452,7 +455,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return timed(r, r.state, r.actor.id, [{ kind: 'speed', movement: 'fly', feet: Math.max(30, r.actor.speedFt) }], 100);
     },
   },
-  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS, ...ANSWERING_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
+  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS, ...ANSWERING_ACTIONS, ...RAGE_AND_STUDY_ACTIONS, ...CASTER_FEAT_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
     ...(action.modes ? { modes: action.modes, nothing: action.nothing } : {}),
     run(r) {
       const settled = action.run(r);
@@ -473,6 +476,15 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return use ? patch(given, r.actor.id, (c) => spendTimedAction(c, use, abilityClock(r), row.every!)) : given;
     },
   }])),
+  'feats:1p5ErCp33nGOzEsk': {
+    run(r) {
+      owned(r);
+      need((r.actor.skillRanks?.athletics ?? 0) >= 2, 'Disarming Stance needs training in Athletics');
+      need(loneMeleeWeapon(r.actor), 'Wield one one-handed melee weapon and nothing else');
+      return enterFeatStance(r);
+    },
+  },
+  ...Object.fromEntries(['feats:rByA8NDI6ZtNgBeT', 'feats:tRHjUCl0xqG97nok', 'feats:RsNvCSrCN7czHC0G'].map((id): [string, Behaviour] => [id, { run: (r) => (owned(r), enterFeatStance(r)) }])),
   [CHAMELEON.id]: {
     run(r) {
       need(ownsChameleon(r.actor), 'This needs the chameleon gnome heritage');

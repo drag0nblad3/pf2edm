@@ -29,7 +29,7 @@ interface PublishedStrike {
  id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'onDamage'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'snapsAllyOut'|'afterStrike'|'outcomeConditions'|'hitSave'|'fixedRangedFt'|'allDamageType'|'hitDamageChoice'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'moves'|'movesOneSquare'|'failureDamage'|'fellsFt'|'ignores'|'suppresses'|'weapon'|'onHit'|'onDamage'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'snapsAllyOut'|'afterStrike'|'outcomeConditions'|'hitSave'|'fixedRangedFt'|'allDamageType'|'hitDamageChoice'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
@@ -45,6 +45,9 @@ const formFollowUp=(a:Combatant,t:Combatant,w:WeaponAttack,types:readonly string
  const last=a.lastActionStrike,used=last&&a.weapons.find(x=>x.id===last.weaponId),deals=(x:WeaponAttack|undefined)=>!!x&&unarmed(x)&&types.includes(x.damageType.toLowerCase());
  return !a.battleForm?'You must be in a battle form':!last?.hit||last.targetId!==t.id||!deals(used)?'Your last action must be a Strike that dealt '+types.join(' or ')+' damage to this creature':deals(w)?undefined:'Use an unarmed attack that deals '+types.join(' or ')+' damage';
 };
+const twoHanded=(a:Combatant,w:WeaponAttack)=>!w.isRanged&&!unarmed(w)&&a.heldWeaponHands?.[w.id]===2;
+/** One for each weapon damage die, and 2 more with the weapon in two hands. */
+const diceBonus=(a:Combatant,w:WeaponAttack)=>w.damageDice+(a.heldWeaponHands?.[w.id]===2?2:0);
 const fist=(w:WeaponAttack)=>!w.isRanged&&unarmed(w)&&w.name.trim().toLowerCase()==='fist';
 /** A guardian's blow with the armored hand. */
 const armoredBlow=(a:Combatant,w:WeaponAttack)=>a.wornArmorCategory!=='medium'&&a.wornArmorCategory!=='heavy'?'Requires medium or heavy armor': w.isRanged||!(unarmed(w)&&w.name==='Fist'||['Gauntlet','Spiked Gauntlet'].includes(weaponEquipmentSource(w)?.n??''))?'Strike with a fist or gauntlet':undefined;
@@ -143,6 +146,23 @@ const rows:readonly PublishedStrike[]=[
    const hold=heldByGrappler(t,a.id)[0];
    return hold&&(degree==='success'||degree==='criticalSuccess')?[{recipient:'target',condition:{name:'Strangled',sourceId:a.id,expiresWhileCondition:hold.name,...untilYourNextTurn(a)}}]:[];
   }}},
+ // Fighter and barbarian, levels 6 and 8.
+ {id:'feats:Y8Rdt4gHBGAUf2zL',name:'Advantageous Assault',cost:1,traits:['fighter','press'],needs:(_a,t)=>['Grabbed','Prone','Restrained'].some(n=>hasCondition(t,n as 'Prone'))?undefined:'The target must be grabbed, prone or restrained',
+  rest:{damage:(a,w)=>({damageModifiers:[{source:'Advantageous Assault',type:'circumstance',value:diceBonus(a,w)}]}),failureDamage:diceBonus}},
+ {id:'feats:2HoDwBAmPIAoKUVF',name:'Dazing Blow',cost:1,traits:['fighter','press'],needs:(a,t,w)=>w.isRanged?'Dazing Blow is a melee Strike':heldByGrappler(t,a.id).length?undefined:'You must have the target Grabbed',
+  rest:{weapon:w=>({...w,damageType:'bludgeoning'}),hitSave:a=>({source:{id:'feats:2HoDwBAmPIAoKUVF',kind:'feat',name:'Dazing Blow'},save:'fortitude',traits:['incapacitation'],
+   conditions:degree=>degree==='criticalSuccess'?[]:[{name:'Stunned',value:degree==='success'?1:degree==='failure'?2:3,sourceId:a.id}]})}},
+ {id:'feats:zbxqYhmn7KbqR2Sb',name:'Shatter Defenses',cost:1,traits:['fighter','press'],needs:(_a,t,w)=>w.isRanged?'Shatter Defenses is a melee Strike':hasCondition(t,'Frightened')?undefined:'The target must be frightened',
+  rest:{onDamage:(a,_critical,_w,t)=>!t||!hasCondition(t,'Frightened')?[]:a.lastActionStrike?.offGuard?[{name:'Shattered Defenses',sourceId:a.id,expiresWhileCondition:'Frightened',...untilYourNextTurn(a)}]:
+   [{name:'Off-Guard',sourceId:a.id,applicationId:'feats:zbxqYhmn7KbqR2Sb',expiresWhileCondition:'Frightened'}]}},
+ // The weapon left in the wound is not played; the sure aim is.
+ {id:'feats:JHcvySfCM9uYNb9N',name:'Revealing Stab',cost:2,traits:['fighter'],needs:(_a,_t,w)=>!w.isRanged&&(w.damageType.toLowerCase()==='piercing'||has(w,'versatile p'))?undefined:'Strike with a melee weapon that deals piercing damage',rest:{ignores:{concealed:true,hiddenDC:5}}},
+ {id:'feats:Ad0XBuETAkMD6doj',name:'Felling Strike',cost:2,traits:['fighter'],needs:()=>undefined,rest:{fellsFt:120}},
+ {id:'feats:TEH73yqZBqByO624',name:'Positioning Assault',cost:2,traits:['fighter','flourish'],needs:(a,_t,w)=>twoHanded(a,w)?undefined:'Wield a melee weapon in two hands',rest:{moves:'reposition',movesOneSquare:true}},
+ {id:'feats:mqLPCNdCSNyY7gyI',name:'Mage Hunter',cost:2,traits:['barbarian','rage'],needs:(a,t,w)=>w.isRanged?'Mage Hunter is a melee Strike':a.witnessedSpellcasters?.[t.id]!==undefined?undefined:'You must have seen the target Cast a Spell',
+  rest:{onDamage:(a,critical)=>[{name:'Stupefied',value:critical?2:1,sourceId:a.id,...untilYourNextTurn(a)}]}},
+ {id:'feats:9Q0tPGtOawPTU2TU',name:'Follow-Up Assault',cost:1,traits:['barbarian','rage'],needs:(a,_t,w)=>w.isRanged||a.lastActionStrike?.hit!==false||a.lastActionStrike.weaponId!==w.id?'Your last action must be a melee Strike with this weapon that missed':undefined,
+  rest:{attackModifiers:()=>[{source:'Backswing',type:'circumstance',value:1}],weapon:w=>({...w,traits:[...w.traits,...['Backswing','Forceful'].filter(t=>!has(w,t.toLowerCase()))]})}},
  {id:SLAYERS_STRIKE,name:"Slayer's Strike",cost:2,traits:['archetype','flourish','occult','vitality'],needs:(_a,t)=>targetIs(t,'undead')?undefined:'The target must be undead',
   rest:{attacks:2,damage:(a,w)=>({activatedDamage:[{category:'ordinary',damageType:'vitality',formula:(a.level>=18?3:a.level>=10?2:1)+'d'+w.damageDie}]}),
    onHit:(a,_critical,_turn,w)=>[{name:"Slayer's Strike",sourceId:a.id,...(w?{weaponId:w.id}:{}),...untilYourNextTurn(a)}]}},

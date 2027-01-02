@@ -41,7 +41,7 @@ export function pressMoveChoice(v:unknown):PressMoveChoice|undefined{
 export function planPressMove(actionId:string,attacker:Combatant,target:Combatant,weaponId:string,degree:string,choice:PressMoveChoice|undefined):PressMovePlan|undefined{
  const kind=strikeVariant(actionId)?.moves;
  if(!kind||degree!=='success'&&degree!=='criticalSuccess'||!withinManeuverSize(kind,attacker,target))return;
- return {kind,weaponId,critical:degree==='criticalSuccess',...(choice?{choice}:{})};
+ return {kind,weaponId,critical:degree==='criticalSuccess'&&!strikeVariant(actionId)?.movesOneSquare,...(choice?{choice}:{})};
 }
 type Pusher=(state:readonly Combatant[],p:{feet:number;vector?:readonly [number,number]})=>ForcedMovementResult&{hits:readonly unknown[];terrain?:Json};
 /** A short voluntary move that does not trigger reactions: every intermediate
@@ -118,7 +118,7 @@ export function applyPressMoveChange(state:readonly Combatant[],change:StateChan
  const choice=d.choice===undefined?undefined:pressMoveChoice(d.choice);
  if(change.type!==PRESS_MOVE||!a||!t||strikeVariant(change.source.id)?.moves!==kind||typeof d.weaponId!=='string'||typeof d.instanceId!=='string'||change.id!==d.instanceId+':press-move'||
   !attempt||!['success','criticalSuccess'].includes(attempt.outcome)||d.choice!==undefined&&!choice||!withinManeuverSize(kind,a,t))throw Error('Invalid press movement receipt');
- const plan:PressMovePlan={kind,weaponId:d.weaponId,critical:attempt.outcome==='criticalSuccess',...(choice?{choice}:{})};
+ const plan:PressMovePlan={kind,weaponId:d.weaponId,critical:attempt.outcome==='criticalSuccess'&&!strikeVariant(change.source.id)?.movesOneSquare,...(choice?{choice}:{})};
  const out=run(state,a,t,plan,g,(s,q)=>replayStrikePush(s,a.id,t.id,q,g,d.terrain),kind==='reposition'?undefined:d.followed===true);
  const moved=out?.state.find(c=>c.id===t.id),me=out?.state.find(c=>c.id===a.id);
  if(!out||moved?.x!==d.x||moved.y!==d.y||kind!=='reposition'&&(me?.x!==d.ax||me.y!==d.ay))throw Error('Press movement receipt mismatch');

@@ -170,6 +170,7 @@ export default defineConfig(() => {
               { name: 'pf2e-class-feature-edges', test: /src[\\/]data[\\/]compendium[\\/]class-feature-edges\.json/ },
               // Keep each mechanical supplement independently cacheable offline.
               { name: 'pf2e-creature-facts', test: /src[\\/]data[\\/]compendium[\\/]creature-facts[\\/]/ },
+              { name: 'pf2e-creature-rules', test: /src[\\/]data[\\/]compendium[\\/](?:runtime-creature-action-rules|creature-spells)\.json/ },
               { name: 'pf2e-equipment-facts', test: /src[\\/]data[\\/]compendium[\\/]equipment-facts[\\/]/ },
               { name: 'pf2e-spell-facts', test: /src[\\/]data[\\/]compendium[\\/]spell-facts[\\/]/ },
               { name: 'pf2e-feat-facts', test: /src[\\/]data[\\/]compendium[\\/]feat-facts[\\/]/ },

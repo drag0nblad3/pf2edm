@@ -50,6 +50,7 @@ import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
 import {STRIKE_HIT_PUSH,applyHitPush} from './strikeHitPush';
 import {CRITICAL_PUSH,CRITICAL_AXE,applyCriticalFollowupChange,HIT_SAVE_RIDER,applyHitSaveRider} from './criticalSpecializationFollowups';
 import {PRESS_MOVE,applyPressMoveChange} from './strikePressMovement';
+import {pressDown} from './forcedDescent';
 import {AGGRESSIVE_BLOCK,applyAggressiveBlock} from './aggressiveBlock';
 import {MONK_SKILL_PRELUDE,applyMonkPrelude} from './monkSkillPrelude';
 import {grantStumblingOpening,consumeStumblingOpening} from './stumblingStance';
@@ -62,7 +63,9 @@ import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './gu
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
 import {INTERPOSE_PAYMENT,applyInterposePayment} from './interpose';
 import {ENTRY_DEFENSE_PAYMENT,applyEntryDefensePayment} from './entryDefenseReactions';
-import {markDeed} from './conditionResponses';
+import {markCleave,markDeed,markRolledStrike} from './conditionResponses';
+import {madeAsReactiveStrike} from './legacyReactiveStrike';
+import {spendStrikeStudy} from '../combat/levelSixClassFeats';
 import {markHostileAct,PUBLISHED_REACTION_PAYMENT,applyPublishedReaction} from './publishedReactions';
 import {payReactiveDismissal} from './eidolonActions';
 import {L4_DEFENSIVE_REACTION_PAYMENT,applyL4DefensiveReactionPayment} from './l4DefensiveReactions';
@@ -147,7 +150,11 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
 /** Apply deterministic deltas emitted by the planner. No live dice or UI
  * calls here. Damage reuses the same post-reaction state transition. */
 import {tauntOffGuard} from './guardianTaunt';
+/** Disorienting Opening: a creature hit by a Reactive Strike is off-guard until the fighter's next turn. */
+const DISORIENTING_OPENING='feats:j4zGMRiTi5t6guMF';
 
+/** A hit brought a flying target down (strikeVariants fellsFt). */
+export const STRIKE_FELLS='strike.fells';
 export function shockArcDamageInput(targetId:string,amount:number,attackerId:string,resistanceIgnores:readonly ResistanceIgnore[]=[]):import('./combatDamageInput').CombatDamageInput{
  return {targetId,rawDamage:amount,damageType:'electricity',isCrit:false,extra:{packets:[{amount,type:'electricity'}],attackerId,magical:true,damageSource:{magical:true,...(resistanceIgnores.length?{resistanceIgnores}:{})}}};
 }
@@ -445,6 +452,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    });
    const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);
    if(attacker&&target)next=settleArmedMiss(next,attacker.id,target.id,d.hit===false);
+   if(attacker&&target)next=next.map(c=>c.id===attacker.id?spendStrikeStudy(c,target.id,attacker.weapons.find(w=>w.id===d.weaponId),d.hit===true&&d.offGuard===true):c);
+   if(attacker&&target&&d.hit===true&&d.ordinary!==true&&madeAsReactiveStrike(change.id)&&ownsPublishedFeat(attacker,DISORIENTING_OPENING,['Class','Archetype']))
+    next=settleCombatConditionGrants(next,target.id,[{name:'Off-Guard',durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'}],{sourceId:attacker.id,applicationId:DISORIENTING_OPENING+':'+attacker.id});
+   if(attacker&&target)next=markRolledStrike(next,{attackerId:attacker.id,targetId:target.id,weaponId:String(d.weaponId),degree:String(d.degree),ranged:d.ranged===true});
    if(attacker&&target&&d.hit===true&&d.degree==='criticalSuccess'&&attacker.side!==target.side)next=markDeed(next,'crits',attacker.id,target.id,d.ranged===true);
    if(attacker&&target)next=next.map(c=>c.id===attacker.id?tauntOffGuard(c,[target]):c.id===target.id?grantStumblingOpening(c,attacker,attacker.weapons.find(w=>w.id===d.weaponId),d.hit===true):c);
    if(attacker?.side==='enemy')next=updateCombatantsWithEnemyIntel(next,attacker.id,intel=>({...intel,observedWeapons:[...new Set([...intel.observedWeapons,String(d.weaponName)])]}));
@@ -499,6 +510,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const result=applyCombatDamage([...state],shockArcDamageInput(change.entityId,amount,d.attackerId,ignores),d.turnOwnerId,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid shock arc recovery die');return n;},directRegenerationDamageAuthority(regeneration,change.entityId,false));
    if(tape.length)throw Error('Unused shock arc recovery die');
    return result.state;
+ }
+ if(change.type===STRIKE_FELLS){
+   const felling=strikeVariant(change.source.id)?.fellsFt,a=state.find(c=>c.id===d.attackerId);
+   if(!geometry||!felling||!a||typeof d.critical!=='boolean')throw Error('Invalid felling receipt');
+   return pressDown(state,change.entityId,felling,geometry,d.critical?{name:'Grounded',sourceId:a.id,durationRounds:geometry.turnOwnerId===a.id?2:1,expiresOnId:a.id,expiresAt:'end'}:undefined);
  }
  if(change.type==='strike.followup-action'){
    const variant=typeof d.variantId==='string'?strikeVariant(d.variantId):undefined;
@@ -558,6 +574,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     if(!metal||dice.length)throw Error('Unbound Metal contact receipt');
     settled=metal.result.state;
    }
+   if(d.cleaves===true)settled=markCleave(state,settled,String(d.attackerId),change.entityId);
    settled=settleContainmentDamageRupture(state,settled,String(d.attackerId),change.entityId,result,geometry);
    return d.criticalAttack===true&&d.aquaticResistance===true?settled.map(a=>a.id===change.entityId?applySubmergedAirLoss(a,true,change.id,'critical-hit'):a):settled;
  }

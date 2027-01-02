@@ -257,23 +257,6 @@
   },
   {
     "kind": "feat",
-    "name": "No Escape",
-    "source": "Pathfinder Player Core 2",
-    "status": "unimplemented",
-    "path": "docs/LOW_LEVEL_BARBARIAN_HANDOFF.md",
-    "marker": "No Escape",
-    "note": "Reactive pursuit requires a movement trigger and legal reaction path.",
-    "mechanicalRequirements": {
-      "rules": [
-        "action.reaction-window",
-        "action.reaction-debit",
-        "movement.ground-plan"
-      ],
-      "reviewed": false
-    }
-  },
-  {
-    "kind": "feat",
     "name": "Bashing Charge",
     "source": "Pathfinder Player Core 2",
     "status": "unimplemented",
@@ -284,22 +267,6 @@
       "rules": [
         "action.subordinate",
         "movement.ground-plan"
-      ],
-      "reviewed": false
-    }
-  },
-  {
-    "kind": "feat",
-    "name": "Acute Scent",
-    "source": "Pathfinder Player Core 2",
-    "status": "unimplemented",
-    "path": "docs/LOW_LEVEL_BARBARIAN_HANDOFF.md",
-    "marker": "Acute Scent",
-    "note": "Imprecise scent detection not implemented in reviewed handoff.",
-    "mechanicalRequirements": {
-      "rules": [
-        "sense.precise-imprecise",
-        "detection.observer-state"
       ],
       "reviewed": false
     }

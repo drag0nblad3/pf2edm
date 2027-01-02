@@ -133,7 +133,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
             const preservedFloor=updated.conditions.reduce((max,k)=>k.name==='Frightened'&&k.preserveIfDamagedOrigin&&k.preservedThisTurn?Math.max(max,k.value??0):max,0);
-            const fearFloor=Math.max(antagonized.floor,preservedFloor,(hasCondition(updated,'Remorseless Lash')||hasCondition(updated,'Terrifying Croak')||sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked)))?1:0);
+            const fearFloor=Math.max(antagonized.floor,preservedFloor,(hasCondition(updated,'Remorseless Lash')||hasCondition(updated,'Shattered Defenses')||hasCondition(updated,'Terrifying Croak')||sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked)))?1:0);
             const reduction=Math.min(ownedConditionReduction(updated,'Frightened',ancestryFrightenedReduction(updated)),Math.max(0,fr-fearFloor));
             const reduced=reduction>0?reduceLiveCondition(updated.conditions,'Frightened',reduction):updated.conditions;
             const nextCond=reduced.map(k=>k.preservedThisTurn?{...k,preservedThisTurn:undefined}:k);
