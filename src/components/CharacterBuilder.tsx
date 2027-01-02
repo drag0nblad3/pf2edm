@@ -61,6 +61,7 @@ import { fixedHeritageSkills, replaceableHeritageSkills, heritageMagicSpec, heri
 import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan, multilingualAllowance } from '../lib/ancestryFeatSlots';
 import { auditGeneralFeatSlots, isSkillSlotFeat, generalSkillFeatIdentity } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
+import {loreTooBroad} from '../lib/rules/exploration/loreSubjects';
 import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,specialtyCraftingChoice,terrainStalkerChoice} from '../lib/rules/exploration/skillTrainingFeats';
 
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
@@ -342,7 +343,9 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     }
     if(canonicalFeatName(name)==='additional lore'){
       const lore=additionalLoreChoice(name);
-      if(!lore)return 'Enter Additional Lore (specific field) using the custom feat field.';
+      if(!lore)return 'Choose a subject for Additional Lore.';
+      const broad=loreTooBroad(lore);
+      if(broad)return broad;
       if(lore===loreIdentity(selectedBackground.loreName)||draft.selectedFeats.some(f=>additionalLoreChoice(f)===lore))return 'Choose a new Lore field.';
     }
     if(canonicalFeatName(name)==='terrain stalker'){
@@ -523,6 +526,13 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     for (const message of resolveVersatileChoices(draft.heritageName, livePreview.feats, draft.versatileChoices).issues)
       need(true, /exemplar|inherent animal/.test(message) ? 'ancestry' : 'feats', message, 'ancestry');
     need(obsessionActive && !livePreview.feats.some((f) => f.slot === 'Gnome Obsession grant'), 'feats', 'Choose a new Lore subcategory for Gnome Obsession.', 'ancestry');
+    const broadLore = (...names: (string | false | undefined)[]) => names.map((l) => l ? loreTooBroad(l) : undefined).find(Boolean);
+    const broadBackground = broadLore(selectedBackground.loreChoice && draft.backgroundLore, /^additional lore/i.test(selectedBackground.bonusFeat) && draft.backgroundAdditionalLore);
+    need(broadBackground, 'ancestry', broadBackground ?? '');
+    const broadFeat = broadLore(obsessionActive && draft.gnomeObsessionLore, ...(draft.versatileChoices?.dreamingHeirloomLores ?? []));
+    need(broadFeat, 'feats', broadFeat ?? '', 'ancestry');
+    const broadMystery = broadLore(draft.className === 'Oracle' && draft.oracleLore);
+    need(broadMystery, 'class', broadMystery ?? '');
     need(generalTrainingActive && !livePreview.feats.some((f) => f.slot === 'General Training grant'), 'feats', 'Choose an eligible General Training bonus feat.', 'ancestry');
     need(activeAncestryMagic.some((n) => !livePreview.spellcasters.some((sc) => sc.name === n + ' (Innate)')), 'feats', 'Choose an eligible ancestry feat cantrip.', 'ancestry');
     need(ancestryAudit.unmatched.length, 'feats', 'No eligible ancestry feat slot for: ' + ancestryAudit.unmatched.join(', '), 'ancestry');

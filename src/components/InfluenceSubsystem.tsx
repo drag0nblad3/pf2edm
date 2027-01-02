@@ -3,6 +3,7 @@ import type {CheckPlace} from '../lib/rules/exploration/courteousComeback';
 import { ReadMore } from './ReadMore';
 import {StoryText} from './StoryText';
 import {influenceDcFor,challengePointDelta,influenceAwards} from '../lib/campaigns/socialChallengeProgress';
+import {knowledgeStat} from '../lib/campaigns/fittingLore';
 import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useRef, useState } from 'react';
@@ -18,7 +19,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { CharacterSheet, DegreeOfSuccess, InfluenceScene, SkillKey } from '../types/pf2e';
+import { CharacterSheet, DegreeOfSuccess, InfluenceNpc, InfluenceScene, SkillKey } from '../types/pf2e';
 import {
   degreeColorClass,
   degreeLabel,
@@ -154,6 +155,15 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     return undefined;
   };
 
+  /** Reading somebody: the skill, or a Lore about who they are. */
+  const observeStat = (pc: CharacterSheet, disc: { skill: SkillKey; dc: number }, npc: InfluenceNpc) =>
+    knowledgeStat(pc, { skill: disc.skill, dc: disc.dc, about: `Study ${npc.name}, ${npc.role}` });
+  const resolveObserver = (disc: { skill: SkillKey; dc: number }, npc: InfluenceNpc): CharacterSheet | undefined => {
+    if (!isAutoBest) return resolveActorForSkill(disc.skill);
+    const odds = (pc: CharacterSheet) => { const s = observeStat(pc, disc, npc); return s.modifier - s.dc; };
+    return unactedParty.filter((pc) => canParticipate(pc) && pc.skills?.[disc.skill]).sort((a, b) => odds(b) - odds(a))[0];
+  };
+
   const advanceTurnTracking = (actorId: string) => {
     const nextActed = actedThisRound.includes(actorId) ? actedThisRound : [...actedThisRound, actorId];
     if (party.filter(canParticipate).every(p=>nextActed.includes(p.id))) {
@@ -187,8 +197,8 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     }
   ) => {
     if (!actor || !canParticipate(actor) || !actor.skills?.[disc.skill] || !selectedNpc || actedThisRound.includes(actor.id) || finished || pendingReroll) return;
-    const mod = challengeModifier(actor,disc.skill);
-    const secretRoll = rollSecretCheck(mod, disc.dc);
+    const stat = observeStat(actor, disc, selectedNpc);
+    const secretRoll = rollSecretCheck(stat.modifier, stat.dc);
     const { degree } = secretRoll;
     playSfx('click');
 
@@ -217,9 +227,9 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         round,
         actor: actor.name,
         target: selectedNpc.name,
-        text: `Observed ${selectedNpc.name} (${disc.skill}): ${noteText}`,
+        text: `Observed ${selectedNpc.name} (${stat.label}): ${noteText}`,
         isSecret: true,
-        gmDetail: `${disc.skill}: ${formatSecretRollText(secretRoll)}${
+        gmDetail: `${stat.label}: ${formatSecretRollText(secretRoll)}${
           degree === 'criticalFailure' ? ' (this impression is FALSE)' : ''
         }. True insight: ${disc.reveals}`,
       },
@@ -705,20 +715,21 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                 </div>
                 <div className="space-y-1.5">
                   {selectedNpc.discoverySkills.map((disc, idx) => {
-                    const actor = resolveActorForSkill(disc.skill);
+                    const actor = resolveObserver(disc, selectedNpc);
                     if (!actor) return null;
+                    const stat = observeStat(actor, disc, selectedNpc);
                     return (
                       <button
                         key={idx}
                         type="button"
                         {...longPressProps(() => ({
-                          title: `Observe via ${disc.skill}`,
+                          title: `Observe via ${stat.label}`,
                           subtitle: `Secret Discovery · ${selectedNpc.name}`,
-                          badge: formatMod(challengeModifier(actor,disc.skill)),
+                          badge: formatMod(stat.modifier),
                           accent: 'gold',
                           stats: [
                             { label: 'Agent', value: actor.name },
-                            { label: 'Modifier', value: formatMod(challengeModifier(actor,disc.skill)) },
+                            { label: 'Modifier', value: formatMod(stat.modifier) },
                             { label: 'Check Type', value: 'Secret Roll' },
                           ],
                           sections: [
@@ -732,11 +743,11 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                         className="w-full text-left px-3 py-2 min-h-[40px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-white/10 hover:border-[#D4A24C]/45 text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors"
                       >
                         <span className="text-[#F3F4F6] font-medium capitalize">
-                          Study via {disc.skill}
+                          Study via {stat.label}
                         </span>
                         <span className="font-mono tabular-nums text-[#E5B85C] shrink-0">
                           {isAutoBest ? `${actor.name} · ` : ''}
-                          {formatMod(challengeModifier(actor,disc.skill))}
+                          {formatMod(stat.modifier)}
                         </span>
                       </button>
                     );

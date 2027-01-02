@@ -1,3 +1,4 @@
+import {LorePicker} from './LorePicker';
 import { ArchetypeRepertoireFields } from './ArchetypeRepertoireFields';
 import { createdCasterClassFeatChoices, createdCasterClassFeatOptions } from '../lib/archetypeBasicClassFeats';
 import { commanderExpansionOptions, TACTICAL_EXPANSION } from '../lib/commanderTactics';
@@ -57,11 +58,10 @@ function AncestryFeatChoices({context}:{context:CharacterBuilderViewContext}){
                     <option value="">Choose bonus feat</option>{trainingOptions.map(f=><option key={f.n} value={f.n}>{supportMark('feat',f.n)}{f.n}</option>)}
                   </select>
                 </label>}
-                {obsessionActive&&<label className="block text-xs text-[#B4BAC6]">Gnome Obsession — new Lore topic
-                  <input className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.gnomeObsessionLore??''}
-                    onChange={e=>setDraft(prev=>({...prev,gnomeObsessionLore:e.target.value}))} maxLength={65} placeholder="e.g. Clockwork Lore" />
-                  <span className="block mt-1">Grants Additional Lore and Assurance for this topic. Choose a new, GM-approved Lore subcategory; Assurance and one-day retraining require adjudication.</span>
-                </label>}
+                {obsessionActive&&<div className="text-xs text-[#B4BAC6]">
+                  <LorePicker label="Gnome Obsession — new Lore topic" taken={[context.selectedBackground.loreName]} value={draft.gnomeObsessionLore} onChange={v=>setDraft(prev=>({...prev,gnomeObsessionLore:v}))}/>
+                  <span className="block mt-1">Grants Additional Lore and Assurance for this topic.</span>
+                </div>}
                 {activeAncestryMagic.map(n=><label key={n} className="block text-xs text-[#B4BAC6]">{n} — innate {chosenAncestrySpells.some(r=>r.feat===n)?'spell, once a day':'cantrip'}
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.ancestryMagicChoices?.[n]??''} onChange={e=>setDraft(prev=>({...prev,ancestryMagicChoices:{...prev.ancestryMagicChoices,[n]:e.target.value}}))}>
                     <option value="">{chosenAncestrySpells.some(r=>r.feat===n)?'Choose spell':'Choose cantrip'}</option>{ancestryFeatCantripOptions(n,draft.ancestryName,draft.heritageName,draft.heritageMagic,earlierInnateTraditions(livePreview,n)).map(s=><option key={s.n} value={s.n}>{supportMark('spell',s.n)}{s.n}</option>)}

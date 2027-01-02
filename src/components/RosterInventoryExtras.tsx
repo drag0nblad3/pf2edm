@@ -1,3 +1,4 @@
+import {LorePicker} from './LorePicker';
 import {mutagenSkillRule} from '../lib/rules/effects/compiledMutagens';
 import {energyProfile,ENERGY_TYPES} from '../lib/rules/integration/energyMutagenProfiles';
 import {creationMutagenSkillChoices} from '../lib/rules/integration/temporaryMutagenSkills';
@@ -180,7 +181,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
         <select required value={mutagenSkill} onChange={e=>setMutagenSkill(e.target.value)} className="w-full bg-[#1A1F2B] p-2 rounded">
           <option value="">Select a skill</option>{creationChoices.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}<option value="lore">Named Lore</option>
         </select>
-        {mutagenSkill==='lore'&&<input required value={mutagenLore} onChange={e=>setMutagenLore(e.target.value)} placeholder="Lore subject (e.g. Sailing)" className="w-full bg-[#1A1F2B] p-2 rounded"/>}
+        {mutagenSkill==='lore'&&<LorePicker label="Lore" value={mutagenLore} onChange={setMutagenLore}/>}
       </div>}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
         <div>

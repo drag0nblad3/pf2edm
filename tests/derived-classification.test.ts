@@ -24,6 +24,9 @@ assert.equal(recallLoreTier(target,'Undead Lore'),undefined);
 assert.equal(recallLoreTier(target,'Pathfinder Society Lore'),undefined);
 assert.equal(recallLoreTier(target,'Orc Lore'),undefined);
 assert.equal(recallLoreTier({traits:['animal']},'Engineering Lore'),undefined);
+// A kind no creature trait names goes by the published creature, never the name on show.
+assert.equal(recallLoreTier({traits:['animal'],recallLoreSubjects:{specific:['Dire Wolf']}},'Canine Lore'),'unspecific');
+assert.equal(recallLoreTier({traits:['animal'],recallLoreSubjects:{specific:['Dire Wolf']}},'Feline Lore'),undefined);
 assert.equal(hasDubiousKnowledge({level:2,feats:[{name:'Not Dubious Knowledge',level:1}]} as unknown as Combatant),false);
 
 // Preserve exact rank, do not classify named containers or ambiguous scrolls.

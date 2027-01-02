@@ -1,10 +1,11 @@
-import { useState } from 'react';
 import { BUILDER_BACKGROUNDS, featOptionLabel } from '../data/characterBuilder/backgrounds';
 import { BACKGROUND_DEITY_FILTERS, BACKGROUND_DEITY_PICKS, BACKGROUND_FILTERS, BACKGROUND_PICKS } from '../lib/builderPickerOptions';
 import { ALL_SKILLS } from '../lib/pf2eRules';
 import type { SkillKey } from '../types/pf2e';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 import { FilterPicker } from './FilterPicker';
+import { LorePicker } from './LorePicker';
+import type { LoreGroup } from '../data/characterBuilder/loreSubjects';
 
 const field = 'w-full mt-1 px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]';
 const skillName = (key: string) => ALL_SKILLS.find((s) => s.key === key)?.label ?? key;
@@ -17,20 +18,11 @@ function Choice({ label, value, options, onChange }: { label: string; value: str
     </select>
   </label>;
 }
-/** A Lore the player names. The sheet keeps it as "<subject> Lore". */
-function LoreName({ label, value, onChange }: { label: string; value: string | undefined; onChange: (value: string | undefined) => void }) {
-  const [text, setText] = useState(value?.replace(/ Lore$/i, '') ?? '');
-  return <label className="block text-xs text-[#B4BAC6]">{label}
-    <span className="flex items-center gap-2">
-      <input className={field} value={text} maxLength={70} onChange={(e) => {
-        setText(e.target.value);
-        const subject = e.target.value.trim().replace(/\s*\bLore$/i, '');
-        onChange(subject ? `${subject} Lore` : undefined);
-      }} />
-      <span className="text-sm text-[#F3F4F6]">Lore</span>
-    </span>
-  </label>;
-}
+/** The kinds of Lore that answer a background's own words for what it is about. */
+const LORE_KINDS: Record<string, readonly LoreGroup[]> = {
+  'your deity or cult': ['Faiths', 'Groups'], 'a city or settlement': ['Places'], 'the place you come from': ['Places'], 'a terrain': ['Terrain'], 'a deity': ['Faiths'],
+  'the kind of creature your eidolon is': ['Creatures', 'Undead'], 'a kind of undead found nearby': ['Undead'], 'labor or your school': ['Work', 'Studies', 'Groups'],
+};
 
 /** The background, and each choice it leaves to the player. */
 export function BackgroundChoiceFields({ context }: { context: CharacterBuilderViewContext }) {
@@ -53,10 +45,10 @@ export function BackgroundChoiceFields({ context }: { context: CharacterBuilderV
       onChange={(backgroundDeityId) => updateBackground({ backgroundDeityId, backgroundTraining: undefined })} />}
     {bg.skillChoice && bg.skillChoice.length > 1 && <Choice label={bg.name === 'Haunted' ? 'Skill your entity knows' : 'Trained skill'} value={bg.skillChoice.find((s) => s === draft.backgroundTraining) ?? ''}
       options={bg.skillChoice.map((s) => [s, skillName(s)] as const)} onChange={(v) => updateBackground({ backgroundTraining: v as SkillKey })} />}
-    {typeof bg.loreChoice === 'string' && <LoreName key={bg.name} label={`Lore about ${bg.loreChoice}`} value={draft.backgroundLore} onChange={(backgroundLore) => updateBackground({ backgroundLore })} />}
+    {typeof bg.loreChoice === 'string' && <LorePicker key={bg.name} groups={LORE_KINDS[bg.loreChoice]} label={`Lore about ${bg.loreChoice}`} value={draft.backgroundLore} onChange={(backgroundLore) => updateBackground({ backgroundLore })} />}
     {Array.isArray(bg.loreChoice) && <Choice label="Lore" value={draft.backgroundLore ?? ''} options={(bg.loreChoice as readonly string[]).map((l) => [l, l] as const)} onChange={(backgroundLore) => updateBackground({ backgroundLore })} />}
     {Array.isArray(bg.featOption) && <Choice label={featOptionLabel(bg)} value={draft.backgroundFeatOption ?? ''} options={(bg.featOption as readonly string[]).map((o) => [o, o] as const)} onChange={(backgroundFeatOption) => updateBackground({ backgroundFeatOption })} />}
     {bg.featChoice && <Choice label="Skill feat" value={draft.backgroundFeatOption ?? ''} options={bg.featChoice.map((f) => [f, f] as const)} onChange={(backgroundFeatOption) => updateBackground({ backgroundFeatOption })} />}
-    {base.bonusFeat === 'Additional Lore' && <LoreName key={bg.name + ' extra'} label="Additional Lore" value={draft.backgroundAdditionalLore} onChange={(backgroundAdditionalLore) => updateBackground({ backgroundAdditionalLore })} />}
+    {base.bonusFeat === 'Additional Lore' && <LorePicker key={bg.name + ' extra'} label="Additional Lore" taken={[bg.loreName]} value={draft.backgroundAdditionalLore} onChange={(backgroundAdditionalLore) => updateBackground({ backgroundAdditionalLore })} />}
   </div>;
 }

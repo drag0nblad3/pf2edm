@@ -76,7 +76,7 @@ function highlightsOf(pc:CharacterSheet,first:string,ready:readonly CastOption[]
   const feats=[...new Set((pc.feats??[]).filter(f=>f.category!=='Class'&&f.category!=='Feature').map(f=>f.name))].filter(n=>!interpreted.includes(n));
   // The usual Speed and sight go without saying.
   return [first.replace(' Speed 25 ft, normal vision.','').replace(' Speed 25 ft,','').replace(', normal vision.','.')+' [highlights]',
-    `  Best at: ${[...best.map(s=>`${s.name} ${signed(s.n)}`),`Perception ${signed(pc.perception)}`].join(', ')}.${rest.length?` Also trained: ${rest.map(s=>s.name).join(', ')}.`:''}${pc.lores?.length?` Lore: ${listed(pc.lores.map(l=>l.name.replace(/ Lore$/,'')),4)}.`:''}`,
+    `  Best at: ${[...best.map(s=>`${s.name} ${signed(s.n)}`),`Perception ${signed(pc.perception)}`].join(', ')}.${rest.length?` Also trained: ${rest.map(s=>s.name).join(', ')}.`:''}${pc.lores?.length?` Lore: ${listed(pc.lores.map(l=>l.name.replace(/ Lore$/,'')),8)}.`:''}`,
     ...(spells.length?[`  Ready spells: ${listed(spells,7)}.`]:[]),
     ...(gear.length?[`  Gear: ${listed(gear,7)}.`]:[]),
     ...(feats.length||interpreted.length?[`  Known for: ${[...interpreted.map(n=>n+' (DM Interpreted)'),...(feats.length?[listed(feats,3)]:[])].join(', ')}.`]:[]),

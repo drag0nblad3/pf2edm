@@ -30,6 +30,7 @@ import {isCombatUtilityBatchChoice,combatUtilityBatchOptions,acquireCombatUtilit
 import {reviewedExpandedFollowupChoice,expandedFollowupOptions,acquireExpandedFollowup} from './archetypeExpandedFollowups';
 import type {CharacterSheet,ImportedFeat} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
+import {loreTooBroad} from './rules/exploration/loreSubjects';
 import {additionalLoreRank,projectNamedLoreRankFloor,additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice,automaticKnowledgeChoice,RECALL_KNOWLEDGE_SKILLS,specialtyCraftingChoice,CRAFT_SPECIALTIES,terrainExpertiseChoice,terrainStalkerChoice,TERRAIN_STALKER_TYPES,TERRAIN_SPECIALTIES} from './rules/exploration/skillTrainingFeats';
 import {knowTheBeatChoice,KNOW_THE_BEAT_LORES,projectKnowTheBeatLore} from './rules/exploration/skillTrainingFeats';
 import {performanceChoice,performanceSpecialties,wildernessSpotterChoice,ownsLowLevelSource,lowLevelSkillSources} from './rules/exploration/lowLevelSkillFeats';
@@ -180,6 +181,8 @@ const supported:Readonly<Record<string,ParameterKind>>={
  [lowLevelSkillSources.knowBeat]:'know-the-beat',
  'feats:R7BO8br4BjCmpjit':'settlement-scholastics',
 };
+/** Choices that name a new Lore, which must not be too broad. */
+const newLoreKinds:ReadonlySet<ParameterKind>=new Set(['additional-lore','past-life','settlement-scholastics','gladiator-lore','pirate-lore']);
 const pastLife={feat:'Past Life',sourceId:'feats:Z30nSkai5UmZCyKu'};
 const pastLifeRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 function isPastLife(feat:CompendiumFeat){return feat.n===pastLife.feat&&feat.sourceId===pastLife.sourceId&&feat.l===5&&!isDniFeat(feat.n,feat.sourceId);}
@@ -484,6 +487,10 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  const kind=advancementParameterKind(feat);
  if(!kind||typeof value!=='string'||!value.trim())return {ok:false,reason:'Explicit feat choice required'};
  const extra=value.trim();
+ if(newLoreKinds.has(kind)){
+  const broad=extra.split('|').map(part=>part.trim()).filter(part=>!ALL_SKILLS.some(s=>s.key===part.toLowerCase())).map(loreTooBroad).find(Boolean);
+  if(broad)return {ok:false,reason:broad};
+ }
  if(kind==='published-choice'){
   const answers=extra.split(' | ');
   return publishedAvailable(pc,feat)&&featAnswersComplete(pc,feat,answers)?{ok:true,extra,identity:publishedChoiceTimes(feat)>1?feat.sourceId!+':'+extra:feat.sourceId!}:{ok:false,reason:'Answer each choice of this feat with an offered option'};

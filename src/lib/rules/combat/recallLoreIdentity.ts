@@ -1,3 +1,4 @@
+import {loreCoversFoe} from '../exploration/loreSubjects';
 import type {Combatant} from '../../../types/pf2e';
 /** Exact normalized Lore identity. No partial-word matching. */
 export function normalizeLoreSubject(value:string):string{
@@ -9,6 +10,7 @@ export function recallLoreTier(target:Pick<Combatant,'traits'|'recallLoreSubject
   if(target.recallLoreSubjects?.specific?.some(s=>normalizeLoreSubject(s)===subject))return 'specific';
   if(target.recallLoreSubjects?.unspecific?.some(s=>normalizeLoreSubject(s)===subject))return 'unspecific';
   if(target.traits?.some(t=>normalizeLoreSubject(t)===subject))return 'unspecific';
-  return undefined;
+  // Kinds no trait names, such as wolves for Canine Lore, go by the published creature.
+  return loreCoversFoe(loreName,target.recallLoreSubjects?.specific)?'unspecific':undefined;
 }
 

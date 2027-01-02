@@ -172,3 +172,10 @@ User-directed, from the possible DNI batch of [the ancestry priority list](ANCES
 - All five Strength of Thousands Player's Guide backgrounds are in, and Magaambya Academic with them. Teacher Ot is Teacher Osei here, as in the campaign (`published` keeps the book's name).
 - Unsponsored offers Intimidation only: its Diplomacy option grants Group Impression, which is DNI.
 - From other books, a background is added only for a pairing of boosts and trained skill that no other row has; `tests/backgrounds.test.ts` holds that. Passed over: rare ones, those with a special ability or standing bonus, and those that need Organized Play credit.
+
+## 2027-01-02 — Lores come from one list and apply wherever knowledge is tested
+
+- User: "better application of Lore skills. Reject them on picking if they are too broad compared to existing authored options (Undead exists, but Monsters is too broad), or have explicit options only to select. Look for relevant Lores any time you would be checking for knowledge or expertise."
+- Every place a player picks a Lore offers `src/data/characterBuilder/loreSubjects.ts` (plus the deities) and nothing else. A new Lore named by a background, feat or adventure goes on that list. `BROAD_LORES` names what is too wide; older and imported characters keep theirs.
+- A Lore fits a task by the task's own words (`loreApplies`): always to learn something with Arcana, Nature, Occultism, Religion or Society, and for hands-on Crafting, Medicine or Survival only where the subject is that trade. It lowers the DC by 2. An author's `alternateLore` keeps its own DC.
+- Written scenes, dialogue, puzzles, infiltration, Influence discovery and Live DM checks and hazards all use it. In a fight, creature traits decide as before, and kinds without a trait (Canine, Insect) go by the published creature.
