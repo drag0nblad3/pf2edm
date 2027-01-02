@@ -151,3 +151,10 @@ User-directed: enemies should use skill actions, and fixed "level + N" Athletics
 - The user asked for campaigns run by a live AI Dungeon Master, and for the offline rule to allow live AI in parts of the game that are explicitly listed.
 - `scripts/live-ai-allowed.json` is that list. `scripts/check-no-live-ai.mjs` keeps live AI inside it, requires each area to load only behind its build flag, and refuses service keys everywhere. With `--built` it confirms an ordinary build contains none of it.
 - The rest of the game, and every ordinary build, stays offline.
+
+## 2027-01-02 — Ancestry disguises, divination and object tricks are DNI
+
+User-directed, from the possible DNI batch of [the ancestry priority list](ANCESTRY_PRIORITY.md). 27 ancestry feats of level 5 and 9 joined `content-dni.json`.
+
+- **Still to build:** No Evidence, Cunning Hair, Hefting Shadow, Big Mouth, Solidarity, and Demolitionist, which must also work against walls.
+- **Built without their disguise or food clause:** False Priest Form (cantrips, Recall Knowledge), Shore Gift (land Speed) and Azarketi Purification (saves against poison).
