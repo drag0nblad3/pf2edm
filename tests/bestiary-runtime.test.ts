@@ -323,9 +323,9 @@ import {
 assert.equal(ENEMY_SPRITE_ENTRIES.length, Object.keys(ENEMY_SPRITE_MAP).length);
 assert.ok(ENEMY_SPRITE_ENTRIES.length >= 700);
 // Every fallback, low-CR, expansion & titan sheet & cell must exist on disk, be wired in SHEET_URLS, and match unique grid coordinates.
-assert.equal(Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length, 74);
+assert.equal(Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length, 180);
 assert.equal(Object.keys(SHEET_URLS).length, Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length);
-assert.equal(Object.keys(BESTIARY_FALLBACK_SPRITES).length, 560);
+assert.equal(Object.keys(BESTIARY_FALLBACK_SPRITES).length, 1292);
 const transparentSheets = Object.values(BESTIARY_FALLBACK_SHEET_METADATA).filter(sheet => /^(bestiary-bosses-|bestiary-mid-cr-|bestiary-undead-|bestiary-humanoids-)/.test(sheet.id));
 assert.equal(transparentSheets.length, 18);
 const stapleSheetIds = new Set(transparentSheets.map(sheet => sheet.id));
@@ -334,18 +334,21 @@ for (const sheet of Object.values(BESTIARY_FALLBACK_SHEET_METADATA)) {
   assert.ok(fs.existsSync(sheet.assetPath), `Fallback sheet missing on disk: ${sheet.assetPath}`);
   assert.ok(Boolean(SHEET_URLS[sheet.id]), `Fallback sheet missing from SHEET_URLS: ${sheet.id}`);
 }
+for (const file of fs.readdirSync('src/assets/images', { recursive: true })) {
+  assert.doesNotMatch(file.toString(), /(?:^|[\\/])(?:manifest\.json|README\.txt|bestiary_.*_snippet\.ts)$/);
+}
 const seenBestiaryCells = new Set<string>();
 for (const cell of Object.values(BESTIARY_FALLBACK_SPRITES)) {
   const sheet = BESTIARY_FALLBACK_SHEET_METADATA[cell.sheetId];
   assert.ok(sheet, `Unknown fallback sheetId: ${cell.sheetId}`);
-  assert.ok(cell.col >= 0 && cell.col < sheet.cols, `Out-of-bounds col for ${cell.id}`);
-  assert.ok(cell.row >= 0 && cell.row < sheet.rows, `Out-of-bounds row for ${cell.id}`);
+  assert.ok(Number.isInteger(cell.col) && cell.col >= 0 && cell.col < sheet.cols, `Out-of-bounds col for ${cell.id}`);
+  assert.ok(Number.isInteger(cell.row) && cell.row >= 0 && cell.row < sheet.rows, `Out-of-bounds row for ${cell.id}`);
   assert.equal(parseBestiarySpriteUri(`${BESTIARY_SPRITE_URI_PREFIX}${cell.id}`), cell.id);
   const coordinate = `${cell.sheetId}:${cell.col}:${cell.row}`;
   assert.ok(!seenBestiaryCells.has(coordinate), `Duplicate cell: ${coordinate}`);
   seenBestiaryCells.add(coordinate);
 }
-assert.equal(seenBestiaryCells.size, 560);
+assert.equal(seenBestiaryCells.size, 1292);
 const newCells = Object.values(BESTIARY_FALLBACK_SPRITES).filter(cell => stapleSheetIds.has(cell.sheetId));
 assert.equal(newCells.length, 144);
 for (const sheet of transparentSheets) {
@@ -430,7 +433,10 @@ try {
   assert.equal(backdropCalls, 1);
 }
 const allCatalogUrls: Record<string, string> = { ...FULLBODY_TOKEN_ASSETS, ...NPC_GENERATED_PORTRAITS };
+const mappedCreatureIds = new Set<string>();
 for (const entry of ENEMY_SPRITE_ENTRIES) {
+  assert.ok(!mappedCreatureIds.has(entry.compendiumId), `Duplicate sprite mapping: ${entry.compendiumId}`);
+  mappedCreatureIds.add(entry.compendiumId);
   const creature = lookupCreature(entry.compendiumId);
   assert.ok(creature, `Sprite map compendiumId missing from creatures.json: ${entry.compendiumId}`);
   assert.equal(creature.sprite?.assetPath, entry.assetPath);
@@ -587,9 +593,13 @@ const distinctFallbackUrls = new Set(spriteAudit.fallbackOnly.map((c) => c.fallb
 const bestiaryFallbackUrls = [...distinctFallbackUrls].filter((url) =>
   url.startsWith(BESTIARY_SPRITE_URI_PREFIX)
 );
+// Exercise fallback selection independently of how many creatures have dedicated art.
+const catalogFallbacks = new Set(allCreatures.map(c =>
+  resolveGeneratedTokenUrl({ id: c.id, name: c.name, traits: [...c.traits] })
+).filter(url => url?.startsWith(BESTIARY_SPRITE_URI_PREFIX)));
 assert.ok(
-  bestiaryFallbackUrls.length >= 44,
-  `Expected >= 44 fallback variety sprites exercised, got ${bestiaryFallbackUrls.length}`
+  catalogFallbacks.size >= 44,
+  `Expected >= 44 fallback variety sprites exercised, got ${catalogFallbacks.size}`
 );
 const placedAudit = auditPlacedEnemySprites(
   [
