@@ -1,3 +1,4 @@
+import {rollSkillDie} from '../lib/rules/combat/attackMisfortune';
 import { wallBetween } from '../lib/rules/combat/gridGeometry';
 import {markToppled} from '../lib/rules/integration/conditionResponses';
 import type {NumericModifier} from '../lib/rules/resolution/modifiers';
@@ -212,7 +213,7 @@ export function executeLegacyBoardSkill(ports:Ports,
         return inherited!==raw||fixed?inherited:ancestryEscapeDegree(escapee,raw);
       };
       if(fixed)finishEscape(10);
-      else runChecksWithHeroPoints([{pc:escapee,luckContext:{kind:'skill',skill:escapeSkill},label:'Escape',dc:escapeDc,nat:rollD20(),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape,
+      else runChecksWithHeroPoints([{pc:escapee,luckContext:{kind:'skill',skill:escapeSkill},label:'Escape',dc:escapeDc,nat:rollSkillDie(escapee,rollD20),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape,
         guided:{gain:bonus=>escapeRolledStatistic(escapee,choice.condition,combatants,escapeSkill,[bonus]).total-selected.total,add:gain=>{mod+=gain;}}}]);
       function finishEscape(nat:number){
       const activeCombatant = escapee;
@@ -483,7 +484,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       luckContext:{kind:'skill',skill:maneuverSkill},
       label: `${skillMap.label} vs ${target.name}`,
       dc: skillMap.dc,
-      nat: rollD20(),
+      nat: rollSkillDie(maneuverActor,rollD20),
       totalOf: (n) => n + effectiveMod,
       degreeOf: rolledDegreeOf,
       apply: (n) => finishManeuver(n),

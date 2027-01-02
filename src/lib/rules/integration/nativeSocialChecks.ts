@@ -1,3 +1,4 @@
+import {skillFortune,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {agonizingRebuke} from './socialStyles';
 import {markUnrelentingTerror} from './unrelentingTerror';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
@@ -152,7 +153,7 @@ export const socialTotal=(plan:SocialPlan,natural:number)=>plan.fixed?.total??na
 export function socialFortuneOptions(plan:SocialPlan,degree:DegreeOfSuccess,clock?:DurationClockContext):SocialFortune[]{
  if(plan.fixed||plan.actor.side!=='pc')return [];
  const failed=degree==='failure'||degree==='criticalFailure';
- const hero=failed&&Number.isSafeInteger(plan.actor.heroPoints)&&plan.actor.heroPoints>0?['hero-point' as const]:[];
+ const hero=failed&&!skillFortune(plan.actor)&&Number.isSafeInteger(plan.actor.heroPoints)&&plan.actor.heroPoints>0?['hero-point' as const]:[];
  // A critically failed Demoralize only costs more than a failed one when bravado is at stake.
  const squawk=(plan.kind==='feint'||plan.bravado)&&canSquawk(plan.actor,plan.target,plan.skill,degree,clock)?[SQUAWK]:[];
  return [...hero,...squawk,...ancestryLuckOptions(plan.actor,{kind:'skill',skill:plan.skill},degree)];
@@ -183,7 +184,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
   if(!fixed)conditions=consumeSkillGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,skill),untrainedIn(c,skill));
   if(plan.acumen)conditions=spendAcumen(conditions);
   if(bravado)conditions=panacheAfterBravado(conditions,degree,c.id);
-  return {...c,conditions,
+  return {...c,conditions:fixed?conditions:spendCheckMisfortune({conditions}).conditions,
    ...(stratagem?{devisedRoll:null}:{}),
    ...paySocialStyle(c,plan.choice,nowSeconds),
    ...(fortune==='hero-point'?{heroPoints:c.heroPoints-1}:fortune&&fortune!==SQUAWK?(({daily,reactionAvailable})=>({daily,reactionAvailable}))(payAncestryLuck(c,fortune)):{}),

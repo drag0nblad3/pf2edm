@@ -1,3 +1,4 @@
+import {skillFortune} from './rules/combat/attackMisfortune';
 import {CRINGE_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
 import type {DurationClockContext} from './rules/effects/durations';
 import {combatReactionEligible,spendCombatReaction} from './rules/integration/combatReactionDebit';
@@ -45,6 +46,8 @@ export function ownsAncestryAbility(actor:Combatant,name:AncestryDailyUse):boole
 }
 export function ancestryLuckOptions(actor:Combatant,context:LuckContext|undefined,degree:DegreeOfSuccess,fortune=false):AncestryLuckName[]{
  if(!context||fortune||!failed(degree)||actor.defeated||actor.conditions.some(c=>reactionBlockedConditions.has(c.name)))return [];
+ // One fortune effect to a check.
+ if(context.kind==='skill'&&skillFortune(actor))return [];
  const ready=(n:AncestryLuckName)=>ownsAncestryAbility(actor,n)&&!(actor.daily?.ancestryUses??[]).includes(n);
  const out:AncestryLuckName[]=[];
  if(ready(ancestryReactionNames.halflingLuck))out.push('Halfling Luck');

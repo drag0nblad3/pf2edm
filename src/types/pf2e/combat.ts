@@ -186,6 +186,8 @@ export type ConditionName =
   | 'Devrin Marshal Aura'
   /** The next attack roll or skill check is rolled twice: for the better result with note 'fortune', else the worse. */
   | 'Guided Timeline'
+  /** The next skill check is rolled twice for the better result. */
+  | "Fey's Fortune"
   /** Flanks with itself against every enemy in its reach. */
   | 'Time Duplicates'
   /** Quick Harvest: part of the Bellflower Tiller's crop (sourceId). */

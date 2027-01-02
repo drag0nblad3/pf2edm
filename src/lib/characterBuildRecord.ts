@@ -5,7 +5,7 @@ import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
 import { druidOrder } from './classFeatSlots';
 import { restoreImportedArmorInventory } from './inventoryArmor';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
-import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
+import { backgroundBoosts, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { ARMOR_CATALOG, SHIELD_CATALOG, WEAPON_CATALOG } from '../data/characterBuilder/equipment';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { builderKeyAbility, builderLockedSkills } from './characterBuilderChoices';
@@ -61,6 +61,10 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   if(champion){set('Champion Deity',champion.id);set('Divine Skill',champion.skill);set('Devotion Spell',selectedChampionDevotion(d));}
   set('Qi Spell',d.monkQiSpell);
   set('Background Additional Lore',d.backgroundAdditionalLore);
+  const background=resolveBuilderBackground(d);
+  if(background.loreChoice)set('Background Lore',background.loreName);
+  if(background.skillChoice)set('Background Skill',background.trainedSkills.at(-1));
+  if(background.deityChoice)set('Background Deity',background.loreName.replace(/ Lore$/,''));
   set('Language Access',d.languageAccess);
   set('Voice of Nature', d.className === 'Druid' && druidOrder(d.className, d.subclassName) ? resolveDruidVoiceOfNature(d.druidVoiceOfNature, d.selectedFeats) : undefined);
   set('Order Explorer', d.druidExploredOrder);
@@ -107,7 +111,7 @@ export function buildCreationRecordFromDraft(draft: CharacterBuilderDraft, sheet
     ancestryFree: [...draft.ancestryFreeBoosts],
     ancestryFlaws: draft.useAlternateAncestryBoosts ? [] : anc.flaw ? [anc.flaw] : [],
     backgroundFixed: [draft.backgroundFixedBoost],
-    backgroundFree: [draft.backgroundFreeBoost],
+    backgroundFree: backgroundBoosts(draft).slice(1),
     classKey: keyAbility,
     initialFree: [...draft.freeBoostsLvl1],
   };

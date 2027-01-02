@@ -24,7 +24,7 @@ import { alchemistResearchField, commonFormulas, defaultFormulaBook, formulaBook
 import type { ClassOption } from '../data/characterBuilder/types';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import {selectedChampionDeity} from './rules/progression/championDeity';
-import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
+import { BUILDER_BACKGROUNDS, backgroundBoosts, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
@@ -95,7 +95,7 @@ export function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]
  const deity=selectedChampionDeity(cls.name,draft.subclassName,draft.championDeity);
  const preset=cls.name==='Summoner'?nativeEidolonPreset(draft.subclassName):undefined;
  const fixedSkills=cls.name==='Summoner'?(preset?.subtype==='Dragon Eidolon'?['intimidation',dragonEidolonSkills[dragonEidolonTradition(draft.dragonBreathChoice)]] as SkillKey[]:preset?.summonerSkills??[]):cls.autoSkills;
- return [...fixedSkills,...(deity?[deity.skill]:[]),...(draft.taggedClassChoices?.length?taggedStartingSkills(cls.name,draft.taggedClassChoices):way?[way.skill]:[]),...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
+ return [...fixedSkills,...(deity?[deity.skill]:[]),...(draft.taggedClassChoices?.length?taggedStartingSkills(cls.name,draft.taggedClassChoices):way?[way.skill]:[]),...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),...bg.trainedSkills];
 }
 export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
  return new Set(builderLockedSkillGrants(draft));
@@ -217,11 +217,8 @@ export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<Att
     for (const k of validAncestryBoosts(draft.ancestryFreeBoosts,anc.fixedBoosts,anc.freeBoosts)) mods[k] += 1;
   }
 
-  // Step 2: Background (2 unique boosts)
-  mods[draft.backgroundFixedBoost] += 1;
-  if (draft.backgroundFreeBoost !== draft.backgroundFixedBoost) {
-    mods[draft.backgroundFreeBoost] += 1;
-  }
+  // Step 2: Background (unique boosts)
+  for (const k of backgroundBoosts(draft)) mods[k] += 1;
 
   // Step 3: Class Key Ability
   mods[builderKeyAbility(draft)] += 1;
@@ -268,14 +265,14 @@ export function validateBuilderIdentityAndBoosts(draft: CharacterBuilderDraft): 
   if (!Number.isInteger(draft.level) || draft.level < 1 || draft.level > 20) return {step:'ancestry',message:'Choose a level from 1 to 20.'};
   const ancestry = BUILDER_ANCESTRIES.find(a => a.name === draft.ancestryName);
   if (!ancestry || !ancestry.heritages.some(h => h.name === draft.heritageName)) return {step:'ancestry',message:'Choose a valid ancestry and heritage.'};
-  const background = BUILDER_BACKGROUNDS.find(b => b.name === draft.backgroundName);
-  if (!background) return {step:'ancestry',message:'Choose a valid background.'};
+  const background = resolveBuilderBackground(draft), boostCount = background.boosts ?? 2;
+  if (!BUILDER_BACKGROUNDS.some(b => b.name === draft.backgroundName)) return {step:'ancestry',message:'Choose a valid background.'};
   if (!BUILDER_CLASSES.some(c => c.name === draft.className)) return {step:'class',message:'Choose a valid class.'};
   if(draft.className==='Animist'&&!validApparitions(draft.level,draft.animistApparitions))return {step:'class',message:'Choose distinct attuned apparitions, primary first.'};
   if(!validTaggedConstructionChoices(draft.className,draft.level,draft.taggedClassChoices??[])) return {step:'class',message:'Choose distinct eligible mandatory class features.'};
   const keys = ['str','dex','con','int','wis','cha'];
   const validBoostSet = (boosts: readonly AttributeKey[] | undefined) => boosts?.length === 4 && new Set(boosts).size === 4 && boosts.every(key => keys.includes(key));
-  if (!background.boostOptions.includes(draft.backgroundFixedBoost) || !keys.includes(draft.backgroundFreeBoost) || draft.backgroundFixedBoost === draft.backgroundFreeBoost) return {step:'attributes',message:'Choose two distinct background boosts, including an eligible fixed boost.'};
+  if (!background.boostOptions.includes(draft.backgroundFixedBoost) || backgroundBoosts(draft).filter(k => keys.includes(k)).length !== boostCount) return {step:'attributes',message:`Choose ${boostCount === 1 ? 'an eligible background boost' : `${boostCount === 2 ? 'two' : 'three'} distinct background boosts, including an eligible fixed boost`}.`};
   if (!validBoostSet(draft.freeBoostsLvl1)) return {step:'attributes',message:'Choose four distinct level 1 attribute boosts.'};
   for (const [level, boosts] of [[5,draft.freeBoostsLvl5],[10,draft.freeBoostsLvl10??draft.freeBoostsLvl5],[15,draft.freeBoostsLvl15??draft.freeBoostsLvl5],[20,draft.freeBoostsLvl20??draft.freeBoostsLvl5]] as const) {
     if (draft.level >= level && !validBoostSet(boosts)) return {step:'attributes',message:'Choose four distinct level '+level+' attribute boosts.'};

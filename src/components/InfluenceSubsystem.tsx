@@ -1,3 +1,4 @@
+import { plainSkillDice, type SkillDiceFor } from '../lib/campaigns/sessionFortune';
 import type {CheckPlace} from '../lib/rules/exploration/courteousComeback';
 import { ReadMore } from './ReadMore';
 import {StoryText} from './StoryText';
@@ -39,6 +40,7 @@ interface InfluenceSubsystemProps {
   storageKey?: string;
   /** The settlement this takes place in, for Courteous Comeback. */
   comebackPlace?: () => CheckPlace | undefined;
+  skillDice?: SkillDiceFor;
   onComeback?: (actorId: string, place: CheckPlace) => void;
   resolveNpcPortrait?: (npcId?: string, speakerName?: string) => string | null;
   onComplete: (result: {
@@ -91,6 +93,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   party,
   storageKey,
   comebackPlace,
+  skillDice = plainSkillDice,
   onComeback,
   resolveNpcPortrait,
   onComplete,
@@ -241,7 +244,8 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
 
     const pointsBeforeRoll = baselinePoints ?? (pointsByNpc[npc.id] ?? 0);
     // A Hero Point is already a fortune effect.
-    const check=resolveChallengeCheck(pc,skill,dc,()=>rollD20(),isHeroReroll?undefined:comebackPlace?.());
+    const dice=(isHeroReroll?plainSkillDice:skillDice)(pc.id);
+    const check=resolveChallengeCheck(pc,skill,dc,dice.roll,isHeroReroll||dice.lucky?undefined:comebackPlace?.());
     if(!check)return;
     const comeback=check.comeback;
     if(comeback)onComeback?.(pc.id,comeback);
@@ -269,7 +273,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
       ...prev,
     ]);
 
-    if (!isHeroReroll && !comeback && (deg === 'failure' || deg === 'criticalFailure') && (heroPointsByPc[pc.id] ?? 0) > 0) {
+    if (!isHeroReroll && !comeback && !dice.lucky && (deg === 'failure' || deg === 'criticalFailure') && (heroPointsByPc[pc.id] ?? 0) > 0) {
       setPendingReroll({
         pcId: pc.id,
         npcId: npc.id,

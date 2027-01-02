@@ -51,7 +51,13 @@ export interface CharacterBuilderDraft {
   championDevotion?:import('./rules/progression/championDeity').ChampionDevotion;
   /** Deity's Domain: one of the champion deity's primary domains. */
   championDomain?:string;
-  backgroundTraining?:'acrobatics'|'athletics';
+  /** The background's chosen skill, where it offers one. */
+  backgroundTraining?:SkillKey;
+  /** Option of the background's feat, such as the crafting specialty. */
+  backgroundFeatOption?:string;
+  backgroundDeityId?:string;
+  /** Third boost, for a background that gives three. */
+  backgroundThirdBoost?: AttributeKey;
   trainedLores?:string[];
   backgroundFixedBoost: AttributeKey;
   backgroundFreeBoost: AttributeKey;

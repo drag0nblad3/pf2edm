@@ -43,7 +43,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
                 onAdvanceTime={advanceExplorationTime} shownCost={shownCost}
-                comebackPlace={comebackPlace}
+                comebackPlace={comebackPlace} skillDice={context.skillDice}
                 onComeback={recordComeback}
                 hotspots={currentNode.hotspots}
                 hotspotResults={hotspotResults}

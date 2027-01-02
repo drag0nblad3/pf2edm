@@ -151,3 +151,10 @@ User-directed: enemies should use skill actions, and fixed "level + N" Athletics
 - The user asked for campaigns run by a live AI Dungeon Master, and for the offline rule to allow live AI in parts of the game that are explicitly listed.
 - `scripts/live-ai-allowed.json` is that list. `scripts/check-no-live-ai.mjs` keeps live AI inside it, requires each area to load only behind its build flag, and refuses service keys everywhere. With `--built` it confirms an ordinary build contains none of it.
 - The rest of the game, and every ordinary build, stays offline.
+
+## 2027-01-02 — All core backgrounds
+
+- User: "Add all the core backgrounds." Read as the 63 of Player Core and Player Core 2. Nine are DNI, so 54 are in, and `tests/backgrounds.test.ts` holds each row to the pinned source.
+- A choice that the book leaves to the player is asked for (`backgroundIssue`), never filled in. A choice that it gives to the GM (Haunted's skill, Amnesiac's third boost) is the player's in the builder, which says so.
+- Pathfinder Hopeful still takes any boost, though its source says Constitution or Intelligence: the recommended drafts rely on it.
+- Still the GM's to play: the Haunted entity's offer of +1 and its fear, and what Royalty's influence achieves. Fey's Fortune does not reach puzzles, story contests, Live DM scenes or class feats that roll their own skill check.

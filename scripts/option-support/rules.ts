@@ -38,6 +38,10 @@ type Review = {kind: string; name: string; status: string};
 type OwnedRecord = {id: string; name?: string; system: {rules?: unknown[]}};
 type Edge = {className: string; level: number; id: string; sourceName: string};
 const json = <T>(root: string, path: string) => JSON.parse(readFileSync(`${root}/${path}`, 'utf8')) as T;
+/** Haunted: the entity's offer to Aid with its skill, and the fear when that check fails, are still the GM's to play.
+ * Royalty: what your family's influence does for you is too. Feybound: puzzles, story contests and some class feats
+ * roll their own skill check without reading Fey's Fortune. */
+const OPEN_BACKGROUNDS = new Set(['Haunted', 'Royalty', 'Feybound']);
 const worst = (a: SupportStatus, b: SupportStatus): SupportStatus => (a === 'none' || b === 'none' ? (a === b ? 'none' : 'partial') : a === b ? a : 'partial');
 
 /** Clauses that a table read by one shared rule settles in full. A feat found in live code whose every mechanical
@@ -194,8 +198,8 @@ export function buildOptionSupport(root: string, live: LiveCode): SupportData {
       put('heritage', h.name, played ? 'partial' : 'none');
     }
   }
-  // Boosts, the trained skill and the Lore all reach the sheet, so the background is as finished as its feat.
-  for (const b of BUILDER_BACKGROUNDS) put('background', b.name, worst('complete', featStatus(b.bonusFeat)));
+  // Boosts, the trained skill and the Lore all reach the sheet, so the background is as finished as its feats.
+  for (const b of BUILDER_BACKGROUNDS) put('background', b.name, [b.bonusFeat, b.generalFeat ?? ''].filter(Boolean).map((n) => featStatus(n)).reduce(worst, OPEN_BACKGROUNDS.has(b.name) ? 'partial' : 'complete'));
 
   const subclassWords = (name: string) => [name, name.replace(/\s*\([^)]*\)/g, ''), name.replace(/\s*\([^)]*\)/g, '').replace(/ (?:Racket|Edge|Order|Muse|Cause|Instinct|Mystery|Eidolon|Implement|Gate)$/, '')];
   for (const c of BUILDER_CLASSES) {

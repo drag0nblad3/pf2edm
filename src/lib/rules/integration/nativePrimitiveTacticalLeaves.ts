@@ -12,7 +12,7 @@ import {evaluateCheckDegree} from '../resolution/checks';
 import {checkCreatureLine} from '../combat/visibility';
 import {getEnemyKnowledge} from '../combat/enemyDeduction';
 import {applyRecallResult,getRecallEscalationInfo,getRecallSkillOptions,RECALL_QUESTIONS,resolveOrganizedPlayRecallKnowledge} from '../combat/recallKnowledge';
-import {checkMisfortune,rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
+import {skillDieHeld,rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 
 export const GRANTED_ESCAPE='escape.granted-reaction',GRANTED_ESCAPE_CHANGE='primitive.native-granted-escape';
 export const HIGHEST_ATTR_CURSE_LEAF='condition.by-highest-attribute',HIGHEST_ATTR_CURSE_CHANGE='primitive.native-attribute-curse';
@@ -63,7 +63,7 @@ export function nativeGrantedEscape(lookup:(id:string)=>ActionDefinition|undefin
    const acr=escapeRolledStatistic(target,chosen.condition,state,'acrobatics');
    const skill=acr.total>ath.total?'acrobatics':'athletics';
    const mod=skill==='acrobatics'?acr.total:ath.total;
-   const jinxed=!!checkMisfortune(target),natural=rollSkillDie(target,roll);
+   const jinxed=skillDieHeld(target),natural=rollSkillDie(target,roll);
    const degree=evaluateCheckDegree(natural,natural+mod,chosen.dc);
    return {conditionIndex:chosen.index,dc:chosen.dc,skill,natural,degree,spentSkillMisfortune:jinxed};
   },

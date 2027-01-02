@@ -1,3 +1,5 @@
+import { fortunateDice, plainSkillDice } from '../lib/campaigns/sessionFortune';
+import { FEYS_FORTUNE } from '../lib/rules/integration/skillFeatIds';
 import {chapterEntryCompiledEffects} from '../lib/campaigns/chapterCompiledEffects';
 import {projectPortableExplorationEffects} from '../lib/rules/integration/portableCompiledEffects';
 import {planAuthoredInvestigation,investigationReplacementChoices,solidLeadDesignationAvailable} from '../lib/rules/exploration/investigationCases';
@@ -631,6 +633,11 @@ function useSessionRunnerController({
   const inspectionNow=()=>campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock});
   const freeExplorationInspection=(actor:CharacterSheet|undefined,action:ExplorationScene['hotspots'][number]['checkAction'],minutes:number)=>explorationInspectionAvailable(actor,action,minutes,inspectionNow());
   const comebackPlace=()=>checkPlace(sceneSettlement(currentNode?.id),inspectionNow());
+  const [readiedFortune,setReadiedFortune]=useState<string>();
+  const skillDice=fortunateDice(readiedFortune,actorId=>{
+    setReadiedFortune(undefined);
+    setPartyDaily(prev=>{const daily=prev[actorId]??liveParty.find(p=>p.id===actorId)?.daily;return {...prev,[actorId]:{...daily,classFeatureDailyUses:[...daily?.classFeatureDailyUses??[],FEYS_FORTUNE]}};});
+  });
   const recordComeback=(actorId:string,place:CheckPlace)=>setPartyDaily(prev=>({...prev,[actorId]:spendComeback(prev[actorId]??liveParty.find(p=>p.id===actorId)?.daily,place)}));
   const settleExplorationInspection=(actor:CharacterSheet,action:ExplorationScene['hotspots'][number]['checkAction'],minutes:number)=>{
     const now=inspectionNow();
@@ -754,7 +761,8 @@ function useSessionRunnerController({
     if(hs.animalEmpathy&&(!check||(partyHp[actor.id]??actor.currentHp)<=0))return;
     if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && resultsNow.current[other.id])) return;
 
-    const result=resolveExplorationAttempt(hs,check,()=>rollD20(),assurance?.fixedTotal,comebackPlace());
+    const dice=check&&(check.rolledSkill||check.actionSkill||check.actionLore)?skillDice(actor.id):plainSkillDice(actor.id);
+    const result=resolveExplorationAttempt(hs,check,dice.roll,assurance?.fixedTotal,dice.lucky?undefined:comebackPlace());
     if(!result)return;
     let resultText=result.narrative;
     const succeeded=result.succeeded;
@@ -886,7 +894,8 @@ function useSessionRunnerController({
     if (!turn || !opt || !actor || convCompleted || currentNode?.id!==scene.id) return;
     if (dialogueOptionAsked(opt,askedOptionIds,actor.id) || optionAvailability(opt,actor)!=='open') return;
 
-    const outcome=resolveDialogueNarration(opt,actor,dialogueSpeakers(opt),actor.id,rollD20,comebackPlace());
+    const dice=opt.skill?skillDice(actor.id):plainSkillDice(actor.id);
+    const outcome=resolveDialogueNarration(opt,actor,dialogueSpeakers(opt),actor.id,dice.roll,dice.lucky?undefined:comebackPlace());
     if(!outcome)return;
     if(outcome.comeback)recordComeback(actor.id,outcome.comeback);
     const {text,succeeded,secret,gmDetail}=outcome;
@@ -976,7 +985,7 @@ function useSessionRunnerController({
   const highestPartyLevel = Math.max(...party.map((p) => p.level), 1);
   const canAccessOutfitter = canAccessSessionOutfitter(campaign, session.sessionNumber, currentNode);
 
-  return {ok:true as const,context:{ restSurroundings, toggleRestSurroundings, campaign, session, party, liveParty, onUpdateCharacter, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, onRestoreRest, restAutosaveWarning, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, comebackPlace, recordComeback, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, fightersByNode, setFightersByNode, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hazardSearch, handleHazardSearch, ...hazard, trapRetryNotes, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, openOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, setConvTranscript, convCompleted, askedOptionIds, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, claimChallengeCompletion, claimCombatVictory, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, inlineDialogueResults,setInlineDialogueResults,...recovery, freeExplorationInspection, advanceExplorationTime, handleSpiritBond, handleSpiritSeverance, shownCost, gearPcId, setGearPcId, canChangeGearHere, handleGearChange, handleGiveItem, tradable, handleKeepUp, previewTravel, waitInScene, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, giftNotices, setGiftNotices, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
+  return {ok:true as const,context:{ readiedFortune, setReadiedFortune, skillDice, restSurroundings, toggleRestSurroundings, campaign, session, party, liveParty, onUpdateCharacter, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, onRestoreRest, restAutosaveWarning, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, comebackPlace, recordComeback, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, fightersByNode, setFightersByNode, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hazardSearch, handleHazardSearch, ...hazard, trapRetryNotes, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, openOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, setConvTranscript, convCompleted, askedOptionIds, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, claimChallengeCompletion, claimCombatVictory, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, inlineDialogueResults,setInlineDialogueResults,...recovery, freeExplorationInspection, advanceExplorationTime, handleSpiritBond, handleSpiritSeverance, shownCost, gearPcId, setGearPcId, canChangeGearHere, handleGearChange, handleGiveItem, tradable, handleKeepUp, previewTravel, waitInScene, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, giftNotices, setGiftNotices, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
 }
 
 export type SessionRunnerViewContext = Extract<ReturnType<typeof useSessionRunnerController>,{ok:true}>['context'];
@@ -989,6 +998,7 @@ import { SessionOutfitterView } from './SessionOutfitterView';
 import { SessionRecoveryView } from './SessionRecoveryView';
 import { SessionGearSheet } from './SessionGearSheet';
 import { SessionExplorationView } from './SessionExplorationView';
+import { SessionFortuneBar } from './SessionFortuneBar';
 import { SessionHubView } from './SessionHubView';
 import { SessionConversationView } from './SessionConversationView';
 import { SessionChallengeViews } from './SessionChallengeViews';
@@ -1027,6 +1037,8 @@ const SessionRunnerReady: React.FC<SessionRunnerReadyProps> = (props) => {
       <SessionGearSheet context={context}/>
 
       <SessionRecoveryView context={context}/>
+
+      <SessionFortuneBar context={context}/>
 
       <SessionExplorationView context={context}/>
 

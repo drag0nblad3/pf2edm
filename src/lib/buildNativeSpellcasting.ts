@@ -1,3 +1,5 @@
+import {BLESSED} from '../data/characterBuilder/backgroundAbilities';
+import {innateCantripCaster} from './ancestryFeatMagic';
 import {nativeEidolonPreset} from './eidolonPresets';
 import {championDevotionSpell,championDomainSpell} from './rules/progression/championDeity';
 import {resolveDragonArcanaSpell,filterDragonArcanaDraftChoices} from './rules/spellcasting/dragonArcana';
@@ -194,6 +196,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   spellcasters.push(...palatineInnateCasters(cls.name,draft.subclassName,draft.palatineCantrips,lvl,mods.int));
   spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2,versatile.choices));
 
+  if(feats.some(f=>f.publishedFeatSourceId===BLESSED))spellcasters.push(innateCantripCaster('Blessed','Guidance','divine',lvl,mods.cha,tradition?spellProf:2));
   // School selection, not a generic wizard default, grants the initial focus spell.
 
   const schoolSpell = cls.name === 'Wizard' && Object.prototype.hasOwnProperty.call(wizardSchoolSpells, draft.subclassName)

@@ -4,6 +4,7 @@ const WHEN:Record<string,string>={
  'feats:AgR1OPBHDvwV5wKD':'you would take damage', // Unexpected Shift
  'feats:Dc5hLCC2qxCDWjX5':'you Escape', // Tip the Scales
  'feats:PncXj46fgSwTWRl6':'a creature grabs or restrains you', // Ankle Bite
+ 'actions:7pdG8l9POMK76Lf2':'you attempt a save against magic', // Warding Sign
  'feats:fYVFBnv9aVHv1UNg':'you attempt a save against magic', // Leshy Superstition
  'feats:PlhPpdwIV0rIAJ8K':'you would drop to 0 Hit Points', // Orc Ferocity
  'feats:qav9ec9cR4lFcz3C':'your hunted prey in reach moves, makes a ranged attack or uses a manipulate action', // Disrupt Prey
