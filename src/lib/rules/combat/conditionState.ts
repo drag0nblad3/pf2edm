@@ -30,7 +30,13 @@ import { advanceDuration,advanceTurnSustainClock,conditionSustainClock,writeCond
 import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffects';
 import { creatureDistanceFt, withinCreatureReach,isNear} from './gridGeometry';
 
+const EMOTION_CONDITIONS:ReadonlySet<ConditionName>=new Set(['Frightened','Fascinated','Raging']);
+/** Whether Calm / Deeply Calmed suppresses emotion effects on this creature. */
+export function emotionSuppressed(c:Pick<Combatant,'conditions'>):boolean{
+  return c.conditions.some(cond=>cond.name==='Calmed'||cond.name==='Deeply Calmed');
+}
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
+  if(EMOTION_CONDITIONS.has(name)&&emotionSuppressed(c))return false;
   return name==='Encumbered'&&!!activeDeadweight(c.conditions)||name==='Immobilized'&&turretActive(c)||c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
 }
 
@@ -43,6 +49,7 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
 }
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
+  if(EMOTION_CONDITIONS.has(name)&&emotionSuppressed(c))return 0;
   const matching=c.conditions.filter(cond=>cond.name===name);
   if(name==='Clumsy'&&matching.some(k=>k.conditionValueMode==='additive'))return combinedConditionValue(matching,hasCondition(c,'Encumbered')?1:0);
   return Math.max(name==='Encumbered'&&activeDeadweight(c.conditions)?1:0,...matching.map(cond=>cond.value??1));

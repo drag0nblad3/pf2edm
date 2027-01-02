@@ -90,17 +90,19 @@ function highestAttributeCondition(target:Combatant):'Enfeebled'|'Clumsy'|'Drain
  pairs.sort((x,y)=>y[0]-x[0]);
  return pairs[0][1];
 }
-export function nativeHighestAttributeCurse(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible):Native{
+export function nativeHighestAttributeCurse(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,spellDC?:()=>number|undefined):Native{
  return leaf(lookup,HIGHEST_ATTR_CURSE_CHANGE,'target',attrCurseValid,
   (state,v)=>{if(!eligible(state,v.action.context.actorId,v.targetId!))throw Error('Target is not eligible');},
   (state,v)=>{
    const target=state.find(c=>c.id===v.targetId);
    if(!target)throw Error('Missing target');
-   return {conditionName:highestAttributeCondition(target),value:Number(v.effect.data.value),rounds:Number(v.effect.data.rounds)};
+   const dc=spellDC?.();
+   return {conditionName:highestAttributeCondition(target),value:Number(v.effect.data.value),rounds:Number(v.effect.data.rounds),...(typeof dc==='number'?{dc}:{})};
   },
   (state,casterId,targetId,d,id)=>{
-   if(!exact(d,['conditionName','value','rounds'])||!['Enfeebled','Clumsy','Drained','Stupefied'].includes(String(d.conditionName))||!pos(d.value)||!pos(d.rounds))throw Error('Invalid attribute curse receipt');
-   const grant:ConditionInstance={name:d.conditionName as ConditionInstance['name'],value:Number(d.value),sourceId:casterId,applicationId:id,durationRounds:Number(d.rounds),expiresOnId:casterId,expiresAt:'start'};
+   const hasDC=Object.hasOwn(d,'dc');
+   if(!exact(d,hasDC?['conditionName','value','rounds','dc']:['conditionName','value','rounds'])||!['Enfeebled','Clumsy','Drained','Stupefied'].includes(String(d.conditionName))||!pos(d.value)||!pos(d.rounds)||hasDC&&!pos(d.dc))throw Error('Invalid attribute curse receipt');
+   const grant:ConditionInstance={name:d.conditionName as ConditionInstance['name'],value:Number(d.value),sourceId:casterId,applicationId:id,durationRounds:Number(d.rounds),expiresOnId:casterId,expiresAt:'start',...(hasDC?{spellDC:Number(d.dc),repeatSave:{save:'will',on:'origin-start'}}:{})};
    return settleCombatConditionGrants(state,targetId,[grant]);
   });
 }

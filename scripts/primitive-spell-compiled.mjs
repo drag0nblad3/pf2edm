@@ -42,7 +42,7 @@ function riders({conditions,forcedMovement},conditionIds,penalties=[],escapes=[]
  const apply=(c,extra={})=>{
   const held=grips&&escapes.includes(c.name),time=held?{}:lifetime(c,endless.has(c.name)),conditionId=conditionIds.get(c.name)??nativeConditions[c.name];
   if(!time||!conditionId)throw Error('No program for '+JSON.stringify(c));
-  return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra,...(escapes.includes(c.name)?{escapeDC:'spell-dc',...(held?{heldBy:'cast-area'}:{})}:{}),...(interacts.includes(c.name)?{interactRecovery:'self'}:{})}};
+  return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra,...(c.triggersManipulateOnTurnStart?{triggersManipulateOnTurnStart:true}:{}),...(escapes.includes(c.name)?{escapeDC:'spell-dc',...(held?{heldBy:'cast-area'}:{})}:{}),...(interacts.includes(c.name)?{interactRecovery:'self'}:{})}};
  };
  const leaves=conditions.map(c=>{
   const lead=c.expiresWhileCondition;
@@ -76,7 +76,7 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
  // Each action of the entry is the spell cast with that many actions.
  const cast=(entry,action)=>{
   const effect=action.effects[0],stays=effect.type==='spell.area';
-  const {choice,save,basic,target,hostileOnly,groundedOnly,livingOnly,undeadOnly,draws,grips,ranks,initial,rounds,sustained,difficult,concealment,affliction,first,gain,spares,effectTraits,immunity,saveModifiers}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
+  const {choice,save,basic,target,hostileOnly,groundedOnly,livingOnly,undeadOnly,requiresPerceivingOrigin,draws,grips,ranks,initial,rounds,sustained,difficult,concealment,affliction,first,gain,spares,effectTraits,immunity,saveModifiers}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
   const allImmune=immunity?.scope==='all-casters'&&immunity.degrees?.length===4&&immunity.seconds>0?(immunity.seconds%3600===0?{value:immunity.seconds/3600,unit:'hour'}:immunity.seconds%60===0?{value:immunity.seconds/60,unit:'minute'}:{value:immunity.seconds/6,unit:'round'}):undefined;
   // A failed save starts the spell's affliction; its result is the first stage.
   const catches=!affliction?[]:['failure','criticalFailure',...(affliction.immuneSeconds?['criticalSuccess']:[])],expose=d=>catches.includes(d)?[{primitive:'affliction.expose',input:{recipient:'recipient',affliction:entry.sourceId+(choice?'/'+choice.key:''),degree:d}}]:[];
@@ -112,7 +112,7 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
    checkProgram(steps,entry.sourceId,rank);profiles[String(rank)]=steps;
   }
   const counts=ranks.filter(r=>r.targets).map(r=>[r.rank,r.targets]),raisedAt=counts[0]?.[0]>sys.level.value&&counts.every(([,n])=>n===counts[0][1])?{targetHeightening:{rank:counts[0][0],max:counts[0][1]}}:counts.length?{targetRanks:Object.fromEntries(ranks.map(r=>[String(r.rank),r.targets??1]))}:{};
-  return {cost:action.costs[0].amount,rangeFt:target.rangeFt,...(entry.actions.length>1?{traits:[...new Set([...traits,...action.traits.action.map(t=>t.id)])]}:{}),...(effectTraits?{castTraits:effectTraits}:{}),...(allImmune?{allDegreeImmunity:true}:{}),...(saveModifiers?.length?{saveModifiers}:{}),...(!inArea&&livingOnly?{livingRecipientOnly:true}:{}),target:inArea?'area':'enemy',targetText:inArea&&!sys.area?'':sys.target.value,profiles,...(!inArea&&sys.range.value&&sys.range.value!==target.rangeFt+' feet'?{rangeText:sys.range.value}:{}),...(target.heightFt?{rangeText:sys.range.value}:{}),...(inArea?{area:{type:target.shape,value:entry.actions.length>1?ranks[0].sizeFt:sys.area.value,...(target.heightFt?{heightFt:target.heightFt}:{})},...(target.square?{areaSquare:true}:{}),...(!stays?{}:{areaTerrain:true,...(!initial?{delayedAreaSaves:true}:conditionsOnly?{}:{areaTerrainDamage:true})}),...(conditionsOnly&&(!stays||initial)?{areaConditionOnly:true}:{}),...(hostileOnly?{areaRecipients:'enemies'}:{}),...(groundedOnly?{areaGroundedOnly:true}:{}),...(livingOnly?{areaSparesNonliving:true}:{}),...(undeadOnly?{areaUndeadOnly:true}:{}),...(spares?{areaSparesTrait:spares}:{}),...(draws?{areaDrawsIn:true}:{}),...grown(ranks)}:raisedAt)};
+  return {cost:action.costs[0].amount,rangeFt:target.rangeFt,...(entry.actions.length>1?{traits:[...new Set([...traits,...action.traits.action.map(t=>t.id)])]}:{}),...(effectTraits?{castTraits:effectTraits}:{}),...(allImmune?{allDegreeImmunity:true}:{}),...(saveModifiers?.length?{saveModifiers}:{}),...(!inArea&&livingOnly?{livingRecipientOnly:true}:{}),...(!inArea&&requiresPerceivingOrigin?{requiresPerceivingOrigin:true}:{}),target:inArea?'area':'enemy',targetText:inArea&&!sys.area?'':sys.target.value,profiles,...(!inArea&&sys.range.value&&sys.range.value!==target.rangeFt+' feet'?{rangeText:sys.range.value}:{}),...(target.heightFt?{rangeText:sys.range.value}:{}),...(inArea?{area:{type:target.shape,value:entry.actions.length>1?ranks[0].sizeFt:sys.area.value,...(target.heightFt?{heightFt:target.heightFt}:{})},...(target.square?{areaSquare:true}:{}),...(!stays?{}:{areaTerrain:true,...(!initial?{delayedAreaSaves:true}:conditionsOnly?{}:{areaTerrainDamage:true})}),...(conditionsOnly&&(!stays||initial)?{areaConditionOnly:true}:{}),...(hostileOnly?{areaRecipients:'enemies'}:{}),...(groundedOnly?{areaGroundedOnly:true}:{}),...(livingOnly?{areaSparesNonliving:true}:{}),...(undeadOnly?{areaUndeadOnly:true}:{}),...(spares?{areaSparesTrait:spares}:{}),...(draws?{areaDrawsIn:true}:{}),...grown(ranks)}:raisedAt)};
  };
  return entries.flatMap(entry=>{
   if(!['spell.save','spell.area'].includes(entry.actions?.[0]?.effects[0]?.type))return [];
@@ -216,7 +216,7 @@ export function calmingAreaRows(sources,excluded,fingerprint,checkProgram){
    checkProgram(program,s.id,rank);profiles[String(rank)]=program;
   }
   return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank:sys.level.value,cost:Number(sys.time.value),rangeFt:Number(range[1]),cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
-   target:'area',targetText:'',profiles,area:{type:'burst',value:sys.area.value},areaConditionOnly:true,manualFollowups:['Emotion effects on a calmed creature are not suppressed.']}];
+   target:'area',targetText:'',profiles,area:{type:'burst',value:sys.area.value},areaConditionOnly:true}];
  });
 }
 

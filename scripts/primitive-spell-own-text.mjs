@@ -189,7 +189,7 @@ export function tacticalOccultRows(sources,excluded,fingerprint,checkProgram){
     criticalFailure:[{primitive:'condition.by-highest-attribute',input:{recipient:'recipient',value:2,rounds:10}}]})];
    checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
   }
-  out.push(row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles,manualFollowups:['The target can attempt another Will save at the start of each of your turns to end the curse early.']}));
+  out.push(row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles}));
  }
  // 5. Malicious Shadow: sustained melee spell attack with chosen B/P/S damage, repeated on Sustain.
  for(const s of own(sources,excluded,'The shadow\'s Strikes are melee spell attacks')){

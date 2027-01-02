@@ -7,7 +7,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {advanceTurnSustainClock,conditionSustainClock,hasConditionSustainClock,writeConditionSustainClock,type TurnSustainClock} from '../effects/durations';
 import {settleEffectAction} from '../effects/effectActions';
 import {settleLiveCompiledLifecycle} from './liveCompiledEffects';
-import {isDismissibleCompiledSpell} from '../../compendium/compiledSpells';
+import {dismissOnDamageType,isDismissibleCompiledSpell} from '../../compendium/compiledSpells';
 import {raiseLayeredShield} from './magicShieldBlock';
 import {grantSustainedTemporaryHp,reconcileCombatTemporaryHp,type TemporaryHpSelection} from './combatTemporaryHp';
 /** Both compiled and native clocks use the same lifecycle authorization. */
@@ -277,6 +277,24 @@ export function planLiveCompiledDismiss(state:readonly Combatant[],ownerId:strin
  if(outcome==='disrupted')return paid;
  const cast=castOf(choice.groupId),members=paid.flatMap(c=>c.defeated?[]:(c.compiledEffects?.groups??[]).filter(g=>g.ownerId===ownerId&&g.sourceId===choice.sourceId&&castOf(g.id)===cast).map(g=>({recipientId:c.id,groupId:g.id})));
  return members.reduce<Combatant[]|null>((next,m)=>next&&settleLiveCompiledLifecycle(next,m.recipientId,choice.sourceId,{effectId:m.groupId,actorId:ownerId,action:'dismiss',outcome:'completed',duringOwnerTurn:true},{effectId:m.groupId,ownerId,dismissActors:[ownerId]}),paid);
+}
+/** Compiled effects on `targetId` that can be Dismissed as a free action triggered by taking `damageType` damage (e.g. Oaken Resilience). */
+export function freeDamageDismissChoices(state:readonly Combatant[],targetId:string,damageType:string):CompiledSustainChoice[]{
+ const target=state.find(c=>c.id===targetId),type=damageType.toLowerCase();
+ if(!target||target.defeated||!target.compiledEffects)return [];
+ return target.compiledEffects.groups.flatMap((group):CompiledSustainChoice[]=>{
+  if(group.auraParent||dismissOnDamageType(group.sourceId)!==type)return [];
+  const member=target.compiledEffects!.modifiers.find(m=>m.groupId===group.id)??target.compiledEffects!.damageDefenses?.find(m=>m.groupId===group.id)??target.compiledEffects!.recurringHealing?.find(m=>m.groupId===group.id);
+  return member?[{recipientId:target.id,recipientName:target.name,groupId:group.id,sourceId:group.sourceId,name:member.source.name,key:JSON.stringify([target.id,group.id])}]:[];
+ });
+}
+export function planFreeDamageDismiss(state:readonly Combatant[],targetId:string,damageType:string,choice:CompiledSustainChoice):Combatant[]|null{
+ const target=state.find(c=>c.id===targetId);
+ if(!target||target.defeated||cannotAct(target))return null;
+ if(!freeDamageDismissChoices(state,targetId,damageType).some(c=>c.groupId===choice.groupId&&c.sourceId===choice.sourceId))return null;
+ const group=target.compiledEffects?.groups.find(g=>g.id===choice.groupId);
+ if(!group)return null;
+ return settleLiveCompiledLifecycle(state,targetId,choice.sourceId,{effectId:group.id,actorId:targetId,action:'dismiss',outcome:'completed',duringOwnerTurn:false},{effectId:group.id,ownerId:group.ownerId,dismissActors:[targetId]});
 }
 
 /** A fixed-duration effect can have a special Sustain benefit without a

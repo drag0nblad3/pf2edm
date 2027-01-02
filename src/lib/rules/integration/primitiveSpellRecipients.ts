@@ -6,7 +6,7 @@ import {resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {vitalityRecipientMode} from '../../spellEffects';
 import {selectRecipientGroup} from '../core/recipientGroups';
 import {isDniFeat} from '../../compendium/contentDni';
-import {compiledAllyArea} from '../../compendium/compiledSpells';
+import {compiledAllyArea,compiledTargetEmanationFt} from '../../compendium/compiledSpells';
 import {directedAudienceConeFt} from './bardComposition';
 
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>&{directedCone?:{x:number;y:number}};
@@ -68,6 +68,14 @@ export function compiledAllyTargets(state:readonly Combatant[],caster:Combatant,
  // In Tune: from an ally, the caster benefits only when standing in the area.
  if(from.id!==caster.id)return spellAreaTargets(area,state,from.id,true).filter(t=>t.side===caster.side&&!t.mergedFamiliar&&(t.id!==caster.id||reach.withSelf)).map(t=>t.id);
  return [...spellAreaTargets(area,state,caster.id).filter(t=>t.id!==caster.id&&t.side===caster.side&&!t.mergedFamiliar).map(t=>t.id),...(reach.withSelf?[caster.id]:[])];
+}
+/** Allies in an optional emanation around `target` when a rank grants `reach.emanationFt` (e.g. Protection rank 3+). */
+export function compiledTargetEmanationRecipients(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,rank:number,g:Pick<StrikeGeometry,'encounter'|'tileMap'>):string[]|undefined{
+ const radius=compiledTargetEmanationFt(spell.publishedSpellSourceId,rank);
+ if(!radius)return;
+ const area=resolveSpellArea({targetType:'emanation',rangeFt:radius,areaRadiusFt:radius},target,undefined,radius,g.encounter,g.tileMap,true);
+ if(!area)return;
+ return spellAreaTargets(area,state,target.id,true).filter(t=>t.side===caster.side&&!t.mergedFamiliar&&!t.defeated).map(t=>t.id);
 }
 /** Exact owned linked recipient; a cast cannot nominate a different creature. */
 export function primitiveLinkedRecipient(state:readonly Combatant[],casterId:string,profile:Pick<BoundPlan,'linkedRecipient'>):Combatant|undefined{
