@@ -1,3 +1,4 @@
+import { redrawnMap } from '../../redrawnBattleMapTerrain';
 import type { CombatEncounterData } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
 import {
@@ -8,7 +9,6 @@ import { instantiateCreature } from '../../../lib/bestiary';
 import {
   buildExpeditionCaravelFlipMatTiles,
   buildRimeGlassShoalsGrandMatTiles,
-  buildBreakwaterPicketGrandMatTiles,
   buildBreakwaterClimaxColossalMatTiles,
 } from './sessionSeventeenEncountersTerrain';
 
@@ -182,26 +182,19 @@ const RAW_S17_OUTER_PICKET_ENCOUNTER: CombatEncounterData = {
   gridHeight: 40,
   ambientLight: 'dim',
   lightSources: [
-    { id: 'ls-s17-f3-1', x: 6, y: 19, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Cyan Breakwater Rune-Pylon (West)' },
-    { id: 'ls-s17-f3-2', x: 23, y: 19, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Cyan Breakwater Rune-Pylon (East)' },
+    { id: 'ls-s17-f3-1', x: 10, y: 14, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Cyan Breakwater Rune-Pylon (West)' },
+    { id: 'ls-s17-f3-2', x: 19, y: 14, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Cyan Breakwater Rune-Pylon (East)' },
   ],
   backgroundMapUrl: drownedSpireBreakwaterMap,
-  terrainTiles: buildBreakwaterPicketGrandMatTiles(),
-  pcSpawns: [
-    { x: 12, y: 31 },
-    { x: 14, y: 31 },
-    { x: 16, y: 31 },
-    { x: 12, y: 33 },
-    { x: 14, y: 33 },
-    { x: 16, y: 33 },
-  ],
+  terrainTiles: redrawnMap('drowned-spire-breakwater').terrainTiles,
+  pcSpawns: redrawnMap('drowned-spire-breakwater').pcSpawns,
   enemies: [
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:R427CMT90S7fv7MY',
       id: 's17-picket-tsunami',
       name: 'Breakwater Surge Elemental Tsunami',
       spawnX: 13,
-      spawnY: 8,
+      spawnY: 4,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.elementalTsunami
       portraitUrl: FULLBODY_TOKEN_ASSETS.elementalTsunami,
       falseRecallFact: 'Elemental Tsunamis dissipate immediately once they strike dry marble stonework.',
@@ -221,7 +214,7 @@ const RAW_S17_OUTER_PICKET_ENCOUNTER: CombatEncounterData = {
       id: 's17-picket-gosreg-c',
       name: 'Alghollthu Reef-Wall Gosreg (Center)',
       spawnX: 15,
-      spawnY: 14,
+      spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.gosregStalker
       portraitUrl: FULLBODY_TOKEN_ASSETS.gosregStalker,
     }),
@@ -238,8 +231,8 @@ const RAW_S17_OUTER_PICKET_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:8bis5VcFFHugSfK0',
       id: 's17-picket-automaton-w',
       name: 'Coral-Bound Azlanti Champion Automaton (West)',
-      spawnX: 8,
-      spawnY: 18,
+      spawnX: 10,
+      spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.championAutomaton
       portraitUrl: FULLBODY_TOKEN_ASSETS.championAutomaton,
     }),
@@ -247,8 +240,8 @@ const RAW_S17_OUTER_PICKET_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:8bis5VcFFHugSfK0',
       id: 's17-picket-automaton-e',
       name: 'Coral-Bound Azlanti Champion Automaton (East)',
-      spawnX: 20,
-      spawnY: 18,
+      spawnX: 18,
+      spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.championAutomaton
       portraitUrl: FULLBODY_TOKEN_ASSETS.championAutomaton,
     }),

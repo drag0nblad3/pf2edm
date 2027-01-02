@@ -1,3 +1,4 @@
+import { redrawnMap } from '../../redrawnBattleMapTerrain';
 import type { CombatEncounterData } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
 import {
@@ -9,7 +10,6 @@ import {
   buildGrandPlazaFlipMatTiles,
   buildStarstoneBridgeGrandMatTiles,
   buildOuterCathedralSealsGrandMatTiles,
-  buildConvergenceHeraldsColossalMatTiles,
 } from './sessionTwentyFourEncountersTerrain';
 
 /**
@@ -291,15 +291,8 @@ const RAW_S24_CONVERGENCE_CLIMAX_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s24-f4-2', x: 17, y: 36, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Decemvirate Vanguard Flare' },
   ],
   backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.convergenceHeraldsClimaxMap,
-  terrainTiles: buildConvergenceHeraldsColossalMatTiles(),
-  pcSpawns: [
-    { x: 14, y: 37 },
-    { x: 17, y: 37 },
-    { x: 20, y: 37 },
-    { x: 14, y: 39 },
-    { x: 17, y: 39 },
-    { x: 20, y: 39 },
-  ],
+  terrainTiles: redrawnMap('convergence-heralds-climax').terrainTiles,
+  pcSpawns: redrawnMap('convergence-heralds-climax').pcSpawns,
   enemies: [
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:zYVxMOCM8Yqnjn6T',

@@ -36,15 +36,15 @@ const kinds: readonly (readonly [MapWallKind, readonly string[]])[] = [
     'Staple timber wall', 'Transfer House Timber Wall', 'Timber Crane Housing', 'Interior Timber Partition', 'Timber & Plaster Partition', 'Southern Lockup Partition', 'Foyer Arch Partition', 'Bonded Customs Shed Wall',
     'Dense pine thicket', 'Ancient Shudderwood pines', 'Allied galley mainmast', 'Undead galley mainmast',
   ]],
-  [{ material: 'wood', heightFt: 10 }, ['Ancient Golden Briar Wall', 'Living Evergreen Hedge Wall', 'Staple palisade']],
+  [{ material: 'wood', heightFt: 10 }, ['Dried gourd wall', 'Ancient Golden Briar Wall', 'Living Evergreen Hedge Wall', 'Staple palisade']],
   [{ material: 'stone', heightFt: 5 }, ['Staple low stone wall', 'Starlit Chasm Balustrade', 'Starstone Chasm Parapet', 'Crenellated Sea-Tower Parapet']],
   [{ material: 'stone', heightFt: 10 }, [
-    'Bonded yard wall', 'Broken Angel Statue', 'Sparring Ring Pillar',
+    'Bonded yard wall', 'Broken Angel Statue', 'Sparring Ring Pillar', 'Terracotta pot wall',
     'East churchyard wall', 'West churchyard wall', 'East foundry yard wall', 'West foundry yard wall',
   ]],
-  [{ material: 'stone', heightFt: 15 }, ['Lodge Courtyard Wall']],
+  [{ material: 'stone', heightFt: 15 }, ['Lodge Courtyard Wall', 'Carved ceremonial obelisk']],
   [{ material: 'stone', heightFt: 20 }, [
-    'Watch-Fort North Rampart', 'West Bastion Wall', 'East Bastion Wall', 'Bastion Curtain Wall', 'West rampart wall', 'East rampart wall', 'South Siege Wall', 'Siege Gatehouse Wall',
+    'Azlanti resonator obelisk', 'Watch-Fort North Rampart', 'West Bastion Wall', 'East Bastion Wall', 'Bastion Curtain Wall', 'West rampart wall', 'East rampart wall', 'South Siege Wall', 'Siege Gatehouse Wall',
   ]],
   [{ material: 'crumbling', heightFt: 10 }, [
     'Staple ruined stone wall', 'Crumbled Cairnlands Wall', 'Ruined Siege Wall', 'Crumbled Watch-Fort Rampart', 'Crumbled Watch-Fort Wall', 'Crumbled South Wall', 'Breached South Rampart', 'Ruined Masonry Wall', 'Collapsed Townhouse', 'Shattered Tenement Corner',

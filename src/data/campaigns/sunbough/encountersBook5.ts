@@ -1,3 +1,4 @@
+import { redrawnMap } from '../../redrawnBattleMapTerrain';
 import { acceptSurrender, calmFoes } from './fightObjectives';
 import { book5Hazard } from './book5Hazards';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
@@ -582,16 +583,8 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.cathedralUpperTowers.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralUpperTowers.url,
     ambientLight: 'dim',
-    terrainTiles: [
-      { x: 6, y: 3, terrain: 'hazard', label: 'Deathly Dream Door Ward (Hazard 15 to A8)' },
-      { x: 3, y: 5, terrain: 'difficult', label: 'Shattered sanctum tables & bone balustrade' },
-    ],
-    pcSpawns: [
-      { x: 4, y: 11 },
-      { x: 5, y: 10 },
-      { x: 7, y: 10 },
-      { x: 8, y: 11 },
-    ],
+    terrainTiles: redrawnMap('sunbough-map-b5-cathedral-upper-towers').terrainTiles,
+    pcSpawns: [{ x: 4, y: 10 }, { x: 4, y: 11 }, { x: 5, y: 9 }, { x: 5, y: 10 }],
     objectives: [
       acceptSurrender({
         id: 'taonor-bargain',
@@ -607,15 +600,15 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         id: 'b5-marshal-taonor-1',
         compendiumId: 'strength-of-thousands-bestiary:m842SrbNueOnkFZk',
         name: 'Marshal Taonor (Wielder of Spell-Cleaver)',
-        spawnX: 6,
-        spawnY: 5,
+        spawnX: 9,
+        spawnY: 8,
       },
       {
         id: 'b5-marshal-taonor-2',
         compendiumId: 'pathfinder-monster-core-2:OK7Gl2rBDDBvICvh',
         name: 'Cinder-Eater, Undead Dragon Steed',
-        spawnX: 8,
-        spawnY: 3,
+        spawnX: 5,
+        spawnY: 5,
       },
     ],
     lootDrops: [
@@ -641,24 +634,15 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.cathedralUpperTowers.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralUpperTowers.url,
     ambientLight: 'dim',
-    terrainTiles: [
-      { x: 18, y: 3, terrain: 'hazard', label: 'Darkside Mirror (Spawns twisted reflections)' },
-      { x: 16, y: 6, terrain: 'difficult', label: 'Floating black-iron lectern' },
-      { x: 20, y: 6, terrain: 'difficult', label: 'Floating black-iron lectern' },
-    ],
-    pcSpawns: [
-      { x: 14, y: 9 },
-      { x: 15, y: 10 },
-      { x: 16, y: 11 },
-      { x: 15, y: 8 },
-    ],
+    terrainTiles: redrawnMap('sunbough-map-b5-cathedral-upper-towers').terrainTiles,
+    pcSpawns: redrawnMap('sunbough-map-b5-cathedral-upper-towers').pcSpawns,
     creatures: [
       {
         id: 'b5-archlich-dwandor-1',
         compendiumId: 'strength-of-thousands-bestiary:9cyXSTXSsqOYXZtB',
         name: 'Arch-Lich Dwandor of the Hollow Maw',
         spawnX: 18,
-        spawnY: 4,
+        spawnY: 6,
       },
       {
         id: 'b5-archlich-dwandor-2',
@@ -666,7 +650,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         name: 'Darkside Mirror Shadow-Double',
         template: 'weak',
         spawnX: 19,
-        spawnY: 7,
+        spawnY: 8,
       },
     ],
     lootDrops: [

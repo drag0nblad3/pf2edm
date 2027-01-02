@@ -1,3 +1,4 @@
+import { redrawnMap } from '../../redrawnBattleMapTerrain';
 import {
   CombatEncounterData,
   GridTile,
@@ -301,15 +302,8 @@ const RAW_S16_SOLAR_MONOLITH_GATE_ENCOUNTER: CombatEncounterData = {
   ambientLight: 'bright',
   lightSources: [],
   backgroundMapUrl: pillarsSunMap,
-  terrainTiles: buildPillarsSunSummitFlipMatTiles(),
-  pcSpawns: [
-    { x: 9, y: 25 },
-    { x: 11, y: 25 },
-    { x: 13, y: 25 },
-    { x: 9, y: 27 },
-    { x: 11, y: 27 },
-    { x: 13, y: 27 },
-  ],
+  terrainTiles: redrawnMap('pillars-sun').terrainTiles,
+  pcSpawns: redrawnMap('pillars-sun').pcSpawns,
   enemies: [
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:NqbaJG3tPG0NGJud',

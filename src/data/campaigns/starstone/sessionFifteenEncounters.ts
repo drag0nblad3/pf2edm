@@ -1,3 +1,4 @@
+import { redrawnMap } from '../../redrawnBattleMapTerrain';
 import {
   CombatEncounterData,
   GridTile,
@@ -289,15 +290,8 @@ const RAW_S15_MIRROR_GALLERY_VANGUARD_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s15-van-1', x: 11, y: 12, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Refracted Solar Beam' },
   ],
   backgroundMapUrl: pharaohObservatoryMap,
-  terrainTiles: buildPharaohObservatoryFlipMatTiles(),
-  pcSpawns: [
-    { x: 9, y: 25 },
-    { x: 11, y: 25 },
-    { x: 13, y: 25 },
-    { x: 9, y: 27 },
-    { x: 11, y: 27 },
-    { x: 13, y: 27 },
-  ],
+  terrainTiles: redrawnMap('pharaoh-observatory').terrainTiles,
+  pcSpawns: redrawnMap('pharaoh-observatory').pcSpawns,
   enemies: [
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:KerIcyz9XOTkZUdF',
@@ -312,16 +306,16 @@ const RAW_S15_MIRROR_GALLERY_VANGUARD_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core-2:Eqyg78faM4mqIoh5',
       id: 's15-vanguard-sentry-west',
       name: 'Girtablilu Gallery Sentry (West)',
-      spawnX: 7,
-      spawnY: 12,
+      spawnX: 6,
+      spawnY: 15,
       portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSentry,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:Eqyg78faM4mqIoh5',
       id: 's15-vanguard-sentry-east',
       name: 'Girtablilu Gallery Sentry (East)',
-      spawnX: 15,
-      spawnY: 12,
+      spawnX: 16,
+      spawnY: 15,
       portraitUrl: FULLBODY_TOKEN_ASSETS.girtabliluSentry,
     }),
     instantiateCreature({

@@ -13,6 +13,9 @@ import { SIDE_CAMPAIGN_BATTLE_MAPS, type SideCampaignBattleMapId } from './sideC
 
 // Session 1 Starstone maps (not exported from battlemapAssets.ts; kept in core without importing campaigns/)
 import azlantiSanctumMap from '../assets/images/azlanti_sanctum_battlemap_1796123077619.jpg';
+import amberMortarApothecaryMap from '../assets/images/map_amber_mortar_apothecary_1796066069399.jpg';
+import cairnlandsTowerSevenMap from '../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
+import grandLodgeCourtyardMap from '../assets/images/map_grand_lodge_courtyard_1796066068002.jpg';
 import cairnlandsCausewayMap from '../assets/images/cairnlands_causeway_battlemap_1796123077187.jpg';
 import puddlesDocksMap from '../assets/images/puddles_docks_battlemap_1796062573089.jpg';
 import sparringYardMap from '../assets/images/sparring_yard_battlemap_1796062570728.jpg';
@@ -37,6 +40,9 @@ const BUNDLED_BATTLEMAP_URLS: Readonly<Record<string, string>> = {
   'puddles-docks': puddlesDocksMap,
   'cairnlands-causeway': cairnlandsCausewayMap,
   'azlanti-sanctum': azlantiSanctumMap,
+  'grand-lodge-courtyard': grandLodgeCourtyardMap,
+  'cairnlands-tower-seven': cairnlandsTowerSevenMap,
+  'amber-mortar-apothecary': amberMortarApothecaryMap,
 
   // Core battlemapAssets.ts direct imports
   'precipice-townhouse': FUTURE_SESSION_BATTLEMAPS.precipiceTownhouseMap,
