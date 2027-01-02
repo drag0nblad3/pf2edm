@@ -182,10 +182,24 @@ export function readWeaknessAnswer(text:string,abilities:readonly string[]):{wea
  const said=/^When the ([\w -]+) takes damage from their (holy|unholy) weakness, [^.@\d]+\. They take @Damage\[(\d+d\d+)\[persistent,bleed\]\] damage and are Dazzled as long as the persistent damage continues, but their ([\w ]+) recharges\.$/.exec(text.replace(/\s+/g,' ').trim());
  return said&&abilities.filter(a=>a===said[4]).length===1?{weakness:said[2],bleed:said[3],ability:said[4]}:undefined;
 }
-/** "The sarglagon interposes themself, giving the creature or object standard cover against the attack (+2 …), or greater cover (+4 …) if the sarglagon was already granting it lesser cover." */
+/** "The sarglagon interposes themself, giving the creature or object standard cover against the attack (+2 …), or greater cover (+4 …) if the sarglagon was already granting it lesser cover."
+ * Also "The bramble champion interposes with its hammer, giving the ally a +2 circumstance bonus to AC against the triggering attack." */
 export function readInterpose(text:string):{ac:number;greaterAc:number;unplayed:string[]}|undefined{
- const said=/^Trigger A creature or object within the ([\w -]+)['’]s reach is targeted by an attack Effect The \1 interposes themself, giving the creature or object Standard Cover against the attack \(\+(\d) circumstance bonus to AC\), or Greater Cover \(\+(\d) circumstance bonus to AC\) if the \1 was already granting it lesser cover\.$/.exec(text.replace(/\s+/g,' ').trim());
- return said?{ac:Number(said[2]),greaterAc:Number(said[3]),unplayed:['It can protect an object, and against a spell attack.']}:undefined;
+ const s=text.replace(/\s+/g,' ').trim();
+ const said=/^Trigger A creature or object within the ([\w -]+)['’]s reach is targeted by an attack Effect The \1 interposes themself, giving the creature or object Standard Cover against the attack \(\+(\d) circumstance bonus to AC\), or Greater Cover \(\+(\d) circumstance bonus to AC\) if the \1 was already granting it lesser cover\.$/.exec(s);
+ if(said)return {ac:Number(said[2]),greaterAc:Number(said[3]),unplayed:['It can protect an object, and against a spell attack.']};
+ const ally=/^Trigger An ally within the ([\w -]+)['’]s reach is targeted by an attack, and the \1 can see the attacker Effect The \1 interposes with its [\w ]+, giving the ally a \+(\d) circumstance bonus to AC against the triggering attack\.$/.exec(s);
+ return ally?{ac:Number(ally[2]),greaterAc:Number(ally[2]),unplayed:['It can protect against a spell attack.']}:undefined;
+}
+/** "A critical hit damages the construct's controls, making it Clumsy 1 until repaired. Additional critical hits increase this value, up to Clumsy 4." */
+export function readCriticalVulnerability(text:string):{condition:string;value:number;max:number}|undefined{
+ const said=/^A critical hit damages the [\w -]+['’]s controls, making it (Clumsy|Enfeebled|Stupefied|Drained) (\d) until repaired\. Additional critical hits increase this value, up to \1 (\d)\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said&&Number(said[2])>=1&&Number(said[3])>=Number(said[2])?{condition:said[1],value:Number(said[2]),max:Number(said[3])}:undefined;
+}
+/** "A giant bee is Slowed 1 for 1 round if it starts its turn in heavy smoke." */
+export function readSmokeSusceptibility(text:string):{condition:string;value:number;rounds:number}|undefined{
+ const said=/^An? [\w -]+ is (Slowed|Sickened|Dazzled) (\d) for (\d+) rounds? if it starts its turn in heavy smoke\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said&&Number(said[2])>=1&&Number(said[3])>=1?{condition:said[1],value:Number(said[2]),rounds:Number(said[3])}:undefined;
 }
 /** "While within the guild or presiding over guild business, the guildmaster gains a +2 circumstance bonus to weapon attack rolls and deals an additional 2d6 damage on a successful weapon attack." */
 export function readGuildDuty(text:string,rules:readonly unknown[]):{attack:number;formula:string}|undefined{

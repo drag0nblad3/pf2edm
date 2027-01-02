@@ -9,6 +9,7 @@ import {auraContacts} from '../src/lib/rules/integration/creatureSaveAuras';
 import {chooseCreatureCloud,creatureCloudRequest} from '../src/lib/rules/integration/creatureCloud';
 import {chooseRush,rushRequest} from '../src/lib/rules/integration/rush';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {applySmokeSusceptibility} from '../src/lib/rules/integration/smokeVision';
 import {advanceCombatTerrain,terrainConcealmentZones,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,DarknessZone} from '../src/types/pf2e';
@@ -136,4 +137,26 @@ export function checkWaterAversionEntry(entry:CompiledEntry,doc:SourceDoc,random
   }catch(error){failures.push(entry.sourceId+' #'+trial+' '+way+': '+message(error));}
  }
  return {...none(),trials,accepted,failures};
+}
+
+export const publishedSmokeSusceptibility=(d:SourceDoc)=>{const s=textOf(d).replace(/@UUID\[[^\]]+\]\{([^}]+)\}/g,'$1'),m=/is (Slowed|Sickened|Dazzled) (\d) for (\d+) rounds? if it starts its turn in heavy smoke/.exec(s);return {condition:m?.[1]??'',value:Number(m?.[2]),rounds:Number(m?.[3])};};
+export function checkSmokeSusceptibilityEntry(entry:CompiledEntry,doc:SourceDoc,expect=publishedSmokeSusceptibility(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute}=board(root),failures:string[]=[],keys=[...footprintCells(brute)].map(c=>c.x+','+c.y);
+ const zone=(smoke:boolean,cells=keys):DarknessZone=>({id:'smoke-test',x:brute.x,y:brute.y,radiusFt:0,level:'dim',concealCells:cells,...(smoke?{smoke:true as const}:{})});
+ const run=(actor:Combatant,zones:DarknessZone[])=>applySmokeSusceptibility([actor],actor.id,zones)[0];
+ const base={...brute,conditions:[]} as Combatant;
+ const cases:[string,Combatant,boolean][]=[
+  ['in smoke',run(base,[zone(true)]),true],
+  ['in mist',run(base,[zone(false)]),false],
+  ['outside smoke',run(base,[zone(true,['0,0'])]),false],
+  ['without ability',run({...base,abilities:[]},[zone(true)]),false],
+ ];
+ for(const [label,after,want] of cases){
+  const got=after.conditions.find(c=>c.name===expect.condition);
+  if(want&&(!got||got.value!==expect.value||got.durationRounds!==expect.rounds))failures.push(entry.sourceId+' '+label+': got '+show(got));
+  if(!want&&got)failures.push(entry.sourceId+' '+label+': unexpectedly applied '+show(got));
+ }
+ return {...none(),trials:cases.length,accepted:cases.length-failures.length,failures};
 }

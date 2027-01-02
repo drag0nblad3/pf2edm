@@ -21637,6 +21637,51 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Only hangs by the tail from an anchor point the GM accepts. User decision, 2027-01-02."
+    },
+    {
+      "id": "strength-of-thousands-bestiary:91gGjbogGut3S3pg#48Y9uY1twqYCaXUZ",
+      "root": "strength-of-thousands-bestiary:91gGjbogGut3S3pg",
+      "ability": "Smear Text",
+      "name": "Scrit: Smear Text",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Smearing pages of writing or magical runes has no targetable book/writing objects in tactical encounters."
+    },
+    {
+      "id": "strength-of-thousands-bestiary:91gGjbogGut3S3pg#Hcmk0B1FEzJnahH0",
+      "root": "strength-of-thousands-bestiary:91gGjbogGut3S3pg",
+      "ability": "Eat Book",
+      "name": "Scrit: Eat Book",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Consuming smeared books for 1-day Recall Knowledge and languages has no encounter trigger."
+    },
+    {
+      "id": "strength-of-thousands-bestiary:QkT3Yr6mdnhVNJE8#bN0GurNk8sfBe4aX",
+      "root": "strength-of-thousands-bestiary:QkT3Yr6mdnhVNJE8",
+      "ability": "Telepathy 100 feet (Myceloids and Those Afflicted by Purple Pox Only)",
+      "name": "Umbo: Telepathy 100 feet (Myceloids and Those Afflicted by Purple Pox Only)",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Communication flavor with no tactical roll or mechanical state change."
+    },
+    {
+      "id": "strength-of-thousands-bestiary:u9QNYbml4fF3htyZ#mOvOAfFj8HZllkEQ",
+      "root": "strength-of-thousands-bestiary:u9QNYbml4fF3htyZ",
+      "ability": "Eat Rocks",
+      "name": "Gnagrif: Eat Rocks",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Destroying unattended stone objects or structures with Hardness has no targetable structure mechanic in tactical encounters."
+    },
+    {
+      "id": "strength-of-thousands-bestiary:u9QNYbml4fF3htyZ#ZyNaUvzGP5Ypfx3k",
+      "root": "strength-of-thousands-bestiary:u9QNYbml4fF3htyZ",
+      "ability": "Wrecker",
+      "name": "Gnagrif: Wrecker",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Modifies Eat Rocks Hardness bypass on objects and structures, which are not modeled in tactical encounters."
     }
   ],
   "clauseExclusions": [

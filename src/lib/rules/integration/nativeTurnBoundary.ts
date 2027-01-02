@@ -20,6 +20,7 @@ import {containmentDamage} from './internalContainment';
 import {settleAquaticBreathTurn} from './aquaticBreath';
 import {constructSparking,settleConstructRecovery} from './constructVitality';
 import {auraContacts,settleAuraContact} from './creatureSaveAuras';
+import {applySmokeSusceptibility} from './smokeVision';
 import {resolveTerrainContact,terrainContactDamageContext} from './terrainContactResolution';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import type {GroundGeometry} from './groundMovement';
@@ -257,13 +258,13 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   working=actors;
   for(const unit of units)auras(unit.id,'end',r.actorId,g.round,encounterRoundSeconds(g.encounterStartSeconds,g.round));
   const retried=recoverControlSaveRetries(regeneration.beforeStart(working,nextId,skipped),nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Control recovery',natural,total,dc,degree,saveType:'will'}),now);
-  const ready=recoverApproachGrants(retried,nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Compulsion recovery',natural,total,dc,degree})).map(unit=>{
+  const ready=applySmokeSusceptibility(recoverApproachGrants(retried,nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Compulsion recovery',natural,total,dc,degree})).map(unit=>{
    const stage=unit.masterCombatantId===nextId?constructSparking(unit):0;
    if(!stage)return unit;
    const dc=10+stage,natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc);
    event('turn.recover',unit.id,{label:'Construct recovery',natural,dc,degree,detail:'Sparking recovery check.'});
    return settleConstructRecovery(unit,degree);
-  });
+  }),nextId);
   if(now===undefined)return ready;
   working=ready;
   for(const prior of ready){

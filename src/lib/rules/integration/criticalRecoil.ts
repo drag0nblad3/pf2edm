@@ -1,8 +1,10 @@
-import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,ConditionName,WeaponAttack} from '../../../types/pf2e';
 import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/contracts';
-import {compiledCriticalRecoils} from '../imports/compiledCreatureStrikes';
+import {compiledCriticalRecoils,compiledCriticalVulnerabilities} from '../imports/compiledCreatureStrikes';
+import {publishedRoot} from '../imports/creatureRevision';
 import {templateDC} from '../core/creatureTemplate';
 import {resolveRolledEffectSave} from '../combat/statistics';
+import {addOrUpdateCondition} from '../combat/conditionState';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {isNear} from '../combat/gridGeometry';
@@ -15,6 +17,7 @@ import {applyCombatDamage} from './combatDamage';
  * With `always` it takes no reaction and answers every hit by an adjacent
  * attacker, the one that kills it included. */
 export const CRITICAL_RECOIL='strike.critical-recoil';
+export const CRITICAL_VULNERABILITY='strike.critical-vulnerability';
 const multipliers={criticalSuccess:0,success:.5,failure:1,criticalFailure:2} as const;
 const trait=(w:WeaponAttack,name:string)=>w.traits.some(t=>t.trim().toLowerCase().split(/[\s-]/)[0]===name);
 function plan(state:readonly Combatant[],attackerId:string,defenderId:string,weaponId:string){
@@ -52,4 +55,29 @@ export function settleCriticalRecoil(state:readonly Combatant[],instance:ActionI
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:id+suffix,type,transactionId:instance.rootId,actorId:defenderId,actionId:source.id,targetIds:[instance.actorId],data});
  return {state:r.state,changes:[change],events:[event(':save','check.degree',{natural:r.natural,dc:r.dc,total:r.check.total,degree:r.check.degree,saveType:p.rule.save}),
   event(':damage','damage.after',{amount:r.amount,hpLost:Math.max(0,before-(r.state.find(c=>c.id===instance.actorId)?.currentHp??0)),damageType:p.rule.type})]};
+}
+/** A critical hit damages the construct's controls, raising its condition value up to the printed cap. */
+function vulnerabilityRule(defender:Combatant|undefined){
+ const rule=defender?.side==='enemy'?compiledCriticalVulnerabilities.get(publishedRoot(defender)??''):undefined;
+ return rule&&!defender!.defeated&&defender!.currentHp>0&&defender!.abilities?.some(a=>a.name===rule.name&&a.type==='passive')?rule:undefined;
+}
+export function applyCriticalVulnerability(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const defender=state.find(c=>c.id===change.entityId),rule=vulnerabilityRule(defender);
+ if(change.type!==CRITICAL_VULNERABILITY||!defender||!rule||change.source.id!==rule.sourceId||change.data.condition!==rule.condition)throw Error('Invalid critical vulnerability receipt');
+ const prior=defender.conditions.find(c=>c.name===rule.condition&&c.sourceId===rule.sourceId)?.value??0;
+ const next=Math.min(rule.max,prior+rule.value);
+ if(change.data.value!==next)throw Error('Critical vulnerability differs from its receipt');
+ return state.map(c=>c.id===defender.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:rule.condition as ConditionName,value:next,sourceId:rule.sourceId})}:c);
+}
+export function settleCriticalVulnerability(state:readonly Combatant[],instance:ActionInstance,defenderId:string,critical:boolean){
+ if(!critical)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
+ const defender=state.find(c=>c.id===defenderId),rule=vulnerabilityRule(defender);
+ if(!defender||!rule)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
+ const prior=defender.conditions.find(c=>c.name===rule.condition&&c.sourceId===rule.sourceId)?.value??0;
+ const next=Math.min(rule.max,prior+rule.value);
+ if(next<=prior)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
+ const source={id:rule.sourceId,kind:'creature' as const,name:rule.name},id=instance.id+':critical-vulnerability';
+ const change:StateChange={id,type:CRITICAL_VULNERABILITY,entityId:defenderId,source,data:{condition:rule.condition,value:next}};
+ const event:RuleEvent={id:id+':condition',type:'condition.apply',transactionId:instance.rootId,actorId:instance.actorId,actionId:source.id,targetIds:[defenderId],data:{condition:rule.condition,value:next}};
+ return {state:applyCriticalVulnerability(state,change),changes:[change],events:[event]};
 }

@@ -459,8 +459,8 @@ export function checkGuardEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
  }
  return {...none(),trials,accepted,gaps:failures.length||seen.size===6?[]:['not every case was exercised'],failures};
 }
-/** Stygian Guardian: cover for an ally against one attack. */
-export const publishedInterpose=(d:SourceDoc)=>{const n=[...textOf(d).matchAll(/\(\+(\d) circumstance bonus to AC\)/g)].map(m=>Number(m[1]));return {plain:n[0],greater:n[1]};};
+/** Stygian Guardian, Hammer Block: AC bonus for an ally against one attack. */
+export const publishedInterpose=(d:SourceDoc)=>{const n=[...textOf(d).matchAll(/(?:\(|a )\+(\d) circumstance bonus to AC/g)].map(m=>Number(m[1]));return {plain:n[0],greater:n[1]??n[0]};};
 export function checkInterposeEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=36,expect=publishedInterpose(doc)):ReactionResult{
  const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
  if(gap)return {...none(),gaps:[gap]};
@@ -839,4 +839,47 @@ export function checkEngulfEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
  }
  void random;
  return {...none(),trials,accepted,gaps:failures.length||seen.size>=8?[]:['only '+seen.size+' cases were exercised'],failures};
+}
+/** Critical Vulnerability: critical hits stack a condition up to a printed cap. */
+export const publishedCriticalVulnerability=(d:SourceDoc)=>{const s=textOf(d).replace(/@UUID\[[^\]]+\]\{([^}]+)\}/g,'$1'),m=/making it (Clumsy|Enfeebled|Stupefied|Drained) (\d) until repaired\. Additional critical hits increase this value, up to \1 (\d)/.exec(s);return {condition:m?.[1]??'',value:Number(m?.[2]),max:Number(m?.[3])};};
+export function checkCriticalVulnerabilityEntry(entry:CompiledEntry,doc:SourceDoc,expect=publishedCriticalVulnerability(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[];
+ const sword={...brute.weapons[0],id:'sword',name:'Sword',isRanged:false,reachFt:5,damageDice:1,damageDie:4,damageBonus:1,damageType:'slashing',damageComponents:[{formula:'1d4+1',type:'slashing'}],attackEffects:[],traits:[],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const hit=(defender:Combatant,bonus:number,id:string)=>{
+  const attacker={...foe(0,20),weapons:[{...sword,attackBonus:bonus}],actionsRemaining:3} as Combatant;
+  return dispatchCombatAction(initialCombatantSnapshot([defender,attacker]),strikeRequest(id,attacker.id,defender.id,'sword'),0,geometry(1,attacker.id),{next:()=>.5});
+ };
+ let trials=0,accepted=0;
+ try{
+  // Normal hit does not apply the condition.
+  trials++;
+  const base={...brute,currentHp:4000,maxHp:4000,conditions:[],reactionAvailable:false} as Combatant;
+  const normal=hit(base,base.ac-10,'vuln-normal');
+  if(!settled(normal))throw Error('normal hit refused: '+refusal(normal));
+  const afterNormal=normal.snapshot.state.find(c=>c.id===base.id)!;
+  if(afterNormal.conditions.some(c=>c.name===expect.condition))throw Error('normal hit applied '+expect.condition);
+  accepted++;
+  // Repeated critical hits increment up to max and cap there.
+  let cur=base;
+  const steps=Math.ceil(expect.max/expect.value)+1;
+  for(let i=1;i<=steps;i++){
+   trials++;
+   const want=Math.min(expect.max,i*expect.value);
+   const crit=hit({...cur,ac:10},20,'vuln-crit-'+i);
+   if(!settled(crit))throw Error('crit '+i+' refused: '+refusal(crit));
+   cur=crit.snapshot.state.find(c=>c.id===base.id)!;
+   const got=cur.conditions.find(c=>c.name===expect.condition)?.value??0;
+   if(got!==want)throw Error('after crit '+i+' got '+expect.condition+' '+got+', expected '+want);
+   accepted++;
+  }
+  // Without the passive ability, a critical hit does not apply it.
+  trials++;
+  const stripped=hit({...base,abilities:[],ac:10},20,'vuln-stripped');
+  if(!settled(stripped))throw Error('stripped crit refused: '+refusal(stripped));
+  if(stripped.snapshot.state.find(c=>c.id===base.id)!.conditions.some(c=>c.name===expect.condition))throw Error('applied without ability');
+  accepted++;
+ }catch(error){failures.push(entry.sourceId+': '+(error instanceof Error?error.message:String(error)));}
+ return {...none(),trials,accepted,failures};
 }
