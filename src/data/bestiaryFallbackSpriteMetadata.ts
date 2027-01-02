@@ -162,7 +162,27 @@ export type BestiaryFallbackSheetId =
   | 'bestiary-titan4-sot-finale'
   | 'bestiary-titan4-dragons-sovereign'
   | 'bestiary-titan4-ancient-spellcasters1'
-  | 'bestiary-titan4-ancient-spellcasters2';
+  | 'bestiary-titan4-ancient-spellcasters2'
+  | 'bestiary-exp7-npc-civic'
+  | 'bestiary-exp7-npc-trades'
+  | 'bestiary-exp7-npc-watch'
+  | 'bestiary-exp7-npc-wilds'
+  | 'bestiary-exp7-npc-specialists'
+  | 'bestiary-exp7-npc-adventurers'
+  | 'bestiary-exp7-npc-high-tier'
+  | 'bestiary-exp7-npc-mystics-champions'
+  | 'bestiary-exp7-sot-early'
+  | 'bestiary-exp7-sot-mwangi'
+  | 'bestiary-exp7-sot-temple'
+  | 'bestiary-exp7-sot-high'
+  | 'bestiary-titan2-troops-civic'
+  | 'bestiary-titan2-troops-warband'
+  | 'bestiary-titan2-troops-cavalry-rogues'
+  | 'bestiary-titan2-troops-mystic-undead'
+  | 'bestiary-titan2-ancient-dragons'
+  | 'bestiary-titan2-dark-dragons'
+  | 'bestiary-titan2-mythic-titans'
+  | 'bestiary-titan2-colossi-behemoths';
 
 export type BestiaryFallbackSpriteId =
   // Sheet 1: Humanoids
@@ -1312,7 +1332,135 @@ export type BestiaryFallbackSpriteId =
   | 'titan4_diabolic_dragon_ancient_spellcaster'
   | 'titan4_cinder_dragon_ancient_spellcaster'
   | 'titan4_rune_dragon_ancient_spellcaster'
-  | 'titan4_coral_dragon_ancient_spellcaster';
+  | 'titan4_coral_dragon_ancient_spellcaster'
+  | 'exp7_adept'
+  | 'exp7_gnome_philomath'
+  | 'exp7_obsessive_researcher'
+  | 'exp7_aiuvarin_translator'
+  | 'exp7_drover'
+  | 'exp7_political_upstart'
+  | 'exp7_torchbearer'
+  | 'exp7_local_herbalist'
+  | 'exp7_mechanic'
+  | 'exp7_orc_agriculturist'
+  | 'exp7_construction_worker'
+  | 'exp7_driver'
+  | 'exp7_smith'
+  | 'exp7_tonic_merchant'
+  | 'exp7_forlorn_artist'
+  | 'exp7_mime'
+  | 'exp7_archer_sentry'
+  | 'exp7_watch_officer'
+  | 'exp7_palace_guard'
+  | 'exp7_tidewater_guard'
+  | 'exp7_captain_of_the_guard'
+  | 'exp7_warden'
+  | 'exp7_gendarme'
+  | 'exp7_elven_court_guard'
+  | 'exp7_tripkee_scout'
+  | 'exp7_tripkee_camoufleur'
+  | 'exp7_kobold_trapper'
+  | 'exp7_kobold_egg_guardian'
+  | 'exp7_kobold_earth_diver'
+  | 'exp7_goblin_scavenger'
+  | 'exp7_big_boss_goblin'
+  | 'exp7_orc_gamekeeper'
+  | 'exp7_gnome_daredevil'
+  | 'exp7_gnome_conservationist'
+  | 'exp7_catfolk_name_collector'
+  | 'exp7_halfling_yarnspinner'
+  | 'exp7_iruxi_masked_mummer'
+  | 'exp7_dromaar_lorekeeper'
+  | 'exp7_hobgoblin_spellbreaker'
+  | 'exp7_hobgoblin_vanguard'
+  | 'exp7_beast_tamer'
+  | 'exp7_bounty_hunter'
+  | 'exp7_pack_leader'
+  | 'exp7_castaway'
+  | 'exp7_subaquatic_marauder'
+  | 'exp7_ocean_nomad'
+  | 'exp7_gamekeeper'
+  | 'exp7_mountain_guardian'
+  | 'exp7_tournament_combatant'
+  | 'exp7_dedicated_druid'
+  | 'exp7_departmental_chair'
+  | 'exp7_therapeutic_healer'
+  | 'exp7_mixed_martial_artist'
+  | 'exp7_woolly_wrangler'
+  | 'exp7_tree_singer'
+  | 'exp7_peerless_healer'
+  | 'exp7_prophet'
+  | 'exp7_sibyl'
+  | 'exp7_exuberant_apprentice'
+  | 'exp7_razzle_dazzler'
+  | 'exp7_rocketeer'
+  | 'exp7_gunwitch'
+  | 'exp7_god_caller'
+  | 'exp7_juggernaut'
+  | 'exp7_binji'
+  | 'exp7_khefak_scuttler'
+  | 'exp7_giant_worker_bee'
+  | 'exp7_giant_mining_bee'
+  | 'exp7_sicklehand_construct'
+  | 'exp7_anadi_seeker'
+  | 'exp7_anadi_lurker'
+  | 'exp7_anadi_fateweaver'
+  | 'exp7_formian_worker'
+  | 'exp7_ikeshti_brood_minder'
+  | 'exp7_thasteron_khefak'
+  | 'exp7_umbo'
+  | 'exp7_damibwa'
+  | 'exp7_grippli_skirmisher'
+  | 'exp7_grippli_jinxer'
+  | 'exp7_i_iko_dragon'
+  | 'exp7_serpentfolk_granitescale'
+  | 'exp7_serpentfolk_venom_caller'
+  | 'exp7_boggard_hunter'
+  | 'exp7_golgopo'
+  | 'exp7_old_thrasher'
+  | 'exp7_bog_mummy_amalgamation'
+  | 'exp7_reborn_sun_hunter'
+  | 'exp7_reborn_sun_mage'
+  | 'exp7_contemplative_meditant'
+  | 'exp7_contemplative_mentor'
+  | 'exp7_red_guard_ant'
+  | 'exp7_alate_ant'
+  | 'exp7_formian_queen'
+  | 'exp7_shobhad_enforcer'
+  | 'exp7_lignified_adamantine_golem'
+  | 'exp7_ravager_of_tindalos'
+  | 'titan2_conscript_squad'
+  | 'titan2_city_guard_squadron'
+  | 'titan2_line_infantry'
+  | 'titan2_arrester_squadron'
+  | 'titan2_goblin_get_gang'
+  | 'titan2_hobgoblin_battalion'
+  | 'titan2_orc_skullcrushers'
+  | 'titan2_dwarf_battalion'
+  | 'titan2_heavy_cavalry'
+  | 'titan2_hellknight_cavalry_brigade'
+  | 'titan2_bandit_gang'
+  | 'titan2_mercenary_band'
+  | 'titan2_watchmage_squadron'
+  | 'titan2_shambler_troop'
+  | 'titan2_ghostly_mob'
+  | 'titan2_corn_leshy_throng'
+  | 'titan2_horned_dragon_ancient'
+  | 'titan2_adamantine_dragon_ancient'
+  | 'titan2_empyreal_dragon_ancient'
+  | 'titan2_fortune_dragon_ancient'
+  | 'titan2_despair_dragon_ancient'
+  | 'titan2_rune_dragon_ancient'
+  | 'titan2_diabolic_dragon_ancient'
+  | 'titan2_requiem_dragon_ancient'
+  | 'titan2_elysian_titan'
+  | 'titan2_thanatotic_titan'
+  | 'titan2_hekatonkheires_titan'
+  | 'titan2_tarn_linnorm'
+  | 'titan2_tor_linnorm'
+  | 'titan2_terotricus'
+  | 'titan2_dibrasgorth'
+  | 'titan2_volnagur';
 
 export interface BestiaryFallbackSheetMeta {
   readonly id: BestiaryFallbackSheetId;
@@ -2552,6 +2700,186 @@ export const BESTIARY_FALLBACK_SHEET_METADATA: Readonly<
     insetRatio: 0.012,
     alreadyTransparent: true,
     label: 'Bestiary TITAN4 — Ancient Spellcasters2',
+  },
+  'bestiary-exp7-npc-civic': {
+    id: 'bestiary-exp7-npc-civic',
+    assetPath: 'src/assets/images/bestiary_exp7_npc_civic.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Npc Civic',
+  },
+  'bestiary-exp7-npc-trades': {
+    id: 'bestiary-exp7-npc-trades',
+    assetPath: 'src/assets/images/bestiary_exp7_npc_trades.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Npc Trades',
+  },
+  'bestiary-exp7-npc-watch': {
+    id: 'bestiary-exp7-npc-watch',
+    assetPath: 'src/assets/images/bestiary_exp7_npc_watch.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Npc Watch',
+  },
+  'bestiary-exp7-npc-wilds': {
+    id: 'bestiary-exp7-npc-wilds',
+    assetPath: 'src/assets/images/bestiary_exp7_npc_wilds.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Npc Wilds',
+  },
+  'bestiary-exp7-npc-specialists': {
+    id: 'bestiary-exp7-npc-specialists',
+    assetPath: 'src/assets/images/bestiary_exp7_npc_specialists.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Npc Specialists',
+  },
+  'bestiary-exp7-npc-adventurers': {
+    id: 'bestiary-exp7-npc-adventurers',
+    assetPath: 'src/assets/images/bestiary_exp7_npc_adventurers.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Npc Adventurers',
+  },
+  'bestiary-exp7-npc-high-tier': {
+    id: 'bestiary-exp7-npc-high-tier',
+    assetPath: 'src/assets/images/bestiary_exp7_npc_high_tier.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Npc High Tier',
+  },
+  'bestiary-exp7-npc-mystics-champions': {
+    id: 'bestiary-exp7-npc-mystics-champions',
+    assetPath: 'src/assets/images/bestiary_exp7_npc_mystics_champions.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Npc Mystics Champions',
+  },
+  'bestiary-exp7-sot-early': {
+    id: 'bestiary-exp7-sot-early',
+    assetPath: 'src/assets/images/bestiary_exp7_sot_early.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Sot Early',
+  },
+  'bestiary-exp7-sot-mwangi': {
+    id: 'bestiary-exp7-sot-mwangi',
+    assetPath: 'src/assets/images/bestiary_exp7_sot_mwangi.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Sot Mwangi',
+  },
+  'bestiary-exp7-sot-temple': {
+    id: 'bestiary-exp7-sot-temple',
+    assetPath: 'src/assets/images/bestiary_exp7_sot_temple.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Sot Temple',
+  },
+  'bestiary-exp7-sot-high': {
+    id: 'bestiary-exp7-sot-high',
+    assetPath: 'src/assets/images/bestiary_exp7_sot_high.webp',
+    cols: 4,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary EXP7 — Sot High',
+  },
+  'bestiary-titan2-troops-civic': {
+    id: 'bestiary-titan2-troops-civic',
+    assetPath: 'src/assets/images/bestiary_titan2_troops_civic.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN2 — Troops Civic',
+  },
+  'bestiary-titan2-troops-warband': {
+    id: 'bestiary-titan2-troops-warband',
+    assetPath: 'src/assets/images/bestiary_titan2_troops_warband.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN2 — Troops Warband',
+  },
+  'bestiary-titan2-troops-cavalry-rogues': {
+    id: 'bestiary-titan2-troops-cavalry-rogues',
+    assetPath: 'src/assets/images/bestiary_titan2_troops_cavalry_rogues.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN2 — Troops Cavalry Rogues',
+  },
+  'bestiary-titan2-troops-mystic-undead': {
+    id: 'bestiary-titan2-troops-mystic-undead',
+    assetPath: 'src/assets/images/bestiary_titan2_troops_mystic_undead.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN2 — Troops Mystic Undead',
+  },
+  'bestiary-titan2-ancient-dragons': {
+    id: 'bestiary-titan2-ancient-dragons',
+    assetPath: 'src/assets/images/bestiary_titan2_ancient_dragons.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN2 — Ancient Dragons',
+  },
+  'bestiary-titan2-dark-dragons': {
+    id: 'bestiary-titan2-dark-dragons',
+    assetPath: 'src/assets/images/bestiary_titan2_dark_dragons.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN2 — Dark Dragons',
+  },
+  'bestiary-titan2-mythic-titans': {
+    id: 'bestiary-titan2-mythic-titans',
+    assetPath: 'src/assets/images/bestiary_titan2_mythic_titans.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN2 — Mythic Titans',
+  },
+  'bestiary-titan2-colossi-behemoths': {
+    id: 'bestiary-titan2-colossi-behemoths',
+    assetPath: 'src/assets/images/bestiary_titan2_colossi_behemoths.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN2 — Colossi Behemoths',
   },
 };
 
@@ -3799,6 +4127,154 @@ export const BESTIARY_FALLBACK_SPRITES: Readonly<
   titan4_cinder_dragon_ancient_spellcaster: { id: 'titan4_cinder_dragon_ancient_spellcaster', sheetId: 'bestiary-titan4-ancient-spellcasters2', col: 1, row: 0, label: 'Cinder Dragon (Ancient, Spellcaster)' },
   titan4_rune_dragon_ancient_spellcaster: { id: 'titan4_rune_dragon_ancient_spellcaster', sheetId: 'bestiary-titan4-ancient-spellcasters2', col: 0, row: 1, label: 'Rune Dragon (Ancient, Spellcaster)' },
   titan4_coral_dragon_ancient_spellcaster: { id: 'titan4_coral_dragon_ancient_spellcaster', sheetId: 'bestiary-titan4-ancient-spellcasters2', col: 1, row: 1, label: 'Coral Dragon (Ancient, Spellcaster)' },
+  // bestiary-exp7-npc-civic
+  exp7_adept: { id: 'exp7_adept', sheetId: 'bestiary-exp7-npc-civic', col: 0, row: 0, label: 'Adept' },
+  exp7_gnome_philomath: { id: 'exp7_gnome_philomath', sheetId: 'bestiary-exp7-npc-civic', col: 1, row: 0, label: 'Gnome Philomath' },
+  exp7_obsessive_researcher: { id: 'exp7_obsessive_researcher', sheetId: 'bestiary-exp7-npc-civic', col: 2, row: 0, label: 'Obsessive Researcher' },
+  exp7_aiuvarin_translator: { id: 'exp7_aiuvarin_translator', sheetId: 'bestiary-exp7-npc-civic', col: 3, row: 0, label: 'Aiuvarin Translator' },
+  exp7_drover: { id: 'exp7_drover', sheetId: 'bestiary-exp7-npc-civic', col: 0, row: 1, label: 'Drover' },
+  exp7_political_upstart: { id: 'exp7_political_upstart', sheetId: 'bestiary-exp7-npc-civic', col: 1, row: 1, label: 'Political Upstart' },
+  exp7_torchbearer: { id: 'exp7_torchbearer', sheetId: 'bestiary-exp7-npc-civic', col: 2, row: 1, label: 'Torchbearer' },
+  exp7_local_herbalist: { id: 'exp7_local_herbalist', sheetId: 'bestiary-exp7-npc-civic', col: 3, row: 1, label: 'Local Herbalist' },
+  // bestiary-exp7-npc-trades
+  exp7_mechanic: { id: 'exp7_mechanic', sheetId: 'bestiary-exp7-npc-trades', col: 0, row: 0, label: 'Mechanic' },
+  exp7_orc_agriculturist: { id: 'exp7_orc_agriculturist', sheetId: 'bestiary-exp7-npc-trades', col: 1, row: 0, label: 'Orc Agriculturist' },
+  exp7_construction_worker: { id: 'exp7_construction_worker', sheetId: 'bestiary-exp7-npc-trades', col: 2, row: 0, label: 'Construction Worker' },
+  exp7_driver: { id: 'exp7_driver', sheetId: 'bestiary-exp7-npc-trades', col: 3, row: 0, label: 'Driver' },
+  exp7_smith: { id: 'exp7_smith', sheetId: 'bestiary-exp7-npc-trades', col: 0, row: 1, label: 'Smith' },
+  exp7_tonic_merchant: { id: 'exp7_tonic_merchant', sheetId: 'bestiary-exp7-npc-trades', col: 1, row: 1, label: 'Tonic Merchant' },
+  exp7_forlorn_artist: { id: 'exp7_forlorn_artist', sheetId: 'bestiary-exp7-npc-trades', col: 2, row: 1, label: 'Forlorn Artist' },
+  exp7_mime: { id: 'exp7_mime', sheetId: 'bestiary-exp7-npc-trades', col: 3, row: 1, label: 'Mime' },
+  // bestiary-exp7-npc-watch
+  exp7_archer_sentry: { id: 'exp7_archer_sentry', sheetId: 'bestiary-exp7-npc-watch', col: 0, row: 0, label: 'Archer Sentry' },
+  exp7_watch_officer: { id: 'exp7_watch_officer', sheetId: 'bestiary-exp7-npc-watch', col: 1, row: 0, label: 'Watch Officer' },
+  exp7_palace_guard: { id: 'exp7_palace_guard', sheetId: 'bestiary-exp7-npc-watch', col: 2, row: 0, label: 'Palace Guard' },
+  exp7_tidewater_guard: { id: 'exp7_tidewater_guard', sheetId: 'bestiary-exp7-npc-watch', col: 3, row: 0, label: 'Tidewater Guard' },
+  exp7_captain_of_the_guard: { id: 'exp7_captain_of_the_guard', sheetId: 'bestiary-exp7-npc-watch', col: 0, row: 1, label: 'Captain Of The Guard' },
+  exp7_warden: { id: 'exp7_warden', sheetId: 'bestiary-exp7-npc-watch', col: 1, row: 1, label: 'Warden' },
+  exp7_gendarme: { id: 'exp7_gendarme', sheetId: 'bestiary-exp7-npc-watch', col: 2, row: 1, label: 'Gendarme' },
+  exp7_elven_court_guard: { id: 'exp7_elven_court_guard', sheetId: 'bestiary-exp7-npc-watch', col: 3, row: 1, label: 'Elven Court Guard' },
+  // bestiary-exp7-npc-wilds
+  exp7_tripkee_scout: { id: 'exp7_tripkee_scout', sheetId: 'bestiary-exp7-npc-wilds', col: 0, row: 0, label: 'Tripkee Scout' },
+  exp7_tripkee_camoufleur: { id: 'exp7_tripkee_camoufleur', sheetId: 'bestiary-exp7-npc-wilds', col: 1, row: 0, label: 'Tripkee Camoufleur' },
+  exp7_kobold_trapper: { id: 'exp7_kobold_trapper', sheetId: 'bestiary-exp7-npc-wilds', col: 2, row: 0, label: 'Kobold Trapper' },
+  exp7_kobold_egg_guardian: { id: 'exp7_kobold_egg_guardian', sheetId: 'bestiary-exp7-npc-wilds', col: 3, row: 0, label: 'Kobold Egg Guardian' },
+  exp7_kobold_earth_diver: { id: 'exp7_kobold_earth_diver', sheetId: 'bestiary-exp7-npc-wilds', col: 0, row: 1, label: 'Kobold Earth Diver' },
+  exp7_goblin_scavenger: { id: 'exp7_goblin_scavenger', sheetId: 'bestiary-exp7-npc-wilds', col: 1, row: 1, label: 'Goblin Scavenger' },
+  exp7_big_boss_goblin: { id: 'exp7_big_boss_goblin', sheetId: 'bestiary-exp7-npc-wilds', col: 2, row: 1, label: 'Big Boss Goblin' },
+  exp7_orc_gamekeeper: { id: 'exp7_orc_gamekeeper', sheetId: 'bestiary-exp7-npc-wilds', col: 3, row: 1, label: 'Orc Gamekeeper' },
+  // bestiary-exp7-npc-specialists
+  exp7_gnome_daredevil: { id: 'exp7_gnome_daredevil', sheetId: 'bestiary-exp7-npc-specialists', col: 0, row: 0, label: 'Gnome Daredevil' },
+  exp7_gnome_conservationist: { id: 'exp7_gnome_conservationist', sheetId: 'bestiary-exp7-npc-specialists', col: 1, row: 0, label: 'Gnome Conservationist' },
+  exp7_catfolk_name_collector: { id: 'exp7_catfolk_name_collector', sheetId: 'bestiary-exp7-npc-specialists', col: 2, row: 0, label: 'Catfolk Name Collector' },
+  exp7_halfling_yarnspinner: { id: 'exp7_halfling_yarnspinner', sheetId: 'bestiary-exp7-npc-specialists', col: 3, row: 0, label: 'Halfling Yarnspinner' },
+  exp7_iruxi_masked_mummer: { id: 'exp7_iruxi_masked_mummer', sheetId: 'bestiary-exp7-npc-specialists', col: 0, row: 1, label: 'Iruxi Masked Mummer' },
+  exp7_dromaar_lorekeeper: { id: 'exp7_dromaar_lorekeeper', sheetId: 'bestiary-exp7-npc-specialists', col: 1, row: 1, label: 'Dromaar Lorekeeper' },
+  exp7_hobgoblin_spellbreaker: { id: 'exp7_hobgoblin_spellbreaker', sheetId: 'bestiary-exp7-npc-specialists', col: 2, row: 1, label: 'Hobgoblin Spellbreaker' },
+  exp7_hobgoblin_vanguard: { id: 'exp7_hobgoblin_vanguard', sheetId: 'bestiary-exp7-npc-specialists', col: 3, row: 1, label: 'Hobgoblin Vanguard' },
+  // bestiary-exp7-npc-adventurers
+  exp7_beast_tamer: { id: 'exp7_beast_tamer', sheetId: 'bestiary-exp7-npc-adventurers', col: 0, row: 0, label: 'Beast Tamer' },
+  exp7_bounty_hunter: { id: 'exp7_bounty_hunter', sheetId: 'bestiary-exp7-npc-adventurers', col: 1, row: 0, label: 'Bounty Hunter' },
+  exp7_pack_leader: { id: 'exp7_pack_leader', sheetId: 'bestiary-exp7-npc-adventurers', col: 2, row: 0, label: 'Pack Leader' },
+  exp7_castaway: { id: 'exp7_castaway', sheetId: 'bestiary-exp7-npc-adventurers', col: 3, row: 0, label: 'Castaway' },
+  exp7_subaquatic_marauder: { id: 'exp7_subaquatic_marauder', sheetId: 'bestiary-exp7-npc-adventurers', col: 0, row: 1, label: 'Subaquatic Marauder' },
+  exp7_ocean_nomad: { id: 'exp7_ocean_nomad', sheetId: 'bestiary-exp7-npc-adventurers', col: 1, row: 1, label: 'Ocean Nomad' },
+  exp7_gamekeeper: { id: 'exp7_gamekeeper', sheetId: 'bestiary-exp7-npc-adventurers', col: 2, row: 1, label: 'Gamekeeper' },
+  exp7_mountain_guardian: { id: 'exp7_mountain_guardian', sheetId: 'bestiary-exp7-npc-adventurers', col: 3, row: 1, label: 'Mountain Guardian' },
+  // bestiary-exp7-npc-high-tier
+  exp7_tournament_combatant: { id: 'exp7_tournament_combatant', sheetId: 'bestiary-exp7-npc-high-tier', col: 0, row: 0, label: 'Tournament Combatant' },
+  exp7_dedicated_druid: { id: 'exp7_dedicated_druid', sheetId: 'bestiary-exp7-npc-high-tier', col: 1, row: 0, label: 'Dedicated Druid' },
+  exp7_departmental_chair: { id: 'exp7_departmental_chair', sheetId: 'bestiary-exp7-npc-high-tier', col: 2, row: 0, label: 'Departmental Chair' },
+  exp7_therapeutic_healer: { id: 'exp7_therapeutic_healer', sheetId: 'bestiary-exp7-npc-high-tier', col: 3, row: 0, label: 'Therapeutic Healer' },
+  exp7_mixed_martial_artist: { id: 'exp7_mixed_martial_artist', sheetId: 'bestiary-exp7-npc-high-tier', col: 0, row: 1, label: 'Mixed Martial Artist' },
+  exp7_woolly_wrangler: { id: 'exp7_woolly_wrangler', sheetId: 'bestiary-exp7-npc-high-tier', col: 1, row: 1, label: 'Woolly Wrangler' },
+  exp7_tree_singer: { id: 'exp7_tree_singer', sheetId: 'bestiary-exp7-npc-high-tier', col: 2, row: 1, label: 'Tree Singer' },
+  exp7_peerless_healer: { id: 'exp7_peerless_healer', sheetId: 'bestiary-exp7-npc-high-tier', col: 3, row: 1, label: 'Peerless Healer' },
+  // bestiary-exp7-npc-mystics-champions
+  exp7_prophet: { id: 'exp7_prophet', sheetId: 'bestiary-exp7-npc-mystics-champions', col: 0, row: 0, label: 'Prophet' },
+  exp7_sibyl: { id: 'exp7_sibyl', sheetId: 'bestiary-exp7-npc-mystics-champions', col: 1, row: 0, label: 'Sibyl' },
+  exp7_exuberant_apprentice: { id: 'exp7_exuberant_apprentice', sheetId: 'bestiary-exp7-npc-mystics-champions', col: 2, row: 0, label: 'Exuberant Apprentice' },
+  exp7_razzle_dazzler: { id: 'exp7_razzle_dazzler', sheetId: 'bestiary-exp7-npc-mystics-champions', col: 3, row: 0, label: 'Razzle Dazzler' },
+  exp7_rocketeer: { id: 'exp7_rocketeer', sheetId: 'bestiary-exp7-npc-mystics-champions', col: 0, row: 1, label: 'Rocketeer' },
+  exp7_gunwitch: { id: 'exp7_gunwitch', sheetId: 'bestiary-exp7-npc-mystics-champions', col: 1, row: 1, label: 'Gunwitch' },
+  exp7_god_caller: { id: 'exp7_god_caller', sheetId: 'bestiary-exp7-npc-mystics-champions', col: 2, row: 1, label: 'God Caller' },
+  exp7_juggernaut: { id: 'exp7_juggernaut', sheetId: 'bestiary-exp7-npc-mystics-champions', col: 3, row: 1, label: 'Juggernaut' },
+  // bestiary-exp7-sot-early
+  exp7_binji: { id: 'exp7_binji', sheetId: 'bestiary-exp7-sot-early', col: 0, row: 0, label: 'Binji' },
+  exp7_khefak_scuttler: { id: 'exp7_khefak_scuttler', sheetId: 'bestiary-exp7-sot-early', col: 1, row: 0, label: 'Khefak Scuttler' },
+  exp7_giant_worker_bee: { id: 'exp7_giant_worker_bee', sheetId: 'bestiary-exp7-sot-early', col: 2, row: 0, label: 'Giant Worker Bee' },
+  exp7_giant_mining_bee: { id: 'exp7_giant_mining_bee', sheetId: 'bestiary-exp7-sot-early', col: 3, row: 0, label: 'Giant Mining Bee' },
+  exp7_sicklehand_construct: { id: 'exp7_sicklehand_construct', sheetId: 'bestiary-exp7-sot-early', col: 0, row: 1, label: 'Sicklehand Construct' },
+  exp7_anadi_seeker: { id: 'exp7_anadi_seeker', sheetId: 'bestiary-exp7-sot-early', col: 1, row: 1, label: 'Anadi Seeker' },
+  exp7_anadi_lurker: { id: 'exp7_anadi_lurker', sheetId: 'bestiary-exp7-sot-early', col: 2, row: 1, label: 'Anadi Lurker' },
+  exp7_anadi_fateweaver: { id: 'exp7_anadi_fateweaver', sheetId: 'bestiary-exp7-sot-early', col: 3, row: 1, label: 'Anadi Fateweaver' },
+  // bestiary-exp7-sot-mwangi
+  exp7_formian_worker: { id: 'exp7_formian_worker', sheetId: 'bestiary-exp7-sot-mwangi', col: 0, row: 0, label: 'Formian Worker' },
+  exp7_ikeshti_brood_minder: { id: 'exp7_ikeshti_brood_minder', sheetId: 'bestiary-exp7-sot-mwangi', col: 1, row: 0, label: 'Ikeshti Brood-Minder' },
+  exp7_thasteron_khefak: { id: 'exp7_thasteron_khefak', sheetId: 'bestiary-exp7-sot-mwangi', col: 2, row: 0, label: 'Thasteron Khefak' },
+  exp7_umbo: { id: 'exp7_umbo', sheetId: 'bestiary-exp7-sot-mwangi', col: 3, row: 0, label: 'Umbo' },
+  exp7_damibwa: { id: 'exp7_damibwa', sheetId: 'bestiary-exp7-sot-mwangi', col: 0, row: 1, label: 'Damibwa' },
+  exp7_grippli_skirmisher: { id: 'exp7_grippli_skirmisher', sheetId: 'bestiary-exp7-sot-mwangi', col: 1, row: 1, label: 'Grippli Skirmisher' },
+  exp7_grippli_jinxer: { id: 'exp7_grippli_jinxer', sheetId: 'bestiary-exp7-sot-mwangi', col: 2, row: 1, label: 'Grippli Jinxer' },
+  exp7_i_iko_dragon: { id: 'exp7_i_iko_dragon', sheetId: 'bestiary-exp7-sot-mwangi', col: 3, row: 1, label: 'I\'iko Dragon' },
+  // bestiary-exp7-sot-temple
+  exp7_serpentfolk_granitescale: { id: 'exp7_serpentfolk_granitescale', sheetId: 'bestiary-exp7-sot-temple', col: 0, row: 0, label: 'Serpentfolk Granitescale' },
+  exp7_serpentfolk_venom_caller: { id: 'exp7_serpentfolk_venom_caller', sheetId: 'bestiary-exp7-sot-temple', col: 1, row: 0, label: 'Serpentfolk Venom Caller' },
+  exp7_boggard_hunter: { id: 'exp7_boggard_hunter', sheetId: 'bestiary-exp7-sot-temple', col: 2, row: 0, label: 'Boggard Hunter' },
+  exp7_golgopo: { id: 'exp7_golgopo', sheetId: 'bestiary-exp7-sot-temple', col: 3, row: 0, label: 'Golgopo' },
+  exp7_old_thrasher: { id: 'exp7_old_thrasher', sheetId: 'bestiary-exp7-sot-temple', col: 0, row: 1, label: 'Old Thrasher' },
+  exp7_bog_mummy_amalgamation: { id: 'exp7_bog_mummy_amalgamation', sheetId: 'bestiary-exp7-sot-temple', col: 1, row: 1, label: 'Bog Mummy Amalgamation' },
+  exp7_reborn_sun_hunter: { id: 'exp7_reborn_sun_hunter', sheetId: 'bestiary-exp7-sot-temple', col: 2, row: 1, label: 'Reborn Sun Hunter' },
+  exp7_reborn_sun_mage: { id: 'exp7_reborn_sun_mage', sheetId: 'bestiary-exp7-sot-temple', col: 3, row: 1, label: 'Reborn Sun Mage' },
+  // bestiary-exp7-sot-high
+  exp7_contemplative_meditant: { id: 'exp7_contemplative_meditant', sheetId: 'bestiary-exp7-sot-high', col: 0, row: 0, label: 'Contemplative Meditant' },
+  exp7_contemplative_mentor: { id: 'exp7_contemplative_mentor', sheetId: 'bestiary-exp7-sot-high', col: 1, row: 0, label: 'Contemplative Mentor' },
+  exp7_red_guard_ant: { id: 'exp7_red_guard_ant', sheetId: 'bestiary-exp7-sot-high', col: 2, row: 0, label: 'Red Guard Ant' },
+  exp7_alate_ant: { id: 'exp7_alate_ant', sheetId: 'bestiary-exp7-sot-high', col: 3, row: 0, label: 'Alate Ant' },
+  exp7_formian_queen: { id: 'exp7_formian_queen', sheetId: 'bestiary-exp7-sot-high', col: 0, row: 1, label: 'Formian Queen' },
+  exp7_shobhad_enforcer: { id: 'exp7_shobhad_enforcer', sheetId: 'bestiary-exp7-sot-high', col: 1, row: 1, label: 'Shobhad Enforcer' },
+  exp7_lignified_adamantine_golem: { id: 'exp7_lignified_adamantine_golem', sheetId: 'bestiary-exp7-sot-high', col: 2, row: 1, label: 'Lignified Adamantine Golem' },
+  exp7_ravager_of_tindalos: { id: 'exp7_ravager_of_tindalos', sheetId: 'bestiary-exp7-sot-high', col: 3, row: 1, label: 'Ravager Of Tindalos' },
+  // bestiary-titan2-troops-civic
+  titan2_conscript_squad: { id: 'titan2_conscript_squad', sheetId: 'bestiary-titan2-troops-civic', col: 0, row: 0, label: 'Conscript Squad' },
+  titan2_city_guard_squadron: { id: 'titan2_city_guard_squadron', sheetId: 'bestiary-titan2-troops-civic', col: 1, row: 0, label: 'City Guard Squadron' },
+  titan2_line_infantry: { id: 'titan2_line_infantry', sheetId: 'bestiary-titan2-troops-civic', col: 0, row: 1, label: 'Line Infantry' },
+  titan2_arrester_squadron: { id: 'titan2_arrester_squadron', sheetId: 'bestiary-titan2-troops-civic', col: 1, row: 1, label: 'Arrester Squadron' },
+  // bestiary-titan2-troops-warband
+  titan2_goblin_get_gang: { id: 'titan2_goblin_get_gang', sheetId: 'bestiary-titan2-troops-warband', col: 0, row: 0, label: 'Goblin Get Gang' },
+  titan2_hobgoblin_battalion: { id: 'titan2_hobgoblin_battalion', sheetId: 'bestiary-titan2-troops-warband', col: 1, row: 0, label: 'Hobgoblin Battalion' },
+  titan2_orc_skullcrushers: { id: 'titan2_orc_skullcrushers', sheetId: 'bestiary-titan2-troops-warband', col: 0, row: 1, label: 'Orc Skullcrushers' },
+  titan2_dwarf_battalion: { id: 'titan2_dwarf_battalion', sheetId: 'bestiary-titan2-troops-warband', col: 1, row: 1, label: 'Dwarf Battalion' },
+  // bestiary-titan2-troops-cavalry-rogues
+  titan2_heavy_cavalry: { id: 'titan2_heavy_cavalry', sheetId: 'bestiary-titan2-troops-cavalry-rogues', col: 0, row: 0, label: 'Heavy Cavalry' },
+  titan2_hellknight_cavalry_brigade: { id: 'titan2_hellknight_cavalry_brigade', sheetId: 'bestiary-titan2-troops-cavalry-rogues', col: 1, row: 0, label: 'Hellknight Cavalry Brigade' },
+  titan2_bandit_gang: { id: 'titan2_bandit_gang', sheetId: 'bestiary-titan2-troops-cavalry-rogues', col: 0, row: 1, label: 'Bandit Gang' },
+  titan2_mercenary_band: { id: 'titan2_mercenary_band', sheetId: 'bestiary-titan2-troops-cavalry-rogues', col: 1, row: 1, label: 'Mercenary Band' },
+  // bestiary-titan2-troops-mystic-undead
+  titan2_watchmage_squadron: { id: 'titan2_watchmage_squadron', sheetId: 'bestiary-titan2-troops-mystic-undead', col: 0, row: 0, label: 'Watchmage Squadron' },
+  titan2_shambler_troop: { id: 'titan2_shambler_troop', sheetId: 'bestiary-titan2-troops-mystic-undead', col: 1, row: 0, label: 'Shambler Troop' },
+  titan2_ghostly_mob: { id: 'titan2_ghostly_mob', sheetId: 'bestiary-titan2-troops-mystic-undead', col: 0, row: 1, label: 'Ghostly Mob' },
+  titan2_corn_leshy_throng: { id: 'titan2_corn_leshy_throng', sheetId: 'bestiary-titan2-troops-mystic-undead', col: 1, row: 1, label: 'Corn Leshy Throng' },
+  // bestiary-titan2-ancient-dragons
+  titan2_horned_dragon_ancient: { id: 'titan2_horned_dragon_ancient', sheetId: 'bestiary-titan2-ancient-dragons', col: 0, row: 0, label: 'Horned Dragon (Ancient)' },
+  titan2_adamantine_dragon_ancient: { id: 'titan2_adamantine_dragon_ancient', sheetId: 'bestiary-titan2-ancient-dragons', col: 1, row: 0, label: 'Adamantine Dragon (Ancient)' },
+  titan2_empyreal_dragon_ancient: { id: 'titan2_empyreal_dragon_ancient', sheetId: 'bestiary-titan2-ancient-dragons', col: 0, row: 1, label: 'Empyreal Dragon (Ancient)' },
+  titan2_fortune_dragon_ancient: { id: 'titan2_fortune_dragon_ancient', sheetId: 'bestiary-titan2-ancient-dragons', col: 1, row: 1, label: 'Fortune Dragon (Ancient)' },
+  // bestiary-titan2-dark-dragons
+  titan2_despair_dragon_ancient: { id: 'titan2_despair_dragon_ancient', sheetId: 'bestiary-titan2-dark-dragons', col: 0, row: 0, label: 'Despair Dragon (Ancient)' },
+  titan2_rune_dragon_ancient: { id: 'titan2_rune_dragon_ancient', sheetId: 'bestiary-titan2-dark-dragons', col: 1, row: 0, label: 'Rune Dragon (Ancient)' },
+  titan2_diabolic_dragon_ancient: { id: 'titan2_diabolic_dragon_ancient', sheetId: 'bestiary-titan2-dark-dragons', col: 0, row: 1, label: 'Diabolic Dragon (Ancient)' },
+  titan2_requiem_dragon_ancient: { id: 'titan2_requiem_dragon_ancient', sheetId: 'bestiary-titan2-dark-dragons', col: 1, row: 1, label: 'Requiem Dragon (Ancient)' },
+  // bestiary-titan2-mythic-titans
+  titan2_elysian_titan: { id: 'titan2_elysian_titan', sheetId: 'bestiary-titan2-mythic-titans', col: 0, row: 0, label: 'Elysian Titan' },
+  titan2_thanatotic_titan: { id: 'titan2_thanatotic_titan', sheetId: 'bestiary-titan2-mythic-titans', col: 1, row: 0, label: 'Thanatotic Titan' },
+  titan2_hekatonkheires_titan: { id: 'titan2_hekatonkheires_titan', sheetId: 'bestiary-titan2-mythic-titans', col: 0, row: 1, label: 'Hekatonkheires Titan' },
+  titan2_tarn_linnorm: { id: 'titan2_tarn_linnorm', sheetId: 'bestiary-titan2-mythic-titans', col: 1, row: 1, label: 'Tarn Linnorm' },
+  // bestiary-titan2-colossi-behemoths
+  titan2_tor_linnorm: { id: 'titan2_tor_linnorm', sheetId: 'bestiary-titan2-colossi-behemoths', col: 0, row: 0, label: 'Tor Linnorm' },
+  titan2_terotricus: { id: 'titan2_terotricus', sheetId: 'bestiary-titan2-colossi-behemoths', col: 1, row: 0, label: 'Terotricus' },
+  titan2_dibrasgorth: { id: 'titan2_dibrasgorth', sheetId: 'bestiary-titan2-colossi-behemoths', col: 0, row: 1, label: 'Dibrasgorth' },
+  titan2_volnagur: { id: 'titan2_volnagur', sheetId: 'bestiary-titan2-colossi-behemoths', col: 1, row: 1, label: 'Volnagur' },
 };
 
 export function bestiarySpriteUri(id: BestiaryFallbackSpriteId): string {

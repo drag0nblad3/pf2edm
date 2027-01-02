@@ -150,6 +150,26 @@ import sheetTitan4SotFinale from '../assets/images/bestiary_titan4_sot_finale.we
 import sheetTitan4DragonsSovereign from '../assets/images/bestiary_titan4_dragons_sovereign.webp';
 import sheetTitan4AncientSpellcasters1 from '../assets/images/bestiary_titan4_ancient_spellcasters1.webp';
 import sheetTitan4AncientSpellcasters2 from '../assets/images/bestiary_titan4_ancient_spellcasters2.webp';
+import sheetExp7NpcCivic from '../assets/images/bestiary_exp7_npc_civic.webp';
+import sheetExp7NpcTrades from '../assets/images/bestiary_exp7_npc_trades.webp';
+import sheetExp7NpcWatch from '../assets/images/bestiary_exp7_npc_watch.webp';
+import sheetExp7NpcWilds from '../assets/images/bestiary_exp7_npc_wilds.webp';
+import sheetExp7NpcSpecialists from '../assets/images/bestiary_exp7_npc_specialists.webp';
+import sheetExp7NpcAdventurers from '../assets/images/bestiary_exp7_npc_adventurers.webp';
+import sheetExp7NpcHighTier from '../assets/images/bestiary_exp7_npc_high_tier.webp';
+import sheetExp7NpcMysticsChampions from '../assets/images/bestiary_exp7_npc_mystics_champions.webp';
+import sheetExp7SotEarly from '../assets/images/bestiary_exp7_sot_early.webp';
+import sheetExp7SotMwangi from '../assets/images/bestiary_exp7_sot_mwangi.webp';
+import sheetExp7SotTemple from '../assets/images/bestiary_exp7_sot_temple.webp';
+import sheetExp7SotHigh from '../assets/images/bestiary_exp7_sot_high.webp';
+import sheetTitan2TroopsCivic from '../assets/images/bestiary_titan2_troops_civic.webp';
+import sheetTitan2TroopsWarband from '../assets/images/bestiary_titan2_troops_warband.webp';
+import sheetTitan2TroopsCavalryRogues from '../assets/images/bestiary_titan2_troops_cavalry_rogues.webp';
+import sheetTitan2TroopsMysticUndead from '../assets/images/bestiary_titan2_troops_mystic_undead.webp';
+import sheetTitan2AncientDragons from '../assets/images/bestiary_titan2_ancient_dragons.webp';
+import sheetTitan2DarkDragons from '../assets/images/bestiary_titan2_dark_dragons.webp';
+import sheetTitan2MythicTitans from '../assets/images/bestiary_titan2_mythic_titans.webp';
+import sheetTitan2ColossiBehemoths from '../assets/images/bestiary_titan2_colossi_behemoths.webp';
 import { removeBackdropToTransparentPng } from '../lib/portraitRenderer';
 import {
   BESTIARY_FALLBACK_SHEET_METADATA,
@@ -312,6 +332,26 @@ export const SHEET_URLS: Readonly<Record<BestiaryFallbackSheetId, string>> = {
   'bestiary-titan4-dragons-sovereign': sheetTitan4DragonsSovereign,
   'bestiary-titan4-ancient-spellcasters1': sheetTitan4AncientSpellcasters1,
   'bestiary-titan4-ancient-spellcasters2': sheetTitan4AncientSpellcasters2,
+  'bestiary-exp7-npc-civic': sheetExp7NpcCivic,
+  'bestiary-exp7-npc-trades': sheetExp7NpcTrades,
+  'bestiary-exp7-npc-watch': sheetExp7NpcWatch,
+  'bestiary-exp7-npc-wilds': sheetExp7NpcWilds,
+  'bestiary-exp7-npc-specialists': sheetExp7NpcSpecialists,
+  'bestiary-exp7-npc-adventurers': sheetExp7NpcAdventurers,
+  'bestiary-exp7-npc-high-tier': sheetExp7NpcHighTier,
+  'bestiary-exp7-npc-mystics-champions': sheetExp7NpcMysticsChampions,
+  'bestiary-exp7-sot-early': sheetExp7SotEarly,
+  'bestiary-exp7-sot-mwangi': sheetExp7SotMwangi,
+  'bestiary-exp7-sot-temple': sheetExp7SotTemple,
+  'bestiary-exp7-sot-high': sheetExp7SotHigh,
+  'bestiary-titan2-troops-civic': sheetTitan2TroopsCivic,
+  'bestiary-titan2-troops-warband': sheetTitan2TroopsWarband,
+  'bestiary-titan2-troops-cavalry-rogues': sheetTitan2TroopsCavalryRogues,
+  'bestiary-titan2-troops-mystic-undead': sheetTitan2TroopsMysticUndead,
+  'bestiary-titan2-ancient-dragons': sheetTitan2AncientDragons,
+  'bestiary-titan2-dark-dragons': sheetTitan2DarkDragons,
+  'bestiary-titan2-mythic-titans': sheetTitan2MythicTitans,
+  'bestiary-titan2-colossi-behemoths': sheetTitan2ColossiBehemoths,
 };
 
 const loadedSheetCache = new Map<BestiaryFallbackSheetId, Promise<HTMLImageElement | null>>();
