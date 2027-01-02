@@ -1,3 +1,4 @@
+import {mountsInPassing} from '../lib/rules/integration/ridingOrders';
 import {MountOrders} from './MountOrders';
 import { EidolonActionControls } from './EidolonActionControls';
 import {EidolonStrikeControls} from './EidolonStrikeControls';
@@ -60,7 +61,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         if(dispatchBoardTransaction(request('board:mount:'+(++pilotSequence.current)),boardStrikeGeometry())){
                           setControlledUnitId(null);setSelectedTargetId(null);setMoveMode('none');
                         }
-                      }}>{down?'Dismount':quickMount(turnOwner,m)?'Quick Mount':'Mount'} {m.name} (1◆)</button>;
+                      }}>{down?'Dismount':quickMount(turnOwner,m)?'Quick Mount':'Mount'} {m.name} ({!down&&mountsInPassing(turnOwner)?'free':'1◆'})</button>;
                   })}
                   {linkedCompanions.filter(c=>c.companionKind==='familiar').map(comp=>{
                     if(maskFamiliarOwned(turnOwner)){

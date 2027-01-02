@@ -1,5 +1,6 @@
 import {BLESSED} from '../data/characterBuilder/backgroundAbilities';
 import {innateCantripCaster} from './ancestryFeatMagic';
+import {PSYCHIC_ROOT} from './rules/spellcasting/archetypePsychic';
 import {nativeEidolonPreset} from './eidolonPresets';
 import {championDevotionSpell,championDomainSpell} from './rules/progression/championDeity';
 import {resolveDragonArcanaSpell,filterDragonArcanaDraftChoices} from './rules/spellcasting/dragonArcana';
@@ -245,7 +246,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       spellDC: 10 + mod + lvl + 2,
       slotsMax: {},
       slotsUsed: {},
-      spells: sc.cantrips.map((n) => resolveSpellEntry(n, 0, sc.tradition, lvl)),
+      spells: sc.cantrips.map((n) => (dedicationId===PSYCHIC_ROOT?resolvePsiAcquisition(n,lvl):undefined)??resolveSpellEntry(n, 0, sc.tradition, lvl)),
       ...(prepared ? { preparedCantrips: prepared } : {}),
     };
     const entitlement=reviewedArchetypeSlots(pool,feats,lvl,dedications.skillRanks);

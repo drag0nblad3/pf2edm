@@ -1,7 +1,8 @@
 import type { AttributeKey, ProficiencyRank, SkillKey, WeaponGroup } from '../types/pf2e';
 import type { WeaponProficiencyCategory } from './pf2eClassProgression';
 import { ALL_SKILLS } from './pf2eRules';
-import {listCompendiumSpells,normalizeRulesName} from './pf2eRulesCompendium';
+import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from './pf2eRulesCompendium';
+import {isDniCompendiumSpell} from './compendium/contentDni';
 import {
   findDedication,
   type DedicationDefinition,
@@ -55,6 +56,8 @@ export interface AppliedDedication {
   classDC?: { attribute: AttributeKey; dc: number };
   /** Rogue Dedication: the chosen bonus skill feat, if valid. */
   bonusSkillFeat?: string;
+  /** Psychic Dedication: what its casting is recognized by (rules/spellcasting/archetypePsychic.ts). */
+  psi?: { ability: AttributeKey; cantrip: string };
   /** Why the dedication does nothing (e.g. your own class's dedication). */
   blocked?: string;
 }
@@ -123,6 +126,11 @@ export function dedicationFeatsOf(feats: { name: string; level: number }[]) {
 const ALL_SKILL_KEYS = ALL_SKILLS.map((s) => s.key);
 const bestAttribute = (attrs: Record<AttributeKey, number>, keys: AttributeKey[]) =>
   keys.reduce((best, k) => ((attrs[k] ?? 0) > (attrs[best] ?? 0) ? k : best), keys[0]);
+
+const PSYCHIC_DEDICATION = 'OW3W2vMARiojda7e';
+/** The cantrips a dedication lets you choose from: a psychic's are the standard ones of the conscious mind. */
+export const dedicationPool = (def: DedicationDefinition, option: DedicationOption | undefined, tradition: SpellTradition): string[] =>
+  def.foundryId === PSYCHIC_DEDICATION ? (option?.cantrips ?? []).filter((n) => !isDniCompendiumSpell(lookupCompendiumSpell(n) ?? { n })) : dedicationCantripChoices(tradition, def.foundryId === 'oyLkqhDGwGGj40ME');
 
 /** Published Eldritch Archer cantrips require a spell attack roll and a
  * common source in the selected tradition. Use the same choices in the UI. */
@@ -286,10 +294,11 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
       const abilities = Array.isArray(sc.ability) ? sc.ability : [sc.ability];
       const ability = sc.traditionAbilities?.[tradition] ?? (choice.ability && abilities.includes(choice.ability) ? choice.ability : bestAttribute(input.attributes, abilities));
       const attackOnly=def.foundryId==='oyLkqhDGwGGj40ME';
-      const catalog = dedicationCantripChoices(tradition,attackOnly);
+      const psi = def.foundryId===PSYCHIC_DEDICATION;
+      const catalog = psi ? dedicationPool(def,option,tradition) : dedicationCantripChoices(tradition,attackOnly);
       // Preserve recommended defaults without restricting legal player picks.
       const legal = new Map(catalog.map(n=>[normalizeRulesName(n),n]));
-      const preferred = input.cantripPool(tradition).flatMap(n=>{
+      const preferred = psi ? [] : input.cantripPool(tradition).flatMap(n=>{
         const exact=legal.get(normalizeRulesName(n));return exact?[exact]:[];
       });
       const pool = [...new Set([...preferred,...catalog])];
@@ -301,6 +310,7 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
         return exact?[exact]:[];
       }))].slice(0, sc.cantripsKnown);
       const cantrips = [...picked, ...[...eligible.values()].filter(n=>!picked.includes(n))].slice(0,sc.cantripsKnown);
+      if (psi && cantrips[0]) applied.psi = { ability, cantrip: cantrips[0] };
       result.spellcasting.push({
         dedication: def.name, className: def.className ?? def.name.replace(/ Dedication$/, ''), tradition,
         castingType: sc.castingType, ability, cantripsKnown: sc.cantripsKnown, cantripsPrepared: sc.cantripsPrepared, cantrips,
@@ -326,6 +336,7 @@ export function dedicationExtra(a: AppliedDedication): string | undefined {
   if (a.blocked) return a.blocked;
   const parts: string[] = [];
   if (a.option && a.def.option) parts.push(`${a.def.option.label}: ${a.option.name}`);
+  if (a.psi) parts.push(`Ability: ${a.psi.ability}`, `Psi cantrip: ${a.psi.cantrip}`);
   if (a.skillPicks.length) parts.push(`Skills: ${a.skillPicks.map((p) => title(p.chosen)).join(', ')}`);
   if (a.bonusSkillFeat) parts.push(`Skill feat: ${a.bonusSkillFeat}`);
   if (a.classDC) parts.push(`${a.def.className} class DC ${a.classDC.dc}`);

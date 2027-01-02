@@ -57,7 +57,7 @@ export function nativePrimitiveWeaponStrikeDamage(lookup:(id:string)=>ActionDefi
    const roll=dieRollerFromRandom(random);
    const damage=planStrikeDamage(origin,target,weapon,state,g.round,i.critical,false,false,undefined,roll);
    if(damage.modifierIssues?.length||damage.supportConditionsToApply.length)throw Error('Weapon damage needs unsupported Strike context');
-   const spec=i.critical?planCriticalSpecialization(origin,target,weapon,roll,false,true):undefined;
+   const spec=i.critical?planCriticalSpecialization(origin,target,weapon,roll,false,true,g.tileMap):undefined;
    const primary=Math.max(1,damage.baseDmg-damage.precisionDmg+damage.runeBonus+(spec?.extraDamage??0));
    const packets=groupDamage([{amount:primary,type:weapon.damageType},...damage.extraPackets]);
    const plan:PendingStrikeDamage={targetId:target.id,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(spec?.persistent??[])],critical:i.critical,attackerId:origin.id,turnOwnerId:g.turnOwnerId,

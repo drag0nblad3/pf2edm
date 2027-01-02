@@ -63,6 +63,7 @@ import { offeredSkillKits, pickedSkillKits, withSkillKits } from './skillKits';
 import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { withCreatedPalatineFeats } from './archetypeDomainInnateFollowups';
+import { withCreatedPsi } from './rules/spellcasting/archetypePsychic';
 import { withCreatedBlessing } from './campaigns/championBlessingAdvancement';
 import { withCreatedDevotion } from './archetypeLevelFourExistingGrants';
 import { withCreatedCasterClassFeats } from './archetypeBasicClassFeats';
@@ -800,6 +801,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   sheet=withCreatedArchetypeFocus(sheet);
   sheet=withCreatedCasterClassFeats(sheet,draft.dedicationChoices);
   sheet=withCreatedDevotion(sheet,draft.dedicationChoices?.['Devout Magic']?.option);
+  sheet=withCreatedPsi(sheet,draft.dedicationChoices?.['Psi Development']?.option);
   sheet=withCreatedBlessing(sheet,draft.dedicationChoices?.['Devout Blessing']?.option);
   if(cls.name==='Oracle')sheet=withCreatedDomainFeats(sheet,draft.dedicationChoices);
   sheet=withCreatedPalatineFeats(sheet,draft.dedicationChoices?.['Esoteric Spellcasting']?.option);

@@ -1,3 +1,4 @@
+import { ridingFeat } from './mountedCombat';
 import { QUICK_HARVEST, inCrop, ownsTillerFeat } from './bellflowerCrop';
 import { CHRONOSKIMMER_ID as CHRONOSKIMMER } from './initiativeFreeActions';
 import { activeAnimal, ownsBeastmasterFeat } from './beastmasterFeats';
@@ -1207,6 +1208,16 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   },
   [INSPIRING_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'inspiring') },
   [DREAD_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'dread') },
+  'feats:ks47UekSCM8gek6M': {
+    run(r) {
+      need(ridingFeat(r.actor, 'Reckless Riding Lunge') && r.actor.mountedOnId, 'You must be riding your mount');
+      const held = r.actor.weapons.filter((w) => !w.isRanged && w.weaponCategory !== 'unarmed' && weaponReady(r.actor, w));
+      need(held.length, 'You must wield a melee weapon');
+      need(!r.actor.conditions.some((c) => c.name === 'Altered Weapon' && c.applicationId === r.spec.id), 'You are already leaning out');
+      r.note({ detail: 'Your melee weapons reach 5 feet farther until the end of your turn' });
+      return settleCombatConditionGrants(r.state, r.actor.id, held.map((w) => ({ name: 'Altered Weapon' as const, weaponId: w.id, weaponChange: { reachBonusFt: 5 }, sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresOnId: r.actor.id, expiresAt: 'end' as const })));
+    },
+  },
   [QUICK_HARVEST]: {
     run(r) {
       const target = targetOf(r);

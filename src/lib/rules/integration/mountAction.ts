@@ -1,3 +1,4 @@
+import {mountedInPassing} from './ridingOrders';
 import {jumpCells} from '../combat/jumping';
 import {buck} from './buck';
 import {commandAnimal,trainedRider} from './mountCommand';
@@ -46,7 +47,8 @@ export function mountPlan(state:readonly Combatant[],actor:string,target:string,
     !(rideable(a,m)||compelledRideable(a,m))||creatureSizeRank(m.size)<=creatureSizeRank(a.size)||!withinMountRange(a,m,state,g)||
     Math.abs(a.zFt-m.zFt)>5||checkCreatureLine(a,m,g.tileMap,10,true).blocked||
     state.some(c=>c.mountedOnId===target||c.mountedRiderId===actor))return;
- return joinPair(state,a,m);
+ const ready=mountedInPassing(a);
+ return ready===a?joinPair(state,a,m):joinPair(state.map(c=>c===a?ready:c),ready,m);
 }
 export function quickMount(a:Combatant,m:Combatant){
  return a.side===m.side&&!characterPair(a,m)&&ridingFeat(a,'Quick Mount')&&a.level>=4&&m.actionsRemaining===0&&!m.matureFreeActionUsed&&

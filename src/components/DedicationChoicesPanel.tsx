@@ -1,7 +1,7 @@
 import React from 'react';
 import {supportMark} from '../lib/optionSupport';
 import type { AttributeKey, SkillKey } from '../types/pf2e';
-import {dedicationCantripChoices,type DedicationChoice,type DedicationChoices,type DedicationResult} from '../lib/archetypeDedications';
+import {dedicationPool,type DedicationChoice,type DedicationChoices,type DedicationResult} from '../lib/archetypeDedications';
 import type { SpellTradition } from '../data/archetypes/dedications';
 
 /** Choices for each dedication the draft has taken (class feat or Free Archetype slot). */
@@ -91,7 +91,7 @@ export const DedicationChoicesPanel: React.FC<{
                   </label>
                 )}
                 {sc && Array.from({ length: sc.cantripsKnown }, (_, i) => {
-                  const pool = dedicationCantripChoices(sc.tradition,a.def.foundryId==='oyLkqhDGwGGj40ME');
+                  const pool = dedicationPool(a.def,a.option,sc.tradition);
                   const current = sc.cantrips[i] ?? '';
                   return (
                     <label key={`c${i}`}>
