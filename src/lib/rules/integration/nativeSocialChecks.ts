@@ -188,7 +188,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
    ...(stratagem?{devisedRoll:null}:{}),
    ...paySocialStyle(c,plan.choice,nowSeconds),
    ...(fortune==='hero-point'?{heroPoints:c.heroPoints-1}:fortune&&fortune!==SQUAWK?(({daily,reactionAvailable})=>({daily,reactionAvailable}))(payAncestryLuck(c,fortune)):{}),
-   ...(kind==='demoralize'?{demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}:{})};
+   ...(kind==='demoralize'&&!socialStyle(plan.choice.style??'')?.many?{demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}:{})};
  });
  const succeeded=degree==='success'||degree==='criticalSuccess';
  if(kind==='enjoy-the-show'){

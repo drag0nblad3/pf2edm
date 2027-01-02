@@ -6,6 +6,7 @@ import {ownedMonsterClimbSpeed} from '../integration/publishedMonsterSpeeds';
 import {earthAuraDifficultStep,earthAuraOwners} from '../integration/kineticistAuraJunctions';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {gorillaPoundClimbSpeed} from './monkFeatRules';
+import {lightStep} from './levelSixClassFeats';
 import {ignoresClassFeatTerrain} from './classFeatPassives';
 import {derivedSpeedFraction} from './derivedSpeeds';
 import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
@@ -83,8 +84,8 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  // An 'Unimpeded' movement is unaffected by difficult and greater difficult terrain.
  const unimpeded=!blind&&hasCondition(actor,'Unimpeded')&&!tiles.some(t=>t?.terrain==='water');
  // Quick feet ignore difficult terrain, but not the greater kind.
- const quick=!blind&&(hasCondition(actor,'Quick Footed')||stridesUnimpeded(actor,mode)||mode==='swim'&&ignoresWaterTerrain(actor,true));
- const difficultStep=unimpeded||mode==='step'&&!blind&&timedConsumableStepIntoDifficult(actor.conditions)&&!tiles.some(t=>t?.terrain==='water');
+ const quick=!blind&&(hasCondition(actor,'Quick Footed')||lightStep(actor,mode)||stridesUnimpeded(actor,mode)||mode==='swim'&&ignoresWaterTerrain(actor,true));
+ const difficultStep=unimpeded||mode==='step'&&!blind&&(timedConsumableStepIntoDifficult(actor.conditions)||lightStep(actor,mode)&&!tiles.some(t=>t?.terrain==='greater_difficult'))&&!tiles.some(t=>t?.terrain==='water');
  const eased=(t:GridTile|undefined)=>!blind&&easesAncestryTerrain(actor,t),deep=(t:GridTile|undefined)=>t?.terrain==='greater_difficult'&&!eased(t);
  const featherStep=mode==='step'&&!blind&&ownsFeatherStep(actor)&&!tiles.some(t=>t?.terrain==='water'||deep(t));
  const paidDifficultStep=mode==='step'&&!blind&&smokeThroughBamboo(actor)&&!tiles.some(t=>t?.terrain==='water');

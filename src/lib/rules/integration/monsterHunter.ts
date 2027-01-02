@@ -1,3 +1,4 @@
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {spendEsotericWarden} from './priorityClassDefenses';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,DailyResources} from '../../../types/pf2e';
@@ -10,12 +11,16 @@ export type MonsterHunterReward='Monster Hunter'|'Monster Warden';
 const weaknessKnown=(actor:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'stratagemMode'>>,againstId:string)=>
  actor.conditions.some(c=>c.name==='Known Weaknesses'&&c.vsId===againstId&&!(c.sourceId===actor.id&&actor.stratagemMode!=='attack'));
 const KNOWLEDGE_IS_POWER={source:'feats:ZOr1FUlpJj1q6q3H',name:'Knowledge is Power',className:'magus',level:6} as const;
-export const ownsKnowledgeIsPower=(a:Combatant)=>ownsReviewedClassFeat(a,KNOWLEDGE_IS_POWER);
+/** The wizard's feat of the same name: whichever comes first uses it up, in attack as in defense. */
+const WIZARDS_KNOWLEDGE='feats:tDTZWLqV2u3PxppS';
+const wizardsKnowledge=(a:Combatant)=>ownsPublishedFeat(a,WIZARDS_KNOWLEDGE,['Class','Archetype']);
+export const ownsKnowledgeIsPower=(a:Combatant)=>ownsReviewedClassFeat(a,KNOWLEDGE_IS_POWER)||wizardsKnowledge(a);
+const knowledgeIds:readonly (string|undefined)[]=[KNOWLEDGE_IS_POWER.source,WIZARDS_KNOWLEDGE];
 const knowledgeReward=(name:MonsterHunterReward,defense:'ac'|'save'|'maneuver')=>defense==='maneuver'?undefined:name==='Monster Hunter'?'Knowledge is Power: Attack':defense==='ac'?'Knowledge is Power: AC':'Knowledge is Power: Save';
 export function monsterHunterCandidates(actor:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'stratagemMode'>>,name:MonsterHunterReward,againstId:string|undefined,defense:'ac'|'save'|'maneuver'='ac'):NumericModifier[]{
  if(!againstId)return [];
  const known=actor.conditions.some(c=>c.name===name&&c.vsId===againstId);
- const other=actor.conditions.some(c=>c.name===knowledgeReward(name,defense)&&c.vsId===againstId&&c.applicationId===KNOWLEDGE_IS_POWER.source&&c.expiresAt==='start'&&c.expiresOnId===c.sourceId&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=10);
+ const other=actor.conditions.some(c=>c.name===knowledgeReward(name,defense)&&c.vsId===againstId&&knowledgeIds.includes(c.applicationId)&&c.expiresAt==='start'&&c.expiresOnId===c.sourceId&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=10);
  return [...(known?[{source:name,type:'circumstance' as const,value:name==='Monster Hunter'?1:2}]:name==='Monster Hunter'&&weaknessKnown(actor,againstId)?[{source:'Known Weaknesses',type:'circumstance' as const,value:1}]:[]),
  ...(other?[{source:KNOWLEDGE_IS_POWER.name,type:'circumstance' as const,value:1}]:[])];
 }
@@ -26,7 +31,7 @@ export function nextSaveModifiers(actor:Pick<Combatant,'conditions'>,againstId:s
   ...actor.conditions.flatMap((c):NumericModifier[]=>againstId&&c.vsId===againstId&&c.nextSaveModifier?[{source:c.name,type:'circumstance',value:c.nextSaveModifier}]:[])];
 }
 export function consumeNextSaveModifiers(conditions:ConditionInstance[],againstId:string):ConditionInstance[]{
- return consumeMonsterHunterReward(conditions,'Monster Warden',againstId,'save').map(c=>c.vsId===againstId&&c.nextSaveModifier?{...c,nextSaveModifier:undefined}:c);
+ return consumeMonsterHunterReward(conditions,'Monster Warden',againstId,'save').flatMap(c=>c.vsId===againstId&&c.nextSaveModifier?c.nextAttack?[]:[{...c,nextSaveModifier:undefined}]:[c]);
 }
 /** A save against this creature has been rolled: every bonus to the next one is used. */
 export function spendNextSave(actor:Combatant,againstId:string):Combatant{
@@ -35,7 +40,8 @@ export function spendNextSave(actor:Combatant,againstId:string):Combatant{
 }
 /** Roll settlement, not preview or a failed visibility flat check, consumes the reward. */
 export function consumeMonsterHunterReward(conditions:ConditionInstance[],name:MonsterHunterReward,againstId:string,defense:'ac'|'save'|'maneuver'='ac'):ConditionInstance[]{
- return conditions.filter(c=>!((c.name===name||name==='Monster Hunter'&&c.name==='Known Weaknesses'||c.name===knowledgeReward(name,defense)&&c.applicationId===KNOWLEDGE_IS_POWER.source)&&c.vsId===againstId));
+ return conditions.filter(c=>!((c.name===name||name==='Monster Hunter'&&c.name==='Known Weaknesses'||c.name===knowledgeReward(name,defense)&&c.applicationId===KNOWLEDGE_IS_POWER.source||
+  c.applicationId===WIZARDS_KNOWLEDGE&&name==='Monster Warden'&&defense!=='maneuver')&&c.vsId===againstId));
 }
 /** A stable key identifies an individual, never an entire monster type.
  * Legacy/checkpoint-only creatures retain the encounter-local fallback. */
@@ -74,6 +80,13 @@ export function grantRecallCombatRewards(state:readonly Combatant[],hunterId:str
  const next=grantMonsterHunterRewards(state,hunterId,targetId,degree,toldIds);
  const owner=next.find(c=>c.id===hunterId),target=next.find(c=>c.id===targetId);
  if(!owner||!target||owner.defeated||degree!=='criticalSuccess'||!ownsKnowledgeIsPower(owner))return next;
+ const told=(c:Combatant)=>(c.id===hunterId||toldIds.includes(c.id))&&canTellMonsterHunter(owner,c),lasts={sourceId:hunterId,applicationId:WIZARDS_KNOWLEDGE,durationRounds:10,expiresOnId:hunterId,expiresAt:'start' as const};
+ if(wizardsKnowledge(owner)){
+  const kept=(c:Combatant,vsIds:readonly string[])=>c.conditions.filter(k=>!(k.applicationId===WIZARDS_KNOWLEDGE&&k.sourceId===hunterId&&vsIds.includes(k.vsId??'')));
+  const knowers=next.filter(told).map(c=>c.id);
+  return next.map(c=>c.id===targetId?{...c,conditions:[...kept(c,knowers),...knowers.map(id=>({name:'Item Effect' as const,note:'Knowledge is Power',vsId:id,nextSaveModifier:-1,nextAttack:{acPenalty:1,attackerId:id},...lasts}))]}:
+   knowers.includes(c.id)?{...c,conditions:[...kept(c,[targetId]),...(['Knowledge is Power: AC','Knowledge is Power: Save'] as const).map(name=>({name,vsId:targetId,...lasts}))]}:c);
+ }
  const names=['Knowledge is Power: Attack','Knowledge is Power: AC','Knowledge is Power: Save'] as const;
  return next.map(c=>c.id!==hunterId&&!toldIds.includes(c.id)||!canTellMonsterHunter(owner,c)?c:{...c,conditions:[...c.conditions.filter(k=>!(names.some(n=>n===k.name)&&k.sourceId===hunterId&&k.vsId===targetId)),...names.map(name=>({name,vsId:targetId,sourceId:hunterId,applicationId:KNOWLEDGE_IS_POWER.source,durationRounds:10,expiresOnId:hunterId,expiresAt:'start' as const}))]});
 }

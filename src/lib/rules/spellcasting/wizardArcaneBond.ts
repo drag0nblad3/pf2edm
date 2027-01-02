@@ -4,7 +4,7 @@ import {classHasGrantedSource} from '../imports/classGrantInventory';
 import {mainPreparedBookCaster} from './preparationAccess';
 import type {InventoryItemEntry} from '../../../types/pf2e';
 export type ArcaneBondItem={itemId:string;consumableId?:string};
-type BondActor = { source?:CharacterSheet['source']; wizardThesis?:CharacterSheet['wizardThesis']; playerSpecials?:string[]; id?:string; sourceCharacterId?:string; className?:string; subclass?:string; playerSubclass?:string; level:number; daily?:DailyResources; spellcasters?:SpellcasterProfile[]; equipment?:CharacterSheet['equipment']; inventory?:CharacterSheet['inventory']; weapons?:CharacterSheet['weapons']; consumables?:CharacterSheet['consumables']; arcaneBondItem?:ArcaneBondItem|null };
+type BondActor = { sourceScopedEffects?:import('../../../types/pf2e').Combatant['sourceScopedEffects']; source?:CharacterSheet['source']; wizardThesis?:CharacterSheet['wizardThesis']; playerSpecials?:string[]; id?:string; sourceCharacterId?:string; className?:string; subclass?:string; playerSubclass?:string; level:number; daily?:DailyResources; spellcasters?:SpellcasterProfile[]; equipment?:CharacterSheet['equipment']; inventory?:CharacterSheet['inventory']; weapons?:CharacterSheet['weapons']; consumables?:CharacterSheet['consumables']; arcaneBondItem?:ArcaneBondItem|null };
 const familiarThesis=(actor:BondActor)=>actor.wizardThesis==='Improved Familiar Attunement'||actor.playerSpecials?.includes('Improved Familiar Attunement')===true;
 const schoolOf=(actor:BondActor)=>actor.subclass??actor.playerSubclass??'';
 const primary=(actor:BondActor,sc:SpellcasterProfile)=>classHasGrantedSource(actor.className,actor.level,'actions:v82XtjAVN4ffgVVR')&&
@@ -58,6 +58,9 @@ export function ensureFamiliarArcaneBond(pc:CharacterSheet,daily:DailyResources)
     usedRanks:daily.arcaneBond?.usedRanks??[]}};
 }
 /** The existing cast transaction couples the free action and recast; no slot is created. */
+/** Bond Conservation (wizard 8): one more drain before the end of the next turn, of at most this rank. */
+export const BOND_CONSERVATION='feats:vhHKUooXX3PYqGaU';
+export const conservedBond=(actor:BondActor,rank:number):boolean=>!!actor.sourceScopedEffects?.some(e=>e.ownerId===actor.id&&e.sourceId===BOND_CONSERVATION&&rank<=Number(e.option));
 export function arcaneBondAvailable(actor:BondActor,sc:SpellcasterProfile,rank:number):boolean {
   const bond=actor.daily?.arcaneBond;
   if(!bond||!primary(actor,sc)||!schoolOf(actor)||bond.ownerId!==(actor.sourceCharacterId??actor.id)||
@@ -72,10 +75,12 @@ export function arcaneBondAvailable(actor:BondActor,sc:SpellcasterProfile,rank:n
     if(!item||bond.itemId&&item.itemId!==bond.itemId)return false;
     if(item.consumableId&&!actor.consumables?.some(c=>c.id===item.consumableId&&c.quantity>c.usedThisSession))return false;
   }
-  return schoolOf(actor)==='School of Unified Magical Theory'?!bond.usedRanks.includes(rank):bond.usedRanks.length===0;
+  return conservedBond(actor,rank)||(schoolOf(actor)==='School of Unified Magical Theory'?!bond.usedRanks.includes(rank):bond.usedRanks.length===0);
 }
 export function spendArcaneBond(actor:BondActor,sc:SpellcasterProfile,rank:number):DailyResources|undefined {
   if(!arcaneBondAvailable(actor,sc,rank))return;
   const bond=actor.daily!.arcaneBond!;
+  // The conserved drain runs out soon, so it is the one spent.
+  if(conservedBond(actor,rank))return {...actor.daily};
   return {...actor.daily,arcaneBond:{...bond,usedRanks:[...bond.usedRanks,rank]}};
 }

@@ -315,6 +315,7 @@ import {applyLegacyMovementPlacement as waterboundPlace,settleForcedMovementPath
 // Exact published magical-save predicates share the ordinary rolled save path.
 import {ownedCheckModifiers} from '../src/lib/rules/imports/ownedCheckRules';
 import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
 const magicSave=(actor:Combatant,save:'fortitude'|'reflex'|'will')=>ownedCheckModifiers(actor,{kind:'save',statistic:save,effectTraits:[],magical:true});
 for(const name of ['Axiomite','Dweomercat','Hryngar Bombardier']){
  const actor=defenseActor(name);
@@ -332,6 +333,10 @@ for(const name of ['Axiomite','Dweomercat','Hryngar Bombardier']){
   const absent={...actor,abilities:actor.abilities?.filter(a=>!a.name.includes('Saves vs. Magic'))};
   assert.equal(magicSave(absent,save).some(m=>m.source===magicSave(actor,save).find(v=>v.type==='status'&&v.value===bonus)?.source),false);
   const stacked=resolveRolledEffectSave(actor,save,10,20,[],[{source:'test:larger-status',type:'status',value:3}],undefined,{magical:true});
+  // Irresistible Magic (wizard 6) takes 1 off that bonus, and off nothing else.
+  const caster={id:'w',side:'pc' as const,level:6,className:'Wizard',feats:[{name:'Irresistible Magic',level:6,category:'Class' as const,publishedFeatSourceId:'feats:52cygjzHfSD0YhEA'}]},fireball={rank:3,isCantrip:false,isFocus:false,traits:['fire']};
+  assert.equal(resolveSpellSave({...caster,feats:[]},actor,fireball,save,10,20).total-resolveSpellSave(caster as never,actor,fireball,save,10,20).total,1,name+' irresistible');
+  assert.equal(resolveSpellSave({...caster,feats:[]},shadow,fireball,save,10,20).total-resolveSpellSave(caster as never,shadow,fireball,save,10,20).total,magicSave(shadow,save).some(m=>m.type==='status'&&m.value>0)?1:0);
   const ordinaryStack=resolveRolledEffectSave(actor,save,10,20,[],[{source:'test:larger-status',type:'status',value:3}],undefined,{magical:false});
   assert.equal(stacked.total,ordinaryStack.total,name+' no status double-counting');
  }

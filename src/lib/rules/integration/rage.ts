@@ -2,6 +2,8 @@ import type {Combatant} from '../../../types/pf2e';
 import type {ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
 import {canQuickTemper,canSecondWind,elementalRageChoices,recordedDragonRageType,superstitionRageHealing} from '../../playerBarbarianRules';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import {ONCE_A_RAGE} from '../combat/levelSixClassFeats';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {rageInstinctText} from './dedicationCombatEffects';
 import {applyCombatConditionGrants} from './combatConditionGrants';
@@ -36,14 +38,23 @@ export function rageIssue(actor:Combatant):string|undefined{
  if(hasCondition(actor,'Raging'))return 'You are already raging';
  if(hasCondition(actor,'Fatigued'))return 'You are Fatigued';
 }
+/** A new rage: what could be used once in the last one is ready again, and a trait lent to the animal's attack is gone. */
+function freshRage(a:Combatant):Combatant{
+ const old=a.sourceScopedEffects?.filter(e=>e.ownerId===a.id&&e.option?.split(':')[0]===ONCE_A_RAGE)??[];
+ if(!old.length)return a;
+ const lent=old.flatMap(e=>e.option!.split(':')[1]??[]);
+ return {...a,sourceScopedEffects:a.sourceScopedEffects!.filter(e=>!old.includes(e)),
+  ...(lent.length?{weapons:a.weapons.map(w=>w.bestialRageAttack?{...w,traits:w.traits.filter(t=>!lent.includes(t))}:w)}:{})};
+}
 export function enterRage(state:readonly Combatant[],actorId:string,key:string|undefined,nowSeconds?:number):{state:Combatant[];detail:string}{
  const actor=state.find(c=>c.id===actorId),option=actor&&rageOptions(actor).find(o=>o.key===key);
  if(!actor||!option||rageIssue(actor))throw Error('Rage unavailable');
  const temporary=(actor.rageTempCooldown??0)>0&&!option.secondWind?0:Math.max(0,actor.level+(actor.conMod??0));
  const healing=superstitionRageHealing(actor,temporary),raging={name:'Raging' as const,durationRounds:10,expiresAt:'start' as const};
  const healed=healing>0?applyCombatHealing([...state],actorId,healing).state:state;
- return {state:healed.map(c=>{
-  if(c.id!==actorId)return c;
+ return {state:healed.map(before=>{
+  if(before.id!==actorId)return before;
+  const c=freshRage(before);
   const granted=applyCombatConditionGrants(c,[raging],undefined,undefined,false,nowSeconds);
   const next=temporary>0&&temporary>=c.tempHp?{...grantCombatTemporaryHp(granted,temporary,'rage:'+c.id,true,{name:raging.name}),rageTempHp:true}:granted;
   return {...next,rageDamageMode:option.mode,rageDamageType:option.type,rageSecondWind:!!option.secondWind,superstitionHealCooldown:healing>0?100:c.superstitionHealCooldown};
@@ -58,7 +69,7 @@ export function quickTemperedOptions(pc:{className?:string;level:number;feats?:r
  * Encumbered or in heavy armor. */
 export function quickTemperedRage(state:readonly Combatant[],actorId:string,key:string,nowSeconds?:number):{state:Combatant[];detail:string}|undefined{
  const actor=state.find(c=>c.id===actorId);
- if(!actor||actor.className?.trim().toLowerCase()!=='barbarian'||!canQuickTemper(actor.heavyArmor,actor.conditions)||rageIssue(actor)||!rageOptions(actor).some(o=>o.key===key))return;
+ if(!actor||actor.className?.trim().toLowerCase()!=='barbarian'||!canQuickTemper(actor.heavyArmor===true&&ownsPublishedFeat(actor,'feats:FGtiEx0yYHu16mN1',['Class'])?false:actor.heavyArmor,actor.conditions)||rageIssue(actor)||!rageOptions(actor).some(o=>o.key===key))return;
  return enterRage(state,actorId,key,nowSeconds);
 }
 /** Rotting Rage: the flesh decays at the end of each of the barbarian's turns.

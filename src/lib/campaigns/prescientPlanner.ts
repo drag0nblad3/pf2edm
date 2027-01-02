@@ -14,8 +14,9 @@ import {merchantCopper} from './merchantAccounting';
  * shop is the lodge at its end. */
 export const PRESCIENT_PLANNER='feats:bh2jHyyYrkLMsIdX';
 export const PRESCIENT_CONSUMABLE='feats:lHFz4MmebvPqTb0A';
-// Predictive Purchase grants both benefits at 6, including the earlier consumable access.
-const predictivePurchase=(pc:CharacterSheet)=>ownsReviewedClassFeat({...pc,side:'pc'},{source:'feats:QSuwyX84U26OLzZI',name:'Predictive Purchase (Investigator)',className:'investigator',level:6},true);
+// Predictive Purchase (investigator 6, rogue 8) grants both benefits, including the earlier consumable access.
+const predictivePurchase=(pc:CharacterSheet)=>ownsReviewedClassFeat({...pc,side:'pc'},{source:'feats:QSuwyX84U26OLzZI',name:'Predictive Purchase (Investigator)',className:'investigator',level:6},true)||
+ ownsReviewedClassFeat({...pc,side:'pc'},{source:'feats:Yw0qVCDu94Y5TgxQ',name:'Predictive Purchase (Rogue)',className:'rogue',level:8},true);
 export const ownsPrescientConsumable=(pc:CharacterSheet)=>ownsPrescientPlanner(pc)&&(predictivePurchase(pc)||ownsLowLevelSource(pc,PRESCIENT_CONSUMABLE,7,'General'));
 const EXPEDITION=365*86400;
 const KINDS=new Set(['equipment','backpack','book']);

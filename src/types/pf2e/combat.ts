@@ -275,6 +275,9 @@ export type ConditionName =
   | 'Ceremony of Protection'
   | 'Watchful Gaze'
   | 'Remorseless Lash'
+  /** Shatter Defenses: its fear cannot fall below 1. */
+  | 'Shattered Defenses'
+  | 'Resounding Bravery'
   | 'Invigorating Melody'
   | 'Plane-Stepping Dash'
   | 'Leech-Clip'
@@ -568,7 +571,7 @@ export interface ConditionInstance {
   /** Its next attack roll is rolled twice for the lower result, and hurts it on a failure. */
   attackMisfortune?: import('../../lib/rules/combat/attackMisfortune').AttackMisfortune;
   /** Helps the next attack against this creature by someone other than `sourceId`, which spends it. */
-  nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;/** Restrict the benefit to one attacker. */attackerId?:string;/** Restrict the benefit to melee attack rolls. */meleeOnly?:true;/** Restrict to a complementary weapon attack. */weaponGate?:'fist'|'combination-melee';alliesOf?:import('./combatant').Combatant['side'];/** Helps only `sourceId` and whoever is this close to it. */withinFt?:number};
+  nextAttack?: {bonus?:number;/** A circumstance penalty to this creature's AC against it. */acPenalty?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;/** Restrict the benefit to one attacker. */attackerId?:string;/** Restrict the benefit to melee attack rolls. */meleeOnly?:true;/** Restrict to a complementary weapon attack. */weaponGate?:'fist'|'combination-melee';alliesOf?:import('./combatant').Combatant['side'];/** Helps only `sourceId` and whoever is this close to it. */withinFt?:number};
   /** Circumstance penalties to this creature's DCs against single Athletics maneuvers. */
   maneuverPenalties?: Readonly<Partial<Record<'disarm'|'grapple'|'reposition'|'shove'|'trip',number>>>;
   /** Removed after `vsId` makes its next melee attack (Feint). */

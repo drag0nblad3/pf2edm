@@ -1,7 +1,8 @@
 import {untrainedIn} from './temporaryMutagenSkills';
 import {burningTorchGoblin,tongueManeuverReach} from '../../ancestryCombatPassives';
 import {flyingTackleTripDegree,ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
-import {markToppled} from './conditionResponses';
+import {markShove,markToppled} from './conditionResponses';
+import {brutalBullyDamage} from '../combat/levelSixClassFeats';
 import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {charmedBy} from '../combat/charmed';
 import {ampedGuidanceCasters} from './ampedGuidance';
@@ -123,14 +124,25 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  // Flying Tackle, as a literal: the import cycle may reach this table first.
  'feats:zEvU1ZlqSsXNPghw':{actions:['basic:trip'],part:'tackle'},
  [SLAM_DOWN]:{actions:['basic:trip'],part:'slam'},
+ // Disarming Assault.
+ 'feats:nL82Dzh0QwkNkJDA':{actions:['basic:disarm'],part:true},
  // Tip the Scales, inside the reaction that follows an Escape.
  [ESCAPE_ANSWER]:{actions:['basic:shove','basic:trip'],part:true},
+ // Dueling Riposte and Knight's Retaliation, off your own turn.
+ 'feats:mf2cdCRV8uowOMOm':{actions:['basic:disarm'],part:true},
+ 'feats:jZy91ekcS9ZqmdEH':{actions:['basic:disarm','basic:shove','basic:trip'],part:true},
+ // Toppling Transformation: the growing body does it, so no hand need be free.
+ 'feats:2hwNGs7WQnO6yv0Q':{actions:['basic:shove','basic:trip'],part:'handless'},
+ // Shove Down reaches a creature that was pushed away.
+ 'feats:z5fUX9jeqfAViOd8':{actions:['basic:trip'],part:'pushed'},
+ // Sly Disarm.
+ 'feats:C9QVzHuUznMfFQ7C':{actions:['basic:disarm'],part:'sly'},
  [DISARMING_BLOCK]:{actions:['basic:disarm'],part:'handless'},
  [DISARMING_INTERCEPT]:{actions:['basic:disarm'],part:'armored'},
 };
-/** handless: no hand need be free; armored: nor for this one, which adds the armor's potency; prank: a larger creature may be Tripped, with either skill. */
-type PartOf=boolean|'slam'|'tackle'|'handless'|'armored'|'prank';
-const partOf=(v:unknown):PartOf=>v==='slam'||v==='tackle'||v==='handless'||v==='armored'||v==='prank'?v:v===true;
+/** handless: no hand need be free; armored: nor for this one, which adds the armor's potency; pushed: at any distance; sly: with Thievery; prank: a larger creature may be Tripped, with either skill. */
+type PartOf=boolean|'pushed'|'sly'|'slam'|'tackle'|'handless'|'armored'|'prank';
+const partOf=(v:unknown):PartOf=>v==='pushed'||v==='sly'||v==='slam'||v==='tackle'||v==='handless'||v==='armored'||v==='prank'?v:v===true;
 function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false,partOfDash:PartOf=false,program?:CheckProgram){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
@@ -155,7 +167,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  // until these windows are moved to the common native check handler.
  const devisedEarly=athleticStrategistRoll(actor,target.id,assured);
  // Inside Dastardly Dash, Ravenous Charge or Flurry of Maneuvers the check settles at once: no Hero Point reroll is offered yet.
- const rerollWindows=!partOfDash&&!gust&&!tentacle&&actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||g.outcomeWindows&&ampedGuidanceCasters(state,actor.id,g.tileMap).length>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
+ const rerollWindows=!program&&!partOfDash&&!gust&&!tentacle&&actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||g.outcomeWindows&&ampedGuidanceCasters(state,actor.id,g.tileMap).length>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
  ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'criticalFailure').length);
  if(actor.side==='pc'&&!assured&&!gust&&findPreparedAider(state,actor,'athletics')||rerollWindows&&devisedEarly===undefined)return;
  if(crush!==undefined&&(kind!=='grapple'||(crush!=='lethal'&&crush!=='nonlethal')||!classFeatCrushingGrabDamage(actor,'success',crush)))return;
@@ -171,7 +183,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if((ranged||lunge)&&!weapon)return;
  const devised=devisedEarly!==undefined&&(!weapon||investigatorWeapon(weapon,actor))?devisedEarly:undefined;
  if(rerollWindows&&devised===undefined)return;
- const reach=program?.rangeFt??(gust?10:ranged?(publishedRangedTrip(weapon!)??weapon!.rangeIncrementFt!):meleeReachFt(actor,weapon)+(lunge?5:weapon?0:tongueManeuverReach(actor,kind)??0));
+ const reach=partOfDash==='pushed'?1000:program?.rangeFt??(gust?10:ranged?(publishedRangedTrip(weapon!)??weapon!.rangeIncrementFt!):meleeReachFt(actor,weapon)+(lunge?5:weapon?0:tongueManeuverReach(actor,kind)??0));
  if(construct&&!weapon&&!renewing)return;
  if(!weapon&&!program?.withoutHand&&!renewing&&partOfDash!=='handless'&&partOfDash!=='armored'&&availableHands(actor)<1&&!(partOfDash==='slam'&&actor.weapons.some(w=>twoHandedMelee(w)&&actor.heldWeaponHands?.[w.id]===2))&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)&&!tailedGoblinTrip(actor,kind)&&tongueManeuverReach(actor,kind)===undefined||(ranged||gust?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged&&!gust).blocked)return;
  if(!target.saves)return;
@@ -182,7 +194,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const bravado=!gust&&swashbucklerBravado(actor,kind);
  const map=computeMAP(actor.attacksThisTurn-(partOfDash==='slam'?1:0),weapon?.traits??[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===target.id,athleticsMapCandidates(actor,weapon));
  const item=maneuverWeaponItemModifier(weapon,kind);
- const modifier=gust?resolveSpellAttackModifier(actor,pool!.attackBonus,{onOwnTurn:g.turnOwnerId===actor.id,attribute:pool!.ability,guidance:true,effectClock:combatEffectClock(state,g),extra:monsterHunterCandidates(actor,'Monster Hunter',target.id)}).total:Math.max(...(partOfDash==='prank'&&Number.isFinite(actor.skills?.performance)?['athletics','performance'] as const:['athletics'] as const).map(skill=>resolveTargetedCombatSkillCheck(actor,skill,target,kind,[
+ const modifier=gust?resolveSpellAttackModifier(actor,pool!.attackBonus,{onOwnTurn:g.turnOwnerId===actor.id,attribute:pool!.ability,guidance:true,effectClock:combatEffectClock(state,g),extra:monsterHunterCandidates(actor,'Monster Hunter',target.id)}).total:Math.max(...(partOfDash==='sly'?['thievery'] as const:partOfDash==='prank'&&Number.isFinite(actor.skills?.performance)?['athletics','performance'] as const:['athletics'] as const).map(skill=>resolveTargetedCombatSkillCheck(actor,skill,target,kind,[
   ...recallSubjectCheckModifiers(actor,target.id),...(item?[item]:[]),...(partOfDash==='armored'?[{source:'Disarming Intercept (armor)',type:'item' as const,value:actor.armorClassBasis?.potency??0}]:[]),...(ranged?[{source:'ranged-trip',type:'circumstance' as const,value:-2}]:[]),{source:'multiple-attack-penalty',type:'untyped',value:map},
   {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(actor,stylishBonus):0},
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,'athletics')},
@@ -240,9 +252,9 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  const profile=ordinaryTripDamageProfile(actor,degree,ranged,kind==='trip'&&harderFall);
  const baseDie=kind==='trip'?profile.baseDie:0;
  const crush= data.crush as GrappleDamageChoice|undefined;
- const fixedDamage=kind==='grapple'?classFeatCrushingGrabDamage(actor,degree,crush):kind==='shove'?classFeatPunishingShoveDamage(actor,degree):0;
+ const fixedDamage=kind==='grapple'?classFeatCrushingGrabDamage(actor,degree,crush):kind==='shove'?classFeatPunishingShoveDamage(actor,degree):0,bully=brutalBullyDamage(actor,degree);
  if(typeof amount!=='number'||!Number.isInteger(amount)||typeof precision!=='number'||!Number.isInteger(precision)||
-  (baseDie?amount-precision<1||amount-precision>baseDie:amount!==fixedDamage)||
+  (baseDie?amount-precision-bully<1||amount-precision-bully>baseDie:amount!==fixedDamage+bully)||
   (profile.precisionDice?precision<profile.precisionDice||precision>profile.precisionDice*profile.precisionSides:precision!==0))throw Error('Invalid Athletics damage');
  const mapDebit=planCombatActionDebit(state,actor.id,0,1,definition.id);
  if(!mapDebit)throw Error('Invalid Athletics MAP owner');
@@ -262,6 +274,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  if(kind==='shove'&&validDegree(degree)){
   if(degree==='criticalFailure')next=settleCombatConditionGrants(next,actor.id,[{name:'Prone'}],{sourceId:actor.id,applicationId:change.id});
   else if(degree==='success'||degree==='criticalSuccess'){
+   next=markShove(next,actor.id,target.id);
    const dice=[...(isRecord(data.terrain)&&Array.isArray(data.terrain.dice)?data.terrain.dice:[])];
    const push=shoveMovement(next,actor.id,target.id,degree==='criticalSuccess'?criticalShoveFt(actor):5,g!,record?.roll??(sides=>{
     const die=dice.shift();
@@ -314,7 +327,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   const profile=ordinaryTripDamageProfile(actor,degree,ranged,kind==='trip'&&harderFall);
   const base=kind==='trip'&&profile.baseDie?roll(profile.baseDie):0;
   const precision=base?Array.from({length:profile.precisionDice},()=>roll(profile.precisionSides)).reduce((sum,n)=>sum+n,0):0;
-  const amount=base+precision+(kind==='grapple'?classFeatCrushingGrabDamage(actor,degree,crush):kind==='shove'?classFeatPunishingShoveDamage(actor,degree):0),recoveryDice:number[]=[];
+  const amount=base+precision+(kind==='grapple'?classFeatCrushingGrabDamage(actor,degree,crush):kind==='shove'?classFeatPunishingShoveDamage(actor,degree):0)+brutalBullyDamage(actor,degree),recoveryDice:number[]=[];
   const recoveryRoll=(sides:number)=>{const n=roll(sides);recoveryDice.push(n);return n;};
   const hurt=amount&&kind!=='shove'?damage(state,actor.id,target.id,amount,recoveryRoll,g!.turnOwnerId,precision,crush==='nonlethal').state:state;
   // A Shove plays its whole settlement below and records the fire there.

@@ -6,9 +6,10 @@ import type {Combatant,ConditionName,SpellcasterProfile,SpellEntry,WeaponAttack}
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {exclusiveScopedEffect,hasScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
+import {duelingParryBonus} from '../../playerRules';
 import {undoDrain} from './combatHealing';
 import {cannotAct,getConditionValue,hasCondition,reduceLiveCondition,unseenStateFor} from '../combat/conditionState';
-import {isNear} from '../combat/gridGeometry';
+import {creatureSizeRank,isNear} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {sizeEffect} from '../combat/sizeEffects';
 import {roundUseIssue,type AbilityClock} from './abilityResources';
@@ -52,13 +53,15 @@ export const PRIDE_IN_ARMS='feats:CCY6VsGjp5fdmM6K';
 export const FEED_ON_PAIN='feats:48crF8lpg78fRdhJ';
 export const INSCRIBED_BLAST='feats:2NWPxJ23ncTmqP6A';
 export const STRIX_VENGEANCE='feats:wjhhlh82MABhfxCO';
+const CLEAVE='feats:GE96a0UGPYM74qjI',SCOURING_RAGE='feats:VqVgcqmG6xmYuDbK',DUELING_RIPOSTE='feats:mf2cdCRV8uowOMOm',KNIGHTS_RETALIATION='feats:jZy91ekcS9ZqmdEH',ROCK_THE_BOAT='feats:hrmQgRygMTHlMyKL',
+ OPPORTUNE_BACKSTAB='feats:PuyvasWeofGMrhpu',SIDESTEP='feats:5d4AyZ0Y6Ht1OwIa',SHOVE_DOWN='feats:z5fUX9jeqfAViOd8',FIERY_RETORT='feats:6biVVoaqqUdQmQ37',STORM_RETRIBUTION='feats:F1DVDJRARfdb1Kjz',TOPPLING_TRANSFORMATION='feats:2hwNGs7WQnO6yv0Q',MISTY_TRANSFORMATION='feats:EOYxsteDMSSZovfV';
 export const MASK_OF_PAIN='feats:ByqxxJkJiNFtjghh';
 type Mark=Pick<SourceScopedEffect,'targetId'|'option'>;
 interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
  /** The feat that gives it, when the action has an id of its own. */
  feat?:string;
- on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'fells'|'ally-fells'|'hurts-mind'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'critted'|'escapes'|'foe-escapes'|'missed'|'blocks'|'intercepts';
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'fells'|'ally-fells'|'hurts-mind'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'critted'|'escapes'|'foe-escapes'|'missed'|'blocks'|'intercepts'|'cleaves'|'ally-hits'|'fumbled'|'sidestepped'|'shoves'|'struck'|'transforms';
  /** Only a melee Strike sets it off. */
  melee?:true;
  conditions?:readonly ConditionName[];
@@ -140,7 +143,42 @@ export function shrugOff(actor:Combatant,mark:Pick<Mark,'option'>):Combatant{
   return name==='Drained'?undoDrain(next,back,before,gained):back;
  },actor);
 }
+/** The damage type a rage's extra damage was changed to, if it was. */
+export const rageType=(a:Combatant)=>a.rageDamageType??(a.rageDamageMode==='spirit'?'spirit':a.rageDamageMode==='rotting'?'poison':undefined);
+/** Whoever put this hero on the ground. */
+export const topplers=(a:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==a.side&&!c.defeated&&!hasCondition(c,'Prone')&&a.conditions.some(k=>k.name==='Prone'&&k.sourceId===c.id)&&isNear(a,c,meleeReachFt(a)));
 const RESPONSES:readonly ConditionResponse[]=[
+ {id:CLEAVE,name:'Cleave',on:'cleaves',traits:['barbarian','rage'],squares:true,owns:classFeat(CLEAVE),requires:a=>hasCondition(a,'Raging'),
+  offer:(a,s)=>{const down=s.find(c=>c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,CLEAVE)?.targetId);return !!down&&s.some(c=>c.id!==down.id&&c.side!==a.side&&!c.defeated&&isNear(down,c,5));},
+  text:(a,m,s)=>a.name+' cut down '+named(s,m.targetId)+'. Strike another enemy beside it?'},
+ {id:SCOURING_RAGE,name:'Scouring Rage',on:'gains',conditions:['Raging'],traits:['barbarian'],free:true,owns:classFeat(SCOURING_RAGE),requires:a=>hasCondition(a,'Raging'),
+  offer:(a,s)=>!!rageType(a)&&s.some(c=>c.side!==a.side&&!c.defeated&&isNear(a,c,20)),
+  text:a=>a.name+' is raging. Deal '+a.level+' '+rageType(a)+' damage to each enemy within 20 feet (basic Fortitude)?'},
+ {id:DUELING_RIPOSTE,name:'Dueling Riposte',on:'fumbled',traits:['fighter'],squares:true,owns:classFeat(DUELING_RIPOSTE),requires:a=>duelingParryBonus(a)>0,
+  text:(a,m,s)=>named(s,m.targetId)+' critically failed a Strike against '+a.name+'. Strike or Disarm it?'},
+ {id:KNIGHTS_RETALIATION,name:"Knight's Retaliation",on:'fumbled',traits:['fighter','swashbuckler'],squares:true,owns:classFeat(KNIGHTS_RETALIATION),requires:a=>(a.skillRanks?.athletics??0)>=2,
+  offer:(a,s)=>s.some(c=>c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,KNIGHTS_RETALIATION)?.targetId&&!!c.traits?.some(t=>t.trim().toLowerCase()==='undead')),
+  text:(a,m,s)=>named(s,m.targetId)+' critically failed a Strike against '+a.name+'. Disarm, Shove or Trip it?'},
+ {id:ROCK_THE_BOAT,name:'Rock The Boat',on:'gains',conditions:['Prone'],traits:['fighter'],owns:classFeat(ROCK_THE_BOAT),
+  requires:a=>hasCondition(a,'Prone'),offer:(a,s)=>topplers(a,s).length>0,
+  text:(a,_m,s)=>topplers(a,s)[0].name+' knocked '+a.name+' down. Attempt an Athletics check to pull it down too?'},
+ {id:OPPORTUNE_BACKSTAB,name:'Opportune Backstab',on:'ally-hits',traits:['rogue'],squares:true,owns:classFeat(OPPORTUNE_BACKSTAB),
+  text:(a,m,s)=>'An ally hit '+named(s,m.targetId)+' in melee. Have '+a.name+' Strike it too?'},
+ {id:SIDESTEP,name:'Sidestep',on:'sidestepped',traits:['rogue'],squares:true,owns:classFeat(SIDESTEP),
+  offer:(a,s)=>{const foe=s.find(c=>c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,SIDESTEP)?.targetId);return !!foe&&s.some(c=>c.id!==a.id&&c.id!==foe.id&&!c.defeated&&isNear(a,c,5));},
+  text:(a,m,s)=>named(s,m.targetId)+' missed '+a.name+'. Redirect the attack to a creature beside you?'},
+ {id:FIERY_RETORT,name:'Fiery Retort',on:'struck',traits:['druid','fire'],per:'minute',owns:classFeat(FIERY_RETORT),
+  text:(a,m,s)=>named(s,m.targetId)+' hit '+a.name+'. Sear it for '+a.level+' fire damage?'},
+ {id:STORM_RETRIBUTION,name:'Storm Retribution',on:'struck',traits:['druid'],owns:classFeat(STORM_RETRIBUTION),
+  requires:(a,m)=>(!m||m.option==='criticalSuccess')&&(a.focusPointsCurrent??0)>0&&!!a.focusSpells?.some(f=>f.name==='Tempest Surge'),
+  text:(a,m,s)=>named(s,m.targetId)+' critically hit '+a.name+'. Spend a Focus Point to cast Tempest Surge on it and push it away if it fails?'},
+ {id:TOPPLING_TRANSFORMATION,name:'Toppling Transformation',on:'transforms',traits:['druid'],squares:true,owns:classFeat(TOPPLING_TRANSFORMATION),requires:(_a,m)=>!m||m.option==='larger',
+  offer:(a,s)=>s.some(c=>c.side!==a.side&&!c.defeated&&isNear(a,c,5)),
+  text:a=>a.name+' has grown. Shove or Trip an adjacent creature?'},
+ {id:MISTY_TRANSFORMATION,name:'Misty Transformation',on:'transforms',traits:['druid','primal'],per:'minute',squares:true,owns:classFeat(MISTY_TRANSFORMATION),
+  text:a=>a.name+' has transformed. Wrap yourself in a concealing mist until your next turn?'},
+ {id:SHOVE_DOWN,name:'Shove Down',on:'shoves',traits:['rogue'],free:true,owns:classFeat(SHOVE_DOWN),requires:a=>(a.skillRanks?.athletics??0)>=2,
+  text:(_a,m,s)=>'You Shoved '+named(s,m.targetId)+'. Attempt to Trip it, even out of reach?'},
  resists(EVADE_DOOM,'Evade Doom',['Doomed'],'catfolk'),
  resists(FORTIFIED_MIND,'Fortified Mind',['Fascinated','Stupefied'],'kashrishi'),
  resists(VIGOROUS_HEALTH,'Vigorous Health',['Drained'],'hobgoblin'),
@@ -341,6 +379,27 @@ export const stoppedBlow=(actor:Combatant,on:'blocks'|'intercepts',attackerId:st
  weapon&&!weapon.isRanged&&!weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&mayAnswer(actor)&&RESPONSES.some(r=>r.on===on&&r.owns(actor))?{stopped:weapon.name,stoppedFrom:attackerId}:{};
 export const markStoppedBlow=(state:readonly Combatant[],on:'blocks'|'intercepts',actorId:string,attackerId:string,weapon:string):Combatant[]=>
  state.map(c=>c.id===actorId?markOne(c,on,{targetId:attackerId,option:weapon}):c);
+/** Marks who can answer a Strike that was just rolled: the one it missed, and whoever's ally landed it. */
+export function markRolledStrike(state:Combatant[],s:{attackerId:string;targetId:string;weaponId:string;degree:string;ranged:boolean}):Combatant[]{
+ const foe=state.find(c=>c.id===s.attackerId),t=state.find(c=>c.id===s.targetId);
+ if(!foe||!t||foe.side===t.side)return state;
+ const hit=s.degree==='success'||s.degree==='criticalSuccess',fumbled=s.degree==='criticalFailure';
+ const missed=(c:Combatant)=>{const given=markOne(c,'sidestepped',{targetId:foe.id,option:s.weaponId});return fumbled&&isNear(c,foe,meleeReachFt(c))?markOne(given,'fumbled',{targetId:foe.id,option:'fumbled'}):given;};
+ if(!hit)return mayAnswer(t)?state.map(c=>c===t?missed(c):c):state;
+ return s.ranged?state:[...answerers(state.map(c=>c===t&&isNear(t,foe,5)?markOne(t,'struck',{targetId:foe.id,option:s.degree}):c),'ally-hits',c=>c.id!==foe.id&&c.side===foe.side&&sees(c,t)&&isNear(c,t,meleeReachFt(c))?{targetId:t.id,option:'hit'}:undefined)];
+}
+/** Whether felling an enemy with a melee Strike is worth recording. */
+export const ownsCleave=(a:Combatant)=>a.side==='pc'&&classFeat(CLEAVE)(a);
+/** Marks a hero whose own melee Strike just brought an enemy down. */
+export const markCleave=(before:readonly Combatant[],after:Combatant[],attackerId:string,targetId:string):Combatant[]=>
+ before.some(c=>c.id===targetId&&c.currentHp>0)&&after.some(c=>c.id===targetId&&c.currentHp<=0)?after.map(c=>c.id===attackerId?markOne(c,'cleaves',{targetId,option:'felled'}):c):after;
+/** Marks whoever a polymorph effect just transformed. */
+export const markTransformed=(before:readonly Combatant[],after:readonly Combatant[],id:string):Combatant[]=>{
+ const was=before.find(c=>c.id===id);
+ return after.map(c=>c.id===id&&was?markOne(c,'transforms',{targetId:id,option:creatureSizeRank(c.size)>creatureSizeRank(was.size)?'larger':'changed'}):c);
+};
+/** Marks whoever just Shoved a creature. */
+export const markShove=(state:Combatant[],actorId:string,targetId:string):Combatant[]=>state.map(c=>c.id===actorId?markOne(c,'shoves',{targetId,option:'shoved'}):c);
 export const markDrink=(state:readonly Combatant[],id:string):Combatant[]=>state.map(c=>c.id===id?markOne(c,'drinks',{targetId:id,option:'drink'}):c);
 /** Marks owners who can breathe in the magic this creature just used. */
 export function markMagic<S extends readonly Combatant[]>(state:S,originId:string,spellId?:string):S|Combatant[]{

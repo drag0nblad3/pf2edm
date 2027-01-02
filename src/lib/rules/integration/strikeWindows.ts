@@ -7,6 +7,7 @@ import {CROP_WARD} from './cropProtection';
 import {ATTACK_AID,ATTACK_AID_WINDOW} from './attackAid';
 import {readyAmmunition} from '../effects/compiledAmmunition';
 import {footprintCorners} from '../combat/gridGeometry';
+import {bullseyeAimed} from '../combat/levelSixClassFeats';
 import {variantIgnoresLesserCover,withActivatedDamage,strikeVariant,variantRangedWeapon} from './strikeVariants';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {CHAMPION_WINDOW,CHAMPION_REACTION_CHANGE,championDamageAdjustment,retributiveStrikeWeapons} from './championStrikeReaction';
@@ -453,7 +454,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
      return settleCheck(state,phase.input,{...plan,ac:plan.ac+Math.max(0,2-plan.circumstanceAC!)},geometry,random);
    }
    const weapon=variantRangedWeapon(phase.input.instance.actionId,plan.attacker.weapons.find(w=>w.id===plan.weaponId)!);
-   const options={ranged:weapon.isRanged,activityOffGuard:phase.input.activity?.offGuard===true,ignoreLesserCover:variantIgnoresLesserCover(phase.input.instance.actionId),ignoreLesserCoverActorId:phase.input.activity?.ignoreLesserCoverActorId,extraCircumstanceAC:Math.max(plan.l4AcBonus??0,plan.deflectProjectile?DEFLECT_PROJECTILE_AC:plan.fanBlock||plan.flashyDodge?2:plan.dodge?nimbleDodgeBonus(plan.target):0),movementReaction:phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true,extraModifiers:[...classFeatMovementReactionDefense(plan.target,phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true),...blessedSwiftnessReactionDefense(plan.target,plan.attacker,state,phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true,geometry.encounter,geometry.tileMap)]};
+   const options={ranged:weapon.isRanged,activityOffGuard:phase.input.activity?.offGuard===true,ignoreLesserCover:variantIgnoresLesserCover(phase.input.instance.actionId),reducesCover:bullseyeAimed(plan.attacker,weapon),ignoreLesserCoverActorId:phase.input.activity?.ignoreLesserCoverActorId,extraCircumstanceAC:Math.max(plan.l4AcBonus??0,plan.deflectProjectile?DEFLECT_PROJECTILE_AC:plan.fanBlock||plan.flashyDodge?2:plan.dodge?nimbleDodgeBonus(plan.target):0),movementReaction:phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true,extraModifiers:[...classFeatMovementReactionDefense(plan.target,phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true),...blessedSwiftnessReactionDefense(plan.target,plan.attacker,state,phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true,geometry.encounter,geometry.tileMap)]};
    const before=getEffectiveAC(plan.target,plan.attacker,[...state],geometry.tileMap,options).ac;
    const after=getEffectiveAC(t,plan.attacker,[...state],geometry.tileMap,options).ac;
    return settleCheck(state,phase.input,{...plan,ac:plan.ac+(accepted?after-before:0)},geometry,random);

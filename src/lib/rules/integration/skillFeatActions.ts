@@ -35,7 +35,7 @@ import {rollSkillDie,skillFortune,spendCheckMisfortune} from '../combat/attackMi
 
 /** What an action of the shared table (l4ClassFeatActions.ts) hands over to run. */
 interface Run {
- readonly state:readonly Combatant[];readonly actor:Combatant;readonly target?:Combatant;readonly g:StrikeGeometry;readonly mode?:string;
+ readonly state:readonly Combatant[];readonly actor:Combatant;readonly target?:Combatant;readonly g:StrikeGeometry;readonly mode?:string;readonly lastStrike?:Combatant['lastActionStrike'];
  readonly roll:(sides:number)=>number;
  ask(key:string,options:readonly {key:string;label:string;value:string}[]):string;
  note(row:{detail:string;degree?:DegreeOfSuccess;targetId?:string}):void;

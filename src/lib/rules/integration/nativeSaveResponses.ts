@@ -30,6 +30,8 @@ import {isMagicalSaveEffect,ancestryLuckOptions,ancestryMagicSaveReactions,apply
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 import {bloodRisingChoices,settleBloodRising} from './sorcererBloodMagic';
 import {formationTraining} from '../../ancestryCombatPassives';
+import {hasCondition} from '../combat/conditionState';
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {isNear} from '../combat/gridGeometry';
 import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
@@ -44,6 +46,7 @@ const rootMagicKind=(c:SaveResponseContext)=>c.spell===true?'spell' as const:c.s
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
 export interface SaveResponseReceipt {
  heroPointSpent:boolean;
+ resounding?:true;
  spellRetaliationDegree?:'success'|'criticalSuccess';
  captureMagicDegree?:'success'|'criticalSuccess';
  rootMagicSpent?:true;
@@ -124,7 +127,9 @@ interface SavePreparation {id:string;name:string;text:string;traits:readonly str
  /** Costs no reaction. */
  free?:true;
  /** Once a day, or once in this many seconds. A feat that spends another feat's use names it. */
- per:'day'|number;spends?:string;
+ per?:'day'|number;spends?:string;
+ /** A class feat, and the one save it helps. */
+ classFeat?:true;save?:SaveKey;
  /** The reaction of an item in its place (reactionItems.ts). */
  item?:true;
  /** Attempts to counteract the spell that targets its owner. */
@@ -144,6 +149,8 @@ export const SAVE_PREPARATIONS:readonly SavePreparation[]=[
  {id:'feats:j0mlvJcuYGFuMG2S',name:"Ally's Shelter",text:'use an adjacent ally’s modifier for this save (once per day)',traits:['fortune','kobold'],per:'day',borrows:true},
  {id:'feats:s1swBWSqtfrXTJHK',name:'Guided by the Stars',text:'roll twice and keep the better (free, once per day)',traits:['fortune','lizardfolk'],free:true,per:'day',twice:true},
  {id:'actions:7pdG8l9POMK76Lf2',name:'Warding Sign',text:'+2 to this save, or +3 against a curse (once per minute)',traits:['concentrate'],per:60,magical:true,curse:3,bonus:{type:'circumstance',value:2}},
+ // The 10-foot Stride after a success is not played.
+ {id:'feats:F6ZAceuDpiM9bUiF',classFeat:true,name:'Nimble Roll',text:'+2 to this Reflex save (Nimble Dodge)',traits:['rogue'],save:'reflex',bonus:{type:'circumstance',value:2}},
 ];
 const PREPARED='reaction:save-prepared:';
 export const savePreparation=(actionId:string)=>SAVE_PREPARATIONS.find(p=>PREPARED+p.id===actionId);
@@ -151,12 +158,13 @@ export const savePreparation=(actionId:string)=>SAVE_PREPARATIONS.find(p=>PREPAR
 const shelterers=(a:Combatant,save:SaveKey,around:readonly Combatant[])=>around.filter(o=>o.id!==a.id&&o.side===a.side&&!o.defeated&&o.currentHp>0&&Number.isFinite(o.saves?.[save])&&isNear(a,o,5));
 /** `around` is missing where only the possibility matters. */
 const preparations=(a:Combatant,c:SaveResponseContext,around?:readonly Combatant[])=>a.side!=='pc'||a.masterCombatantId||a.defeated?[]:SAVE_PREPARATIONS.filter(p=>
- (!p.borrows||!around||shelterers(a,c.save,around).length>0)&&(!p.against||c.traits.some(t=>t.trim().toLowerCase()===p.against))&&(!p.magical||isMagicalSaveEffect(c.traits,c.magical===true||c.spell===true))&&(!p.counteracts||c.spell===true&&c.targeted===true)&&(p.item?ownsReactionItem(a,p.id):ownsPublishedFeat(a,p.id,['Ancestry','Feature']))&&
+ (!p.borrows||!around||shelterers(a,c.save,around).length>0)&&(!p.against||c.traits.some(t=>t.trim().toLowerCase()===p.against))&&(!p.magical||isMagicalSaveEffect(c.traits,c.magical===true||c.spell===true))&&(!p.counteracts||c.spell===true&&c.targeted===true)&&(p.item?ownsReactionItem(a,p.id):ownsPublishedFeat(a,p.id,p.classFeat?['Class','Archetype']:['Ancestry','Feature']))&&(!p.save||p.save===c.save)&&(!p.classFeat||!hasCondition(a,'Encumbered'))&&
  (p.free?!cannotAct(a):combatReactionEligible(a,{id:p.id,traits:[...p.traits],reaction:true}))&&canConcentrateWhileRaging(a,p.traits,p.id)&&
- (p.per==='day'?!a.daily?.classFeatureDailyUses?.includes(p.id):c.nowSeconds!==undefined&&absoluteActionReady(a.daily,p.spends??p.id,c.nowSeconds,p.per)));
+ (!p.per||(p.per==='day'?!a.daily?.classFeatureDailyUses?.includes(p.id):c.nowSeconds!==undefined&&absoluteActionReady(a.daily,p.spends??p.id,c.nowSeconds,p.per))));
 /** The price of a preparation. What it leaves behind comes after the save, so it cannot weigh on that save. */
 function payPreparation(a:Combatant,p:SavePreparation,c:SaveResponseContext):Combatant{
  const paid=p.free?a:spendCombatReaction(a,{id:p.id,traits:[...p.traits],reaction:true}),key=p.spends??p.id;
+ if(!p.per)return paid;
  const used={...paid,daily:p.per==='day'?{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],p.id]}:spendAbsoluteAction(paid.daily,key,c.nowSeconds!,p.per)};
  return used;
 }
@@ -265,10 +273,21 @@ export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
 /** One native pre-check reaction window and one mutually exclusive fortune
  * window. The original save owner still computes modifiers, degree changes,
  * incapacitation and outcome; this adapter owns only choices and expenditure. */
+/** Resounding Bravery (fighter 8): a critical success on a Will save against a foe's ability. */
+const RESOUNDING_BRAVERY='feats:dTO1ShJovbzrKUY4';
+const resounds=(a:Combatant,c:SaveResponseContext,around:readonly Combatant[])=>c.save==='will'&&ownsPublishedFeat(a,RESOUNDING_BRAVERY,['Class','Archetype'])&&
+ around.some(o=>o.id===c.originId&&o.side!==a.side);
+function feelResounding(a:Combatant,c:SaveResponseContext):Combatant{
+ const twice=c.traits.some(t=>t.trim().toLowerCase()==='fear')?2:1,applicationId=RESOUNDING_BRAVERY+':'+a.id;
+ const fresh={...a,conditions:a.conditions.filter(k=>k.applicationId!==applicationId)};
+ const bold=applyCombatConditionGrants(fresh,[{name:'Resounding Bravery',value:twice,sourceId:a.id,applicationId,durationRounds:10,expiresOnId:a.id,expiresAt:'start',checkModifiers:[{kind:'check',selector:'save',type:'status',value:twice}]}]);
+ return grantCombatTemporaryHp(bold,Math.floor(a.level/2)*twice,RESOUNDING_BRAVERY,undefined,{name:'Resounding Bravery'});
+}
 export function resolveNativeSaveResponses<C extends Check>(target:Combatant,context:SaveResponseContext,
  resolve:(actor:Combatant,natural:number,extra:readonly NumericModifier[])=>C,roll:DieRoller,
  windows:ReturnType<typeof createDamageWindows>|undefined,enabled:boolean,around:readonly Combatant[]=[],tileMap?:ReadonlyMap<string,GridTile>):C&SaveResponseReceipt{
  let result=settleResponses(target,context,resolve,roll,windows,enabled,around,tileMap);
+ if(result.degree==='criticalSuccess'&&resounds(target,context,around))result={...result,resounding:true};
  if(enabled&&windows&&context.spell===true&&(result.degree==='success'||result.degree==='criticalSuccess')&&
   spellRetaliationReady(target,around.find(a=>a.id===context.originId))&&windows.chooseSaveFreeAction(target,result,SPELL_RETALIATION))
   result={...result,spellRetaliationDegree:result.degree};
@@ -421,7 +440,7 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
 }
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
- return {...charmed,...(receipt.spellRetaliationDegree?{spellRetaliationDegree:receipt.spellRetaliationDegree}:{}),...(receipt.captureMagicDegree?{captureMagicDegree:receipt.captureMagicDegree}:{}),...(receipt.savePrepared?{savePrepared:receipt.savePrepared}:{}),...(receipt.saveAid?{saveAid:{...receipt.saveAid}}:{}),...(receipt.saveAnswer?{saveAnswer:{...receipt.saveAnswer},saveAnswerDegree:receipt.degree!}:{}),...(receipt.counteractNatural?{counteractNatural:receipt.counteractNatural}:{}),...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.recognizeSpellQuick?{recognizeSpellQuick:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...charmed,...(receipt.resounding?{resounding:true}:{}),...(receipt.spellRetaliationDegree?{spellRetaliationDegree:receipt.spellRetaliationDegree}:{}),...(receipt.captureMagicDegree?{captureMagicDegree:receipt.captureMagicDegree}:{}),...(receipt.savePrepared?{savePrepared:receipt.savePrepared}:{}),...(receipt.saveAid?{saveAid:{...receipt.saveAid}}:{}),...(receipt.saveAnswer?{saveAnswer:{...receipt.saveAnswer},saveAnswerDegree:receipt.degree!}:{}),...(receipt.counteractNatural?{counteractNatural:receipt.counteractNatural}:{}),...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.recognizeSpellQuick?{recognizeSpellQuick:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction,...(receipt.ancestrySaveReaction==='Unwavering Resilience'&&receipt.degree==='criticalSuccess'?{ancestrySaveTempHp:true}:{}),...(receipt.ancestrySaveReaction==='Orc Superstition'&&receipt.degree==='criticalSuccess'?{spellSurvivor:true}:{})}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -430,7 +449,7 @@ export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSu
  * from the authoritative actor and separately replays the recorded dice. */
 export function applyNativeSaveResponses(state:readonly Combatant[],targetId:string,context:SaveResponseContext,
  data:Readonly<Record<string,Json>>,enabled:boolean):readonly Combatant[]{
- const {saveAnswer:answer,saveAnswerDegree,counteractNatural:_natural,spellRetaliationDegree,captureMagicDegree,...rest}=data;
+ const {saveAnswer:answer,saveAnswerDegree,counteractNatural:_natural,spellRetaliationDegree,captureMagicDegree,resounding,...rest}=data;
  if(spellRetaliationDegree!==undefined){
   const target=state.find(a=>a.id===targetId);
   if(!enabled||context.spell!==true||!target||!spellRetaliationReady(target,state.find(a=>a.id===context.originId))||
@@ -443,6 +462,11 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
   const target=settled.find(a=>a.id===targetId),origin=settled.find(a=>a.id===context.originId);
   if(!enabled||!context.spell||!(context.harmful||context.inflicts?.length)||!target||!origin||!captureMagicAmplificationReady(target,origin)||!['success','criticalSuccess'].includes(String(captureMagicDegree))||data.degree!==undefined&&data.degree!==captureMagicDegree)throw Error('Invalid Capture Magic receipt');
   settled=settled.map(a=>a.id===targetId?amplifyCapturedMagic(a,origin,context.turnOwnerId):a);
+ }
+ if(resounding!==undefined){
+  const target=settled.find(a=>a.id===targetId);
+  if(resounding!==true||!target||!resounds(target,context,settled)||data.degree!==undefined&&data.degree!=='criticalSuccess')throw Error('Invalid Resounding Bravery receipt');
+  settled=settled.map(a=>a.id===targetId?feelResounding(a,context):a);
  }
  if(answer===undefined)return settled;
  const degree=degrees.find(d=>d===saveAnswerDegree);
