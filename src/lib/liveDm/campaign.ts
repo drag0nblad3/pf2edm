@@ -9,7 +9,7 @@ import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
 import {compileEncounterSpec} from '../campaigns/apFramework/compiler';
 import {listAdventurePathModules} from '../campaigns/apFramework/registry';
 import {createCampaignState} from '../../data/campaigns/factory';
-import {enemyCreatureSize,hasSupportedCombatAction,lookupCreature} from '../bestiary';
+import {foeBody,hasSupportedCombatAction,lookupCreature} from '../bestiary';
 import {placeFoes} from '../rules/combat/spawnPlacement';
 import {LIVE_CAMPAIGN_PORTRAITS} from './portraitCatalog';
 import {BATTLEMAP_INDEX,type BattlemapIndexEntry} from '../../data/battlemapIndexMetadata';
@@ -563,7 +563,7 @@ export function buildCampaignFight(c:LiveCampaign,sceneId:string,id:string,foes:
   // A saved fight may name a map that has since been removed.
   const map=maps.get([mapId,scene.map].find(id=>id&&usable(id))??mapForPlace(scene.place,scene.tags??[],usable)!)!,seen:Record<string,number>={};
   const source=(f:FoePick)=>f.compendiumId?{id:f.compendiumId,name:f.creatureName??'Foe'}:{id:scene.foes![f.kind].creature,name:scene.foes![f.kind].name};
-  const spots=placeFoes(foes.map(f=>{const c=lookupCreature(source(f).id);return {size:c&&enemyCreatureSize({compendiumId:c.id,traits:c.traits}),swims:c?.traits.some(t=>['aquatic','amphibious','water'].includes(t.toLowerCase()))};}),map);
+  const spots=placeFoes(foes.map(f=>{const c=lookupCreature(source(f).id);return c?foeBody({compendiumId:c.id,traits:c.traits}):{};}),map);
   return compileEncounterSpec({
     id,isAmbush:scene.isAmbush===true,hasSpectators:scene.hasSpectators===true,title:scene.title,subtitle:reason,description:reason,intendedPartyLevel:level,gridWidth:map.gridWidth,gridHeight:map.gridHeight,ambientLight:map.ambientLight,
     terrainTiles:map.terrainTiles,pcSpawns:map.pcSpawns,lightSources:map.lightSources,darknessZones:map.darknessZones,backgroundMapUrl:map.backgroundMapUrl,naturalRegion:map.naturalRegion,

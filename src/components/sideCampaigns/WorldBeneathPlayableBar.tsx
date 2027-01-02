@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import delveRaw from '../../data/campaigns/the-world-beneath/delve-logistics-ripples-deduction.plan.json';
 import topologyRaw from '../../data/campaigns/the-world-beneath/topology.plan.json';
-import { useBattleMapImageSrc } from '../../data/sideCampaignExpansionArtAtlas';
 import {
   clearSideCampaignSlot,
   getActiveSideSlot,
@@ -91,7 +90,7 @@ export const WorldBeneathPlayableBar: React.FC<WorldBeneathPlayableBarProps> = (
     () => resolveWorldBeneathBattleMap(pendingLaunch?.regionId ?? selectedRegionId),
     [pendingLaunch?.regionId, selectedRegionId],
   );
-  const targetMapSrc = useBattleMapImageSrc(targetMap);
+  const targetMapSrc = targetMap.src;
 
   useEffect(() => {
     onSyncLiveState({
@@ -127,7 +126,6 @@ export const WorldBeneathPlayableBar: React.FC<WorldBeneathPlayableBarProps> = (
       regionId: req.regionId,
       intendedLevel: req.intendedLevel,
       nominalXp: req.rewardXp,
-      resolvedMapImageUrl: targetMapSrc,
     });
     onConsumePendingLaunch();
     void hydrateSideCampaignEncounterSprites(compiled.encounter, 'world-beneath', {

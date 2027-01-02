@@ -28,10 +28,10 @@ const kinds: readonly (readonly [MapWallKind, readonly string[]])[] = [
   ]],
   [{ material: 'iron' }, [
     'Orbital Ley-Conduit Bulkhead', 'Golden Azlanti Harmonium Wall', 'Starlight Organ Colonnade', 'Silver Geometry Colonnade', 'Sub-Cathedral Crystal Bulkhead', 'Submerged Azlanti Bulkhead Wall',
-    'Iron-Reinforced Rail Depot Wall', 'Geometric Brass Boundary Wall', 'Abyssal Pressure-Dome Bulkhead', 'Gilded Brass Auction Hall Wall', 'Pressurized Steam Boiler', 'Venting Steam Furnace', 'Iron Vault Wall',
+    'Iron-Reinforced Rail Depot Wall', 'Geometric Brass Boundary Wall', 'Abyssal Pressure-Dome Bulkhead', 'Gilded Brass Auction Hall Wall', 'Pressurized Steam Boiler', 'Gatehouse Gate', 'Carapace hull wall', 'Venting Steam Furnace', 'Iron Vault Wall',
   ]],
   [{ material: 'iron', heightFt: 10, bars: true }, ['Wrought-Iron Estate Fence', 'East chute grate', 'Staple iron bars']],
-  [{ material: 'iron', heightFt: 5 }, ['Office Mezzanine Rail']],
+  [{ material: 'iron', heightFt: 5 }, ['Office Mezzanine Rail', 'Fallen bronze bell', 'Sunken bronze bell']],
   [{ material: 'wood' }, [
     'Staple timber wall', 'Transfer House Timber Wall', 'Timber Crane Housing', 'Interior Timber Partition', 'Timber & Plaster Partition', 'Southern Lockup Partition', 'Foyer Arch Partition', 'Bonded Customs Shed Wall',
     'Dense pine thicket', 'Ancient Shudderwood pines', 'Allied galley mainmast', 'Undead galley mainmast',
@@ -54,7 +54,7 @@ const kinds: readonly (readonly [MapWallKind, readonly string[]])[] = [
     'Ruined east abbey wall', 'Ruined north abbey wall', 'Ruined west abbey wall',
   ]],
   [{ material: 'stone' }, [
-    'Staple stone wall', 'Staple column', 'Staple mausoleum wall', 'Hieroglyphic Sandstone Crypt Wall', 'Gilded Pharaonic Sanctum Wall', 'Sandstone Colonnade Perimeter Wall', 'Hieroglyphic Spire Enclosure Wall', 'Buried Sky-Observatory Dome Wall', 'Nexus Antechamber Colonnade',
+    'Staple stone wall', 'Cathedral wall', 'Staple column', 'Staple mausoleum wall', 'Hieroglyphic Sandstone Crypt Wall', 'Gilded Pharaonic Sanctum Wall', 'Sandstone Colonnade Perimeter Wall', 'Hieroglyphic Spire Enclosure Wall', 'Buried Sky-Observatory Dome Wall', 'Nexus Antechamber Colonnade',
     'Starstone Cathedral Outer Ring', 'Vaulted Customs Masonry Wall', 'Vaulted Fortress Cistern Wall', 'Veiled Sanctum Obsidian Ring', 'Prismatic Sub-Cathedral Wall', 'Starstone Ring Ward Wall',
     'Copper Pressure-Pipe Masonry Wall', 'Embassy Row Parapet & Vault Bulkhead', 'Vault Stone Wall', 'Ascendant Court Temple Facade', 'Foundry Stone Wall', 'Brick Warehouse', 'Drowned Abyssal Dome Wall',
     'Slate-Roofed Tenement', 'Carved Alghollthu Sanctum Wall', 'Sub-Absalom Foundation Masonry', 'Grand Reliquary Retaining Wall', 'Chelish Rowhouse', 'Shuttered Tenement', 'Cellar Masonry Wall', 'Reinforced Vault Stone Wall',

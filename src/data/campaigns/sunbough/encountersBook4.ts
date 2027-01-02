@@ -1,4 +1,5 @@
 import { acceptSurrender, calmFoes } from './fightObjectives';
+import { onPaintedGround } from './terrain';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK4_MAPS } from './maps';
 
@@ -25,16 +26,16 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.welcomeGift.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.welcomeGift.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.welcomeGift.id, [
       { x: 9, y: 8, terrain: 'difficult', label: 'Central circular dining table' },
       { x: 15, y: 7, terrain: 'difficult', label: 'Double timber dormitory doors' },
       { x: 15, y: 9, terrain: 'difficult', label: 'Carved entryway threshold' },
-    ],
+    ]),
     pcSpawns: [
       { x: 7, y: 6 },
       { x: 11, y: 6 },
       { x: 7, y: 10 },
-      { x: 11, y: 10 },
+      { x: 11, y: 9 },
     ],
     creatures: [
       {
@@ -56,7 +57,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:0QsSJ1LbSRrmRgHL',
         name: 'Sun-Touched Martyr (Warrior)',
         spawnX: 17,
-        spawnY: 9,
+        spawnY: 8,
       },
     ],
     lootDrops: [
@@ -81,11 +82,11 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.welcomeGift.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.welcomeGift.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.welcomeGift.id, [
       { x: 9, y: 8, terrain: 'difficult', label: 'Chalk-ringed courtyard spar circle' },
       { x: 16, y: 4, terrain: 'difficult', label: 'Palm-shaded spectator bench' },
       { x: 16, y: 12, terrain: 'difficult', label: 'Guard wager stand' },
-    ],
+    ]),
     pcSpawns: [
       { x: 6, y: 7 },
       { x: 6, y: 8 },
@@ -127,7 +128,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:OjqCx6nMwDuVLoqA',
         name: 'Jackal Guard of Mzali',
         spawnX: 16,
-        spawnY: 9,
+        spawnY: 8,
       },
       {
         id: 'b4-workana-exhibition-3',
@@ -140,7 +141,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         id: 'b4-workana-exhibition-4',
         compendiumId: 'strength-of-thousands-bestiary:OjqCx6nMwDuVLoqA',
         name: 'Jackal Guard of Mzali',
-        spawnX: 14,
+        spawnX: 13,
         spawnY: 6,
       },
     ],
@@ -168,30 +169,30 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseGround.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseGround.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseGround.id, [
       { x: 5, y: 7, terrain: 'difficult', label: 'West sandstone pew aisle' },
       { x: 12, y: 7, terrain: 'difficult', label: 'East sandstone pew aisle' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 7, y: 10 },
+      { x: 7, y: 9 },
       { x: 8, y: 10 },
       { x: 9, y: 10 },
-      { x: 10, y: 10 },
+      { x: 10, y: 9 },
     ],
     creatures: [
       {
         id: 'b4-grave-karina-1',
         compendiumId: 'strength-of-thousands-bestiary:rJQx7C5BGqslgr4x',
         name: 'Grave Karina Stalker',
-        spawnX: 6,
+        spawnX: 7,
         spawnY: 5,
       },
       {
         id: 'b4-grave-karina-2',
         compendiumId: 'strength-of-thousands-bestiary:rJQx7C5BGqslgr4x',
         name: 'Grave Karina Stalker',
-        spawnX: 3,
-        spawnY: 5,
+        spawnX: 4,
+        spawnY: 4,
       },
       {
         id: 'b4-grave-karina-3',
@@ -204,7 +205,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         id: 'b4-grave-karina-4',
         compendiumId: 'strength-of-thousands-bestiary:rJQx7C5BGqslgr4x',
         name: 'Grave Karina Stalker',
-        spawnX: 2,
+        spawnX: 1,
         spawnY: 8,
       },
     ],
@@ -237,11 +238,11 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseLevel1.id, [
       { x: 14, y: 15, terrain: 'difficult', label: 'Sunburst Mosaic Plinth' },
       { x: 10, y: 15, terrain: 'difficult', label: 'Elder Sun Statue Alcove (West)' },
       { x: 19, y: 15, terrain: 'difficult', label: 'Elder Sun Statue Alcove (East)' },
-    ],
+    ]),
     pcSpawns: [
       { x: 12, y: 10 },
       { x: 14, y: 10 },
@@ -253,7 +254,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         id: 'b4-iron-warden-1',
         compendiumId: 'pathfinder-bestiary:t4bHhZBBDUyVzEmf',
         name: 'Iron Warden of the First Ray',
-        spawnX: 11,
+        spawnX: 10,
         spawnY: 15,
       },
       {
@@ -307,12 +308,12 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseLevel1.id, [
       { x: 5, y: 13, terrain: 'difficult', label: 'Bioluminescent reed planter (North)' },
       { x: 5, y: 17, terrain: 'difficult', label: 'Bioluminescent reed planter (South)' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 8, y: 14 },
+      { x: 7, y: 14 },
       { x: 8, y: 15 },
       { x: 9, y: 14 },
       { x: 9, y: 15 },
@@ -333,28 +334,28 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:XqifZ5APrSc8PqhP',
         name: 'Gambula of the Reeds',
         spawnX: 3,
-        spawnY: 15,
+        spawnY: 14,
       },
       {
         id: 'b4-gambula-leader-2',
         compendiumId: 'strength-of-thousands-bestiary:U6EEfdbaodpYZfU6',
         name: 'Reed-Snapper Reaver',
         spawnX: 1,
-        spawnY: 15,
+        spawnY: 14,
       },
       {
         id: 'b4-gambula-leader-3',
         compendiumId: 'strength-of-thousands-bestiary:U6EEfdbaodpYZfU6',
         name: 'Reed-Snapper Reaver',
         spawnX: 3,
-        spawnY: 13,
+        spawnY: 12,
       },
       {
         id: 'b4-gambula-leader-4',
         compendiumId: 'strength-of-thousands-bestiary:U6EEfdbaodpYZfU6',
         name: 'Reed-Snapper Reaver',
         spawnX: 3,
-        spawnY: 17,
+        spawnY: 16,
       },
     ],
     lootDrops: [
@@ -380,15 +381,15 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseLevel1.id, [
       { x: 12, y: 5, terrain: 'difficult', label: 'Toppled copper cauldron & prep bench' },
       { x: 17, y: 5, terrain: 'difficult', label: 'Shattered spice jars' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 12, y: 8 },
-      { x: 14, y: 8 },
-      { x: 16, y: 8 },
-      { x: 17, y: 8 },
+      { x: 11, y: 7 },
+      { x: 12, y: 7 },
+      { x: 17, y: 7 },
+      { x: 18, y: 7 },
     ],
     creatures: [
       {
@@ -442,10 +443,10 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseLevel1.id, [
       { x: 22, y: 15, terrain: 'difficult', label: 'Luminous purification basin' },
       { x: 24, y: 15, terrain: 'difficult', label: 'Stepped marble pool rim' },
-    ],
+    ]),
     pcSpawns: [
       { x: 19, y: 14 },
       { x: 19, y: 15 },
@@ -490,15 +491,15 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseLevel1.id, [
       { x: 10, y: 23, terrain: 'difficult', label: 'Collapsed lakeside stonework' },
       { x: 19, y: 25, terrain: 'difficult', label: 'Shattered marble pillars' },
       { x: 8, y: 25, terrain: 'difficult', label: 'Subterranean shoreline sand' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 13, y: 21 },
+      { x: 14, y: 21 },
       { x: 15, y: 21 },
-      { x: 13, y: 22 },
+      { x: 14, y: 22 },
       { x: 15, y: 22 },
     ],
     objectives: [
@@ -516,8 +517,8 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         id: 'b4-sir-umanda',
         name: 'Sir Umanda, Oath-Bound Graveknight Champion',
         compendiumId: 'pathfinder-monster-core-2:qStWCL0wtOuQlqVy',
-        spawnX: 15,
-        spawnY: 26,
+        spawnX: 20,
+        spawnY: 25,
       },
     ],
     lootDrops: [
@@ -542,16 +543,16 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseLevel1.id, [
       { x: 14, y: 33, terrain: 'difficult', label: 'Central bridge over eclipse canal' },
       { x: 11, y: 33, terrain: 'difficult', label: 'Shallow lunar-lit canal channel' },
       { x: 18, y: 33, terrain: 'difficult', label: 'Shallow solar-lit canal channel' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 13, y: 29 },
-      { x: 15, y: 29 },
-      { x: 13, y: 30 },
-      { x: 15, y: 30 },
+      { x: 19, y: 28 },
+      { x: 20, y: 28 },
+      { x: 21, y: 28 },
+      { x: 22, y: 28 },
     ],
     creatures: [
       {
@@ -559,7 +560,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-bestiary-3:d5UfBtz09fOXKSmr',
         name: 'Trapped Eclipse Aspect of Dajerma',
         template: 'elite',
-        spawnX: 15,
+        spawnX: 20,
         spawnY: 35,
       },
     ],
@@ -585,15 +586,15 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseLevel2.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel2.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseLevel2.id, [
       { x: 12, y: 12, terrain: 'difficult', label: 'Carved basalt pillar' },
       { x: 17, y: 12, terrain: 'difficult', label: 'Carved basalt pillar' },
       { x: 14, y: 14, terrain: 'difficult', label: 'Fallen offering brazier' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 13, y: 7 },
+      { x: 14, y: 7 },
       { x: 15, y: 7 },
-      { x: 13, y: 8 },
+      { x: 14, y: 8 },
       { x: 15, y: 8 },
     ],
     creatures: [
@@ -602,14 +603,14 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:5tqXmxNn2WgtZgV4',
         name: 'Choir of Unquiet Temple Souls',
         spawnX: 10,
-        spawnY: 13,
+        spawnY: 12,
       },
       {
         id: 'b4-soul-swarm-2',
         compendiumId: 'strength-of-thousands-bestiary:5tqXmxNn2WgtZgV4',
         name: 'Chorus of Forgotten Acolytes',
-        spawnX: 19,
-        spawnY: 13,
+        spawnX: 16,
+        spawnY: 12,
       },
     ],
     lootDrops: [
@@ -668,10 +669,10 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseLevel2.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel2.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseLevel2.id, [
       { x: 3, y: 10, terrain: 'difficult', label: 'Stacked temple supply crates' },
       { x: 3, y: 14, terrain: 'difficult', label: 'Toppled reliquary jars' },
-    ],
+    ]),
     pcSpawns: [
       { x: 8, y: 12 },
       { x: 8, y: 13 },
@@ -743,10 +744,10 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseLevel2.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel2.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseLevel2.id, [
       { x: 25, y: 10, terrain: 'difficult', label: 'Waterlogged scroll shelves' },
       { x: 25, y: 14, terrain: 'difficult', label: 'Flooded reading barrels' },
-    ],
+    ]),
     pcSpawns: [
       { x: 20, y: 12 },
       { x: 20, y: 13 },
@@ -798,12 +799,12 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.eclipseLevel2.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel2.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.eclipseLevel2.id, [
       { x: 12, y: 25, terrain: 'difficult', label: 'Slick stepping stones across current' },
       { x: 17, y: 25, terrain: 'difficult', label: 'Cracked stone arch bridge' },
       { x: 8, y: 25, terrain: 'difficult', label: 'Deep turquoise river rapids' },
       { x: 22, y: 24, terrain: 'difficult', label: 'Deep turquoise river rapids' },
-    ],
+    ]),
     pcSpawns: [
       { x: 13, y: 21 },
       { x: 15, y: 21 },
@@ -815,14 +816,14 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         id: 'b4-azure-worm-alpha',
         name: 'Cavern Azure Worm (Matriarch)',
         compendiumId: 'pathfinder-monster-core:v7LH85fl189pXMsR',
-        spawnX: 8,
+        spawnX: 7,
         spawnY: 25,
       },
       {
         id: 'b4-azure-worm-beta',
         name: 'Cavern Azure Worm (Mate)',
         compendiumId: 'pathfinder-monster-core:v7LH85fl189pXMsR',
-        spawnX: 21,
+        spawnX: 17,
         spawnY: 24,
       },
     ],
@@ -850,12 +851,12 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.junglePillars.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.junglePillars.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.junglePillars.id, [
       { x: 6, y: 8, terrain: 'difficult', label: 'Weathered carved stone pillar' },
       { x: 18, y: 8, terrain: 'difficult', label: 'Weathered carved stone pillar' },
       { x: 14, y: 17, terrain: 'difficult', label: 'Toppled broken column rubble' },
       { x: 6, y: 24, terrain: 'difficult', label: 'Mossy pillar plinth' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 28 },
       { x: 12, y: 28 },
@@ -882,7 +883,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         name: 'Canopy Stalker',
         compendiumId: 'pathfinder-monster-core-2:LwpPOXWeDY2KkL9l',
         spawnX: 17,
-        spawnY: 15,
+        spawnY: 14,
       },
     ],
     lootDrops: [
@@ -913,12 +914,12 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.jungleOvergrowth.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.jungleOvergrowth.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.jungleOvergrowth.id, [
       { x: 6, y: 14, terrain: 'difficult', label: 'Giant fan-palm canopy trunk' },
       { x: 18, y: 24, terrain: 'difficult', label: 'Hollowed dead ironwood snag' },
       { x: 17, y: 16, terrain: 'difficult', label: 'Crimson vine thicket' },
       { x: 6, y: 24, terrain: 'difficult', label: 'Crimson vine thicket' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 29 },
       { x: 12, y: 29 },
@@ -963,11 +964,11 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.junglePillars.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.junglePillars.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.junglePillars.id, [
       { x: 10, y: 12, terrain: 'difficult', label: 'Gilded boundary marker stone' },
       { x: 14, y: 12, terrain: 'difficult', label: 'Gilded boundary marker stone' },
       { x: 12, y: 19, terrain: 'difficult', label: 'Overgrown golden vine arch' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 27 },
       { x: 12, y: 27 },
@@ -987,7 +988,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:3vLu5145ORD6vcCJ',
         name: 'Gold Defender Sentinel',
         spawnX: 16,
-        spawnY: 13,
+        spawnY: 12,
       },
       {
         id: 'b4-gold-defender-3',
@@ -1000,7 +1001,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         id: 'b4-gold-defender-4',
         compendiumId: 'strength-of-thousands-bestiary:3vLu5145ORD6vcCJ',
         name: 'Gold Defender Sentinel',
-        spawnX: 15,
+        spawnX: 14,
         spawnY: 18,
       },
     ],
@@ -1026,10 +1027,10 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.jungleOvergrowth.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.jungleOvergrowth.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.jungleOvergrowth.id, [
       { x: 11, y: 15, terrain: 'difficult', label: 'Cooling golden slag trench' },
       { x: 13, y: 15, terrain: 'difficult', label: 'Cooling golden slag trench' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 27 },
       { x: 12, y: 27 },
@@ -1083,11 +1084,11 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.siegeVanguard.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.siegeVanguard.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.siegeVanguard.id, [
       { x: 12, y: 16, terrain: 'difficult', label: 'Ancient banyan root-net barricade' },
       { x: 7, y: 18, terrain: 'difficult', label: 'Sun-bleached flanking boulder' },
       { x: 17, y: 18, terrain: 'difficult', label: 'Sun-bleached flanking boulder' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 26 },
       { x: 12, y: 26 },
@@ -1099,7 +1100,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         id: 'b4-vanguard-1',
         compendiumId: 'strength-of-thousands-bestiary:mcoOsewoxkLKY5vD',
         name: 'Mzali Sun-Vanguard Brigade',
-        spawnX: 8,
+        spawnX: 7,
         spawnY: 10,
       },
       {
@@ -1146,11 +1147,11 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.siegeSunSpires.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.siegeSunSpires.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.siegeSunSpires.id, [
       { x: 8, y: 22, terrain: 'difficult', label: 'Golden wall chevron earthwork' },
       { x: 16, y: 22, terrain: 'difficult', label: 'Golden wall chevron earthwork' },
       { x: 12, y: 15, terrain: 'difficult', label: 'Scorched solar crater' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 26 },
       { x: 12, y: 26 },
@@ -1162,15 +1163,15 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         id: 'b4-sunspire-1',
         compendiumId: 'strength-of-thousands-bestiary:ijo4aRSFVd7Bmzr2',
         name: 'Living Sun-Spire',
-        spawnX: 6,
-        spawnY: 10,
+        spawnX: 4,
+        spawnY: 8,
       },
       {
         id: 'b4-sunspire-2',
         compendiumId: 'strength-of-thousands-bestiary:ijo4aRSFVd7Bmzr2',
         name: 'Living Sun-Spire',
         spawnX: 12,
-        spawnY: 8,
+        spawnY: 6,
       },
       {
         id: 'b4-sunspire-3',
@@ -1202,11 +1203,11 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.siegePiercingWall.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.siegePiercingWall.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.siegePiercingWall.id, [
       { x: 11, y: 17, terrain: 'difficult', label: 'Shattered golden wall rubble' },
       { x: 12, y: 17, terrain: 'difficult', label: 'Shattered golden wall rubble' },
       { x: 13, y: 17, terrain: 'difficult', label: 'Shattered golden wall rubble' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 25 },
       { x: 12, y: 25 },
@@ -1232,7 +1233,7 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         id: 'b4-breach-colossus-3',
         compendiumId: 'strength-of-thousands-bestiary:mcoOsewoxkLKY5vD',
         name: 'Mzali Sun-Vanguard Brigade',
-        spawnX: 12,
+        spawnX: 11,
         spawnY: 6,
       },
     ],
@@ -1258,11 +1259,11 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.siegeGoldenPlaza.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.siegeGoldenPlaza.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.siegeGoldenPlaza.id, [
       { x: 11, y: 16, terrain: 'difficult', label: 'Central Golden Fountain rim' },
       { x: 12, y: 16, terrain: 'difficult', label: 'Central Golden Fountain basin' },
       { x: 13, y: 16, terrain: 'difficult', label: 'Central Golden Fountain rim' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 25 },
       { x: 12, y: 25 },
@@ -1328,17 +1329,17 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK4_MAPS.siegeGoldenPlaza.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK4_MAPS.siegeGoldenPlaza.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK4_MAPS.siegeGoldenPlaza.id, [
       { x: 11, y: 16, terrain: 'difficult', label: 'Sacred Golden Fountain rim' },
       { x: 12, y: 16, terrain: 'difficult', label: 'Sacred Golden Fountain basin' },
       { x: 13, y: 16, terrain: 'difficult', label: 'Sacred Golden Fountain rim' },
       { x: 9, y: 12, terrain: 'difficult', label: 'Vitreous glass melted by solar wrath' },
       { x: 15, y: 12, terrain: 'difficult', label: 'Vitreous glass melted by solar wrath' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 26 },
       { x: 12, y: 26 },
-      { x: 14, y: 26 },
+      { x: 14, y: 25 },
       { x: 12, y: 25 },
     ],
     creatures: [

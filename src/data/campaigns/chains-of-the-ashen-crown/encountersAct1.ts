@@ -1,3 +1,4 @@
+import { redrawnMap } from '../../redrawnBattleMapTerrain';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import type { GridTile } from '../../../types/pf2e';
 
@@ -66,7 +67,7 @@ export const CHAINS_MAPS = {
     label: 'Masquerade of the Crimson Lease Ballroom (Act II Flagship)',
     url: '/assets/aistudio/chains-map-masquerade-ballroom_325f0fd5.webp',
     gridWidth: 24,
-    gridHeight: 16,
+    gridHeight: 17,
     act: 2,
     summary: 'Marble Thrune noble gala hall beneath crystal chandeliers, crimson curtains, and mezzanine spy balconies.',
   },
@@ -84,29 +85,13 @@ export const CHAINS_MAPS = {
     label: 'Contract Chancellery of Dis (Act VII Finale)',
     url: '/assets/aistudio/chains-map-chancellery-dis_c26497a3.webp',
     gridWidth: 24,
-    gridHeight: 20,
+    gridHeight: 24,
     act: 7,
     summary: 'Blazing bronze-and-iron Chancellery podium in the Iron City of Dis housing the master Ashen Crown Charter.',
   },
 } as const satisfies Record<string, ChainsMapSpec>;
 
 export const ALL_CHAINS_MAPS: readonly ChainsMapSpec[] = Object.values(CHAINS_MAPS);
-
-function tileRect(
-  x0: number,
-  y0: number,
-  w: number,
-  h: number,
-  props: Omit<GridTile, 'x' | 'y'>,
-): GridTile[] {
-  const out: GridTile[] = [];
-  for (let x = x0; x < x0 + w; x += 1) {
-    for (let y = y0; y < y0 + h; y += 1) {
-      out.push({ x, y, ...props });
-    }
-  }
-  return out;
-}
 
 /**
  * All 5 playable Session 0 and Act I encounters for Chains of the Ashen Crown.
@@ -126,17 +111,14 @@ export const CHAINS_ACT1_ENCOUNTER_MAP = {
     backgroundMapUrl: CHAINS_MAPS.operaRafters.url,
     ambientLight: 'dim',
     lightSources: [
-      { id: 'ls-chains-s0-footlight', x: 8, y: 8, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Hooded stage lantern' },
+      { id: 'ls-chains-s0-footlight', x: 6, y: 5, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Hooded stage lantern' },
     ],
-    terrainTiles: [
-      ...tileRect(4, 5, 2, 1, { terrain: 'cover', floorMaterial: 'wood', objectKind: 'crate', label: 'Opera prop crates' }),
-      ...tileRect(10, 5, 2, 1, { terrain: 'cover', floorMaterial: 'wood', objectKind: 'crate', label: 'Velvet backdrop rack' }),
-    ],
+    terrainTiles: redrawnMap(CHAINS_MAPS.operaRafters.id).terrainTiles,
     pcSpawns: [
-      { x: 6, y: 9 },
-      { x: 7, y: 9 },
-      { x: 8, y: 9 },
-      { x: 9, y: 9 },
+      { x: 1, y: 7 },
+      { x: 1, y: 8 },
+      { x: 1, y: 9 },
+      { x: 2, y: 10 },
     ],
     creatures: [
       {
@@ -171,19 +153,14 @@ export const CHAINS_ACT1_ENCOUNTER_MAP = {
     backgroundMapUrl: CHAINS_MAPS.customsBarge.url,
     ambientLight: 'dim',
     lightSources: [
-      { id: 'ls-chains-s1-pier-lamp', x: 10, y: 4, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Customs pier gas-lamp' },
+      { id: 'ls-chains-s1-pier-lamp', x: 9, y: 5, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Customs pier gas-lamp' },
     ],
-    terrainTiles: [
-      ...tileRect(0, 7, 20, 3, { terrain: 'difficult', floorMaterial: 'other', label: 'Dark Westcrown canal water' }),
-      ...tileRect(8, 6, 4, 5, { terrain: 'open', floorMaterial: 'wood', label: 'Customs gangplank' }),
-      ...tileRect(5, 4, 2, 2, { terrain: 'cover', floorMaterial: 'wood', objectKind: 'crate', label: 'Red-wax tax crates' }),
-      ...tileRect(13, 4, 2, 2, { terrain: 'cover', floorMaterial: 'wood', objectKind: 'crate', label: 'Tarpaulin cargo stack' }),
-    ],
+    terrainTiles: redrawnMap(CHAINS_MAPS.customsBarge.id).terrainTiles,
     pcSpawns: [
-      { x: 8, y: 12 },
-      { x: 9, y: 12 },
-      { x: 10, y: 12 },
-      { x: 11, y: 12 },
+      { x: 8, y: 11 },
+      { x: 9, y: 11 },
+      { x: 10, y: 11 },
+      { x: 11, y: 11 },
     ],
     creatures: [
       {
@@ -233,16 +210,12 @@ export const CHAINS_ACT1_ENCOUNTER_MAP = {
     gridHeight: CHAINS_MAPS.velvetAlley.gridHeight,
     backgroundMapUrl: CHAINS_MAPS.velvetAlley.url,
     ambientLight: 'dim',
-    terrainTiles: [
-      ...tileRect(3, 4, 2, 2, { terrain: 'cover', floorMaterial: 'stone', label: 'Iron fire-escape landing' }),
-      ...tileRect(13, 4, 2, 2, { terrain: 'cover', floorMaterial: 'stone', label: 'Rain-slicked brick buttress' }),
-      ...tileRect(7, 7, 4, 2, { terrain: 'difficult', floorMaterial: 'stone', label: 'Flooded alley cobblestones' }),
-    ],
+    terrainTiles: redrawnMap(CHAINS_MAPS.velvetAlley.id).terrainTiles,
     pcSpawns: [
-      { x: 7, y: 11 },
-      { x: 8, y: 11 },
-      { x: 9, y: 11 },
-      { x: 10, y: 11 },
+      { x: 8, y: 12 },
+      { x: 9, y: 12 },
+      { x: 8, y: 13 },
+      { x: 9, y: 13 },
     ],
     creatures: [
       {
@@ -296,16 +269,12 @@ export const CHAINS_ACT1_ENCOUNTER_MAP = {
       { id: 'ls-chains-s3-gaslamp-w', x: 6, y: 7, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Curfew gas-lamp' },
       { id: 'ls-chains-s3-gaslamp-e', x: 14, y: 7, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Curfew gas-lamp' },
     ],
-    terrainTiles: [
-      ...tileRect(4, 6, 12, 2, { terrain: 'difficult', floorMaterial: 'stone', label: 'Stepped canal stairs' }),
-      ...tileRect(5, 9, 1, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Stone archway pillar' }),
-      ...tileRect(14, 9, 1, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Stone archway pillar' }),
-    ],
+    terrainTiles: redrawnMap(CHAINS_MAPS.canalSteps.id).terrainTiles,
     pcSpawns: [
-      { x: 8, y: 13 },
-      { x: 9, y: 13 },
-      { x: 10, y: 13 },
-      { x: 11, y: 13 },
+      { x: 3, y: 12 },
+      { x: 4, y: 12 },
+      { x: 3, y: 13 },
+      { x: 4, y: 13 },
     ],
     creatures: [
       {
@@ -329,7 +298,7 @@ export const CHAINS_ACT1_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-npc-core:Aktz95gNNzfAiTzk',
         name: 'Dottari Night-Watch Trooper',
         spawnX: 13,
-        spawnY: 4,
+        spawnY: 3,
         tokenColor: '#991b1b',
       },
     ],
@@ -356,18 +325,14 @@ export const CHAINS_ACT1_ENCOUNTER_MAP = {
     backgroundMapUrl: CHAINS_MAPS.probateVault.url,
     ambientLight: 'bright',
     lightSources: [
-      { id: 'ls-chains-s4-brazier-w', x: 5, y: 5, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Red-wax brazier' },
-      { id: 'ls-chains-s4-brazier-e', x: 12, y: 5, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Red-wax brazier' },
+      { id: 'ls-chains-s4-brazier-w', x: 5, y: 8, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Red-wax brazier' },
+      { id: 'ls-chains-s4-brazier-e', x: 12, y: 8, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Red-wax brazier' },
     ],
-    terrainTiles: [
-      ...tileRect(7, 4, 4, 2, { terrain: 'open', floorMaterial: 'stone', label: 'Brass notary dais' }),
-      ...tileRect(3, 8, 2, 3, { terrain: 'cover', floorMaterial: 'stone', label: 'Tall iron ledger stacks' }),
-      ...tileRect(13, 8, 2, 3, { terrain: 'cover', floorMaterial: 'stone', label: 'Tall iron ledger stacks' }),
-    ],
+    terrainTiles: redrawnMap(CHAINS_MAPS.probateVault.id).terrainTiles,
     pcSpawns: [
+      { x: 7, y: 14 },
+      { x: 10, y: 14 },
       { x: 7, y: 15 },
-      { x: 8, y: 15 },
-      { x: 9, y: 15 },
       { x: 10, y: 15 },
     ],
     creatures: [
@@ -375,7 +340,7 @@ export const CHAINS_ACT1_ENCOUNTER_MAP = {
         id: 'chains-s4-vex-1',
         compendiumId: 'pathfinder-monster-core-2:R2Vgjb3Mpyq6HyjM',
         name: 'Magistrate Cassian Vex, Hellbound Barrister',
-        spawnX: 9,
+        spawnX: 10,
         spawnY: 4,
         tokenColor: '#991b1b',
       },
@@ -383,7 +348,7 @@ export const CHAINS_ACT1_ENCOUNTER_MAP = {
         id: 'chains-s4-zebub-1',
         compendiumId: 'pathfinder-monster-core-2:IE0EM4KDUbI5ZJz0',
         name: 'Gala-Eavesdropper Accuser Devil',
-        spawnX: 12,
+        spawnX: 13,
         spawnY: 5,
         tokenColor: '#7c2d12',
       },
@@ -391,7 +356,7 @@ export const CHAINS_ACT1_ENCOUNTER_MAP = {
         id: 'chains-s4-hellhound-1',
         compendiumId: 'pathfinder-monster-core:RTviEfjYnsXa0wkT',
         name: 'Cinder-Chain Kennel Hound',
-        spawnX: 6,
+        spawnX: 5,
         spawnY: 6,
         tokenColor: '#ea580c',
       },
