@@ -90,6 +90,7 @@ import { withCreatedDomainFeats } from './rules/spellcasting/domainFeats';
 import { alchemistResearchField,hasAlchemicalSciences } from './alchemistClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
+import { backgroundAbility, backgroundVision } from '../data/characterBuilder/backgroundAbilities';
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
 import { PAIRED_WEAPON, WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
@@ -251,12 +252,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     addFeat('Voice of Nature','Feature',1);
     addFeat('Wildsong','Feature',1);
   }
-  addFeat(bg.bonusFeat, 'Skill', 1, 'Background grant');
+  if(bg.bonusFeat)addFeat(bg.bonusFeat, 'Skill', 1, 'Background grant');
+  if(bg.generalFeat)addFeat(bg.generalFeat, 'General', 1, 'Background grant');
+  const bgAbility=backgroundAbility(bg.name);
+  if(bgAbility)feats.push(bgAbility);
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
   for(const gift of heritageStartingFeats(anc.name,heritage.name,cls.name))addFeat(gift.name,gift.category,1,'Heritage grant');
   const heritageFeat=chosenHeritageFeat(anc.name,heritage.name,draft.versatileChoices?.heritage);
   if(heritageFeat)addFeat(heritageFeat.name,heritageFeat.category,1,'Heritage grant');
-  const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName,...(draft.trainedLores??[])],intelligence:mods.int},feats.map(f=>f.name));
+  const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[...(bg.loreName?[bg.loreName]:[]),...(draft.trainedLores??[])],intelligence:mods.int},feats.map(f=>f.name));
   const archetypeAudit = auditDraftArchetypes(draft);
   const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
   const ancestryAudit = auditAncestryFeatSlots(draft,paragon);
@@ -299,7 +303,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
   if(trainingGrant)addFeat(trainingGrant.n,trainingGrant.c==='skill'?'Skill':'General',1,'General Training grant');
-  const obsessionLore=resolveGnomeObsession(feats,draft.gnomeObsessionLore,[bg.loreName]);
+  const obsessionLore=resolveGnomeObsession(feats,draft.gnomeObsessionLore,bg.loreName?[bg.loreName]:[]);
   const obsessionFeat=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&canonicalFeatName(f.name)==='gnome obsession');
   if(obsessionLore&&obsessionFeat){
     obsessionFeat.extra=obsessionLore;
@@ -731,7 +735,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     level: lvl,
     xp: 0,
     faction: draft.faction,
-    vision: projectOwnedAncestryVision(anc.name,heritage.name,feats,lvl,atavism==='Cavern Elf'?'darkvision':resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision),versatile.choices),
+    vision: projectOwnedAncestryVision(anc.name,heritage.name,feats,lvl,backgroundVision(feats,atavism==='Cavern Elf'?'darkvision':resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision)),versatile.choices),
     keyAbility: builderKeyAbility(draft),
     attributes: mods,
     maxHp,
@@ -750,7 +754,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       armor: armorRanks,
     } },
     skills,
-    lores: builderAdditionalLores(feats,[...mergeAncestryLores([...new Set([bg.loreName,...(draft.trainedLores??[]).filter(n=>/^.{1,70} Lore$/i.test(n.trim()))]), ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
+    lores: builderAdditionalLores(feats,[...mergeAncestryLores([...new Set([...(bg.loreName?[bg.loreName]:[]),...(draft.trainedLores??[]).filter(n=>/^.{1,70} Lore$/i.test(n.trim()))]), ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
       .map(name=>{const profRank=upgradedLores.has(name)?4 as const:2 as const;return {name,modifier:mods.int+lvl+profRank,profRank};}),feats,lvl,mods.int,heritage.name,versatile.choices.dongunLores,versatile.choices.clanLore,versatile.choices.freeHeartBackground), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int,cls.name),
     weapons,
     shield,

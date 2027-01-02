@@ -1,3 +1,4 @@
+import { plainSkillDice, type SkillDiceFor } from '../lib/campaigns/sessionFortune';
 import { ReadMore } from './ReadMore';
 import {StoryText} from './StoryText';
 import {infiltrationMinutes} from '../lib/campaigns/challengeRewards';
@@ -40,6 +41,7 @@ export interface InfiltrationCompletePayload {
 interface InfiltrationSubsystemProps {
   scene: InfiltrationScene;
   party: CharacterSheet[];
+  skillDice?: SkillDiceFor;
   storageKey?: string;
   onComplete: (payload: InfiltrationCompletePayload) => void;
 }
@@ -84,6 +86,7 @@ interface PersistedInfilState {
 export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   scene,
   party,
+  skillDice = plainSkillDice,
   storageKey,
   onComplete,
 }) => {
@@ -179,10 +182,10 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
 
   const resolveAttempt = (pc:CharacterSheet,obstacleId:string,approach:InfiltrationScene['obstacles'][number]['approaches'][number]) => {
     if(outcome!=='active'||!canParticipate(pc)||actedIds.includes(pc.id)||pendingReroll)return;
-    const check=rollInfiltrationApproach(approach,party,unactedParty.map(p=>p.id),pc.id,()=>rollD20());
+    const dice=skillDice(pc.id),check=rollInfiltrationApproach(approach,party,unactedParty.map(p=>p.id),pc.id,dice.roll);
     if(!check)return;
     const {total,degree}=check;
-    if(offerInfiltrationReroll(degree,heroPoints[pc.id]??0,false)&&(degree==='failure'||degree==='criticalFailure')){
+    if(!dice.lucky&&offerInfiltrationReroll(degree,heroPoints[pc.id]??0,false)&&(degree==='failure'||degree==='criticalFailure')){
       setPendingReroll({pcId:pc.id,obstacleId,approachId:approach.id,label:approach.label,skill:check.skill,dc:approach.dc,awarenessDeltaOnCrit:approach.awarenessDeltaOnCrit,originalDegree:degree,originalTotal:total});
       return;
     }

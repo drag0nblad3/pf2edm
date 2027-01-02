@@ -11,7 +11,7 @@ const titled=(values:readonly string[]):Option[]=>values.map(v=>[v,v[0].toUpperC
 /** Feats that are one feat per option: the option is part of what is taken, so it is asked for first. */
 const OPTION_FEATS:Record<string,{name:string;ask:string;options?:(context:CharacterBuilderViewContext)=>Option[]}>={
   'assurance':{name:'Assurance',ask:'Choose a trained skill',options:({builderCtx,selectedBackground})=>[
-    ...ALL_SKILLS.filter(s=>(builderCtx.skills[s.key]??0)>=2).map((s):Option=>[s.label,s.label]),[selectedBackground.loreName,selectedBackground.loreName]]},
+    ...ALL_SKILLS.filter(s=>(builderCtx.skills[s.key]??0)>=2).map((s):Option=>[s.label,s.label]),...(selectedBackground.loreName?[[selectedBackground.loreName,selectedBackground.loreName] as Option]:[])]},
   'additional lore':{name:'Additional Lore',ask:'Name the Lore, such as Sailing'},
   'skill training':{name:'Skill Training',ask:'Choose an untrained skill',options:({builderCtx})=>ALL_SKILLS.filter(s=>(builderCtx.skills[s.key]??0)===0).map((s):Option=>[s.label,s.label])},
   'specialty crafting':{name:'Specialty Crafting',ask:'Choose a specialty',options:()=>titled(CRAFT_SPECIALTIES)},

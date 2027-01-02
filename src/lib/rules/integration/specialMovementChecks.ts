@@ -28,6 +28,7 @@ import {movementMode} from './basicCombatRegistry';
 import {applyDegreeAdjustments,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
 import {resolveCombatSkillCheck,tumbleThroughDC,resolveStealthPerceptionDC} from '../combat/statistics';
 import {footprintsOverlap,canTransitCreature} from '../combat/gridGeometry';
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {skillGuidanceBonus,consumeSkillGuidance,stylishBonus,panacheAfterBravado} from '../../playerRules';
 import {hasPanache,stylishCombatantBonus} from './dedicationCombatEffects';
 import {recordTumbleBehind} from './feintAttackEffects';
@@ -81,7 +82,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const effectClock=fixed?undefined:checkClock?.();
  const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,tumble&&s==='acrobatics'?[...extras,{source:'feats:viFTJfZusRPx0G2q',type:'circumstance',value:scamperUnderfootBonus(actor,foe!)}]:extras,action,action,foe?{traits:foe.traits}:undefined,effectClock).total);
  const selected=climb&&!fixed?bestCommanderWarfareCheck(actor,'climb',normal,extras):normal;
- const natural=fixed?10:dieRollerFromRandom(random)(20);
+ const natural=fixed?10:rollSkillDie(actor,dieRollerFromRandom(random));
  const total=fixed?.total??natural+selected.total;
  const rolled=fixed?.degree??evaluateCheckDegree(natural,total,dc);
  const native=climb?applyDegreeAdjustments(heritageAthleticsDegree(actor,'climb',rolled),ropeRunnerDegreeAdjustments(actor,action,selected.skill)).degree:rolled;
@@ -110,7 +111,7 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const dc=longJumpDC(actor);
  const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',dc)):undefined;
  if(assured&&!fixed)return result([],[],true);
- const natural=fixed?10:dieRollerFromRandom(random)(20);
+ const natural=fixed?10:rollSkillDie(actor,dieRollerFromRandom(random));
  const selected=fixed?{skill:'athletics',total:0}:bestCombatSkillStatistic(actor,'long-jump','athletics',skill=>
    resolveCombatSkillCheck(actor,skill,[{source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)},...(skill==='athletics'?staffAcrobatJumpModifiers(actor):[]),{source:BOUNCE_BOOST,type:'circumstance',value:bounceBoost(actor)}],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total);
  const total=fixed?.total??natural+selected.total;
@@ -142,7 +143,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const assured=i.action.context.facts['movement.assured']===true;
  const fixed=assured?resolveSkillAssurance(actor,'stealth',10)?.total:undefined;
  if(assured&&fixed===undefined)return result([],[],true);
- const natural=fixed===undefined?dieRollerFromRandom(random)(20):10;
+ const natural=fixed===undefined?rollSkillDie(actor,dieRollerFromRandom(random)):10;
  const shelterFrom=encounterHideShelter(state,actor,geometry.strike,'sneak');
  const rows=unseen.map(foe=>{
    const shelter=shelterFrom(foe);
@@ -168,7 +169,7 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
    if(change.type==='movement.skill-result'){
      if(!['success','criticalSuccess','failure','criticalFailure'].includes(String(d.degree)))throw Error('Invalid movement degree');
      const degree=d.degree as DegreeOfSuccess;
-     let next={...c,conditions:d.assured===true?c.conditions:consumeSkillGuidance(c.conditions,d.untrained===true)};
+     let next=d.assured===true?c:{...c,conditions:consumeSkillGuidance(spendCheckMisfortune(c).conditions,d.untrained===true)};
      if(d.swash===true)next={...next,conditions:panacheAfterBravado(next.conditions,degree,next.id)};
      if(typeof d.targetId==='string'){
        if(d.assured!==true)next={...next,conditions:consumeRecallSubjectCheck(next,d.targetId)};
@@ -183,7 +184,7 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
        if(!row||Array.isArray(row)||typeof row!=='object'||typeof row.observerId!=='string'||!d.observerIds.includes(row.observerId)||!['observed','hidden','undetected'].includes(String(row.next)))throw Error('Invalid observer outcome');
        conditions=setDetectionFor(conditions,row.observerId,row.next as 'observed'|'hidden'|'undetected',d.observerIds as string[]);
      }
-     return {...c,conditions:d.assured===false&&d.rows.length?consumeSkillGuidance(conditions,untrainedIn(c,'stealth')):conditions};
+     return {...c,conditions:d.assured===false&&d.rows.length?consumeSkillGuidance(spendCheckMisfortune({conditions}).conditions,untrainedIn(c,'stealth')):conditions};
    }
    throw Error('Unknown movement check mutation');
  });

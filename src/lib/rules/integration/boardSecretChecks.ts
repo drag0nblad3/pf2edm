@@ -1,3 +1,4 @@
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {TOME_ADEPT,tomeInsight} from './implementAdept';
 import {acumenForCheck,spendAcumen} from './theoreticalAcumen';
 import {failed} from './ampedGuidance';
@@ -135,7 +136,7 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
     const recall=(option:RecallSkillOption)=>{
       let index=0;
       return resolveOrganizedPlayRecallKnowledge(activeCombatant,target,primaryQuestion,bonusQuestion,option,fortune,
-        {roll:()=>dice[index++]??=rollD20(),next:Math.random,factId:n=>`rk-${Date.now()}-${n}-${Math.random().toString(36).slice(2,6)}`},training);
+        {roll:()=>dice[index++]??=fortune?rollD20():rollSkillDie(activeCombatant,rollD20),next:Math.random,factId:n=>`rk-${Date.now()}-${n}-${Math.random().toString(36).slice(2,6)}`},training);
     };
     const guidedSkill=(bonus:NumericModifier)=>getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants,tileMap,aid?.value??clueBonus,bonus).find(option=>option.id===skillOption.id)??currentSkill;
     const first=recall(currentSkill);
@@ -146,7 +147,7 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
     if(!activeCombatant||!target||!currentSkill)return;
 
     setCombatants((prev) =>
-      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantRecallCombatRewards(applyRecallResult(settleRecallAid(prev,activeCombatant.id,currentSkill.id,!!res.settledDegree),activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const rewarded=settleAncestryRecallRewards(c,target,currentSkill.id,res.settledDegree,encounterClock);const next=res.settledDegree?consumeSkillStratagem(rewarded,target.id):rewarded;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):inspection?spendInspection(next,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
+      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantRecallCombatRewards(applyRecallResult(settleRecallAid(prev,activeCombatant.id,currentSkill.id,!!res.settledDegree),activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const rewarded=settleAncestryRecallRewards(res.settledDegree&&currentSkill.fixedTotal===undefined?spendCheckMisfortune(c):c,target,currentSkill.id,res.settledDegree,encounterClock);const next=res.settledDegree?consumeSkillStratagem(rewarded,target.id):rewarded;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):inspection?spendInspection(next,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
     );
     if(offer?.stratagem)finishStratagem(offer.targetId,res.settledDegree,toldIds);
 

@@ -1,3 +1,4 @@
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import type {Combatant,DegreeOfSuccess,ConsumableItem,ConditionName,ConditionInstance} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {publishedBombItem} from '../../alchemistClass';
@@ -18,7 +19,7 @@ import {clericDeityBenefits} from './clericDomains';
 import {computeReachableCells} from '../combat/reachability';
 import {jumpLandSpeed} from '../combat/jumping';
 import {absorbMagic} from './livingNexus';
-import {ABSORB_MAGIC,ASSISTED_RECOVERY,COMFORTING_PRESENCE,VOICE_COLD_AS_DEATH,SNAP_OUT_OF_IT_AGENT,CHROMOTHERAPY,COMICAL_RECOVERY,ROLLING_LANDING,SANCTIFY_WATER,SPIT_TAKE,SPIT_TAKE_DRINK,TRICK_MAGIC_ITEM} from './skillFeatIds';
+import {FEYS_FORTUNE,ABSORB_MAGIC,ASSISTED_RECOVERY,COMFORTING_PRESENCE,VOICE_COLD_AS_DEATH,SNAP_OUT_OF_IT_AGENT,CHROMOTHERAPY,COMICAL_RECOVERY,ROLLING_LANDING,SANCTIFY_WATER,SPIT_TAKE,SPIT_TAKE_DRINK,TRICK_MAGIC_ITEM} from './skillFeatIds';
 import {trickedItem} from '../spellcasting/itemActivators';
 import {scrollCastOptions,wandCastOptions,wandUseKey} from '../spellcasting/scrollCasting';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
@@ -30,7 +31,7 @@ import {getConditionValue,hasCondition,reduceLiveCondition,removeCondition} from
 import {ordinaryDemoralizeTarget,settleDemoralize,type DemoralizePolicy} from './combatDemoralize';
 import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
 import {validCounteractTarget} from '../effects/counteract';
-import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
+import {rollSkillDie,skillFortune,spendCheckMisfortune} from '../combat/attackMisfortune';
 
 /** What an action of the shared table (l4ClassFeatActions.ts) hands over to run. */
 interface Run {
@@ -232,6 +233,17 @@ const absorb:SkillFeatAction={
   return patch(r.state,actor.id,()=>absorbMagic(actor,mark.targetId,mark.option==='magic'?undefined:mark.option,r.g.nowSeconds));
  },
 };
+// ---- Fey's Fortune (Feybound)
+const feysFortune:SkillFeatAction={
+ run(r){
+  const a=r.actor;
+  if(!ownsPublishedFeat(a,FEYS_FORTUNE,['Feature']))return "Requires the Feybound background";
+  if(a.daily?.classFeatureDailyUses?.includes(FEYS_FORTUNE))return "Fey's Fortune is spent for today";
+  if(skillFortune(a))return 'Your next skill check already has a fortune effect';
+  r.note({detail:'Your next skill check is rolled twice for the better result'});
+  return patch(r.state,a.id,c=>({...c,daily:{...c.daily,classFeatureDailyUses:[...c.daily?.classFeatureDailyUses??[],FEYS_FORTUNE]},conditions:[...c.conditions,{name:"Fey's Fortune",sourceId:c.id}]}));
+ },
+};
 /** Source-owned archetype skill activities retain their dedication and proficiency gates. */
 const ownsArchetypeSkill=(actor:Combatant,id:string,level:number,dedication:string,dedicationLevel:number,skill:'medicine'|'intimidation')=>
  (ownsLowLevelSource(actor,id,level,'Skill')||ownsLowLevelSource(actor,id,level,'Archetype'))&&
@@ -318,5 +330,5 @@ export const SKILL_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [COMFORTING_PRESENCE]:conditionTransfer(COMFORTING_PRESENCE,['Frightened','Stupefied']),
  [VOICE_COLD_AS_DEATH]:vocalThreat(VOICE_COLD_AS_DEATH,'feats:H86VNC6cNWhBI8Ed'),
  [SNAP_OUT_OF_IT_AGENT]:conditionRemedy(SNAP_OUT_OF_IT_AGENT,'feats:QnB5ArlO4wlRXQ2E',['Fascinated','Frightened','Stunned','Stupefied']),
- [CHROMOTHERAPY]:chromotherapy,[SPIT_TAKE]:spitTake,[SPIT_TAKE_DRINK]:spitDrink,[SANCTIFY_WATER]:sanctifyWater,[TRICK_MAGIC_ITEM]:trickMagicItem,[COMICAL_RECOVERY]:comicalRecovery,[ROLLING_LANDING]:rollingLanding,[ABSORB_MAGIC]:absorb,
+ [CHROMOTHERAPY]:chromotherapy,[SPIT_TAKE]:spitTake,[SPIT_TAKE_DRINK]:spitDrink,[SANCTIFY_WATER]:sanctifyWater,[TRICK_MAGIC_ITEM]:trickMagicItem,[COMICAL_RECOVERY]:comicalRecovery,[ROLLING_LANDING]:rollingLanding,[ABSORB_MAGIC]:absorb,[FEYS_FORTUNE]:feysFortune,
 };
