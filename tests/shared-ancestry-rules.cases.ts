@@ -535,6 +535,7 @@ const far={...brute,x:10,y:10} as Combatant;
   assert.deepEqual([checkDegreeFor(slow,1,20,20),checkDegreeFor(elf,1,20,20),checkDegreeFor(slow,1,10,20)],['success','failure','criticalFailure']);
   assert.equal(resolveCombatPerceptionCheck(slow).total-resolveCombatPerceptionCheck(elf).total,2);
   assert.match(feat([{...elf,actionsRemaining:1} as Combatant,brute],'Ageless Patience').why,/2 actions/);
+  assert.match(feat([{...elf,feats:[]} as Combatant,brute],'Ageless Patience').why,/not acquired/);
  }
 
  // Mask of Power: one of three spells a day, of the tradition the warmask draws on.

@@ -1101,6 +1101,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   },
   [AGELESS_PATIENCE]: {
     run(r) {
+      need(ownsPublishedFeat(r.actor, AGELESS_PATIENCE, ['Ancestry']), 'Ageless Patience is not acquired');
       need(r.g.turnOwnerId === r.actor.id, 'Take your time on your own turn');
       need(r.actor.actionsRemaining >= (r.started ? 1 : 2), 'This needs 2 actions: one more than the check itself');
       r.note({ detail: 'The next action, if it is a single action, gets +2 to its skill or Perception check, and a natural 1 is no worse than its total' });
