@@ -398,4 +398,44 @@ const manipTurn=executeEndTurn({revision:0,state:[hexWitch,hexVictim],receipts:[
 assert.equal(manipTurn.status,'completed');
 assert.ok(manipTurn.receipt.events.some(e=>e.type==='effect.outcome'&&e.actorId==='npc-hex'&&e.data.window==='manipulate'&&e.data.trigger==='turn-start-condition'));
 
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+
+// Tier 1 Priority Batch: Paralyze, Threatening Mimicry, Waking Nightmare.
+for(const id of ['spells:DCQHaLrYXMI37dvW','spells:s0i3S4fg2XDQX4a7','spells:DU5daB09xwfE1y38']){
+ const rec=primitiveSpellCatalog.records.find(e=>e.sourceId===id) as Record<string,unknown>|undefined;
+ assert.ok(rec,'missing primitive spell record '+id);
+ assert.equal(rec?.manualFollowups,undefined,'expected 0 manualFollowups for '+id);
+}
+
+// Paralyze: target-end repeat Will save reduces durationRounds by 1 on success, ends on critical success.
+const paraVictim={...scopedTarget,id:'npc-para',side:'enemy' as const,saves:{fortitude:5,reflex:5,will:8},conditions:[{name:'Paralyzed' as const,durationRounds:4,expiresOnId:'pc-caster',expiresAt:'start' as const,sourceId:'pc-caster',spellDC:18,repeatSave:{save:'will' as const,on:'target-end' as const,reduceRounds:1}}]} as Combatant;
+const paraCaster={...scopedCaster,id:'pc-caster',side:'pc' as const,actionsRemaining:3,conditions:[]} as Combatant;
+// d20=11 + 8 = 19 >= 18 -> success: 4 -> 3 on repeat save, then 3 -> 2 on pc-caster turn start.
+const paraSuccess=executeEndTurn({revision:0,state:[paraVictim,paraCaster],receipts:[]},endTurnRequest('tx-para-1','npc-para'),{turnOwnerId:'npc-para',round:1,encounterStartSeconds:0},0,{next:()=>0.54});
+assert.equal(paraSuccess.status,'completed');
+const afterParaSuccess=paraSuccess.snapshot.state.find(c=>c.id==='npc-para')!;
+assert.equal(afterParaSuccess.conditions.find(c=>c.name==='Paralyzed')?.durationRounds,2);
+// d20=20 + 8 = 28 >= 28 -> criticalSuccess: Paralyzed removed entirely.
+const paraCrit=executeEndTurn({revision:0,state:[paraVictim,paraCaster],receipts:[]},endTurnRequest('tx-para-2','npc-para'),{turnOwnerId:'npc-para',round:1,encounterStartSeconds:0},0,{next:()=>0.99});
+assert.equal(paraCrit.status,'completed');
+assert.equal(paraCrit.snapshot.state.find(c=>c.id==='npc-para')!.conditions.some(c=>c.name==='Paralyzed'),false);
+
+// Threatening Mimicry: Frightened value preserved at turn end if bearer damaged origin during its turn.
+const mimicCaster={...scopedCaster,id:'pc-mimic',side:'pc' as const,currentHp:40,maxHp:40,tempHp:0,conditions:[]} as Combatant;
+const mimicFoe={...scopedTarget,id:'npc-mimic',side:'enemy' as const,currentHp:40,maxHp:40,tempHp:0,conditions:[{name:'Frightened' as const,value:2,sourceId:'pc-mimic',preserveIfDamagedOrigin:true as const}]} as Combatant;
+const afterHitOrigin=applyCombatDamage([mimicFoe,mimicCaster],{targetId:'pc-mimic',rawDamage:5,damageType:'slashing',extra:{attackerId:'npc-mimic',strike:true}},'npc-mimic',()=>1);
+assert.equal(afterHitOrigin.state.find(c=>c.id==='npc-mimic')!.conditions.find(c=>c.name==='Frightened')?.preservedThisTurn,true);
+const mimicTurn=executeEndTurn({revision:0,state:afterHitOrigin.state,receipts:[]},endTurnRequest('tx-mimic','npc-mimic'),{turnOwnerId:'npc-mimic',round:1,encounterStartSeconds:0},0,{next:()=>0.5});
+assert.equal(mimicTurn.status,'completed');
+const mimicFoeAfter=mimicTurn.snapshot.state.find(c=>c.id==='npc-mimic')!;
+assert.equal(mimicFoeAfter.conditions.find(c=>c.name==='Frightened')?.value,2);
+assert.equal(mimicFoeAfter.conditions.find(c=>c.name==='Frightened')?.preservedThisTurn,undefined);
+
+// Waking Nightmare: strikeBonusDamage adds rank-scaled mental damage on Strike hit.
+const nightmareFoe={...scopedTarget,id:'npc-nightmare',name:'Nightmare Foe',side:'enemy' as const,currentHp:40,maxHp:40,tempHp:0,conditions:[{name:'Frightened' as const,value:2,strikeBonusDamage:{damageType:'mental',value:3}}]} as Combatant;
+const strikeHit=applyCombatDamage([mimicCaster,nightmareFoe],{targetId:'npc-nightmare',rawDamage:6,damageType:'slashing',extra:{attackerId:'pc-mimic',strike:true}},'pc-mimic',()=>1);
+assert.equal(strikeHit.damage,9);
+assert.equal(strikeHit.state.find(c=>c.id==='npc-nightmare')?.currentHp,31);
+
+
 

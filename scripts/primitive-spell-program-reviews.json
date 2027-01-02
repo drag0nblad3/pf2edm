@@ -3752,6 +3752,11 @@
               "duration": {
                 "value": 4,
                 "unit": "round"
+              },
+              "repeatSave": {
+                "save": "will",
+                "on": "target-end",
+                "reduceRounds": 1
               }
             }
           }
@@ -3787,10 +3792,7 @@
       "targetHeightening": {
         "rank": 7,
         "max": 10
-      },
-      "manualFollowups": [
-        "On a critical failure, at the end of each of the target's turns it can attempt a Will save against the original spell DC: success reduces remaining duration by 1 round; critical success ends the effect. These repeat saves are not automated."
-      ]
+      }
     },
     {
       "sourceId": "spells:JHntYF0SbaWKq7wR",
@@ -3899,7 +3901,12 @@
               "recipient": "recipient",
               "conditionId": "conditions:TBSHQspnbcqxsmjL",
               "name": "Frightened",
-              "value": 3
+              "value": 3,
+              "strikeBonusDamage": {
+                "damageType": "mental",
+                "value": "cast-rank"
+              },
+              "wakeAsleepParalyzedRounds": 1
             }
           }
         ],
@@ -3910,7 +3917,12 @@
               "recipient": "recipient",
               "conditionId": "conditions:TBSHQspnbcqxsmjL",
               "name": "Frightened",
-              "value": 2
+              "value": 2,
+              "strikeBonusDamage": {
+                "damageType": "mental",
+                "value": "cast-rank"
+              },
+              "wakeAsleepParalyzedRounds": 1
             }
           }
         ],
@@ -3921,15 +3933,16 @@
               "recipient": "recipient",
               "conditionId": "conditions:TBSHQspnbcqxsmjL",
               "name": "Frightened",
-              "value": 1
+              "value": 1,
+              "strikeBonusDamage": {
+                "damageType": "mental",
+                "value": "cast-rank"
+              }
             }
           }
         ],
         "criticalSuccess": []
-      },
-      "manualFollowups": [
-        "The extra mental damage when a creature frightened by this spell is hit by a Strike (equal to cast rank) is not automated. On failure or critical failure, wake sleeping targets and apply Paralyzed for 1 round manually."
-      ]
+      }
     },
     {
       "sourceId": "spells:sUr5KCpeE6AXfvPp",
@@ -4440,7 +4453,8 @@
               "recipient": "recipient",
               "conditionId": "conditions:TBSHQspnbcqxsmjL",
               "name": "Frightened",
-              "value": 3
+              "value": 3,
+              "preserveIfDamagedOrigin": true
             }
           }
         ],
@@ -4451,7 +4465,8 @@
               "recipient": "recipient",
               "conditionId": "conditions:TBSHQspnbcqxsmjL",
               "name": "Frightened",
-              "value": 2
+              "value": 2,
+              "preserveIfDamagedOrigin": true
             }
           }
         ],
@@ -4462,15 +4477,13 @@
               "recipient": "recipient",
               "conditionId": "conditions:TBSHQspnbcqxsmjL",
               "name": "Frightened",
-              "value": 1
+              "value": 1,
+              "preserveIfDamagedOrigin": true
             }
           }
         ],
         "criticalSuccess": []
-      },
-      "manualFollowups": [
-        "Frightened does not yet preserve its value when the affected creature damages the caster during its turn."
-      ]
+      }
     },
     {
       "sourceId": "spells:XFtO4BBI22Uox2QP",
