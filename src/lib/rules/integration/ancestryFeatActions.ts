@@ -302,7 +302,8 @@ const lifesBlood:SkillFeatAction={run(r){
  if(target.currentHp>=target.maxHp)return target.name+' is not hurt';
  const given=rollFormula(Math.max(3,Math.floor((r.actor.level-4)/2))+'d6',r.roll).total;
  // Nothing resists or prevents it, and temporary Hit Points do not take it.
- const paid=patch(r.state,r.actor.id,c=>({...c,currentHp:Math.max(0,c.currentHp-given),sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],use,
+ const lost=applyCombatDamage(patch(r.state,r.actor.id,c=>({...c,tempHp:0})),{targetId:r.actor.id,rawDamage:given,damageType:'untyped',isCrit:false},r.g.turnOwnerId??r.actor.id,r.roll,undefined,true).state;
+ const paid=patch(lost,r.actor.id,c=>({...c,tempHp:r.actor.tempHp,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],use,
   r.g.nowSeconds===undefined?{kind:'encounter',encounterId:r.g.encounter.id}:{kind:'elapsed',expiresAtSeconds:r.g.nowSeconds+DAY})}));
  const healed=applyCombatHealing(paid,target.id,given,{nowSeconds:r.g.nowSeconds,healingPolarity:'vitality'});
  r.note({detail:'Loses '+given+' Hit Points; '+target.name+' regains '+healed.restored,targetId:target.id});
