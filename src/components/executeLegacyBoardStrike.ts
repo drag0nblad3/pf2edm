@@ -1,6 +1,6 @@
 import {packStrikeIssue} from '../lib/rules/integration/beastmasterFeats';
 import {visualOriginVisible} from '../lib/rules/integration/visualAreaRecipients';
-import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
+import {attackMisfortune,spendAttackMisfortune,nextRollFortune} from '../lib/rules/combat/attackMisfortune';
 import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
 import {magicShieldBlocks} from '../lib/rules/integration/magicShieldBlock';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
@@ -303,8 +303,8 @@ export function executeLegacyBoardStrike(ports:Ports,
     const {nat,rollNote,total,degree,mode}=rollStrikeCheck(attacker,target.id,weapon,bonus,ac,rollDie);
     recordAttempt(degree);
     const jinxed=attackMisfortune(attacker);
-    if(jinxed){
-      const harm=mode==='lower'?jinxedAttackChange(attemptId+':jinxed',attacker,degree,rollDie):undefined;
+    if(jinxed||nextRollFortune(attacker)){
+      const harm=jinxed&&mode==='lower'?jinxedAttackChange(attemptId+':jinxed',attacker,degree,rollDie):undefined;
       setCombatants(prev=>{const spent=prev.map(c=>c.id===attacker.id?spendAttackMisfortune(c):c);return harm?applyJinxedAttack(spent,harm,turnOwner?.id):spent;});
       if(harm)pushLog({actorName:attacker.name,side:attacker.side,action:harm.source.name,detail:jinxedAttackLine(attacker,harm)});
     }

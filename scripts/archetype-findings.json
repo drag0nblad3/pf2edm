@@ -11,6 +11,7 @@
   "beastmaster dedication": {"status":"done","mark":"partial"},
   "bestial protection": {"status":"partial","mark":"partial","note":"Answers Strikes only, not spell attacks or maneuvers."},
   "cadence call": {"status":"done","mark":"partial"},
+  "chronoskimmer dedication": {"status":"done","mark":"none"},
   "devrin's cunning stance": {"status":"done","mark":"partial"},
   "dread marshal stance": {"status":"done","mark":"partial"},
   "expert animist spellcasting": {"status":"partial","mark":"none","note":"Slots and rank work through shared code (archetypeSlots.ts). Only Wizard is tested. Spell choice not checked. The app's red mark is wrong."},
@@ -23,6 +24,7 @@
   "expert sorcerer spellcasting": {"status":"partial","mark":"none","note":"Slots and rank work through shared code (archetypeSlots.ts). Only Wizard is tested. Spell choice not checked. The app's red mark is wrong."},
   "expert witch spellcasting": {"status":"partial","mark":"none","note":"Slots and rank work through shared code (archetypeSlots.ts). Only Wizard is tested. Spell choice not checked. The app's red mark is wrong."},
   "expert wizard spellcasting": {"status":"partial","mark":"none","note":"Slots and rank work through shared code (archetypeSlots.ts). Tested. Spell choice not checked. The app's red mark is wrong."},
+  "guide the timeline": {"status":"partial","mark":"partial","note":"Attack rolls and the common combat skill checks roll twice; a few rarer skill checks that roll one plain die do not."},
   "heal animal": {"status":"done","mark":"partial"},
   "incredible beastmaster companion": {"status":"partial","mark":"partial","note":"Nimble or Savage is chosen on the roster and changes the statistics. No companion type has its advanced maneuver yet."},
   "inspiring marshal stance": {"status":"done","mark":"partial"},
@@ -43,11 +45,14 @@
   "pack movement": {"status":"partial","mark":"partial","note":"Burrowing instead of a Stride is not offered."},
   "push back the dead!": {"status":"done","mark":"partial"},
   "rallying charge (marshal)": {"status":"done","mark":"partial"},
+  "reversing charge": {"status":"partial","mark":"partial","note":"Stride only; no Climb, Fly or Swim instead."},
   "snap out of it! (marshal)": {"status":"done","mark":"partial"},
   "spirit of the beast": {"status":"missing","mark":"partial","note":"The focus spell is granted but does nothing when cast. The compiler needs 'select one of the following aspects', the target 'your animal companion', and bonuses to a list of checks."},
   "steel yourself!": {"status":"done","mark":"partial"},
   "strategist stance": {"status":"done","mark":"partial"},
+  "superimpose time duplicates": {"status":"done","mark":"partial"},
   "swift guardian": {"status":"done","mark":"partial"},
   "tenacious endurance": {"status":"done","mark":"partial"},
-  "to battle!": {"status":"done","mark":"partial"}
+  "to battle!": {"status":"done","mark":"partial"},
+  "turn back the clock": {"status":"partial","mark":"partial","note":"Answers a failed saving throw; a failed skill check does not offer it."}
 }

@@ -65,6 +65,8 @@ function rawFlankedBy(
   const attackerMelee = attacker.weapons.filter(w=>!w.isRanged);
   if(!attackerMelee.length)return false;
   const attackerReach = Math.max(...attackerMelee.map(w=>meleeReachFt(attacker,w)));
+  // Time duplicates flicker on every side of the enemies within reach.
+  if (hasCondition(attacker, 'Time Duplicates') && withinCreatureReach(attacker, target, attackerReach)) return true;
   // Nobody threatens through a wall somebody raised.
   const walls=projectRaisedWalls(new Map(),allCombatants);
   const threatens=(c:Footprint,reachFt:number)=>withinCreatureReach(c,target,reachFt)&&(!walls.size||!checkCreatureLine(c,target,walls,reachFt,true).blocked);

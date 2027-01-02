@@ -154,6 +154,8 @@ export interface MoveActivity {
   rallyTempHp?: true;
   /** If moved at least 20 ft from starting position, a damaging horns Strike inflicts 1d6 persistent bleed damage. */
   goringBleed?: true;
+  /** Afterward you teleport back to where the move began. */
+  rewinds?: true;
   text: string;
 }
 export const MOVE_ACTIVITY = 'activity.move-attack';
@@ -204,6 +206,9 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:df4cBV3qZn3qNUmP', name: 'Rallying Charge (Marshal)', classes: [], level: 6, cost: 2, traits: ['archetype', 'visual'],
     moves: [{ kind: 'stride', label: 'Stride' }], then: { kind: 'strike', melee: true }, rallyTempHp: true,
     text: 'Stride and make a melee Strike. If it damages an enemy, allies within 60 feet who saw you hit gain temporary HP equal to your Charisma modifier until the start of your next turn.' },
+  { id: 'feats:9LwOCcutlLxd4bfS', name: 'Reversing Charge', classes: [], level: 8, cost: 2, traits: ['archetype'],
+    moves: [{ kind: 'stride', label: 'Stride' }], then: { kind: 'strike', melee: true }, rewinds: true,
+    text: 'Stride, make a melee Strike against an enemy in reach, then teleport back to the square you started from.' },
   { id: 'feats:zEvU1ZlqSsXNPghw', name: 'Flying Tackle', classes: ['guardian'], level: 4, cost: 2, traits: ['flourish'], trainedAthletics: true,
     moves: [{ kind: 'stride-leap', label: 'Stride then Leap' }, {kind:'climb-leap',label:'Climb then Leap'}, {kind:'swim-leap',label:'Swim then Leap'}, {kind:'fly-leap',label:'Fly then Leap'}, { kind: 'long-jump', label: 'Long Jump' }], then: { kind: 'tackle', maneuvers: ['basic:trip'], adjacent: true },
     text: 'Stride then Leap, or Long Jump, then optionally Trip an adjacent foe. A successful Trip becomes a critical success.' },
@@ -646,6 +651,11 @@ export function applyMoveRider(state: readonly Combatant[], change: StateChange,
     return settleCombatConditionGrants([...state], change.data.targetId, [{ name: 'Persistent Damage', damageType: 'bleed', damageFormula: '1d6', sourceId: actor.id }]);
   }
   const change1 = (f: (c: Combatant) => Combatant) => state.map((c) => (c.id === actor?.id ? f(c) : c));
+  if (phase === 'rewind' && row?.rewinds && actor && g && typeof change.data.x === 'number' && typeof change.data.y === 'number') {
+    const at = { x: change.data.x, y: change.data.y, zFt: getTileElevationFt(change.data.x, change.data.y, g.tileMap) }, back = { ...actor, ...at };
+    // Someone may have taken the square in the meantime.
+    return state.some((c) => c.id !== actor.id && !c.defeated && c.id !== actor.mountedOnId && c.mountedOnId !== actor.id && footprintsOverlap(back, c)) ? [...state] : change1((c) => ({ ...c, ...at }));
+  }
   if (phase === 'stance' && row?.enters && actor) return shifted(state, actor.id, row);
   if (phase === 'stand' && row?.stands && actor) return change1((c) => ({ ...c, conditions: settleStandConditions(c.conditions) }));
   if (phase === 'shield' && row?.raisesShield && actor) return settleCombatConditionGrants([...state], actor.id, [{ name: 'Shield Raised', durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start' }]);
@@ -847,6 +857,7 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
           out.push({ id: parent.id + ':rider-bleed', type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase: 'bleed', targetId: saved.goringHitTargetId } });
         }
         const me = working.find((c) => c.id === s.actorId);
+        if (row.rewinds && me && !me.defeated && s.path.length) { const from = point(s.path[0]); out.push(...simple('rewind', { x: from.x, y: from.y }).changes ?? []); }
         if (row.fallsIfMissed && saved.misses && !saved.hits && me && !me.defeated) out.push(...simple('fall').changes ?? []);
         if (row.releases && s.strike && working.some((t) => t.id === s.strike!.targetId && me && holds(me, t))) out.push(...simple('release', { targetId: s.strike.targetId }).changes ?? []);
         if (row.leap || row.ghostly || row.quickFooted || lends(row) || me?.unprovokedIds) out.push(rider('end'));
