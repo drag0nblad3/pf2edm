@@ -1,5 +1,5 @@
 /** Prints the status of every selectable option as JSON. vite.config.ts serves it as `virtual:option-support`.
- *  Usage: node scripts/option-support/generate.mjs [--summary | --classes]  (--classes prints each class's subclasses)
+ *  Usage: node scripts/option-support/generate.mjs [--summary | --classes | --all]  (--classes prints each class's subclasses, --all both)
  *  The answer depends only on the app's code and data, so it is cached under node_modules/.cache by their hash. */
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
@@ -42,4 +42,5 @@ if (!existsSync(answer)) {
 }
 const data = readFileSync(process.argv.includes('--classes') ? classes : answer, 'utf8');
 if (process.argv.includes('--summary')) console.table(Object.fromEntries(Object.entries(JSON.parse(data)).map(([kind, lists]) => [kind, Object.fromEntries(Object.entries(lists).map(([status, names]) => [status, names.length]))])));
+else if (process.argv.includes('--all')) process.stdout.write(`{"support":${data},"classes":${readFileSync(classes, 'utf8')}}`);
 else process.stdout.write(data);

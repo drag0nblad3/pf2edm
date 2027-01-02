@@ -8,7 +8,7 @@ const feats = Object.values(json('src/data/compendium/feats.json')).filter((f) =
 runQuery({
   path: 'scripts/class-findings.json',
   hint: 'Write a feature or subclass as "Druid: Wildsong".',
-  sections: Object.entries(generated('--classes')).map(([name, subclasses]) => [name, [
+  sections: Object.entries(generated.classes).map(([name, subclasses]) => [name, [
     ['features', edges.filter((e) => e.className === name).map((e) => ({option: `${name}: ${e.name}`, kind: 'feature', markName: e.sourceName, level: e.level}))],
     ['subclasses', subclasses.map((s) => ({option: `${name}: ${s}`, kind: 'subclass', markName: s, level: 1}))],
     ['feats', feats.filter((f) => f.t.some((t) => key(t) === key(name))).map((f) => ({option: f.n, kind: 'feat', markName: f.n, level: f.l}))],

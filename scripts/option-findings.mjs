@@ -9,8 +9,10 @@ export const json = (path) => JSON.parse(fs.readFileSync(file(path), 'utf8'));
 export const key = (name) => name.toLowerCase().replaceAll('’', "'").trim();
 const FOUND = ['done', 'partial', 'missing'];
 export const STATUSES = ['done', 'partial', 'unchecked', 'missing', 'dni'];
-/** generate.mjs is the one owner of the marks; `--classes` lists each class's subclasses. */
-export const generated = (...args) => JSON.parse(execFileSync('node', [file('scripts/option-support/generate.mjs'), ...args], {encoding: 'utf8', maxBuffer: 2 ** 26}));
+/** What generate.mjs, the one owner of the marks, says: `support` by kind and mark, and each class's subclasses. A caller that
+ * runs several queries in a row can save its `--all` output and name that file in OPTION_SUPPORT_FILE. */
+export const generated = JSON.parse(process.env.OPTION_SUPPORT_FILE ? fs.readFileSync(process.env.OPTION_SUPPORT_FILE, 'utf8')
+  : execFileSync('node', [file('scripts/option-support/generate.mjs'), '--all'], {encoding: 'utf8', maxBuffer: 2 ** 26}));
 
 export function readFlags(allowed) {
   const flags = {};
@@ -28,7 +30,7 @@ export function readFlags(allowed) {
 /** `path` holds one finding per line. A finding outranks the mark, and remembers the mark it was made against. */
 export function findings(path) {
   const found = json(path), marks = new Map();
-  for (const [kind, lists] of Object.entries(generated())) for (const [mark, names] of Object.entries(lists)) for (const name of names) marks.set(`${kind}|${key(name)}`, mark);
+  for (const [kind, lists] of Object.entries(generated.support)) for (const [mark, names] of Object.entries(lists)) for (const name of names) marks.set(`${kind}|${key(name)}`, mark);
   const packs = {'feats:': 'feat', 'backgrounds:': 'background', 'equipment:': 'item', 'heritages:': 'heritage'};
   const dni = new Set(json('src/data/compendium/content-dni.json').entries.map((e) => `${packs[e.id.slice(0, e.id.indexOf(':') + 1)]}|${key(e.name)}`));
   const reviews = new Map(json('scripts/player-automation-evidence.json').filter((r) => r.kind === 'feat').map((r) => [key(r.name), r]));

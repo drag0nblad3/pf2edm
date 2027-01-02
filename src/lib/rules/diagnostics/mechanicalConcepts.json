@@ -6002,7 +6002,7 @@
     "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/answeringActions.ts",
-      "symbol": "striking"
+      "symbol": "ANSWERING_ACTIONS"
     },
     "testCandidate": "tests/five-classes-l8.cases.ts",
     "integrationEvidence": [

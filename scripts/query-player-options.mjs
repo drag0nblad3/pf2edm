@@ -4,8 +4,8 @@
 import {publishedBackgroundGrants} from './dni-backgrounds.mjs';
 import {generated, json, key, runQuery} from './option-findings.mjs';
 
-const marks = generated(), marked = (kind) => Object.values(marks[kind]).flat();
-const classes = generated('--classes'), classNames = new Set(Object.keys(classes).map(key));
+const marked = (kind) => Object.values(generated.support[kind]).flat(), classes = generated.classes;
+const classNames = new Set(Object.keys(classes).map(key));
 const feats = Object.values(json('src/data/compendium/feats.json'));
 const feat = (f) => ({option: f.n, kind: 'feat', markName: f.n, level: f.l});
 const named = (label, kind, names) => [...new Set(names)].map((name) => ({option: `${label}: ${name}`, kind, markName: name, level: 1}));

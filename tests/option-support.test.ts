@@ -1,5 +1,8 @@
 /** The marks beside options (docs: README "Option status"): evidence rules, known answers, and where the legend shows. */
 import assert from 'node:assert/strict';
+import {mkdtempSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -34,7 +37,11 @@ assert.ok(live.keyed('Braggart') && live.heritageWord('Pearl') && !live.keyed('F
 
 // Nothing is marked until the data is installed.
 assert.equal(supportMark('feat', 'Toughness'), '');
-installOptionSupport(JSON.parse(execFileSync('node', ['scripts/option-support/generate.mjs'], {encoding: 'utf8', maxBuffer: 2 ** 24})) as SupportData);
+const marks = execFileSync('node', ['scripts/option-support/generate.mjs', '--all'], {encoding: 'utf8', maxBuffer: 2 ** 24});
+installOptionSupport(JSON.parse(marks).support as SupportData);
+// The queries below read these marks instead of working them out again each time.
+process.env.OPTION_SUPPORT_FILE = join(mkdtempSync(join(tmpdir(), 'option-support-')), 'marks.json');
+writeFileSync(process.env.OPTION_SUPPORT_FILE, marks);
 const expected: [SupportKind, string, SupportStatus][] = [
   ['feat', 'Toughness', 'complete'],
   ['feat', 'Fleet', 'complete'],
