@@ -68,7 +68,7 @@ import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfCondi
 
 import {costs,actionId,selectionFor,withBonusType} from './compiledSpellRequests';
 import {effectiveSpellRank as castRank,resolveSpellDC} from './spellChecks';
-import {planGraspingSpirits,planSplitShot,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,inTuneOrigin,SPELLSHAPE_RIDER} from './spellshapeRiders';
+import {planBlessedSpell,planGraspingSpirits,planSplitShot,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,inTuneOrigin,SPELLSHAPE_RIDER} from './spellshapeRiders';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {castigationKind,withCastigation,withVengeanceOath,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
@@ -194,7 +194,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(shapeRequested){
    const caster=state.find(c=>c.id===request.actorId);
    if(!shape||!shaped||!primitive&&!((shape==='in-tune'||shape==='lingering'||shape==='harmonize'||shape==='fortissimo')&&allyArea)||!caster||gustingRequested||deliveryId!==undefined||profile?.multiArea||spell.itemActivation||spell.sustainedRepeat)return 'Spellshape unavailable for this cast';
-   const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell)??(planCombatActionDebit(state,caster.id,selection.actionCost+shapeActions,0,'cast-a-spell')?undefined:'Not enough actions for the spellshape and the spell');
+   const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell,plan.castKind)??(planCombatActionDebit(state,caster.id,selection.actionCost+shapeActions,0,'cast-a-spell')?undefined:'Not enough actions for the spellshape and the spell');
    if(issue)return issue;
   }
   if(request.choices?.castigation!==undefined&&(request.choices.castigation!==true||!castigation||!primitive))return 'Divine Castigation unavailable';
@@ -471,8 +471,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   const shapeRiders=shape&&context.status==='completed'&&(primitive||shape==='lingering'||shape==='harmonize'||shape==='fortissimo')&&spell?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,g,history.changes,context.random):[];
   const soothing=balm&&context.status==='completed'&&spell&&counterstat?[mentalBalmChange(request.id,request.actorId,balm,castRank(spell,owner!.level),counterstat.attackBonus,history.events)]:[];
   const grasp=shape==='grasping-spirits'&&spell&&context.status==='completed'?planGraspingSpirits(state,request,spell,counterstat,context.random):undefined;
+  const blessed=shape==='blessed'&&spell&&owner&&context.status==='completed'?planBlessedSpell(context.snapshot.state,request,castRank(spell,owner.level),counterstat,context.random):undefined;
   const split=shape==='split-shot'&&spell&&context.status==='completed'?planSplitShot(state,request,spell,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),plan?.ok?plan.castKind:undefined,history.events,g,context.random):undefined;
-  const inner={changes:[...riders,...shapeRiders,...soothing,...(grasp?.changes??[]),...(split?.changes??[])],events:[...(grasp?.events??[]),...(split?.events??[])],trace:[]};
+  const inner={changes:[...riders,...shapeRiders,...soothing,...(grasp?.changes??[]),...(blessed?.changes??[]),...(split?.changes??[])],events:[...(grasp?.events??[]),...(blessed?.events??[]),...(split?.events??[])],trace:[]};
   if(!bloodMagic||context.status!=='completed')return inner;
   const targetId=request.targetIds[0];
   const check=[...history.events].reverse().find(e=>e.targetIds.includes(targetId)&&(e.type==='check.degree'||e.type==='check.after'&&e.data.kind==='attack'));

@@ -3,6 +3,8 @@ import {cancellationGrant,CANCEL_MISFORTUNE_WINDOW,CANCEL_MISFORTUNE_ACTION,CANC
 import {variantRangedWeapon} from './strikeVariants';
 import {SPELL_RETALIATION,SPELL_RETALIATION_WINDOW,spellRetaliationReady,CAPTURE_MAGIC,captureMagicAmplificationReady} from './magusFollowups';
 import {CROP_PROTECTION} from './bellflowerCrop';
+import {driveBackChoices,settleDriveBack} from './driveBack';
+import {DRIVE_BACK} from './ancestryActionIds';
 import {cropProtectionChoices,settleCropProtection} from './cropProtection';
 import {answerAtOnce} from './manipulateReactionDriver';
 import {emblazonedShieldResistance,shieldBlocks} from './emblazonArmament';
@@ -130,7 +132,7 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
  if(trigger.data.window===CLEVER_GAMBIT_WINDOW)return cleverGambitCandidates(state,trigger,geometry);
  if(trigger.data.window===WOUNDED_RAGE_WINDOW)return woundedRageChoices(state,trigger);
  if(trigger.data.window===MISFIRE_WINDOW)return misfireChoices(state,trigger);
- if(trigger.data.window===ATTACK_AID_WINDOW)return [...attackAidChoices(state,trigger),...cropProtectionChoices(state,trigger,geometry)];
+ if(trigger.data.window===ATTACK_AID_WINDOW)return [...attackAidChoices(state,trigger),...cropProtectionChoices(state,trigger,geometry),...driveBackChoices(state,trigger,geometry)];
  if(trigger.data.window===EXPLOIT_BLUNDER_WINDOW)return exploitBlunderCandidates(state,trigger,geometry);
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
  if(trigger.data.window==='redirect')return [...guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry),...speakerPrivilegeCandidates(state,trigger)];
@@ -318,6 +320,10 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId===CROP_PROTECTION){
   if(!random)throw Error('Missing reaction RNG');
   return settleCropProtection(state,choice,trigger,geometry,random);
+ }
+ if(choice.actionId===DRIVE_BACK){
+  if(!random)throw Error('Missing reaction RNG');
+  return settleDriveBack(state,choice,trigger,geometry,random);
  }
  if(choice.actionId===FAKE_OUT){
   if(!random)throw Error('Missing Aid RNG');

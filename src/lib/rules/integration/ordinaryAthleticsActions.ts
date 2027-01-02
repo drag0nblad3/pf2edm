@@ -19,7 +19,7 @@ import {projectTwistingTreeStaff} from './magusTwistingTree';
 import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {staffAcrobatWaivesHand} from './staffAcrobat';
-import {DISARMING_BLOCK,DISARMING_INTERCEPT,ESCAPE_ANSWER} from './ancestryActionIds';
+import {DISARMING_BLOCK,DISARMING_INTERCEPT,DRIVE_BACK,ESCAPE_ANSWER} from './ancestryActionIds';
 import {tailedGoblinTrip} from '../../ancestryHeritageRules';
 import type {ActionInstance,RandomSource} from '../core/contracts';
 import {activityChildInvocation} from './activityChild';
@@ -139,6 +139,8 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  'feats:z5fUX9jeqfAViOd8':{actions:['basic:trip'],part:'pushed'},
  // Sly Disarm.
  'feats:C9QVzHuUznMfFQ7C':{actions:['basic:disarm'],part:'sly'},
+ // Drive Back: the shield itself shoves.
+ [DRIVE_BACK]:{actions:['basic:shove'],part:'handless'},
  [DISARMING_BLOCK]:{actions:['basic:disarm'],part:'handless'},
  [DISARMING_INTERCEPT]:{actions:['basic:disarm'],part:'armored'},
 };

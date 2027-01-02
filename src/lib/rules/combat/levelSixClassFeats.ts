@@ -1,6 +1,7 @@
 import {equipmentUsable} from '../resolution/equipmentDurability';
 import type {Combatant,WeaponAttack,ImportedFeat} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
+import {additionalArchetypeFeatRecords} from '../../archetypeClassFeatSources';
 import {isDniFeat} from '../../compendium/contentDni';
 import links from '../../../data/compendium/feats-source-links.json';
 import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
@@ -25,6 +26,7 @@ const bindings={
 type Binding={id:string;name:string;classes:readonly string[];level?:number};
 type Owner={side?:string;level?:number;className?:string;masterCombatantId?:string;feats?:readonly (Pick<ImportedFeat,'id'|'name'|'level'|'sourceLink'|'publishedFeatSourceId'>&Partial<Pick<ImportedFeat,'category'>>)[]};
 function owns(a:Owner,b:Binding){
+ if(a.side==='pc'&&!a.masterCombatantId&&additionalArchetypeFeatRecords({level:a.level??0,feats:a.feats as readonly ImportedFeat[]|undefined},b.name,b.id).length)return true;
  return a.side==='pc'&&!a.masterCombatantId&&Number.isSafeInteger(a.level)&&a.level!>=(b.level??6)&&b.classes.includes(a.className?.trim().toLowerCase()??'')&&!isDniFeat(b.name,b.id)&&
  a.feats?.some(f=>f.category==='Class'&&f.level>=(b.level??6)&&f.level<=a.level!&&
  (f.sourceLink?f.sourceLink.documentId===b.id&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===b.id):f.publishedFeatSourceId===b.id||!f.publishedFeatSourceId&&f.id===b.id))===true;

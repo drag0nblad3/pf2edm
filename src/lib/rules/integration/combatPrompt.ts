@@ -36,6 +36,7 @@ const labels:Record<string,string>={
  'reaction:exploit-blunder':'Exploit Blunder (Step)',
  'feats:dC14a0DZqDBA9B8g':'Instant Backup — drop it and draw',
  'feats:yHiH50dPLyvemeL5':'Crop Protection — Strike the attacker with',
+ 'feats:X6nwiA2uJ2UQIOKB':'Drive Back — Shove the attacker with your shield (-1 to this attack)',
  'feats:Stydu9VtrhQZFZxt':'Fake Out — Aid this attack with',
  'reaction:no-escape':'No Escape (Stride)',
  'reaction:reactive-pursuit':'Reactive Pursuit (Stride)',

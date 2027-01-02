@@ -3,6 +3,7 @@ import { waivesDedicationAttributes, type FreeArchetypeRule } from '../rules/cor
 import {permanentPcSwimSpeed} from '../rules/combat/waterMovement';
 import {adoptedFeatAccess} from '../generalAncestryAccess';
 import type {ImportedFeat} from '../../types/pf2e';
+import {additionalArchetypeFeats} from '../archetypeClassFeatSources';
 import {deceptiveTacticsPermanentRank,deceptiveTacticsPrerequisiteSources} from '../rules/combat/classFeatPassives';
 import {ADVANCED_CONSTRUCT_COMPANION,INCREDIBLE_CONSTRUCT_COMPANION,PARAGON_CONSTRUCT_COMPANION,selectedConstructChoice,acquiredConstructStage,type ConstructStage} from '../rules/integration/constructCompanion';
 import { matchesAncestrySelection } from '../ancestryFeatSlots';
@@ -219,23 +220,15 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
 
 export type FeatKind = 'class' | 'ancestry' | 'skill' | 'general' | 'archetype' | 'bonus';
 
-// Feats an archetype lists as "additional": the class record at the archetype's own
-// level, without its class traits. Add a row from the archetype's published list.
-const additionalFeats:Readonly<Record<string,{name:string;level:number;dedication:string}>>={
- 'feats:sjChYEuEWPqndCSK':{name:'Dual-Weapon Reload',level:4,dedication:'Dual-Weapon Warrior Dedication'},
- 'feats:Y8LHfkzGyOhPlUou':{name:'Twin Parry',level:4,dedication:'Dual-Weapon Warrior Dedication'},
- 'feats:dF1HR6TqyMz03o6F':{name:'Combat Grab',level:4,dedication:'Wrestler Dedication'},
- 'feats:w0nSRBNwexM5Dh0D':{name:'Whirling Throw',level:6,dedication:'Wrestler Dedication'},
-};
 /** The archetype route is shown to a character who has the dedication for it. */
 function additionalForOwner(f:CompendiumFeat,ctx?:CharacterFilterContext|null):CompendiumFeat{
- const row=f.sourceId?additionalFeats[f.sourceId]:undefined;
+ const row=f.sourceId?additionalArchetypeFeats[f.sourceId]:undefined;
  return row&&ctx?.owned.has(normalizeRulesName(row.dedication))?additionalArchetypeFeat(f,ctx.className):f;
 }
 /** The class whose own feat this is takes it as a class feat instead. */
 const ownClass=(f:CompendiumFeat,className?:string)=>!!className&&f.t.includes(className.toLowerCase());
 export function additionalArchetypeFeat(f:CompendiumFeat,className?:string):CompendiumFeat{
- const row=f.sourceId?additionalFeats[f.sourceId]:undefined;
+ const row=f.sourceId?additionalArchetypeFeats[f.sourceId]:undefined;
  return row&&f.n===row.name&&!ownClass(f,className)?{...f,l:row.level,t:['archetype'],pre:row.dedication}:f;
 }
 export function featKind(f: CompendiumFeat): FeatKind {

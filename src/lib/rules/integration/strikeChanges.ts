@@ -28,6 +28,7 @@ import {JINXED_ATTACK,applyJinxedAttack} from './jinxedAttack';
 import {STRIKE_MISFIRE,applyMisfire,applyBackup} from './weaponMisfire';
 import {CRACK_SHOT} from '../combat/loadedShot';
 import {CROP_WARD} from './cropProtection';
+import {DRIVE_BACK_SHOVE,applyDriveBack} from './driveBack';
 import {ATTACK_AID,applyAttackAid} from './attackAid';
 import {spendEsotericWarden} from './priorityClassDefenses';
 import {spendNextAttackHelp} from '../combat/nextAttack';
@@ -305,6 +306,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===WOUNDED_RAGE_CHANGE)return applyWoundedRage(state,change,geometry?.nowSeconds);
  if(change.type==='strike.instant-backup')return applyBackup(state,change);
  if(change.type===CROP_WARD)return [...state];
+ if(change.type===DRIVE_BACK_SHOVE)return applyDriveBack(state,change,geometry);
  if(change.type===ATTACK_AID)return applyAttackAid(state,change);
  if(change.type==='strike.spend-thralls'){
   const spent=settleThrallDestruction(liveThrallSnapshot(state),change.data.thrallIds as string[],String(change.data.encounterId));

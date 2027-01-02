@@ -1,3 +1,4 @@
+import {LorePicker} from './LorePicker';
 import { ArchetypeRepertoireFields } from './ArchetypeRepertoireFields';
 import { createdCasterClassFeatChoices, createdCasterClassFeatOptions } from '../lib/archetypeBasicClassFeats';
 import { commanderExpansionOptions, TACTICAL_EXPANSION } from '../lib/commanderTactics';
@@ -5,6 +6,7 @@ import { esotericSpellOptions } from '../lib/archetypeDomainInnateFollowups';
 import { createdPsiOptions } from '../lib/rules/spellcasting/archetypePsychic';
 import { createdBlessingOptions } from '../lib/campaigns/championBlessingAdvancement';
 import { createdDevotionOptions } from '../lib/archetypeLevelFourExistingGrants';
+import { MERCY, MERCY_OPTIONS } from '../lib/mercyOptions';
 import { supportMark } from '../lib/optionSupport';
 import { pirateTrainingGrant, pirateTrainingChildOptions, projectPirateTrainingChoice } from '../lib/pirateTraining';
 import { AncestryNaturalChoiceFields } from './AncestryNaturalChoiceFields';
@@ -22,6 +24,17 @@ import { DomainFeatFields } from './CharacterBuilderClassFeatures';
 import type { FeatTab } from '../lib/characterBuilderSteps';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
+/** Which conditions Mercy answers, beside the champion's class feats or Blessed One's archetype feats. */
+function MercyField({context,category}:{context:CharacterBuilderViewContext;category:'Class'|'Archetype'}){
+  const {livePreview,setDraft}=context,mercy=livePreview.feats.find(f=>f.publishedFeatSourceId===MERCY&&f.category===category);
+  return mercy?<label className="block text-xs text-[#E5B85C]">
+    Mercy — conditions that Lay on Hands can counteract
+    <select className="w-full px-3 py-2 mt-1 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]" value={mercy.extra??''}
+      onChange={e=>{const option=e.target.value;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,Mercy:{option}}}));}}>
+      {Object.entries(MERCY_OPTIONS).map(([name,conditions])=><option key={name} value={name}>{name}: {conditions.join(', ')}</option>)}
+    </select>
+  </label>:null;
+}
 /** Choices that a feat already taken asks for, shown in that feat's own section. */
 export function FeatFollowUps({context,tab}:{context:CharacterBuilderViewContext;tab:FeatTab}){
   switch(tab){
@@ -57,11 +70,10 @@ function AncestryFeatChoices({context}:{context:CharacterBuilderViewContext}){
                     <option value="">Choose bonus feat</option>{trainingOptions.map(f=><option key={f.n} value={f.n}>{supportMark('feat',f.n)}{f.n}</option>)}
                   </select>
                 </label>}
-                {obsessionActive&&<label className="block text-xs text-[#B4BAC6]">Gnome Obsession — new Lore topic
-                  <input className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.gnomeObsessionLore??''}
-                    onChange={e=>setDraft(prev=>({...prev,gnomeObsessionLore:e.target.value}))} maxLength={65} placeholder="e.g. Clockwork Lore" />
-                  <span className="block mt-1">Grants Additional Lore and Assurance for this topic. Choose a new, GM-approved Lore subcategory; Assurance and one-day retraining require adjudication.</span>
-                </label>}
+                {obsessionActive&&<div className="text-xs text-[#B4BAC6]">
+                  <LorePicker label="Gnome Obsession — new Lore topic" taken={[context.selectedBackground.loreName]} value={draft.gnomeObsessionLore} onChange={v=>setDraft(prev=>({...prev,gnomeObsessionLore:v}))}/>
+                  <span className="block mt-1">Grants Additional Lore and Assurance for this topic.</span>
+                </div>}
                 {activeAncestryMagic.map(n=><label key={n} className="block text-xs text-[#B4BAC6]">{n} — innate {chosenAncestrySpells.some(r=>r.feat===n)?'spell, once a day':'cantrip'}
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.ancestryMagicChoices?.[n]??''} onChange={e=>setDraft(prev=>({...prev,ancestryMagicChoices:{...prev.ancestryMagicChoices,[n]:e.target.value}}))}>
                     <option value="">{chosenAncestrySpells.some(r=>r.feat===n)?'Choose spell':'Choose cantrip'}</option>{ancestryFeatCantripOptions(n,draft.ancestryName,draft.heritageName,draft.heritageMagic,earlierInnateTraditions(livePreview,n)).map(s=><option key={s.n} value={s.n}>{supportMark('spell',s.n)}{s.n}</option>)}
@@ -89,6 +101,7 @@ function ClassFeatChoices({context}:{context:CharacterBuilderViewContext}){
                   </select><p className="text-xs text-[#9CA3AF]">Grants its 1st-level muse feat and prerequisites, not its bonus repertoire spell.</p>
                 </div>}
                 <ChampionDomainField draft={draft} setDraft={setDraft}/>
+                <MercyField context={context} category="Class"/>
                 <DomainFeatFields context={context}/>
               {rangerFavoredTerrainGranted(draft)&&(
  <label className="block text-sm text-[#E5B85C]">Favored terrain
@@ -184,6 +197,7 @@ function ArchetypeFeatChoices({context}:{context:CharacterBuilderViewContext}){
                   </select>
                 </label>
               )}
+              <MercyField context={context} category="Archetype"/>
               {createdBlessingOptions(livePreview).length > 0 && (
                 <label className="block text-xs text-[#E5B85C]">
                   Devout Blessing — your shield, your Speed or a weapon

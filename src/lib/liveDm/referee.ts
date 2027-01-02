@@ -16,6 +16,7 @@ import {applyCombatCarrySettlement} from '../combatCarriedItems';
 import {creatureXp} from '../pf2eRules';
 import {hasSupportedCombatAction,lookupCreature,searchCreatures,type CreatureRecord} from '../bestiary';
 import {canTry} from './feasibility';
+import {fittingLore,knowledgeStat,type KnowledgeStat} from '../campaigns/fittingLore';
 import {advanceLiveTime,recoverLive} from './recovery';
 import {encounterMinutes,type RestClock} from '../restTracking';
 import {spend} from './supplies';
@@ -30,7 +31,7 @@ import {holds,type Told} from './choices';
 export type CheckSkill=SkillKey|'perception';
 export type Degree='criticalSuccess'|'success'|'failure'|'criticalFailure';
 export type Ease='easy'|'standard'|'hard'|'extreme';
-export interface PendingCheck {perceptionAction?:'seek'|'sense-motive';skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true;social?:SocialCheck;/** The thing it is against, as the DM named it. */thing?:string}
+export interface PendingCheck {perceptionAction?:'seek'|'sense-motive';skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true;social?:SocialCheck;/** The thing it is against, as the DM named it. */thing?:string;/** Lore subjects the DM says it is about. */lore?:string[]}
 export interface PendingFight extends FightStakes {activities?:Record<string,CharacterSheet['explorationActivity']>;id:string;foes:FoePick[];reason:string;xp:number;/** The battle map chosen for it. Older saves lack it and use the scene's own. */mapId?:string;/** Optional printed AP encounter id compiled via a LiveCampaignExtension. */authoredEncounterId?:string}
 export type LogEntry=
   |{kind:'dm';text:string;raw:string}
@@ -94,11 +95,25 @@ export const isCheckSkill=(v:unknown):v is CheckSkill=>v==='perception'||ALL_SKI
 export function heroModifier(pc:CharacterSheet,skill:CheckSkill,action?:PendingCheck['perceptionAction'],extra:readonly NumericModifier[]=[]):number {
   return skill==='perception'?challengePerceptionModifier(pc,action,extra):challengeModifier(pc,skill,extra);
 }
+/** What the check is about, for finding a Lore that fits. */
+const knowledgeOf=(check:PendingCheck)=>check.social||check.skill==='perception'?undefined:{skill:check.skill,dc:check.dc,about:[check.reason,check.thing].filter(Boolean).join('. '),named:check.lore};
 export const canRollLiveCheck=(pc:CharacterSheet,check:PendingCheck)=>{
   const entry=check.social&&dmInterpretedEntry(check.social.source);
-  return canTry(pc,check)&&(!check.social||pc.id===check.heroId&&!!entry&&ownsInterpretedFeat(pc,entry));
+  const about=check.trained&&knowledgeOf(check);
+  return (canTry(pc,check)||!!about&&!!fittingLore(pc,about))&&(!check.social||pc.id===check.heroId&&!!entry&&ownsInterpretedFeat(pc,entry));
 };
 export const liveCheckModifier=(pc:CharacterSheet,check:PendingCheck,extra:readonly NumericModifier[]=[])=>check.social?socialModifier(pc,check):heroModifier(pc,check.skill,check.perceptionAction,extra);
+/** What this hero rolls: the skill, or a Lore of theirs that fits the task better. */
+export function liveCheckStat(pc:CharacterSheet,check:PendingCheck,extra:readonly NumericModifier[]=[]):KnowledgeStat {
+  const about=knowledgeOf(check);
+  if(about)return canTry(pc,check)?knowledgeStat(pc,about,extra):fittingLore(pc,about,extra)??knowledgeStat(pc,about,extra);
+  return {label:skillLabel(check.skill),modifier:liveCheckModifier(pc,check,extra),dc:check.dc};
+}
+/** The hero with the best odds, whichever statistic each would use. */
+export const bestRoller=(party:readonly CharacterSheet[],check:PendingCheck)=>{
+  const odds=(pc:CharacterSheet)=>{const s=liveCheckStat(pc,check);return s.modifier-s.dc;};
+  return party.filter(p=>canRollLiveCheck(p,check)).sort((a,b)=>odds(b)-odds(a))[0] as CharacterSheet|undefined;
+};
 /** Who could Aid this hero. Social feats settle several people with one die and take no help. */
 export const aiders=(party:readonly CharacterSheet[],heroId:string,check:PendingCheck)=>check.social?[]:party.filter(p=>p.id!==heroId&&canTry(p,{skill:check.skill}));
 export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill,trained?:boolean,action?:PendingCheck['perceptionAction'])=>
@@ -259,19 +274,23 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         const fixedDc=clueObj?.dc&&Number.isSafeInteger(clueObj.dc)&&clueObj.dc>0?clueObj.dc:undefined;
         const dc=fixedDc??Math.max(open,least?checkDc(least,level):0);
         if(least&&EASE_ORDER.indexOf(ease)<EASE_ORDER.indexOf(least))ease=least;
-        const trained=(r.trained===true||clueObj?.trained===true)&&r.skill!=='perception',may=checkParty(state).filter(p=>canTry(p,{skill:String(r.skill),trained}));
+        const trained=(r.trained===true||clueObj?.trained===true)&&r.skill!=='perception';
+        const perceptionAction=r.skill==='perception'&&(r.action==='seek'||r.action==='sense-motive')?r.action:undefined;
+        const lore=(Array.isArray(r.lore)?r.lore:[r.lore]).map(l=>str(l,60)).filter(Boolean).slice(0,4);
+        const asked:PendingCheck={skill,perceptionAction,ease,dc,reason,clue,npc:npc??foe,...(trained?{trained:true as const}:{}),...(thing&&!person?{thing}:{}),...(lore.length?{lore}:{})};
+        const may=checkParty(state).filter(p=>canRollLiveCheck(p,asked));
         if(!may.length){
           const why=trained?'Nobody in the party who can act is trained in '+skillLabel(r.skill)+'.':'Nobody can roll '+skillLabel(r.skill)+' right now.';
           stop(why+' This needs another way.',why+' It cannot be tried like that.');break;
         }
         const hero=may.find(p=>p.name.toLowerCase()===str(r.hero,60).toLowerCase());
-        const perceptionAction=r.skill==='perception'&&(r.action==='seek'||r.action==='sense-motive')?r.action:undefined;
-        const check:PendingCheck={skill,perceptionAction,ease,dc,reason,clue,npc:npc??foe,heroId:hero?.id,...(trained?{trained:true as const}:{}),...(thing&&!person?{thing}:{})};
-        const odds=(pc:CharacterSheet)=>liveCheckModifier(pc,check);
+        const check:PendingCheck={...asked,heroId:hero?.id};
+        // A Lore's easier DC counts as that much more on the roll.
+        const odds=(pc:CharacterSheet)=>{const s=liveCheckStat(pc,check);return s.modifier+dc-s.dc;};
         // A number the player has not seen yet is still remembered: it must not change because nobody could meet it.
         state={...state,checks:measured(state,world,{skill,dc:open,thing:check.thing,quality,npc:person||undefined},level)};
         if(bestChance(may,dc,odds)<=HOPELESS){stop('As things stand, this is beyond everyone here. It needs leverage, preparation or another way.','Nobody in the party has a real chance at that check. Offer leverage, preparation, help or another route.');break;}
-        const sure=hero??bestHero(may,skill,trained,perceptionAction)!;
+        const sure=hero??bestRoller(may,check)!;
         if(r.risky!==true&&chance(odds(sure),dc)>=CERTAIN){
           state={...settleRoll({...state,lastRoll:{check,heroId:sure.id,text:'',degree:'success',rerolled:false}},world),settled:true};
           const text=`${sure.name} manages it without a roll: ${reason}.`,learned=state.log.at(-1);
@@ -403,14 +422,14 @@ export function rollCheck(state:TavernState,heroId:string,die:DieRoller,reroll=f
   // A Hero Point rerolls the check; the help already given still counts.
   const helper=reroll?undefined:aiders(checkParty(state),heroId,check).find(p=>p.id===helperId),aid=helper&&rollChallengeAid(helper,pc,check.skill,die);
   const help=reroll?state.lastRoll!.help:aid&&{text:`${helper!.name} Aids: ${aid.total} against DC 15, ${DEGREE[aid.degree as Degree]}. ${aid.modifier.value?`${aid.modifier.value>0?'+':'−'}${Math.abs(aid.modifier.value)} to the check.`:'No help this time.'}`,modifier:aid.modifier},extra=help?.modifier.value?[help.modifier]:[];
-  const mod=liveCheckModifier(pc,check,extra);
-  const result=check.social||check.skill==='perception'?resolveCheck({baseModifier:mod,dc:check.dc},die):resolveChallengeCheck(pc,check.skill,check.dc,die,undefined,extra);
+  const stat=liveCheckStat(pc,check,extra),mod=stat.modifier;
+  const result=check.social||check.skill==='perception'||stat.lore?resolveCheck({baseModifier:mod,dc:stat.dc},die):resolveChallengeCheck(pc,check.skill,check.dc,die,undefined,extra);
   if(!result)return state;
   const outcomes=check.social?.targets.map(t=>({...t,degree:evaluateCheckDegree(result.natural,result.total,t.dc) as Degree}));
   // One die, multiple defenses; allow a Hero Point if any target was failed.
   const order:Degree[]=['criticalFailure','failure','success','criticalSuccess'];
   const degree=outcomes?.length?order[Math.min(...outcomes.map(o=>order.indexOf(o.degree)))]:result.degree as Degree;
-  const text=`${pc.name} ${reroll?'rerolls with a Hero Point':'rolls '+skillLabel(check.skill)}: ${result.natural} ${mod<0?'−':'+'} ${Math.abs(mod)} = ${result.total}`+(outcomes?` — ${outcomes.map(o=>o.name+' (DC '+o.dc+'): '+DEGREE[o.degree]).join('; ')}.`:` against DC ${check.dc}. ${DEGREE[degree][0].toUpperCase()+DEGREE[degree].slice(1)}.`);
+  const text=`${pc.name} ${reroll?'rerolls with a Hero Point':'rolls '+stat.label}: ${result.natural} ${mod<0?'−':'+'} ${Math.abs(mod)} = ${result.total}`+(outcomes?` — ${outcomes.map(o=>o.name+' (DC '+o.dc+'): '+DEGREE[o.degree]).join('; ')}.`:` against DC ${stat.dc}. ${DEGREE[degree][0].toUpperCase()+DEGREE[degree].slice(1)}.`);
   return {...state,pendingCheck:null,lastRoll:{check,heroId,text,degree,rerolled:reroll,...(outcomes?{outcomes}:{}),...(help?{help}:{})},
     party:reroll?state.party.map(p=>p.id===heroId?{...p,heroPoints:p.heroPoints-1}:p):state.party,
     log:[...state.log,...(aid?[{kind:'engine' as const,tone:aid.modifier.value>0?'good' as const:'plain' as const,text:help!.text}]:[]),{kind:'engine',tone:degree==='success'||degree==='criticalSuccess'?'good':'bad',text}]};

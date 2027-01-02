@@ -83,4 +83,5 @@ export function measuredLine(state:TavernState,world:World):string {
   return things.length?`Things already sized up here (use the same target name): ${things.join('; ')}.\n`:'';
 }
 export const CHECK_RULES=`  "target" names the thing a check is against, such as "cellar lock", and "quality" says how well it is made or how tough it is: crude, ordinary, fine, superb or legendary. Judge the thing, never the party. Against a person, give npc instead: an id, or a key from the foes you may use. The engine keeps to the first number, and refuses a check nobody could pass or one that has just failed.
+  "lore":["Undead"] on any check of knowledge or expertise names each Lore subject it is about, so a hero with that Lore rolls it at an easier DC. Look over the heroes' Lores every time, and name only what truly fits; give "skill" as usual for everyone else.
   "risky":true when failing would bring harm, alarm or loss. Without it, whatever a hero can hardly fail simply works. After a failure, "changed":"..." says what the heroes have done to make a new try different.`;

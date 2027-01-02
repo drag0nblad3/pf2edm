@@ -17,6 +17,7 @@ import {misfireChange} from './weaponMisfire';
 import {attackMisfortune} from '../combat/attackMisfortune';
 import {jinxedAttackChange,jinxedAttackEvent} from './jinxedAttack';
 import {fakeOutMark} from './attackAid';
+import {driveBackPush,type DriveBack} from './driveBack';
 import {CROSSBOW_TERROR,marksCrossbowHit} from './gunslingerReloadDemoralize';
 import {activeClassStance,stanceCriticalConditions} from '../../earlyClassFeatures';
 import {swordAndPistolOpening} from './feintAttackEffects';
@@ -307,7 +308,7 @@ export interface PendingStrikeCheck {
  /** The attack rolls against this DC instead of AC. */
  targetDc?:number;
  /** Thralls this Strike destroys if it hits. */thrallIds?:readonly string[];
- attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;criticalOn19?:true;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
+ attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;criticalOn19?:true;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;driveBack?:DriveBack;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
  degreeAdjustments?:readonly DegreeAdjustment[];
  combination?:boolean;
@@ -332,7 +333,7 @@ export function resolvePilotStrike(
   weaponId:string,
   geometry:StrikeGeometry,
   random:RandomSource,
-  options:{/** Aid from a reaction before the roll. */attackAid?:number;/** A reaction made the attack roll against this DC instead of AC. */targetDc?:number;/** A reaction raised the flat check to target the defender. */flatDc?:number;misfires?:boolean;combination?:boolean;magicalStrike?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};thrallIds?:readonly string[];sharedAllyId?:string;expendSlot?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;presetNatural?:number;sharedDamageRolls?:readonly number[];ignoreLesserCoverActorId?:string;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
+  options:{/** Aid from a reaction before the roll. */attackAid?:number;driveBack?:DriveBack;/** A reaction made the attack roll against this DC instead of AC. */targetDc?:number;/** A reaction raised the flat check to target the defender. */flatDc?:number;misfires?:boolean;combination?:boolean;magicalStrike?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};thrallIds?:readonly string[];sharedAllyId?:string;expendSlot?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;presetNatural?:number;sharedDamageRolls?:readonly number[];ignoreLesserCoverActorId?:string;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
 ){
 
  const mode=instance.mode;
@@ -468,6 +469,7 @@ export function resolvePilotStrike(
     {source:guildDuty(attacker,weapon,geometry.encounter)?.name??'Guild duty',type:'circumstance',value:guildDuty(attacker,weapon,geometry.encounter)?.attack??0},
     {source:'Prepared Aid',type:'circumstance',value:aid?.value??0},
     {source:'Aid',type:'circumstance',value:options.attackAid??0},
+    {source:'Drive Back',type:'circumstance',value:options.driveBack?.held?-1:0},
     {source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},
     {source:'Draft Lizard Support',type:'circumstance',value:lizard?1:0},
     ...nextAttackModifiers(target,attacker,state,!weapon.isRanged,weapon),
@@ -513,6 +515,7 @@ export function resolvePilotStrike(
    ...(options.retreatStep?{retreatStep:{...options.retreatStep}}:{}),
    ...(options.thrallIds?{thrallIds:[...options.thrallIds]}:{}),
    ...(options.sharedAllyId?{sharedAllyId:options.sharedAllyId}:{}),
+   ...(options.driveBack?{driveBack:options.driveBack}:{}),
    ...(chosenPress?{pressMove:chosenPress}:{}),
    fortune:check.mode!=='normal'||check.fortuneCancelled,
    heroPoints:attacker.heroPoints,
@@ -628,6 +631,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  }
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,...(hit&&plan.offGuard?{offGuard:true}:{}),ranged:weapon.isRanged,ordinary:mode!=='reaction',...(splash?{splashRecipients:splash.recipients}: {})});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
+ if(plan.driveBack){const c=driveBackPush(instance.id,working,attacker.id,plan.driveBack,geometry,random);if(c){working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}}
  // The attack has actually been rolled, including a miss. Independent
  // vulnerability damage is not multiplied on a critical weapon hit.
  const itemDamage=heldItemAttackChange(working,targetId,attacker.id,instance.id,roll);

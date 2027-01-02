@@ -47,6 +47,7 @@ A live campaign is an ordinary campaign save. It is started from Home, has its o
 `checks.ts` decides how hard a check is. The DM describes; it never gives a number (user, 2027-01-01).
 
 - **Things** (`target`, `quality`) use the simple DCs: crude 10, ordinary 15, fine 20, superb 30, legendary 40, with easy, hard or extreme circumstances on top. A thing without a quality gets a level-based DC once.
+- **Lores**: a hero with a Lore that fits rolls it in place of the skill at a DC 2 lower. The engine finds it from the check's reason and target, and the DM can name subjects in `lore`. A named Lore only counts for knowledge, Crafting, Medicine and Survival, and only if a hero has it.
 - **People** resist with Perception (Stealth, Thievery, Deception) or Will (Diplomacy, Intimidation, Performance). Named NPCs use `perceptionDc` and `willDc` where written, otherwise the level-based DC from when they were first tested. Foes from the scene's list use their own statistics.
 - **Numbers hold.** The save remembers each thing by scene and name. A later try can be easier, never harder. Locked clues still keep their authored floor.
 - **Odds first.** If only a natural 20 would do for the best hero, no roll is offered and the DM is told to offer leverage, preparation or another route. If a hero fails only on a natural 1 and the DM has not marked the check `risky`, it succeeds without a roll.

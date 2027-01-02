@@ -1,3 +1,5 @@
+import {loreIdentity} from './loreSubjects';
+export {loreIdentity} from './loreSubjects';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {atRank} from '../../skillRank';
 import {ownsBardicLore,ownsBamboozlingPerformance} from '../integration/bardFeatures';
@@ -54,9 +56,6 @@ export function automaticKnowledgeChoice(name:string,extra?:string):{skill:Skill
 export function skillTrainingChoice(name:string,extra?:string):SkillKey|undefined{
  const selected=choice(name,skillTrainingFeatNames.skillTraining,extra);
  return ALL_SKILLS.find(s=>s.key===selected)?.key;
-}
-export function loreIdentity(name:string):string{
- return name.trim().toLowerCase().replace(/\s+/g,' ').replace(/\s+lore$/,'').replace(/^lore[: ]+/,'').trim();
 }
 export function additionalLoreChoice(name:string,extra?:string):string|undefined{
  const selected=choice(name,'additional lore',extra);

@@ -1,3 +1,4 @@
+import {LorePicker} from './LorePicker';
 import {ownedNaturalAttackChoices} from '../lib/ancestryAcquisition';
 import {supportMark} from '../lib/optionSupport';
 import {allowedExemplars,draconicResistanceOptions,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
@@ -7,6 +8,7 @@ import {ChoiceParts} from './FeatChoiceFields';
 import {heritageChoice} from '../lib/heritageChoices';
 import type {CharacterBuilderViewContext} from './CharacterBuilder';
 
+const HEIRLOOM=[['Work'],['Terrain','Planes']] as const;
 /** Feats whose field below also shows the attacks' statistics or the dragon. */
 const ownFields=new Set(['Draconic Resistance','Draconic Aspect','Bestial Manifestation','Sublime Mobility','Foxfire','Morphic Strike']);
 /** Ancestry and versatile heritage choices share the builder's persisted choice projection. */
@@ -35,9 +37,8 @@ export function AncestryNaturalChoiceFields({context,part}:{context:CharacterBui
  return <>
                 {asked.map(f=><ChoiceParts key={f.id} prompt={f.name} className={field} value={draft.ancestryFeatAnswers?.[f.publishedFeatSourceId!]??''} next={answers=>ancestryCreationNext(livePreview,f.publishedFeatSourceId!,answers)}
                   onChange={value=>setDraft(prev=>({...prev,ancestryFeatAnswers:{...prev.ancestryFeatAnswers,[f.publishedFeatSourceId!]:value},versatileChoices:{...prev.versatileChoices,...ancestryCreationChoices(livePreview,f.publishedFeatSourceId!,value?value.split(' | '):[])}}))}/>)}
-                {hasNativeAncestryFeat(livePreview.feats,'Inherit the Dreaming Heirloom')&&(['a profession','an environment'] as const).map((about,i)=><label key={about} className="block text-xs text-[#B4BAC6]">Inherit the Dreaming Heirloom — Lore about {about}
-                  <input className={field} maxLength={60} value={lores[i]} onChange={e=>{const value=e.target.value;setDraft(prev=>{const old=prev.versatileChoices?.dreamingHeirloomLores??['',''];return {...prev,versatileChoices:{...prev.versatileChoices,dreamingHeirloomLores:i?[old[0],value]:[value,old[1]]}};});}}/>
-                </label>)}
+                {hasNativeAncestryFeat(livePreview.feats,'Inherit the Dreaming Heirloom')&&(['a profession','an environment'] as const).map((about,i)=><LorePicker key={about} label={`Inherit the Dreaming Heirloom — Lore about ${about}`} groups={HEIRLOOM[i]} value={lores[i]}
+                  onChange={value=>setDraft(prev=>{const old=prev.versatileChoices?.dreamingHeirloomLores??['',''];return {...prev,versatileChoices:{...prev.versatileChoices,dreamingHeirloomLores:i?[old[0],value]:[value,old[1]]}};})}/>)}
                 {hasNativeAncestryFeat(livePreview.feats,'Elf Atavism')&&<label className="block text-xs text-[#B4BAC6]">Elf Atavism — GM-approved inherited heritage
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.elfAtavism??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,elfAtavism:e.target.value}}))}>
                     <option value="">Choose elf heritage</option>{ELF_ATAVISM_OPTIONS.map(h=><option key={h} value={h}>{supportMark('heritage',h)}{h}</option>)}<option value="manual">Other elf heritage (manual)</option>

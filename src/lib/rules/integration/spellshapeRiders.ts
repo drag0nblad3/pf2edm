@@ -20,8 +20,10 @@ import {applyCombatConditionGrants} from './combatConditionGrants';
 import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
 import {spellAreaShape} from './spellTargeting';
 import {isEidolonBoost} from './eidolonFeatures';
-import {isFocusSpellshape,graspingFeet,spellshapeAction,spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
+import {isFocusSpellshape,blessedCondition,graspingFeet,spellshapeAction,spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
 import type {StrikeGeometry} from './atomicStrike';
+import {mercyConditions} from './devotionFeats';
+import {planConditionCounteract,settleConditionCounteract,type DoseRow} from './conditionCounteractDose';
 import {amplifyRallyingAnthem,lingerComposition} from './bardComposition';
 import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
 import {equalJson,isJson} from '../core/predicates';
@@ -58,8 +60,14 @@ const damaged=(state:readonly Combatant[],casterId:string,spell:SpellEntry|undef
 const frightened=(state:readonly Combatant[],id:string|undefined)=>{const a=id===undefined?undefined:alive(state,id);return !!a&&hasCondition(a,'Frightened');};
 /** Restorative Strike: a melee weapon that can reach some foe right after the healing. */
 const meleeFoe=(state:readonly Combatant[],caster:Combatant)=>state.some(t=>t.side!==caster.side&&!t.defeated&&caster.weapons.some(w=>!w.isRanged&&weaponReady(caster,w)&&isNear(caster,t,Math.max(5,w.reachFt??5))));
+const blessing=(condition:string,rank:number,modifier:number):DoseRow=>({rank,modifier,conditions:[condition],chosen:true});
+/** What Blessed Spell could take from this ally: the conditions the caster's Mercy answers, when one effect imposes it. */
+export function blessedConditions(state:readonly Combatant[],casterId:string,targetIds:readonly string[]):string[]{
+ const caster=alive(state,casterId),ally=targetIds.length===1?alive(state,targetIds[0]):undefined;
+ return caster&&ally&&ally.id!==caster.id&&ally.side===caster.side?mercyConditions(caster).filter(c=>planConditionCounteract(blessing(c,1,0),ally,c,state).groups?.length):[];
+}
 /** Why this cast's creatures don't suit the shape. */
-export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry):string|undefined{
+export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry,castKind?:string):string|undefined{
  const choice=request.choices?.spellshape,kind=spellshapeKind(choice),caster=alive(state,request.actorId);
  if(kind==='divine-infusion')return healed(state,request.actorId,spell,request.targetIds)?undefined:'Divine Infusion needs a Heal or Harm that restores Hit Points to a single creature';
  if(kind==='cast-down')return damaged(state,request.actorId,spell,request.targetIds)?undefined:'Cast Down needs a Heal or Harm that damages a single creature';
@@ -74,6 +82,10 @@ export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionR
   return caster&&meleeFoe(state,caster)?undefined:'Restorative Strike needs a foe within reach of a melee attack';
  }
  if(kind==='tender-ministrations')return request.targetIds.length===1&&frightened(state,request.targetIds[0])?undefined:'Tender Ministrations needs a spell on a single frightened creature';
+ if(kind==='blessed'){
+  if(castKind!=='prepared'&&castKind!=='spontaneous')return 'Blessed Spell needs a spell cast from a spell slot';
+  return blessedConditions(state,request.actorId,request.targetIds).includes(blessedCondition(choice)??'')?undefined:'Blessed Spell needs a spell on a single ally with a condition your Mercy can counteract';
+ }
  if(kind==='grasping-spirits')return request.targetIds.length===1&&request.targetIds[0]!==request.actorId?undefined:'Grasping Spirits Spell needs a spell on one other creature';
  if(kind==='snowdrift')return snowdriftTargets(state,request.targetIds).some(a=>a.id===spellshapeCreatureId(choice))?undefined:'Choose a creature on the ground that the spell affects for Snowdrift Spell';
  if(kind==='in-tune')return caster&&inTuneOrigin(state,caster,choice)?undefined:'In Tune needs a willing ally within 60 feet';
@@ -166,6 +178,15 @@ export function planGraspingSpirits(state:readonly Combatant[],request:ActionReq
  return {events:[{id:request.id+':grasping-spirits',type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[target.id],data:{kind:'spellshape-save',name:source.name,save:'fortitude',natural,total:save.rollTotal,dc,degree:save.degree}}],
   changes:pulled?[{id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId:target.id,source,data:{kind:'grasping-spirits',feet}}]:[]};
 }
+/** Blessed Spell (Blessed One 8): one counteract check at the spell's rank, with the statistic it was cast with. */
+export function planBlessedSpell(state:readonly Combatant[],request:ActionRequest,rank:number,statistic:{attackBonus:number}|undefined,random:RandomSource):{changes:StateChange[];events:RuleEvent[]}{
+ const condition=blessedCondition(request.choices?.spellshape);
+ // The spell itself may already have ended it.
+ if(!condition||!statistic||!blessedConditions(state,request.actorId,request.targetIds).includes(condition))return {changes:[],events:[]};
+ const natural=dieRollerFromRandom(random)(20),modifier=statistic.attackBonus,source=spellshapeSource('blessed'),targetId=request.targetIds[0];
+ return {events:[{id:request.id+':blessed',type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],data:{kind:'class-feat',label:source.name,natural,total:natural+modifier,detail:'Counteract check '+(natural+modifier)+' at rank '+rank+' against '+condition}}],
+  changes:[{id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId:targetId,source,data:{kind:'blessed',natural,rank,modifier}}]};
+}
 /** Split Shot (PC2, feats:DS0XlHfi3ztb3ET7): compares the primary spell
  * attack roll to the second target's AC (counting as one attack for MAP) and
  * deals half the spell's initial damage with no other effects. */
@@ -213,6 +234,11 @@ export function applySpellshapeRider(state:readonly Combatant[],change:StateChan
   if(change.entityId!==spellshapeCreatureId(request.choices?.spellshape)||!packets.length)throw Error('Invalid Split Shot');
   const rawDamage=packets.reduce((s,p)=>s+p.amount,0);
   return applyCombatDamage([...state],{targetId:change.entityId,rawDamage,damageType:packets[0].type,isCrit:Boolean(data.isCrit),extra:{attackerId:request.actorId,spell:true,magical:true,packets}},g.turnOwnerId,()=>10,g.regeneration).state;
+ }
+ if(kind==='blessed'){
+  const condition=blessedCondition(request.choices?.spellshape),{natural,rank,modifier}=data;
+  if(!condition||change.entityId!==request.targetIds[0]||![natural,rank,modifier].every(Number.isSafeInteger))throw Error('Invalid Blessed Spell');
+  return state.map(a=>a.id===change.entityId?settleConditionCounteract(blessing(condition,Number(rank),Number(modifier)),a,[Number(natural)],condition,state):a);
  }
  if(kind==='harmonize'){
   if(change.entityId!==request.actorId)throw Error('Invalid Harmonize owner');

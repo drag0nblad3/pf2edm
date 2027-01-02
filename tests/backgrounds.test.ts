@@ -8,6 +8,9 @@ import { BUILDER_BACKGROUNDS, backgroundIssue, isPlainBackground, resolveBuilder
 import { BACKGROUND_DEITIES, backgroundDeity } from '../src/data/characterBuilder/backgroundDeities';
 import { FERAL_CHILD, WARDING_SIGN } from '../src/data/characterBuilder/backgroundAbilities';
 import { buildCharacterSheetFromDraft, builderFreeSkillBudget, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
+import { BROAD_LORES, LORE_SUBJECTS } from '../src/data/characterBuilder/loreSubjects';
+import { loreApplies, loreIdentity, lorePicks, loreSubject, loreTooBroad } from '../src/lib/rules/exploration/loreSubjects';
+import { trainIntelligenceSkill } from '../src/lib/skillAdvancement';
 import { validateBuilderIdentityAndBoosts } from '../src/lib/characterBuilderChoices';
 import { fortunateDice, canUseFeysFortune } from '../src/lib/campaigns/sessionFortune';
 import { buildTacticalActionList } from '../src/components/buildTacticalActionList';
@@ -192,5 +195,30 @@ assert.deepEqual([dyingMaximum(owner(fight('Returned'))), dyingMaximum(owner(fig
   assert.equal(canUseFeysFortune(sheet), true);
   assert.equal(canUseFeysFortune({ ...sheet, daily: { ...sheet.daily, classFeatureDailyUses: [FEYS_FORTUNE] } }), false);
   assert.equal(canUseFeysFortune(build('Miner').sheet), false);
+}
+// Lores: everything a background names is on the one list, and nothing on it is too broad.
+{
+  const ids = LORE_SUBJECTS.map((s) => loreIdentity(s.name)), faiths = new Set(BACKGROUND_DEITIES.map((d) => loreIdentity(d.name)));
+  assert.equal(new Set(ids).size, ids.length, 'each subject is listed once');
+  assert.deepEqual(ids.filter((id) => Object.hasOwn(BROAD_LORES, id)), []);
+  for (const b of BUILDER_BACKGROUNDS) for (const lore of [b.loreName, ...(Array.isArray(b.loreChoice) ? b.loreChoice : [])])
+    if (lore) assert.ok(loreSubject(lore) || faiths.has(loreIdentity(lore)), `${b.name}: ${lore} is not on the Lore list`);
+  for (const broad of ['Monsters', 'Monster Lore', 'All Creatures', 'Magic', 'History', 'Cities', 'Deities', 'Arcana']) assert.match(loreTooBroad(broad) ?? '', /covers too much/, broad);
+  for (const fine of ['Undead', 'Vampire Lore', 'Sarenrae', 'Tea', 'Pathfinder Society']) assert.equal(loreTooBroad(fine), undefined, fine);
+  // Pickers: one kind, not what is known already, and an older character's own odd Lore but not a broad one.
+  assert.ok(lorePicks({ groups: ['Undead'] }).every((p) => p.tags.kind === 'Undead'));
+  assert.ok(!lorePicks({ taken: ['Sailing Lore'] }).some((p) => p.label === 'Sailing'));
+  assert.ok(lorePicks({ current: 'Kite Flying Lore' }).some((p) => p.value === 'Kite Flying Lore'));
+  assert.ok(!lorePicks({ current: 'Monster Lore' }).some((p) => p.label === 'Monster'));
+  // Learning about the subject, or doing that trade; not every task that mentions it.
+  assert.ok(loreApplies('Undead Lore', 'religion', 'Study the undead guarding the crypt'));
+  assert.ok(!loreApplies('Undead Lore', 'religion', 'Hold back the undead with a prayer'));
+  assert.ok(!loreApplies('Undead Lore', 'religion', 'Study the temple mural'));
+  assert.ok(loreApplies('Engineering Lore', 'crafting', 'Repair the broken winch'));
+  assert.ok(!loreApplies('Engineering Lore', 'athletics', 'Turn the winch'));
+  // Level-up: a new broad Lore is refused.
+  const pc = { ...build('Miner').sheet, level: 1 }, train = trainIntelligenceSkill(pc, { kind: 'lore', name: 'Monster Lore' });
+  assert.ok(!train.ok && /covers too much/.test(train.reason));
+  assert.ok(trainIntelligenceSkill(pc, { kind: 'lore', name: 'Undead Lore' }).ok);
 }
 console.log('Background checks passed.');

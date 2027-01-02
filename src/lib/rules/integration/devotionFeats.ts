@@ -1,6 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
+import {additionalArchetypeFeatRecords} from '../../archetypeClassFeatSources';
 import {isLiving} from '../../spellEffects';
 import {MERCY_OPTIONS} from '../../mercyOptions';
 import {isRecord} from '../core/predicates';
@@ -39,7 +40,7 @@ export function devotionFeatChoice(raw:unknown):DevotionFeatChoice|undefined{
 /** Conditions the champion's Mercy selections allow (each selection records its option). */
 export function mercyConditions(caster:Combatant):string[]{
  if(!acquiredClassFeat(caster,'champion','mercy',4))return [];
- const picks=caster.feats?.filter(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='mercy').map(f=>f.extra).filter((x):x is string=>!!x&&Object.hasOwn(MERCY_OPTIONS,x))??[];
+ const picks=[...(caster.feats?.filter(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='mercy')??[]),...additionalArchetypeFeatRecords(caster,'Mercy')].map(f=>f.extra).filter((x):x is string=>!!x&&Object.hasOwn(MERCY_OPTIONS,x));
  const improved=greater(caster,'Greater Mercy','feats:kZdcoaTD849QalR9');
  const extras:Record<string,string[]>={'Mercy of the Body':['Drained','Slowed'],'Mercy of Grace':['Immobilized','Restrained','Slowed',...(caster.level>=12?['Petrified']:[])],'Mercy of the Mind':['Confused','Controlled','Slowed',...(caster.level>=16?['Doomed']:[])]};
  return [...new Set(picks.flatMap(p=>[...MERCY_OPTIONS[p],...(improved?[...extras[p],...(caster.level>=16?['Stunned']:[])]:[])]))];

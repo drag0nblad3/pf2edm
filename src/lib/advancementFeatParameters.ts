@@ -30,6 +30,7 @@ import {isCombatUtilityBatchChoice,combatUtilityBatchOptions,acquireCombatUtilit
 import {reviewedExpandedFollowupChoice,expandedFollowupOptions,acquireExpandedFollowup} from './archetypeExpandedFollowups';
 import type {CharacterSheet,ImportedFeat} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
+import {loreTooBroad} from './rules/exploration/loreSubjects';
 import {additionalLoreRank,projectNamedLoreRankFloor,additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice,automaticKnowledgeChoice,RECALL_KNOWLEDGE_SKILLS,specialtyCraftingChoice,CRAFT_SPECIALTIES,terrainExpertiseChoice,terrainStalkerChoice,TERRAIN_STALKER_TYPES,TERRAIN_SPECIALTIES} from './rules/exploration/skillTrainingFeats';
 import {knowTheBeatChoice,KNOW_THE_BEAT_LORES,projectKnowTheBeatLore} from './rules/exploration/skillTrainingFeats';
 import {performanceChoice,performanceSpecialties,wildernessSpotterChoice,ownsLowLevelSource,lowLevelSkillSources} from './rules/exploration/lowLevelSkillFeats';
@@ -43,6 +44,7 @@ import {ancestryChoicesKnown,ancestryFeatTaken,ancestryLevelUpFeat,ancestryLevel
 import {adoptedFeatAccess} from './generalAncestryAccess';
 import {checkFeatEligibility,contextFromCharacter} from './rulesFilter';
 import {MERCY_OPTIONS} from './mercyOptions';
+import {additionalArchetypeFeats} from './archetypeClassFeatSources';
 import {FAVORED_PREY_OPTIONS} from './favoredPreyOptions';
 
 function pirateTrainingChoice(feat:CompendiumFeat){return feat.n==='Pirate Combat Training'&&feat.l===4&&feat.sourceId===pirateTrainingId&&!isDniFeat(feat.n,feat.sourceId);}
@@ -180,6 +182,8 @@ const supported:Readonly<Record<string,ParameterKind>>={
  [lowLevelSkillSources.knowBeat]:'know-the-beat',
  'feats:R7BO8br4BjCmpjit':'settlement-scholastics',
 };
+/** Choices that name a new Lore, which must not be too broad. */
+const newLoreKinds:ReadonlySet<ParameterKind>=new Set(['additional-lore','past-life','settlement-scholastics','gladiator-lore','pirate-lore']);
 const pastLife={feat:'Past Life',sourceId:'feats:Z30nSkai5UmZCyKu'};
 const pastLifeRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 function isPastLife(feat:CompendiumFeat){return feat.n===pastLife.feat&&feat.sourceId===pastLife.sourceId&&feat.l===5&&!isDniFeat(feat.n,feat.sourceId);}
@@ -243,10 +247,12 @@ const classFeatOptionTable:readonly {source:string;name:string;level:number;clas
  {source:ACCLIMATED_MOUNT.sourceId,name:ACCLIMATED_MOUNT.feat,level:4,className:'champion',options:acclimatedTerrains},
  {source:'feats:zilwynzk8lIujgZo',name:'Mercy',level:4,className:'champion',options:Object.keys(MERCY_OPTIONS),repeatable:true},
 ];
-function classFeatOption(feat:CompendiumFeat){return classFeatOptionTable.find(e=>e.source===feat.sourceId&&e.name===feat.n&&feat.l===e.level&&!isDniFeat(e.name,e.source));}
+function classFeatOption(feat:CompendiumFeat){return classFeatOptionTable.find(e=>e.source===feat.sourceId&&e.name===feat.n&&(feat.l===e.level||feat.t.includes('archetype')&&additionalArchetypeFeats[e.source]?.level===feat.l)&&!isDniFeat(e.name,e.source));}
 function classFeatOptionOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
  const e=classFeatOption(feat);
- if(!e||pc.className?.trim().toLowerCase()!==e.className||pc.level<e.level)return [];
+ if(!e||pc.level<feat.l)return [];
+ const dedication=feat.t.includes('archetype')&&additionalArchetypeFeats[e.source]?.dedication;
+ if(dedication?!pc.feats.some(f=>f.category==='Archetype'&&f.name===dedication):pc.className?.trim().toLowerCase()!==e.className)return [];
  const owned=pc.feats.filter(f=>f.publishedFeatSourceId===e.source||f.name===e.name);
  const options=typeof e.options==='function'?e.options(pc):e.options;
  if(!e.repeatable)return owned.length?[]:[...options];
@@ -484,6 +490,10 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  const kind=advancementParameterKind(feat);
  if(!kind||typeof value!=='string'||!value.trim())return {ok:false,reason:'Explicit feat choice required'};
  const extra=value.trim();
+ if(newLoreKinds.has(kind)){
+  const broad=extra.split('|').map(part=>part.trim()).filter(part=>!ALL_SKILLS.some(s=>s.key===part.toLowerCase())).map(loreTooBroad).find(Boolean);
+  if(broad)return {ok:false,reason:broad};
+ }
  if(kind==='published-choice'){
   const answers=extra.split(' | ');
   return publishedAvailable(pc,feat)&&featAnswersComplete(pc,feat,answers)?{ok:true,extra,identity:publishedChoiceTimes(feat)>1?feat.sourceId!+':'+extra:feat.sourceId!}:{ok:false,reason:'Answer each choice of this feat with an offered option'};

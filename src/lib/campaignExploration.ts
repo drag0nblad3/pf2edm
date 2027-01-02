@@ -23,6 +23,7 @@ import {resolveCheck,evaluateCheckDegree,applyDegreeAdjustments,type DieRoller} 
 import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier,selectedExplorationLoreModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
+import {loreApplies} from './rules/exploration/loreSubjects';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
 import {emeraldBoughsEligible,ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredSkillDC,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction,sacredWildsImpressionModifiers} from './rules/exploration/authoredSkillActions';
 import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
@@ -90,7 +91,7 @@ function loremasterCheckLore(h:ExplorationHotspot,actor:CharacterSheet){
 }
 /** Generic knowledge Lore uses the authored ordinary DC, not a discounted
  * specific-Lore DC or the special access to a restricted examination. */
-function campaignKnowledgeLores(h:ExplorationHotspot,actor:CharacterSheet){
+export function campaignKnowledgeLores(h:ExplorationHotspot,actor:CharacterSheet){
  const choices:{lore:CharacterSheet['lores'][number];modifiers:NumericModifier[]}[]=[];
  const loremaster=loremasterCheckLore(h,actor);
  if(loremaster)choices.push({lore:loremaster,modifiers:[]});
@@ -109,6 +110,16 @@ function campaignKnowledgeLores(h:ExplorationHotspot,actor:CharacterSheet){
   add('esoteric',[{source:'feats:KlqKpeq5OmTRxVHb',type:'untyped',value:-2}],[2,4,6,8]);
  }
  return choices;
+}
+/** Owned Lores this task is about, at the lower DC a fitting Lore earns (GM Core), where the author named none of them.
+ * Only for plain tasks and Recall Knowledge: other actions say which statistics they take. */
+function fittingLores(hotspot:ExplorationHotspot,actor:CharacterSheet){
+ const {skill,dc,checkAction:action}=hotspot,recall=action?.startsWith('recall-knowledge')&&actionRequirements[action].allowAlternateLore;
+ if(!skill||!validDc(dc)||dc<=2||action&&!recall||hotspot.utilitySpell||hotspot.squeeze||hotspot.animalEmpathy||hotspot.undeadEmpathy||hotspot.elementalEmpathy)return [];
+ const text=[recall&&'Recall Knowledge:',hotspot.label,hotspot.description,...recall?hotspot.targetTraits??[]:[]].filter(Boolean).join('. ');
+ const lores=explorationTemporaryLores(actor);
+ return lores.filter(l=>[2,4,6,8].includes(l.profRank??0)&&l.profRank!>=(hotspot.requiredRank??1)*2&&Number.isSafeInteger(l.modifier)&&loreApplies(l.name,skill,text)&&
+  lores.filter(o=>normalizeLore(o.name)===normalizeLore(l.name)).length===1&&!hotspot.alternateLore?.names.some(n=>loreMatchesSubject(actor,l,n))&&!tacticalAcumenLore(actor,l,hotspot.targetTraits)).map(lore=>({lore,dc:dc-2}));
 }
 /** Shared selection and settlement permission. Explicit plant scenes never
  * inherit Ranger Animal Empathy or an unrelated animal communication feat. */
@@ -198,6 +209,10 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of explorationTemporaryLores(actor)) {
       if (typeof lore.profRank==='number' && lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => loreMatchesSubject(actor,lore,name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]), dc: hotspot.alternateLore.dc,actionLore:{name:lore.name,rank:lore.profRank} });
     }
+    for(const {lore,dc} of fittingLores(hotspot,actor)){
+      const modifier=selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]);
+      checks.push({actor,label:lore.name,modifier,dc,actionLore:{name:lore.name,rank:lore.profRank??0}});
+    }
     // The printed feat makes expert Warfare Lore applicable even when the author did not list it.
     if(hotspot.checkAction==='recall-knowledge-creature'&&validDc(hotspot.dc)&&hotspot.dc>2){
       const lores=explorationTemporaryLores(actor).filter(l=>tacticalAcumenLore(actor,l,hotspot.targetTraits));
@@ -230,6 +245,10 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
    if(validDc(hotspot.dc))for(const {lore} of campaignKnowledgeLores(hotspot,actor)){
      const fixedTotal=loreAssuranceResult(actor,lore.name);
      if(fixedTotal!==undefined)checks.push({actor,label:lore.name,modifier:0,dc:hotspot.dc,fixedTotal});
+   }
+   for(const {lore,dc} of fittingLores(hotspot,actor)){
+     const fixedTotal=loreAssuranceResult({...actor,lores:explorationTemporaryLores(actor)},lore.name);
+     if(fixedTotal!==undefined)checks.push({actor,label:lore.name,modifier:0,dc,fixedTotal});
    }
    const substitution=authoredLoreSubstitution(hotspot,actor);
    if(substitution&&validDc(hotspot.dc)){

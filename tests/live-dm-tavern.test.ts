@@ -21,7 +21,7 @@ import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
 import {foeOutcomes,settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {challengeAidModifier} from '../src/lib/campaigns/challengeAid';
-import {aiders} from '../src/lib/liveDm/referee';
+import {aiders,bestRoller,liveCheckStat} from '../src/lib/liveDm/referee';
 import {lookupCreature} from '../src/lib/bestiary';
 import {exploringParty} from '../src/lib/rules/exploration/standingEffects';
 import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationSetup';
@@ -719,4 +719,26 @@ test('one hero can Aid another, and the player picks who',()=>{
   expect(rollCheck(ready,a.id,dice(12),true).log.at(-1)!.text).toContain(`= ${12+own+1} against`);
   expect(rollCheck(s,a.id,dice(1,10),false,b.id).log.at(-1)!.text).toContain(`= ${10+own-1} against`);
   expect(rollCheck(s,a.id,dice(10),false,a.id).log).toHaveLength(s.log.length+1);
+});
+
+test('a hero with a fitting Lore rolls it, at an easier DC',()=>{
+  const s=start(),b=s.party[1],lore=(name:string)=>({name,modifier:20,profRank:2 as const});
+  const withLore=(name:string):TavernState=>({...s,party:s.party.map(p=>({...p,lores:p.id===b.id?[lore(name)]:[]}))});
+  const ask=(from:TavernState,more:object)=>tryIt(from,{skill:'religion',difficulty:'hard',risky:true,...more}).pendingCheck!;
+  // Found from the words of the check itself.
+  const known=withLore('Ghoul Lore'),check=ask(known,{reason:'Recall what ghouls fear'}),stat=liveCheckStat(known.party[1],check);
+  expect([stat.label,stat.modifier,stat.dc]).toEqual(['Ghoul Lore',20,check.dc-2]);
+  expect(bestRoller(known.party,check)?.id).toBe(b.id);
+  const rolled=rollCheck({...known,pendingCheck:check},b.id,()=>10);
+  expect(rolled.log.at(-1)!.text).toContain(`rolls Ghoul Lore: 10 + 20 = 30 against DC ${check.dc-2}.`);
+  expect(liveCheckStat(known.party[0],check).label).toBe('Religion');
+  // Named by the DM, for expertise the words do not show.
+  const sailor=withLore('Sailing Lore'),named=ask(sailor,{skill:'survival',reason:'Bring her about in time',lore:['Sailing']});
+  expect(liveCheckStat(sailor.party[1],named).label).toBe('Sailing Lore');
+  // Naming a Lore nobody has, or a physical task, changes nothing.
+  expect(liveCheckStat(sailor.party[1],ask(sailor,{reason:'Recall what ghouls fear',lore:['Ghoul']})).label).toBe('Religion');
+  expect(liveCheckStat(sailor.party[1],ask(sailor,{skill:'athletics',reason:'Haul in the anchor',lore:['Sailing']})).label).toBe('Athletics');
+  // A very broad Lore from an older character gives no easier DC.
+  const broad=withLore('Monster Lore'),wide=ask(broad,{reason:'Recall what ghouls fear',lore:['Monster']});
+  expect(liveCheckStat(broad.party[1],wide).dc).toBe(wide.dc);
 });
