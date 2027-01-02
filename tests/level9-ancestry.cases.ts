@@ -11,6 +11,10 @@ import {isFlankedBy} from '../src/lib/rules/combat/defensiveGeometry';
 import {ancestrySwimSpeed} from '../src/lib/rules/combat/waterMovement';
 import {characterAquaticPhysiology} from '../src/lib/rules/combat/aquaticPhysiology';
 import {nativeBuilderSpeedBonus} from '../src/lib/rules/integration/reviewedDerivedSpeed';
+import {aimAreaAbility,routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {ancestryBreath,ancestryBreathModes,dragonbloodBreathSpec} from '../src/lib/rules/integration/dragonbloodBreath';
+import {allowedExemplars} from '../src/lib/versatileHeritageChoices';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {brute,dice,geo,hero,of,strike} from './level5-ancestry.cases';
 
 /** Level 9 ancestry feats (and the last of level 5) played through the same engine as the level 5 cases. */
@@ -93,4 +97,57 @@ for(const [ancestry,heritage,feat] of [['Athamaru','Coral Athamaru','Sea Swarmer
  const granted=(ancestry:string,heritage:string,name:string)=>ancestryFeatBonusGrants(hero9(ancestry,heritage,[name]).feats!).map(g=>g.name);
  assert.deepEqual([granted('Human','Nephilim',"Hero's Wings"),granted('Human','Versatile Human','I Will Return')],[['Glad-Hand'],['Diehard']]);
 }
-console.log('Level 9 ancestry passives passed');
+// Powers that make an area save, aimed and rolled as the board does.
+{
+ const g=(actor:Combatant,now=1000,round=1)=>({...geo(actor.id,now,round).strike}) as never;
+ const use=(actor:Combatant,foes:readonly Combatant[],sourceId:string,mode:string|undefined,roll:number,now=1000,round=1)=>{
+  const state=[actor,...foes],aimed=aimAreaAbility(state,actor,{kind:'ancestry-breath',sourceId,...(mode?{mode}:{})},{aim:{x:4,y:3}},g(actor,now,round));
+  if(!aimed?.choice)return;
+  const run=routePlayerSaveAbility(initialCombatantSnapshot(state),'power',actor.id,aimed.choice,g(actor,now,round),dice([roll]));
+  assert.ok(run.kind==='native'&&run.result.status==='completed',JSON.stringify(run).slice(0,500));
+  const after=run.result.snapshot.state as Combatant[];
+  return {aimed,me:of(after,actor.id),foe:of(after,brute.id),state:after};
+ };
+ const ready=(a:Combatant):Combatant=>({...a,actionsRemaining:3});
+ const LOW=.01,MID=.3,id=(name:string)=>lookupCompendiumFeat(name)!.sourceId!;
+ const given=(r:ReturnType<typeof use>)=>r!.foe.conditions.map(c=>c.name+(c.value??'')).sort();
+ const oni=hero9('Human','Hungerseed',['Storming Gaze']),gaze=use(oni,[brute],id('Storming Gaze'),'sonic',MID)!;
+ assert.ok(hurt(gaze)>0&&gaze.me.actionsRemaining===1);
+ assert.equal(use(ready(gaze.me),[brute],id('Storming Gaze'),'sonic',MID,1006,2),undefined,'recharging');
+ assert.ok(use(ready(gaze.me),[brute],id('Storming Gaze'),'sonic',MID,1030,6));
+ const shisk=hero9('Shisk','Quillcoat Shisk',['Quill Spray']),spray=use(shisk,[brute],id('Quill Spray'),undefined,LOW)!;
+ assert.deepEqual(spray.foe.conditions.map(c=>[c.name,c.damageFormula,c.damageType]),[['Persistent Damage','5','bleed']]);
+ assert.equal(use(ready(spray.me),[brute],id('Quill Spray'),undefined,LOW,80000,9),undefined,'once a day');
+ const bot=hero9('Automaton','Sharpshooter Automaton',['Rain of Bolts']),pal={...hero('Human','Versatile Human',[]),id:'comb-pc-b',sourceCharacterId:'b',x:2,y:3} as Combatant;
+ const bolts=use(bot,[brute,pal],id('Rain of Bolts'),'emanation',MID)!;
+ assert.deepEqual([...bolts.aimed.targetIds],[brute.id],'only foes');
+ assert.ok(use(bot,[brute],id('Rain of Bolts'),'cone',MID));
+ for(const [who,name] of [[hero9('Leshy','Root Leshy',['Spore Cloud']),'Spore Cloud'],[hero9('Ghoran','Ancient Ash',['Perfume Cloud']),'Perfume Cloud']] as const){
+  assert.deepEqual([given(use(who,[brute],id(name),undefined,LOW)),given(use(who,[brute],id(name),undefined,.5))],[['Blinded'],['Dazzled']],name);
+  assert.deepEqual(use(who,[{...brute,traits:['plant']},pal],id(name),undefined,LOW)!.aimed.targetIds,[pal.id],'plants are immune, allies are not');
+  const once=use(who,[brute],id(name),undefined,LOW)!;
+  assert.ok(!use(ready(once.me),[brute],id(name),undefined,LOW,1060,11)&&use(ready(once.me),[brute],id(name),undefined,LOW,4600,601),'once an hour');
+ }
+ const fly=hero9('Sprite','Luminous Sprite',['Darklands Light','Luminous Flash']);
+ assert.deepEqual(given(use(fly,[brute],id('Luminous Flash'),undefined,LOW)),['Blinded','Dazzled']);
+ const gem=hero9('Sarangay','Vrishabha Sarangay',['Paralyzing Jewel']);
+ assert.deepEqual([given(use(gem,[{...brute,level:9}],id('Paralyzing Jewel'),undefined,LOW)),given(use(gem,[{...brute,level:12}],id('Paralyzing Jewel'),undefined,.3))],[['Paralyzed'],['Stunned1']]);
+ assert.deepEqual(given(use(hero9('Merfolk','Abyssal Merfolk',['Tears of Pearl']),[brute],id('Tears of Pearl'),undefined,LOW)),['Slowed2']);
+ const siren=hero9('Merfolk','Abyssal Merfolk',['Siren Song'],{skills:{performance:18},skillRanks:{performance:4}} as never);
+ assert.deepEqual(given(use(siren,[brute],id('Siren Song'),undefined,LOW)),['Fascinated','Stupefied2']);
+ assert.equal(use({...siren,skillRanks:{}} as Combatant,[brute],id('Siren Song'),undefined,LOW),undefined,'expert in Performance');
+
+ // Breath upgrades.
+ const benefactor={koboldBreathBenefactor:{damageType:'fire',shape:'cone',save:'reflex',tradition:'arcane'}},kobold=hero9('Kobold','Dragonscaled Kobold',['Kobold Breath','Breath Unleashed'],{versatileChoices:benefactor} as never);
+ const wide=use(kobold,[{...brute,x:8}],id('Kobold Breath'),'unleashed',MID)!;
+ assert.deepEqual([wide.aimed.targetIds.length,use(kobold,[{...brute,x:8}],id('Kobold Breath'),'plain',MID)!.aimed.targetIds.length],[1,0],'30 feet, not 15');
+ assert.equal(use(ready(wide.me),[brute],id('Kobold Breath'),'plain',MID,1060,11),undefined,'none for an hour');
+ assert.deepEqual([ancestryBreathModes(kobold,id('Kobold Breath'))?.length,ancestryBreathModes({...kobold,feats:kobold.feats!.slice(0,1)},id('Kobold Breath'))],[2,undefined]);
+ const drake=hero9('Dragonet','Homing Drake',['Dragonet Breath','Inhale, Exhale!']),clock={encounterId:'field',round:1,nowSeconds:1000},deep=ancestryBreath(drake,id('Inhale, Exhale!'),clock),shallow=ancestryBreath(drake,id('Dragonet Breath'),clock);
+ assert.ok(typeof deep==='object'&&typeof shallow==='object');
+ assert.deepEqual([deep,shallow].map(b=>[b.actions,b.target.rangeFt,b.damage[0].formula]),[[3,35,'6d4'],[2,30,'5d4']]);
+ const blood=hero9('Human','Dragonblood',['Breath of the Dragon (Dragonblood)','Formidable Breath'],{versatileChoices:{exemplar:'Cinder (Red)'}} as never),exemplar=allowedExemplars(blood.feats??[]).find(e=>e.shape==='cone')!;
+ const spec=dragonbloodBreathSpec({...blood,versatileChoices:{exemplar:exemplar.dragon}} as Combatant);
+ assert.deepEqual([spec?.range,spec?.die],[30,6]);
+}
+console.log('Level 9 ancestry feats passed');
