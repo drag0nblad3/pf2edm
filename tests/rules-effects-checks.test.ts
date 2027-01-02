@@ -326,3 +326,116 @@ const landedAngel=tickLiveCompiledEffects(angel,[angel.id],'start');
 assert.equal(landedAngel.zFt,0);
 assert.equal(landedAngel.conditions.some(c=>c.name==='Flying'),false);
 
+import {freeDamageDismissChoices,planFreeDamageDismiss} from '../src/lib/rules/integration/combatSustain';
+import {compiledTargetEmanationFt,dismissOnDamageType,isEmotionCompiledSource} from '../src/lib/compendium/compiledSpells';
+import {compiledTargetEmanationRecipients} from '../src/lib/rules/integration/primitiveSpellRecipients';
+import {liveCompiledModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
+import {emotionSuppressed,getConditionValue,hasCondition} from '../src/lib/rules/combat/conditionState';
+import primitiveSpellCatalog from '../src/data/compendium/primitive-spell-actions.json';
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+
+// Command (rank 5+ multi-target) & Roaring Applause (requiresPerceivingOrigin) spell programs.
+const cmdRow=primitiveSpellCatalog.records.find(e=>e.sourceId==='spells:aIHY2DArKFweIrpf') as Record<string,unknown>|undefined;
+assert.ok(cmdRow&&(cmdRow.targetHeightening as {rank?:number;max?:number}|undefined)?.rank===5&&(cmdRow.targetHeightening as {rank?:number;max?:number}|undefined)?.max===10);
+assert.equal(cmdRow?.manualFollowups,undefined);
+const applauseRow=primitiveSpellCatalog.records.find(e=>e.sourceId==='spells:czO0wbT1i320gcu9') as Record<string,unknown>|undefined;
+assert.ok(applauseRow&&applauseRow.requiresPerceivingOrigin===true);
+assert.equal(applauseRow?.manualFollowups,undefined);
+
+// Calm: suppresses emotion conditions (Frightened, Fascinated, Raging) and emotion-trait compiled modifiers.
+const emotionBuff=activateCompiledEffect(emptyCompiledEffects(),{
+ source:{id:'spells:czO0wbT1i320gcu9',name:'Roaring Applause',kind:'spell',origin:'archive'},
+ duration:{kind:'origin-start-or-elapsed',seconds:60,rounds:10},
+ members:[{id:'spells:czO0wbT1i320gcu9/rule:0/ac',kind:'modifier',selectors:['ac'],type:'status',value:2,predicate:{all:[]},requiresEffectTraits:false}]
+},{id:'emo-app',originId:'pc-1',recipientId:'pc-calm',clock:{kind:'combat',encounterId:'enc-1',turnOwnerId:'pc-1',phase:'during-turn',nowSeconds:100}});
+assert.equal(isEmotionCompiledSource('spells:czO0wbT1i320gcu9'),true);
+const calmedActor={...scopedCaster,id:'pc-calm',conditions:[{name:'Calmed' as const},{name:'Frightened' as const,value:2},{name:'Fascinated' as const},{name:'Raging' as const},{name:'Clumsy' as const,value:1}],compiledEffects:emotionBuff} as Combatant;
+assert.equal(emotionSuppressed(calmedActor),true);
+assert.equal(hasCondition(calmedActor,'Frightened'),false);
+assert.equal(getConditionValue(calmedActor,'Frightened'),0);
+assert.equal(hasCondition(calmedActor,'Fascinated'),false);
+assert.equal(hasCondition(calmedActor,'Raging'),false);
+assert.equal(hasCondition(calmedActor,'Clumsy'),true);
+assert.equal(liveCompiledModifiers(calmedActor,'ac',[],{nowSeconds:100}).length,0);
+
+// Oaken Resilience: free-action Dismiss on fire damage without spending an action.
+assert.equal(dismissOnDamageType('spells:YWrfKetOqDwVFut7'),'fire');
+const oakEffects=activateCompiledEffect(emptyCompiledEffects(),{
+ source:{id:'spells:YWrfKetOqDwVFut7',name:'Oaken Resilience',kind:'spell',origin:'archive'},
+ duration:{kind:'origin-start-or-elapsed',seconds:600,rounds:100},
+ members:[{id:'spells:YWrfKetOqDwVFut7/rule:0/ac',kind:'modifier',selectors:['ac'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]
+},{id:'oak-app',originId:'pc-oak',recipientId:'pc-oak',clock:{kind:'combat',encounterId:'enc-1',turnOwnerId:'pc-oak',phase:'during-turn',nowSeconds:100}});
+const oakActor={...scopedCaster,id:'pc-oak',actionsRemaining:3,compiledEffects:oakEffects} as Combatant;
+assert.equal(freeDamageDismissChoices([oakActor],oakActor.id,'cold').length,0);
+const fireChoices=freeDamageDismissChoices([oakActor],oakActor.id,'fire');
+assert.equal(fireChoices.length,1);
+const afterOakDismiss=planFreeDamageDismiss([oakActor],oakActor.id,'fire',fireChoices[0]);
+assert.ok(afterOakDismiss);
+assert.equal(afterOakDismiss[0].actionsRemaining,3);
+assert.equal(afterOakDismiss[0].compiledEffects,undefined);
+
+// Protection: rank-3 10-ft ally emanation recipients.
+assert.equal(compiledTargetEmanationFt('spells:gMODOGamz88rgHuf',1),undefined);
+assert.equal(compiledTargetEmanationFt('spells:gMODOGamz88rgHuf',3),10);
+const protCaster={...scopedCaster,id:'pc-prot',side:'pc' as const,x:0,y:0,zFt:0} as Combatant;
+const protTarget={...scopedCaster,id:'pc-ward',side:'pc' as const,x:1,y:0,zFt:0} as Combatant;
+const nearAlly={...scopedCaster,id:'pc-near',side:'pc' as const,x:3,y:0,zFt:0} as Combatant;
+const farAlly={...scopedCaster,id:'pc-far',side:'pc' as const,x:6,y:0,zFt:0} as Combatant;
+const nearEnemy={...scopedTarget,id:'npc-near',side:'enemy' as const,x:2,y:0,zFt:0} as Combatant;
+const protRecips=compiledTargetEmanationRecipients([protCaster,protTarget,nearAlly,farAlly,nearEnemy],protCaster,protTarget,{publishedSpellSourceId:'spells:gMODOGamz88rgHuf'} as never,3,{encounter:visEnc,tileMap:new Map()});
+assert.deepEqual(protRecips?.slice().sort(),['pc-near','pc-prot','pc-ward']);
+
+// Jealous Hex (origin-start repeat Will save) & Roaring Applause (turn-start manipulate trigger) in nativeTurnBoundary.
+const hexVictim={...scopedTarget,id:'npc-hex',side:'enemy' as const,saves:{fortitude:5,reflex:5,will:10},conditions:[{name:'Stupefied' as const,value:1,sourceId:'pc-witch',spellDC:15,repeatSave:{save:'will' as const,on:'origin-start' as const}},{name:'Slowed' as const,value:1,triggersManipulateOnTurnStart:true as const}]} as Combatant;
+const hexWitch={...scopedCaster,id:'pc-witch',side:'pc' as const,actionsRemaining:3,conditions:[]} as Combatant;
+// Turn ends for npc-hex -> starts for pc-witch: Jealous Hex repeat Will save succeeds (d20=15 + 10 = 25 >= 15) and clears Stupefied.
+const hexTurn=executeEndTurn({revision:0,state:[hexVictim,hexWitch],receipts:[]},endTurnRequest('tx-hex','npc-hex'),{turnOwnerId:'npc-hex',round:1,encounterStartSeconds:0},0,{next:()=>0.74});
+assert.equal(hexTurn.status,'completed');
+const victimAfterHex=hexTurn.snapshot.state.find(c=>c.id==='npc-hex')!;
+assert.equal(victimAfterHex.conditions.some(c=>c.name==='Stupefied'),false);
+// Turn ends for pc-witch -> starts for npc-hex: Roaring Applause Slowed emits manipulate trigger event at start of npc-hex's turn.
+const manipTurn=executeEndTurn({revision:0,state:[hexWitch,hexVictim],receipts:[]},endTurnRequest('tx-manip','pc-witch'),{turnOwnerId:'pc-witch',round:1,encounterStartSeconds:0},0,{next:()=>0.5});
+assert.equal(manipTurn.status,'completed');
+assert.ok(manipTurn.receipt.events.some(e=>e.type==='effect.outcome'&&e.actorId==='npc-hex'&&e.data.window==='manipulate'&&e.data.trigger==='turn-start-condition'));
+
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+
+// Tier 1 Priority Batch: Paralyze, Threatening Mimicry, Waking Nightmare.
+for(const id of ['spells:DCQHaLrYXMI37dvW','spells:s0i3S4fg2XDQX4a7','spells:DU5daB09xwfE1y38']){
+ const rec=primitiveSpellCatalog.records.find(e=>e.sourceId===id) as Record<string,unknown>|undefined;
+ assert.ok(rec,'missing primitive spell record '+id);
+ assert.equal(rec?.manualFollowups,undefined,'expected 0 manualFollowups for '+id);
+}
+
+// Paralyze: target-end repeat Will save reduces durationRounds by 1 on success, ends on critical success.
+const paraVictim={...scopedTarget,id:'npc-para',side:'enemy' as const,saves:{fortitude:5,reflex:5,will:8},conditions:[{name:'Paralyzed' as const,durationRounds:4,expiresOnId:'pc-caster',expiresAt:'start' as const,sourceId:'pc-caster',spellDC:18,repeatSave:{save:'will' as const,on:'target-end' as const,reduceRounds:1}}]} as Combatant;
+const paraCaster={...scopedCaster,id:'pc-caster',side:'pc' as const,actionsRemaining:3,conditions:[]} as Combatant;
+// d20=11 + 8 = 19 >= 18 -> success: 4 -> 3 on repeat save, then 3 -> 2 on pc-caster turn start.
+const paraSuccess=executeEndTurn({revision:0,state:[paraVictim,paraCaster],receipts:[]},endTurnRequest('tx-para-1','npc-para'),{turnOwnerId:'npc-para',round:1,encounterStartSeconds:0},0,{next:()=>0.54});
+assert.equal(paraSuccess.status,'completed');
+const afterParaSuccess=paraSuccess.snapshot.state.find(c=>c.id==='npc-para')!;
+assert.equal(afterParaSuccess.conditions.find(c=>c.name==='Paralyzed')?.durationRounds,2);
+// d20=20 + 8 = 28 >= 28 -> criticalSuccess: Paralyzed removed entirely.
+const paraCrit=executeEndTurn({revision:0,state:[paraVictim,paraCaster],receipts:[]},endTurnRequest('tx-para-2','npc-para'),{turnOwnerId:'npc-para',round:1,encounterStartSeconds:0},0,{next:()=>0.99});
+assert.equal(paraCrit.status,'completed');
+assert.equal(paraCrit.snapshot.state.find(c=>c.id==='npc-para')!.conditions.some(c=>c.name==='Paralyzed'),false);
+
+// Threatening Mimicry: Frightened value preserved at turn end if bearer damaged origin during its turn.
+const mimicCaster={...scopedCaster,id:'pc-mimic',side:'pc' as const,currentHp:40,maxHp:40,tempHp:0,conditions:[]} as Combatant;
+const mimicFoe={...scopedTarget,id:'npc-mimic',side:'enemy' as const,currentHp:40,maxHp:40,tempHp:0,conditions:[{name:'Frightened' as const,value:2,sourceId:'pc-mimic',preserveIfDamagedOrigin:true as const}]} as Combatant;
+const afterHitOrigin=applyCombatDamage([mimicFoe,mimicCaster],{targetId:'pc-mimic',rawDamage:5,damageType:'slashing',extra:{attackerId:'npc-mimic',strike:true}},'npc-mimic',()=>1);
+assert.equal(afterHitOrigin.state.find(c=>c.id==='npc-mimic')!.conditions.find(c=>c.name==='Frightened')?.preservedThisTurn,true);
+const mimicTurn=executeEndTurn({revision:0,state:afterHitOrigin.state,receipts:[]},endTurnRequest('tx-mimic','npc-mimic'),{turnOwnerId:'npc-mimic',round:1,encounterStartSeconds:0},0,{next:()=>0.5});
+assert.equal(mimicTurn.status,'completed');
+const mimicFoeAfter=mimicTurn.snapshot.state.find(c=>c.id==='npc-mimic')!;
+assert.equal(mimicFoeAfter.conditions.find(c=>c.name==='Frightened')?.value,2);
+assert.equal(mimicFoeAfter.conditions.find(c=>c.name==='Frightened')?.preservedThisTurn,undefined);
+
+// Waking Nightmare: strikeBonusDamage adds rank-scaled mental damage on Strike hit.
+const nightmareFoe={...scopedTarget,id:'npc-nightmare',name:'Nightmare Foe',side:'enemy' as const,currentHp:40,maxHp:40,tempHp:0,conditions:[{name:'Frightened' as const,value:2,strikeBonusDamage:{damageType:'mental',value:3}}]} as Combatant;
+const strikeHit=applyCombatDamage([mimicCaster,nightmareFoe],{targetId:'npc-nightmare',rawDamage:6,damageType:'slashing',extra:{attackerId:'pc-mimic',strike:true}},'pc-mimic',()=>1);
+assert.equal(strikeHit.damage,9);
+assert.equal(strikeHit.state.find(c=>c.id==='npc-nightmare')?.currentHp,31);
+
+
+

@@ -11,7 +11,7 @@ import {availableHands} from '../../playerEquipmentRules';
 import {lightHandCount} from './illumination';
 import {grantCompiledTemporaryHp,grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} from './compiledSustainTemporaryHp';
 import {THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
-import {isTimedBuffSource} from '../../compendium/compiledSpells';
+import {isEmotionCompiledSource,isTimedBuffSource} from '../../compendium/compiledSpells';
 import {reactionSpellOf} from '../../compendium/reactionSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
@@ -131,8 +131,13 @@ export function withoutAuraChildren(state:CompiledEffectState):CompiledEffectSta
  const aura=new Set(state.groups.filter(g=>g.auraParent).map(g=>g.id));
  return aura.size?{...state,groups:state.groups.filter(g=>!aura.has(g.id)),modifiers:state.modifiers.filter(m=>!aura.has(m.groupId)),damageDefenses:state.damageDefenses?.filter(d=>!aura.has(d.groupId)),recurringHealing:state.recurringHealing?.filter(d=>!aura.has(d.groupId))}:state;
 }
-export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext,opposingId?:string):NumericModifier[]{
- return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits,clock,opposingId):[];
+export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>&Partial<Pick<Combatant,'conditions'>>,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext,opposingId?:string):NumericModifier[]{
+ if(!actor.compiledEffects||!liveSelectors.has(selector))return [];
+ const calm=!!actor.conditions?.some(c=>c.name==='Calmed'||c.name==='Deeply Calmed');
+ const mods=compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits,clock,opposingId);
+ if(!calm)return mods;
+ const emotionIds=new Set(actor.compiledEffects.modifiers.filter(m=>isEmotionCompiledSource(m.source.id)).map(m=>m.id));
+ return emotionIds.size?mods.filter(m=>!emotionIds.has(m.source)):mods;
 }
 type Granted={readonly id?:string;readonly compiledEffects?:CompiledEffectState};
 /** The clock removes an effect whose time is up, so a caller without one sees what is still there. */

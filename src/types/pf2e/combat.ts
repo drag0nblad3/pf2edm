@@ -183,6 +183,7 @@ export type ConditionName =
   | 'Inspiring Marshal Aura'
   | 'Dread Marshal Aura'
   | 'Strategist Marshal Aura'
+  | 'Devrin Marshal Aura'
   | 'Regalia Aura'
   | 'Strategist Stance'
   | 'Marshal Stance Lockout'
@@ -436,6 +437,16 @@ export interface ConditionInstance {
   sparesOrigin?: true;
   /** While this condition persists (e.g. Dazzled from Veil of Spirits), the creature cannot use imprecise spiritsense. */
   suppressesSpiritsense?: true;
+  /** Recurring saving throw to end or shorten this condition early (e.g. Jealous Hex at origin start, Paralyze at target end). */
+  repeatSave?: { save: SaveKey; on: 'origin-start' | 'target-end'; reduceRounds?: number };
+  /** While active, Frightened does not decrease at end of turn if the affected creature damaged `sourceId` during that turn. */
+  preserveIfDamagedOrigin?: true;
+  /** Internal turn flag set when the bearer damaged `sourceId` during this turn for `preserveIfDamagedOrigin`. */
+  preservedThisTurn?: true;
+  /** Extra damage added when the affected creature is hit by a Strike while this condition persists (e.g. Waking Nightmare). */
+  strikeBonusDamage?: { damageType: string; value: number };
+  /** At the start of the affected creature's turn, this condition triggers reactions based on the manipulate trait. */
+  triggersManipulateOnTurnStart?: true;
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;
   /** Level of the creature behind it, for an incapacitation effect that is saved against again. */
@@ -450,6 +461,8 @@ export interface ConditionInstance {
   persistsAcrossEncounters?:true;
   /** Quickened grant: canonical action IDs; null explicitly permits any single action. Missing means unresolved. */
   extraActions?: readonly string[] | null;
+  /** Quickened grant: whoever spends the extra action is slowed 1 on their next turn. */
+  extraActionSlows?: true;
   value?: number;
   /**
    * How many turns the condition lasts. It counts down on the turn of `expiresOnId`

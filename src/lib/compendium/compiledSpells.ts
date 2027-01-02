@@ -36,8 +36,8 @@ export interface GrantChoice {readonly key:string;readonly label:string;readonly
  * or takes damage of a type that the spell itself makes it resist or weak to. */
 export type WearsAway={readonly seconds:number}&({readonly on:'hit';readonly damageTypes:readonly string[]}|{readonly on:'damage'});
 interface Benefit {readonly wears?:WearsAway;readonly target:'self'|'creature'|'allies';/** Of an ally emanation, its radius. */readonly rangeFt:number;readonly only?:'living'|'undead'|'eidolon';
- /** How many creatures the caster may pick, or one for each action spent. */readonly count?:number|'actions';/** Whether an ally emanation reaches the caster too. */readonly withSelf?:boolean;/** Lasts while the caster Sustains it. */readonly sustained?:true;/** The caster can spend 1 action (concentrate) to Dismiss the spell. */readonly dismissible?:true;
- readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Ends at the next daily preparations, however soon. */readonly untilPreparations?:true;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number;readonly count?:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
+ /** How many creatures the caster may pick, or one for each action spent. */readonly count?:number|'actions';/** Whether an ally emanation reaches the caster too. */readonly withSelf?:boolean;/** Lasts while the caster Sustains it. */readonly sustained?:true;/** The caster can spend 1 action (concentrate) to Dismiss the spell. */readonly dismissible?:true;/** After taking this damage type, the target can Dismiss the spell as a free action. */readonly dismissOnDamage?:string;
+ readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Ends at the next daily preparations, however soon. */readonly untilPreparations?:true;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number;readonly count?:number;readonly emanationFt?:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
 
 /** Entries the primitive spell programs play; the rest carry their timed effect on the spell. */
 const played=new Set(programs.records.map(r=>r.sourceId));
@@ -52,6 +52,12 @@ function benefitOf(sourceId:string|undefined){
 export const wearsAway=(sourceId:string):WearsAway|undefined=>benefitOf(sourceId)?.data.wears;
 /** Whether the caster can spend 1 action (concentrate) to Dismiss this timed benefit spell. */
 export const isDismissibleCompiledSpell=(sourceId:string|undefined):boolean=>benefitOf(sourceId)?.data.dismissible===true;
+/** Damage type that triggers an optional free-action Dismiss by the target (e.g. Oaken Resilience). */
+export const dismissOnDamageType=(sourceId:string|undefined):string|undefined=>benefitOf(sourceId)?.data.dismissOnDamage;
+/** Optional ally emanation radius around the target at `rank` (e.g. Protection at rank 3+). */
+export const compiledTargetEmanationFt=(sourceId:string|undefined,rank:number):number|undefined=>benefitOf(sourceId)?.data.ranks.find(r=>r.rank===rank)?.reach?.emanationFt;
+/** Whether a compiled spell source carries the emotion trait (suppressed by Calm / Deeply Calmed). */
+export const isEmotionCompiledSource=(sourceId:string|undefined):boolean=>!!findCompiledEntry(sourceId)?.actions.some(a=>a.traits.action?.some(t=>t.id==='emotion'));
 interface AuraDocument {readonly id:string;readonly name:string;readonly fingerprint:string}
 /** An aura around the caster: what it gives, to whom, and how Sustaining it grows it. */
 export interface SpellAura {readonly radiusFt:number;readonly seconds:number;/** Lasts while the caster Sustains it. */readonly sustained?:true;readonly affects:'allies'|'enemies';readonly save?:SaveKey;

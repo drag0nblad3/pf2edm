@@ -58,7 +58,7 @@ export function withMarshalAura(c: Combatant, all: readonly Combatant[], inAura:
   if (c.side !== 'pc' || c.defeated || hasCondition(c, 'Marshal Aura')) return c;
   const source = all.find((a) => isMarshal(a) && (a.id === c.id || inAura(a, marshalAuraRadiusFt(a))));
   if (!source) return c;
-  const stanceAura = marshalStanceAuraCondition(source, source.id === c.id);
+  const stanceAura = marshalStanceAuraCondition(source);
   const next = [...c.conditions, { name: 'Marshal Aura' as const, sourceId: source.id }];
   if (stanceAura) next.push(stanceAura);
   return { ...c, conditions: next };

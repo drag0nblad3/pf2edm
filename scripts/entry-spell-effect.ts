@@ -56,6 +56,7 @@ const printed:readonly [RegExp,string][]=[
 interface Step {readonly every?:number;readonly at?:number;readonly reach?:Partial<Reach>;readonly changes:readonly {readonly pattern?:string;readonly by?:number;readonly to:number}[]}
 const touching=/^the spell's range is touch and it targets 1 willing creature\.\s*/;
 const targeting=/^you can target up to (\d+|[a-z]+) (?:willing )?creatures(?: with the same gift)?\.\s*/;
+const allyEmanation=/^you can choose to have the benefits also affect all your allies in an? @template\[emanation\|distance:(\d+)\] around the target\.?$/;
 const escaped=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /** One bonus or resistance among several, named by what it is to. */
 const oneOfSeveral=(name:string)=>{const bonus=/^status bonus to (.+)$/.exec(name)?.[1];if(bonus)return '\\+(\\d+)(?=(?:-foot)? status bonus to '+escaped(bonus)+')';const to=/^resistance to (.+)$/.exec(name)?.[1];return to&&'(?<=\\bresistance )(\\d+)(?= to '+escaped(to)+')';};
@@ -78,7 +79,7 @@ function changesOf(line:string):Step['changes']|undefined{
  return out;
 }
 /** Who a rank reaches when a Heightened line changes that. */
-interface Reach {readonly target:'creature';readonly rangeFt:number;readonly count?:number}
+interface Reach {readonly target:'creature';readonly rangeFt:number;readonly count?:number;readonly emanationFt?:number}
 type Rule=Readonly<Record<string,unknown>>;
 /** One rule at one rank: as Foundry writes it, and in the words the text reader uses. */
 interface Settled {readonly raw:Rule;readonly rule:Rule;/** Foundry's own formula, which stays the same at every rank. */readonly said:string}
@@ -156,8 +157,8 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
  const differs=new Set<string>();
  let last=10;
  for(const line of lines){
-  const m=/^Heightened \((?:\+(\d+)|(\d+)(?:st|nd|rd|th))\) (.+)$/.exec(line),raises=m?.[3].toLowerCase()??'',rest=raises.replace(touching,'').replace(targeting,'');
-  const count=counted(targeting.exec(raises)?.[1]??''),reach:Partial<Reach>|undefined=rest===raises||!m?.[2]?undefined:count?{count}:{target:'creature',rangeFt:5},changes=m&&(reach&&!rest?[]:changesOf(reach?rest:raises));
+  const m=/^Heightened \((?:\+(\d+)|(\d+)(?:st|nd|rd|th))\) (.+)$/.exec(line),raises=m?.[3].toLowerCase()??'',eman=m?.[2]?allyEmanation.exec(raises):null,rest=eman?'':raises.replace(touching,'').replace(targeting,'');
+  const count=counted(targeting.exec(raises)?.[1]??''),reach:Partial<Reach>|undefined=eman?{emanationFt:Number(eman[1])}:rest===raises||!m?.[2]?undefined:count?{count}:{target:'creature',rangeFt:5},changes=m&&(reach&&!rest?[]:changesOf(reach?rest:raises));
   if(m&&changes)steps.push({...(m[1]?{every:Number(m[1])}:{at:Number(m[2])}),changes,...(reach?{reach}:{})});
   else if(m&&accepted.includes(line)){
    if(/\btarget up to\b/.test(raises)&&!reach)return {refused:'targets in '+line};
@@ -217,8 +218,8 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
 
 /** Words of a whole benefit that its linked effect leaves out: it wears away as its
  * target is struck, or gives a body that is hard to see. */
-function besideRules(text:string):{text:string;wears?:SpellGrant;dismissible?:true;doubleLeapText?:string;grants:readonly SpellGrant[];unplayed:readonly string[]}{
- let wears:SpellGrant|undefined,dismissible:true|undefined,doubleLeapText:string|undefined;const grants:SpellGrant[]=[],unplayed:string[]=[];
+function besideRules(text:string):{text:string;wears?:SpellGrant;dismissible?:true;dismissOnDamage?:string;doubleLeapText?:string;grants:readonly SpellGrant[];unplayed:readonly string[]}{
+ let wears:SpellGrant|undefined,dismissible:true|undefined,dismissOnDamage:string|undefined,doubleLeapText:string|undefined;const grants:SpellGrant[]=[],unplayed:string[]=[];
  const left=text.replace(/ ?Each time the target is hit by an? ([a-z]+), ([a-z]+), or ([a-z]+) attack, [a-z ]+['’]s duration decreases by (\d+) minutes?\./,(_,...m:string[])=>{wears={on:'hit',damageTypes:m.slice(0,3),seconds:Number(m[3])*60};return '';})
   .replace(/ ?Each time the target takes damage to which (?:the spell|[a-z ]+) grants resistance(?: or weakness)?, reduce the duration(?: of the spell)? by (\d+) minutes?\./,(_,n:string)=>{wears={on:'damage',seconds:Number(n)*60};return '';})
   .replace(/The target becomes Concealed, has no scent, and can['’]t bleed\. They gain/,()=>{grants.push({kind:'concealed'},{kind:'damage-defense',defense:'immunity',damageType:'bleed',value:1});unplayed.push('The target has no scent.');return 'The target gains';})
@@ -226,12 +227,13 @@ function besideRules(text:string):{text:string;wears?:SpellGrant;dismissible?:tr
   .replace(/ ?You can['’]t drop your weapon\./,()=>{grants.push({kind:'cannot-drop-weapon'});return '';})
   .replace(/ ?Your hunted prey can['’]t be undetected by you as long as it['’]s within your scent range\./,()=>{grants.push({kind:'hunts-by-scent'});return '';})
   .replace(/ ?You can Dismiss (?:the|this) spell\./,()=>{dismissible=true;return '';})
+  .replace(/ ?After the target takes ([a-z]+) damage, it can Dismiss the spell as a free action triggered by taking the damage; doing so doesn['’]t reduce the \1 damage the target was dealt\./,(_,t:string)=>{dismissOnDamage=t;return '';})
   .replace(/ ?Your wings cast bright light in an? (\d+)-foot radius\./,(_,r:string)=>{grants.push({kind:'bright-light',radiusFt:Number(r)});return '';})
   .replace(/Wings of pure light/,'Wings')
   .replace(/ ?When this spell['’]s duration would end, if you['’]re still flying, you float to the ground, as Gentle Landing\./,()=>{grants.push({kind:'gentle-landing-on-end'});return '';})
   .replace(/ and double the distance you Leap\b/,(_m,offset:number)=>{doubleLeapText=text.slice(0,offset);return '';})
   .replace(/\bThe resistances and weaknesses (increase by \d+)\./,'The resistances $1, and the weaknesses $1.');
- return {text:left,...(wears?{wears}:{}),...(dismissible?{dismissible}:{}),...(doubleLeapText!==undefined?{doubleLeapText}:{}),grants,unplayed};
+ return {text:left,...(wears?{wears}:{}),...(dismissible?{dismissible}:{}),...(dismissOnDamage?{dismissOnDamage}:{}),...(doubleLeapText!==undefined?{doubleLeapText}:{}),grants,unplayed};
 }
 /** Marks a running spell whose benefit the engine plays itself. */
 export const SPELL_PRESENCE='SpellPresence';
@@ -332,5 +334,5 @@ export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,
  if(ranks.some(r=>{const at=r as unknown as {grants:[];choices?:{grants:[]}[]};return !at.grants.length&&!at.choices||at.choices?.some(c=>!c.grants.length&&!at.grants.length);}))return {refused:'grants nothing: '+[...differs].join(' ')};
  // The primitive spell programs already play a spell that only gives temporary Hit Points.
  if(ranks.every(r=>JSON.stringify(r).split('"kind":').slice(1).every(g=>g.startsWith('"rule","rule":{"key":"TempHP"'))))return {refused:'only temporary Hit Points'};
- return {data:{...recipient,...(system.duration.sustained?{sustained:true}:{}),...(beside.dismissible?{dismissible:true}:{}),...(beside.wears?{wears:beside.wears}:{}),ranks},unplayed:[...beside.unplayed,...read.unplayed],differs:[...differs]};
+ return {data:{...recipient,...(system.duration.sustained?{sustained:true}:{}),...(beside.dismissible?{dismissible:true}:{}),...(beside.dismissOnDamage?{dismissOnDamage:beside.dismissOnDamage}:{}),...(beside.wears?{wears:beside.wears}:{}),ranks},unplayed:[...beside.unplayed,...read.unplayed],differs:[...differs]};
 }

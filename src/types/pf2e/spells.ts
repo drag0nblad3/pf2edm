@@ -26,6 +26,8 @@ export interface SpellSaveOutcomeCondition {
   sustainRounds?: number;
   /** Reviewed source permission; currently source-wide sustained groups only. */
   dismissibleBy?: 'source';
+  /** At the start of the affected creature's turn, this condition triggers reactions based on the manipulate trait. */
+  triggersManipulateOnTurnStart?: true;
   /** Display projection of a native-only exact prior persistent grant. */
   expiresWithPersistentType?:string;
   /** Display-only metadata for native condition-dependent lifetime. */

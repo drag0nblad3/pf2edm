@@ -88,6 +88,8 @@ import {
   SNAP_OUT_OF_IT_MARSHAL_ID,
   PUSH_BACK_THE_DEAD_ID,
   marshalAuraRadiusFt,
+  DEVRIN_STANCE_ID,
+  type MarshalStanceKey,
   resolveMarshalStance,
   resolveSteelYourself,
   resolveSnapOutOfItMarshal,
@@ -1202,6 +1204,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   [INSPIRING_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'inspiring') },
   [DREAD_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'dread') },
   [STRATEGIST_STANCE_ID]: { run: (r) => marshalStance(r, 'strategist') },
+  [DEVRIN_STANCE_ID]: { run: (r) => marshalStance(r, 'devrin') },
   [STEEL_YOURSELF_ID]: { run: (r) => marshalAlly(r, resolveSteelYourself(r.actor, targetOf(r), lineBlocked(r))) },
   [SNAP_OUT_OF_IT_MARSHAL_ID]: {
     modes: (r) => willModes(r.target),
@@ -1773,11 +1776,11 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       once(r, 60);
       need(!r.actor.flourishUsed, 'Flourish already used this turn');
       const radius = marshalAuraRadiusFt(r.actor);
-      const allies = r.state.filter((c) => c.id !== r.actor.id && c.side === r.actor.side && !c.defeated && !c.mergedFamiliar && creatureDistanceFt(r.actor, c) <= radius && !checkCreatureLine(r.actor, c, r.g.tileMap).blocked);
+      const allies = r.state.filter((c) => c.id !== r.actor.id && c.side === r.actor.side && !c.defeated && !c.mergedFamiliar && !hasCondition(c, 'Deafened') && creatureDistanceFt(r.actor, c) <= radius && !checkCreatureLine(r.actor, c, r.g.tileMap).blocked);
       need(allies.length > 0, "No allies in your marshal's aura");
       let next = spendOnce(r, patch(r.state, r.actor.id, (c) => ({ ...c, flourishUsed: true })), 60);
       for (const ally of allies) {
-        next = settleCombatConditionGrants(next, ally.id, [{ name: 'Quickened', extraActions: ['basic:stride'], durationRounds: 1, expiresAt: 'end', expiresOnId: ally.id, sourceId: r.actor.id, applicationId: r.spec.id }]);
+        next = settleCombatConditionGrants(next, ally.id, [{ name: 'Quickened', extraActions: ['basic:stride'], extraActionSlows: true, durationRounds: 1, expiresAt: 'end', expiresOnId: ally.id, sourceId: r.actor.id, applicationId: r.spec.id }]);
       }
       r.note({ detail: `${allies.map((a) => a.name).join(', ')} quickened (Stride only) until end of next turn` });
       return next;
@@ -2168,7 +2171,7 @@ function designateSafe(r: Run, state: Combatant[]): Combatant[] {
   ]);
   return designateSafeElements(state, r.actor.id, picked === 'allies' ? allies.map((a) => a.id) : []);
 }
-function marshalStance(r: Run, stance: 'inspiring' | 'dread' | 'strategist'): Combatant[] {
+function marshalStance(r: Run, stance: MarshalStanceKey): Combatant[] {
   const lore = r.actor.lores?.find((l) => /^warfare(?: lore)?$/i.test(l.name.trim()) && (l.profRank ?? 0) >= 2);
   const res = resolveMarshalStance(r.actor, stance, r.g.turnOwnerId === r.actor.id, r.roll, stance === 'strategist' ? lore?.modifier : undefined);
   if (!res.ok) throw new Unavailable(res.reason);

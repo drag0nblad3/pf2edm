@@ -5,6 +5,7 @@ Load only the page your task needs. Finished handoffs, audits and batch records 
 ## Start here
 
 - [Engine consolidation tracker](ENGINE_CONSOLIDATION_TRACKER.md)
+- [Spell completion tracker (partial & manual-followup spells)](SPELL_COMPLETION_TRACKER.md)
 - [Primary offline Foundry compiler](FOUNDRY_UNIFIED_COMPILER.md)
 - [Composable Mechanics — Quick Reference](COMPOSITION_QUICK_REF.md)
 - [Where the Foundry mechanics live (2026-12-08)](FOUNDRY_DATA_MAP.md)
@@ -59,6 +60,7 @@ Load only the page your task needs. Finished handoffs, audits and batch records 
 ## Everything else
 
 - [Ancestry roster expansion](ANCESTRY_ROSTER_EXPANSION.md)
+- [Archetype priority list](ARCHETYPE_PRIORITY.md)
 - [PF2EDM — Automatic content engineering roadmap](AUTOMATIC_CONTENT_ENGINEERING_ROADMAP.md)
 - [Automatic integration verification](AUTOMATIC_INTEGRATION_VERIFICATION.md)
 - [Battle Map Drawables & Sprite-Sheet Bundling Plan](BATTLE_MAP_SPRITE_SHEETS.md)
