@@ -59,7 +59,7 @@ import { openPalatineCantrips } from '../lib/palatineDetective';
 import { isPalatineDetective } from '../lib/palatineDetectiveSource';
 import { fixedHeritageSkills, replaceableHeritageSkills, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
 import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan, multilingualAllowance } from '../lib/ancestryFeatSlots';
-import { auditGeneralFeatSlots, isSkillSlotFeat, generalSkillFeatIdentity } from '../lib/generalFeatSlots';
+import { auditGeneralFeatSlots, isSkillSlotFeat, generalSkillFeatIdentity, retakenGeneralFeat } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
 import {loreTooBroad} from '../lib/rules/exploration/loreSubjects';
 import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,specialtyCraftingChoice,terrainStalkerChoice} from '../lib/rules/exploration/skillTrainingFeats';
@@ -422,8 +422,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   /** Take a feat, or replace the only pick when its type has a single, filled slot. Returns whether it was taken. */
   const pickFeat = (picked: string): boolean => {
     const name = picked.trim();
-    if (!name || draft.selectedFeats.includes(name)&&!isRepeatableCreatedCasterGrant(lookupCompendiumFeat(name))) return false;
-    const option = optionFeat(name);
+    const option = name ? optionFeat(name, livePreview) : undefined;
+    if (!name || !option&&draft.selectedFeats.includes(name)&&!retakenGeneralFeat(name)&&!isRepeatableCreatedCasterGrant(lookupCompendiumFeat(name))) return false;
     if (option) { setFeatError(null); setFeatPrompt(option); return false; }
     const issue = selectionIssue(name);
     if (issue) { setFeatError(issue); return false; }

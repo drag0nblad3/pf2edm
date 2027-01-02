@@ -1,4 +1,4 @@
-import {cannyAcumenChoice} from './generalProficiencyFeats';
+import {cannyAcumenChoice,weaponProficiencyChoice} from './generalProficiencyFeats';
 import type {SkillKey,ProficiencyRank} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -55,7 +55,8 @@ export function skillFeatSlots(d:GeneralFeatSelection):SkillFeatSlot[]{
 export function generalSkillFeatIdentity(name:string):string{
  const skill=assuranceSkill(name);
  const lore=loreAssuranceChoice(name),extraLore=additionalLoreChoice(name),training=skillTrainingChoice(name);
- const stalker=terrainStalkerChoice(name);
+ const stalker=terrainStalkerChoice(name),weapon=weaponProficiencyChoice(name);
+ if(weapon)return 'weapon proficiency:'+weapon.toLowerCase();
  return stalker?'terrain stalker:'+stalker:skill?'assurance:'+skill:lore?'assurance:lore:'+lore:extraLore?'additional lore:'+extraLore:training?'skill training:'+training:canonicalFeatName(name);
 }
 /** Explicit ancestry grants may confer multiple specialties; ordinary elective slots retain the single-feat identity. */
@@ -107,6 +108,8 @@ export function exactGeneralFeat(documentId:string){
 }
 /** Reserve explicit slot choices first. Name-only choices retain their own
  * native slot budget, but never acquire a compiler identity by name. */
+/** General feats whose plain name can fill a second slot: each one trains the next armor, or asks for a weapon. */
+export const retakenGeneralFeat=(name:string)=>['armor proficiency','weapon proficiency'].includes(name.trim().toLowerCase());
 export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readonly string[]=[]){
   const slots=generalFeatSlots(d), used=new Set<string>(), seen=new Set(alreadyOwned.map(generalSkillFeatIdentity));
   const assigned=new Map<number,GeneralFeatSlot>();
@@ -122,7 +125,7 @@ export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readon
   for(const [index,name] of d.selectedFeats.entries()){
     const feat=lookupCompendiumFeat(name);
     if(!feat||featKind(feat)!=='general')continue;
-    const key=canonicalFeatName(feat.n);
+    const key=generalSkillFeatIdentity(name);
     if(seen.has(key)&&key!=='armor proficiency'||key==='canny acumen'&&!cannyAcumenChoice(name)){unmatched.push(name);continue;}
     const slot=slots.find(s=>!used.has(s.label)&&feat.l<=s.level);
     if(!slot){unmatched.push(name);continue;}

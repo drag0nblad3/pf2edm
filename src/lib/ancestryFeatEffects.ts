@@ -1,6 +1,6 @@
 import {heritageSkillChoice} from './heritageChoices';
 import {adoptedFeatAccess} from './generalAncestryAccess';
-import {generalMartialRankFloor} from './generalProficiencyFeats';
+import {generalMartialRankFloor,advancedWeaponRank,chosenAdvancedWeapons} from './generalProficiencyFeats';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import {acquiredClassChoiceRanks} from './sourceClassProgression';
@@ -13,7 +13,7 @@ import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {publishedSubfeatureRank} from './rules/imports/ownedRankUpgrades';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
 import {ancestryTrainingRows,chosenAncestrySkillGrants,ancestrySkillGrantOptions} from './ancestryAcquisition';
-import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
+import {fixedAncestryWeaponTraining,isChosenWeapon} from './ancestryWeaponFamiliarity';
 import type {VersatileChoices} from './versatileHeritageChoices';
 import {shinyButtonEyes} from './ancestryCombatPassives';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
@@ -86,7 +86,10 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
   const grant=ownedArchetypeGrant({side:'pc',level,feats},key);
   return grant?publishedSubfeatureRank(grant.sourceId,'system.proficiencies.attacks.martial.rank')??0:0;
  })):0;
- return Math.max(base,familiar,rankFloor,archetypeRank,martial,choice[weapon.category]??0,choice[category]??0) as ProficiencyRank;
+ // It trains an advanced weapon only for someone trained in every martial one.
+ const everyMartial=trainedAllMartial||generalMartialRankFloor(feats,level)>=2||feats.some(f=>f.category==='Archetype'&&/ dedication$/i.test(f.name));
+ const advanced=weapon.category==='advanced'&&everyMartial&&chosenAdvancedWeapons(feats,level).some(c=>isChosenWeapon(c,weapon))?advancedWeaponRank(level):0;
+ return Math.max(base,familiar,rankFloor,archetypeRank,martial,advanced,choice[weapon.category]??0,choice[category]??0) as ProficiencyRank;
 }
 
 export interface AncestrySkillChoices {

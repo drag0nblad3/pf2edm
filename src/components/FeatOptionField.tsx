@@ -1,6 +1,7 @@
 import { ALL_SKILLS } from '../lib/pf2eRules';
 import { BUILDER_ANCESTRIES } from '../lib/pf2eBuilderData';
 import { canonicalFeatName } from '../lib/rulesFilter';
+import { advancedWeaponChoices, canAcquireGeneralMartialTraining } from '../lib/archetypeAdvancement';
 import { cannyStatistics } from '../lib/generalProficiencyFeats';
 import { CRAFT_SPECIALTIES, RECALL_KNOWLEDGE_SKILLS, TERRAIN_SPECIALTIES, TERRAIN_STALKER_TYPES } from '../lib/rules/exploration/skillTrainingFeats';
 import { LorePicker } from './LorePicker';
@@ -19,11 +20,13 @@ const OPTION_FEATS:Record<string,{name:string;ask:string;options?:(context:Chara
   'terrain expertise':{name:'Terrain Expertise',ask:'Choose a terrain',options:()=>titled(TERRAIN_SPECIALTIES)},
   'automatic knowledge':{name:'Automatic Knowledge',ask:'Choose a skill',options:({builderCtx})=>ALL_SKILLS.filter(s=>RECALL_KNOWLEDGE_SKILLS.includes(s.key)&&(builderCtx.skills[s.key]??0)>=4).map((s):Option=>[s.label,s.label])},
   'canny acumen':{name:'Canny Acumen',ask:'Choose a saving throw or Perception',options:()=>titled(cannyStatistics)},
+  'weapon proficiency':{name:'Weapon Proficiency',ask:'Choose an advanced weapon',options:({livePreview})=>advancedWeaponChoices(livePreview).map((n):Option=>[n,n])},
   'adopted ancestry':{name:'Adopted Ancestry',ask:'Choose the ancestry',options:({draft})=>BUILDER_ANCESTRIES.filter(a=>a.name!==draft.ancestryName&&(!a.rarity||a.rarity==='common')).map((a):Option=>[a.name,a.name])},
 };
 /** The option feat this bare name stands for, or undefined when the name needs no option or already has one. */
-export function optionFeat(name:string):string|undefined{
+export function optionFeat(name:string,pc:CharacterBuilderViewContext['livePreview']):string|undefined{
   const key=canonicalFeatName(name);
+  if(key==='weapon proficiency'&&canAcquireGeneralMartialTraining(pc))return undefined;
   return Object.hasOwn(OPTION_FEATS,key)&&name.trim().toLowerCase()===key?key:undefined;
 }
 
@@ -41,7 +44,7 @@ export function FeatOptionField({context}: {context:CharacterBuilderViewContext}
           <option value="">Choose</option>{options.map(([value,label])=><option key={value} value={value}>{label}</option>)}
         </select>
       </label>:<LorePicker label={`${feat.name}: ${feat.ask}`} value={undefined} taken={context.livePreview.lores.map(l=>l.name)} onChange={take}/>}
-      {options?.length===0&&<p className="text-xs text-[#B4BAC6]">Your skills do not open any option yet.</p>}
+      {options?.length===0&&<p className="text-xs text-[#B4BAC6]">Nothing is open to you yet.</p>}
       <div className="flex gap-2">
         <button type="button" onClick={()=>setFeatPrompt(undefined)} className="px-3 py-2 min-h-[44px] rounded-md bg-white/10 text-sm text-[#F3F4F6]">Cancel</button>
       </div>

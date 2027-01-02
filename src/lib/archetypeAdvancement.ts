@@ -1,6 +1,6 @@
 import {dragonArcanaSlotCaster} from './rules/spellcasting/dragonArcana';
 import {atRank} from './skillRank';
-import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
+import {advancedWeaponRank,generalMartialRankFloor,generalRankSources} from './generalProficiencyFeats';
 import {sourceClassRankFloor} from './sourceClassProgression';
 import {findDedication} from '../data/archetypes/dedications';
 import {archetypeNaturalWeapons} from './archetypeNaturalWeapons';
@@ -9,7 +9,8 @@ import {rogueRacketName} from './rules/integration/sneakAttack';
 import {creatureSizeRank} from './rules/combat/gridGeometry';
 import {permanentPcSwimSpeed} from './rules/combat/waterMovement';
 import {builderAdditionalLores,loreIdentity,additionalLoreRank,projectNamedLoreRankFloor} from './rules/exploration/skillTrainingFeats';
-import type {CharacterSheet,ProficiencyRank,SkillKey} from '../types/pf2e';
+import {searchEquipment} from './equipmentCompendium';
+import type {CharacterSheet,ProficiencyRank,SkillKey,WeaponGroup} from '../types/pf2e';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
@@ -181,11 +182,19 @@ function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
 
 /** Apply the new proficiency baseline only; never rebuild owned equipment
  * or infer a different archetype's training. */
-/** First Weapon Proficiency grant: all martial weapons. The advanced-weapon
- * elective branch requires a different explicit selection and is not offered. */
+/** First Weapon Proficiency grant: all martial weapons, with nothing to choose. */
 export function canAcquireGeneralMartialTraining(pc:CharacterSheet){
  const rank=sourceClassRankFloor(pc.className,pc.level,pc.subclass)?.martial;
- return pc.source==='builder'&&rank===0&&!pc.feats.some(f=>ownsGeneralRankFeat(f,pc.level,generalRankSources.weapon))&&!pc.feats.some(f=>findDedication(f.name)?.martialWeapons);
+ return pc.source==='builder'&&rank===0&&!trainedByFeat(pc);
+}
+const trainedByFeat=(pc:CharacterSheet)=>generalMartialRankFloor(pc.feats,pc.level)>=2||pc.feats.some(f=>findDedication(f.name)?.martialWeapons);
+/** Later ones: an advanced weapon the character does not already use as well as the feat would teach. */
+export function advancedWeaponChoices(pc:CharacterSheet):string[]{
+ const martial=sourceClassRankFloor(pc.className,pc.level,pc.subclass)?.martial;
+ if(pc.source!=='builder'||martial===undefined||martial<2&&!trainedByFeat(pc))return [];
+ const rank=advancedWeaponRank(pc.level);
+ return [...new Set(searchEquipment({type:'weapon',maxLevel:1}).filter(e=>e.category==='advanced'&&e.group&&e.ra!=='rare'&&e.ra!=='unique'&&
+  nativeAncestryWeaponRank(pc.className,pc.level,{name:e.n,category:'advanced',group:e.group as WeaponGroup,traits:e.t,equipmentSourceId:e.id},pc.feats,pc.fighterWeaponGroup,pc.subclass,pc.versatileChoices)<rank).map(e=>e.n.replace(/\s*\(.*\)$/,'')))].sort();
 }
 export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
  const naturalKey=feat.sourceId==='feats:uMjczqcXuteoP7lf'?'claws':feat.sourceId==='feats:cJNRNyZbwVofYiUS'?'wings':undefined;
@@ -197,7 +206,8 @@ export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:Char
   return {...after,weapons:[...after.weapons,newAttack]};
  }
  if(feat.sourceId===generalRankSources.weapon){
-  if(!canAcquireGeneralMartialTraining(before))return;
+  const choices=canAcquireGeneralMartialTraining(before)?undefined:advancedWeaponChoices(before);
+  if(choices&&!after.feats.some(f=>!before.feats.includes(f)&&f.publishedFeatSourceId===generalRankSources.weapon&&!!f.extra&&choices.includes(f.extra)))return;
   return {...after,weapons:after.weapons.map(w=>{
    const input=fighterWeaponRankInput(before,w);if(!input)return w;
    const rank=(pc:CharacterSheet)=>nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);
