@@ -13,6 +13,8 @@ import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 
 import dni from '../../../data/compendium/content-dni.json';
+import {safeDelegatedMove} from './delegatedTacticMovement';
+import {computeReachableCells,movementAllowanceFt} from '../combat/reachability';
 import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
 
 /** Exact pinned Goblin Scuttle occurrences; all share the same trigger and
@@ -87,9 +89,10 @@ export function teamworkChoices(state:readonly Combatant[],event:RuleEvent,g:Gro
  return teamworkOptions(state,event.actorId,teamworkEnemyId,teamworkAllyId,g).map(p=>({id:JSON.stringify([event.id,teamworkAllyId,p.x,p.y]),eventId:event.id,reactorId:teamworkAllyId,actionId:teamworkAction}));
 }
 /** Ancestry feats that Step when someone else's move ends beside their owner. */
-interface FeatStep {source:string;name:string;action:string;when(mover:Combatant,owner:Combatant):boolean;/** The Step ends beside the mover too. */stays?:true}
+interface FeatStep {source:string;name:string;action:string;when(mover:Combatant,owner:Combatant):boolean;/** The Step ends beside the mover too. */stays?:true;
+ /** The feat that makes it a Stride of up to half Speed. */strides?:string}
 const FEAT_STEPS:readonly FeatStep[]=[
- {source:'feats:UwH0sGIthv8kiPUt',name:'Goblin Scuttle',action:'reaction:feat-goblin-scuttle',when:(m,a)=>m.side===a.side},
+ {source:'feats:UwH0sGIthv8kiPUt',name:'Goblin Scuttle',action:'reaction:feat-goblin-scuttle',when:(m,a)=>m.side===a.side,strides:'feats:dtmLxbSy2H8h8e4N'}, // Skittering Scuttle
  {source:'feats:l3PosipTLXANeoT8',name:'Step Lively',action:'reaction:step-lively',when:(m,a)=>m.side!==a.side&&creatureSizeRank(m.size)>=creatureSizeRank('large'),stays:true},
 ];
 export const featStepName=(actionId:string)=>FEAT_STEPS.find(r=>r.action===actionId)?.name;
@@ -97,7 +100,17 @@ const MOVES:ReadonlySet<string>=new Set(['basic:stride','basic:step','basic:craw
 function featStepPlans(row:FeatStep,state:readonly Combatant[],moverId:string,ownerId:string,g:GroundGeometry){
  const mover=state.find(a=>a.id===moverId),a=state.find(c=>c.id===ownerId);
  if(!mover||!a||mover.id===a.id||a.side!=='pc'||mover.defeated||mover.currentHp<=0||!ordinary(a)||!row.when(mover,a)||!ownsPublishedFeat(a,row.source,['Ancestry'])||!combatReactionEligible(a,action)||creatureDistanceFt(a,mover)!==5)return [];
- return reactionStepPlans(state,a,g).filter(p=>!row.stays||creatureDistanceFt({...a,x:p.x,y:p.y,zFt:p.zFt},mover)===5);
+ return reactionStepPlans(state,a,g).filter(p=>!row.stays||creatureDistanceFt({...a,x:p.x,y:p.y,zFt:p.zFt},mover)===5).concat(strides(row,state,a,g));
+}
+/** Squares past a Step. A Stride that a foe could answer is not offered: this window can't stop halfway. */
+function strides(row:FeatStep,state:readonly Combatant[],a:Combatant,g:GroundGeometry){
+ const strike=g.strike;
+ if(!row.strides||!strike||hasMovementTerrain(state)||!ownsPublishedFeat(a,row.strides,['Ancestry']))return [];
+ const half=Math.floor(movementAllowanceFt(a,state,'stride',undefined,5,strike.nowSeconds)/2);
+ return [...computeReachableCells(a,g.encounter,g.tileMap,[...state],'stride')].flatMap(([key,cell])=>{
+  const [x,y]=key.split(',').map(Number),route=creatureDistanceFt(a,{...a,x,y})>5?safeDelegatedMove(state,a.id,'stride',x,y,strike,cell.path):undefined;
+  return route&&route.cost<=half?[route]:[];
+ });
 }
 export function featStepChoices(state:readonly Combatant[],event:RuleEvent,g:GroundGeometry):ReactionChoice[]{
  if(!isScuttleCompletion(event)||!MOVES.has(event.actionId))return [];

@@ -1,6 +1,6 @@
 import {reconcileForgedWeapons} from './flashforge';
 import {putOffCondition} from '../combat/suppressedEffects';
-import {ancestryFrightenedGrantReduction,ownsVigorousHealth} from '../../ancestryCombatPassives';
+import {ancestryFrightenedGrantReduction} from '../../ancestryCombatPassives';
 import {ownsAuraOfCourage} from '../combat/classFeatPassives';
 import {compiledSpellEventValue,FRIGHTENED_ACQUISITION_REDUCTION} from '../effects/compiledEffects';
 import {guidedIntrospectionTreatment} from '../effects/guidedIntrospection';
@@ -24,12 +24,11 @@ export function settleCombatConditionList(actor:Combatant,conditions:Combatant['
 /** Generic recipient grants. The optional origin identifies a specific
  * source application; existing explicit source information takes precedence.
  * Whole-effect trait immunity remains an action-level preflight. */
-export function projectCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,conditions=actor.conditions,nowSeconds?:number,flatCheckRoll?:()=>number):{actor:Combatant;conditions:ConditionInstance[]}{
+export function projectCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,conditions=actor.conditions,nowSeconds?:number):{actor:Combatant;conditions:ConditionInstance[]}{
  if(!grants.length||actor.defeated||actor.mergedFamiliar)return {actor,conditions};
  const before=conditions;
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant,{nowSeconds}))continue;
-   if(grant.name==='Drained'&&flatCheckRoll&&ownsVigorousHealth(actor)&&flatCheckRoll()>=17)continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
    const reduction=owned.name==='Frightened'?(compiledSpellEventValue(actor.compiledEffects,actor.id,undefined,FRIGHTENED_ACQUISITION_REDUCTION,{nowSeconds})+ancestryFrightenedGrantReduction(actor)):0;
    const reduced=reduction?{...owned,value:Math.max(0,(owned.value??1)-reduction)}:owned;
@@ -45,12 +44,12 @@ export function projectCombatConditionGrants(actor:Combatant,grants:readonly Con
 }
 /** Shared acquisition goes through this projection. Transactions which already own
  * vitality use the projection directly and commit their own state once. */
-export function applyCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant,regenerating=false,nowSeconds?:number,flatCheckRoll?:()=>number):Combatant{
- const projected=projectCombatConditionGrants(actor,grants,origin,actor.conditions,nowSeconds,flatCheckRoll);
+export function applyCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant,regenerating=false,nowSeconds?:number):Combatant{
+ const projected=projectCombatConditionGrants(actor,grants,origin,actor.conditions,nowSeconds);
  return projected.conditions===projected.actor.conditions?projected.actor:settleCombatConditionList(projected.actor,projected.conditions,peer,regenerating);
 }
-export function settleCombatConditionGrants(state:readonly Combatant[],targetId:string,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,regenerating=false,nowSeconds?:number,flatCheckRoll?:()=>number):Combatant[]{
- const next=settleLinkedVitality(state,targetId,(actor,peer)=>applyCombatConditionGrants(actor,grants,origin,peer,regenerating,nowSeconds,flatCheckRoll));
+export function settleCombatConditionGrants(state:readonly Combatant[],targetId:string,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,regenerating=false,nowSeconds?:number):Combatant[]{
+ const next=settleLinkedVitality(state,targetId,(actor,peer)=>applyCombatConditionGrants(actor,grants,origin,peer,regenerating,nowSeconds));
  return [...markCausedConditions(state,next)];
 }
 /** A universal condition removal clears every source. Source-specific

@@ -4,10 +4,10 @@ export interface MapChoiceSquare {x:number;y:number;group:string}
 export interface MapChoiceOption {label:string;square?:MapChoiceSquare;targetId?:string}
 export interface MapPoint {x:number;y:number}
 
-/** Rule modules name a square option "x,y". */
+/** Rule modules name a square option "x,y", or "step:x,y" and "stride:x,y" when they offer both. */
 export function squareOfKey(key:string|undefined,group:string):{square:MapChoiceSquare}|undefined{
- const at=/^(\d+),(\d+)$/.exec(key??'');
- return at?{square:{x:Number(at[1]),y:Number(at[2]),group}}:undefined;
+ const at=/^(?:(step|stride):)?(\d+),(\d+)$/.exec(key??'');
+ return at?{square:{x:Number(at[2]),y:Number(at[3]),group:at[1]==='step'?'Step':at[1]?'Stride':group}}:undefined;
 }
 /** Options for a list of modes, some of which are squares. */
 export const modeOptions=(modes:readonly {key:string;label:string}[],group:string):MapChoiceOption[]=>

@@ -334,7 +334,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   }
   if(change.type===SCUTTLE_STEP){
     if(!board||!tiles)throw Error('Missing reaction Step geometry');
-    return applyScuttleChange(state,change,{encounter:board,tileMap:tiles});
+    return applyScuttleChange(state,change,{encounter:board,tileMap:tiles,strike:geometry});
   }
   if(change.type==='movement.extinguish-fire'||change.type==='movement.reconcile-breath'){
     if(!tiles)throw Error('Missing immersion geometry');

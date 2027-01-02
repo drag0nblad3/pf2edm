@@ -4,7 +4,7 @@ import {isFlankedBy} from '../combat/defensiveGeometry';
 import {randomFromRoll} from '../resolution/checks';
 import {strikePilotIssues} from './atomicStrike';
 import {shiftIntoStance} from './classStanceActions';
-import {CLAW_SNAG,DISARMING_BLOCK,DISARMING_INTERCEPT,FIGHT_OR_FLIGHT,TALON_SWEEP} from './ancestryActionIds';
+import {CLAW_SNAG,DISARMING_BLOCK,DISARMING_INTERCEPT,FIGHT_OR_FLIGHT,TALON_SWEEP,TIKLING_TWIRL} from './ancestryActionIds';
 import {takeConditionResponse,frighteners} from './conditionResponses';
 import {grantedMoveOptions,strideAnswered} from './delegatedTacticMovement';
 import {strikeAtOnce} from './manipulateReactionDriver';
@@ -90,6 +90,24 @@ const fightOrFlight:SkillFeatAction={
  },
 };
 
+/** Tikling Bird Twirl: a melee critical hit, then a Step or a Stride. */
+const twirls=(r:Before)=>(['step','stride'] as const).flatMap(kind=>grantedMoveOptions(r.state,r.actor.id,r.g,kind).map(route=>({key:kind+':'+route.x+','+route.y,label:(kind==='step'?'Step':'Stride')+' to '+route.x+','+route.y,route})));
+const tiklingTwirl:SkillFeatAction={
+ modes:r=>[...twirls(r).map(({key,label})=>({key,label})),SKIP],
+ run(r){
+  const taken=takeConditionResponse(r.actor,TIKLING_TWIRL,r.mode!=='skip',clock(r.g));
+  if(!taken)return 'Tikling Bird Twirl answers your critical hit with a melee Strike';
+  const state=patch(r.state,r.actor.id,()=>taken.actor);
+  if(r.mode==='skip')return state;
+  const move=twirls(r).find(m=>m.key===r.mode);
+  if(!move)return 'Choose a square to Step or Stride to';
+  r.note({detail:move.label});
+  const met=strideAnswered(state,r.actor.id,move.route,r.g,r.roll,TIKLING_TWIRL);
+  met.told.forEach(r.note);
+  return met.state;
+ },
+};
+
 /** Disarming Block and Disarming Intercept: a Disarm with no free hand against the creature whose melee weapon you just stopped. */
 const disarming=(id:string,trigger:string):SkillFeatAction=>({
  modes:()=>[{key:'use',label:'Attempt to Disarm'},SKIP],
@@ -114,6 +132,7 @@ export const ANSWERING_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [CLAW_SNAG]:clawSnag,
  [TALON_SWEEP]:talonSweep,
  [FIGHT_OR_FLIGHT]:fightOrFlight,
+ [TIKLING_TWIRL]:tiklingTwirl,
  [DISARMING_BLOCK]:disarming(DISARMING_BLOCK,'Disarming Block answers a melee weapon you Shield Blocked'),
  [DISARMING_INTERCEPT]:disarming(DISARMING_INTERCEPT,'Disarming Intercept answers a melee weapon you Intercepted'),
 };

@@ -1214,12 +1214,6 @@ import {
   assert.equal(healedLeshy.currentHp, 23);
   assert.equal(healedLeshy.conditions.some((c) => c.name === 'Pyrophilic Recovery'), false);
 
-  const vigHob = makePc('vig-hob', 'Hobgoblin', 'Elfbane Hobgoblin', ['Vigorous Health']);
-  const avoidedDrained = applyCombatConditionGrants(vigHob, [{ name: 'Drained', value: 1 }], undefined, undefined, false, undefined, () => 17);
-  assert.equal(avoidedDrained.conditions.some((c) => c.name === 'Drained'), false);
-  const failedDrained = applyCombatConditionGrants(vigHob, [{ name: 'Drained', value: 1 }], undefined, undefined, false, undefined, () => 16);
-  assert.equal(failedDrained.conditions.some((c) => c.name === 'Drained'), true);
-
   // 4. Combat actions: Leech-Clip, Invigorating Melody, Plane-Stepping Dash
   const flail = makeWeapon({ id: 'flail', name: 'Flail', group: 'flail', attackBonus: 10, damageDice: 1, damageDie: 6, damageBonus: 3, damageType: 'bludgeoning' });
   const sword = makeWeapon({ id: 'sword', name: 'Longsword', group: 'sword', attackBonus: 10, damageDice: 1, damageDie: 8, damageBonus: 3, damageType: 'slashing' });

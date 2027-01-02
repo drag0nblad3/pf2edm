@@ -123,6 +123,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:5lqVFVTA98M6E80o', name: "Caretaker's Restoration", target: 'self', traits: ['jotunborn'], cost: 0, triggered: true },
   { id: 'feats:pQQhrcj1u6hUUc8L', name: 'Keep up Appearances', target: 'self', traits: ['human'], cost: 0, triggered: true },
   { id: 'feats:MXkklchuimVSHZyd', name: 'Theoretical Acumen', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
+  { id: 'feats:l4ux6Mn2fklB2cXM', name: 'Evade Doom', target: 'self', traits: ['catfolk'], cost: 0, triggered: true },
+  { id: 'feats:0R15gtdXoXbrD8As', name: 'Fortified Mind', target: 'self', traits: ['kashrishi'], cost: 0, triggered: true },
+  { id: 'feats:D2tyUKQiDSq3JO1Z', name: 'Vigorous Health', target: 'self', traits: ['hobgoblin'], cost: 0, triggered: true },
   { id: 'feats:MFcsGkzPYaWxwW4d', name: 'Vomit Stomach', target: 'self', traits: ['tripkee'], cost: 0, triggered: true },
   { id: 'feats:ByqxxJkJiNFtjghh', name: 'Mask of Pain', target: 'self', traits: ['orc'], cost: 0, triggered: true },
   { id: 'feats:YeVDITJplindA27l', name: 'Victorious Vigor', target: 'self', traits: ['orc'], cost: 0, triggered: true },
@@ -131,6 +134,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:2NWPxJ23ncTmqP6A', name: 'Inscribed Blast', target: 'self', traits: ['automaton', 'concentrate'], cost: 0, triggered: true },
   { id: 'feats:wjhhlh82MABhfxCO', name: 'Strix Vengeance', target: 'self', traits: ['emotion', 'mental', 'strix'], cost: 0, triggered: true },
   { id: 'feats:TXWxuF8O44zNTUz8', name: 'Thousand-Year Grudge', target: 'self', traits: ['occult', 'samsaran'], cost: 0, triggered: true },
+  { id: 'feats:ILJBC1tFusaHVYQI', name: 'Tikling Bird Twirl', target: 'self', traits: ['sarangay'], cost: 0, triggered: true },
   { id: 'feats:Rb3ndqSyDUa6KvOL', name: 'Hasty Celebration', target: 'self', traits: ['emotion', 'tanuki', 'visual'], cost: 0, triggered: true },
   // Reactions to your own skill check, pressed just before it (skillSurge.ts)
   { id: 'feats:JS24EjgLYcHB9E3T', name: 'Nanite Surge', target: 'self', traits: ['android', 'concentrate'], cost: 0 },

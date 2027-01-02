@@ -1,3 +1,6 @@
+import {choiceGroups,modeOptions} from '../src/lib/rules/integration/boardMapChoice';
+import {openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
+import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {createSessionRecoveryActions} from '../src/lib/campaigns/sessionRecovery';
 import {noteSunlight,restHealing,sunlightHealing,sunlightImmune,type RestSurroundings} from '../src/lib/campaigns/restHealing';
 import {refreshDailyResources} from '../src/lib/dailyResources';
@@ -234,4 +237,61 @@ const far={...brute,x:10,y:10} as Combatant;
  assert.deepEqual([sunlightImmune(tomorrow,86399),sunlightImmune(tomorrow,86400)],[true,false],'a night does not shorten the day');
  const untimed=noteSunlight(undefined,undefined);
  assert.deepEqual([sunlightImmune(untimed,undefined),sunlightImmune(refreshDailyResources(conrasu,untimed),undefined)],[true,false]);
+}
+
+// A DC 17 flat check against a condition as it is gained: the owner chooses to roll.
+{
+ const open=(s:readonly Combatant[])=>openConditionResponses(s,{encounterId:'field',round:1,nowSeconds:1000});
+ const answer=(s:readonly Combatant[],mode:string,roll:number)=>{const [o]=open(s);assert.ok(o,'something to answer');return of(did(play(s,l4ClassFeatRequest('a',o.actorId,o.actionId,[],{mode}),on(ground()),[d20(roll)])).state,o.actorId);};
+ const gain=(c:Combatant,name:'Doomed'|'Drained'|'Fascinated'|'Stupefied'|'Frightened',value:number)=>settleCombatConditionGrants([c,far],c.id,[{name,value}],{sourceId:far.id,applicationId:name+value});
+ const shown=(c:Combatant)=>c.conditions.map(k=>[k.name,k.value]);
+ const cat=hero('Catfolk','Clawed Catfolk',['Evade Doom'],{level:9}),doomed=gain(cat,'Doomed',1);
+ assert.deepEqual(shown(of(doomed,cat.id)),[['Doomed',1]]);
+ assert.deepEqual([shown(answer(doomed,'use',17)),shown(answer(doomed,'use',16)),shown(answer(doomed,'skip',20))],[[],[['Doomed',1]],[['Doomed',1]]]);
+ const worse=gain(answer(doomed,'skip',20),'Doomed',2);
+ assert.deepEqual(shown(answer(worse,'use',17)),[['Doomed',1]],'only the new part is avoided');
+ assert.equal(open(gain(cat,'Drained',1)).length,0);
+ const horned=hero('Kashrishi','Trogloshi',['Fortified Mind'],{level:9});
+ assert.deepEqual(shown(answer(gain(horned,'Stupefied',2),'use',17)),[]);
+ assert.deepEqual(shown(answer(gain(horned,'Fascinated',1),'use',17)),[]);
+ const stout={...hero('Hobgoblin','Elfbane Hobgoblin',['Vigorous Health']),maxHp:60,currentHp:50} as Combatant,bled=gain(stout,'Drained',2);
+ assert.ok(of(bled,stout.id).currentHp<50);
+ const whole=answer(bled,'use',17);
+ assert.deepEqual([shown(whole),whole.currentHp],[[],50],'and the Hit Points were never lost');
+ const spent=answer(bled,'use',5);
+ assert.deepEqual([shown(spent),spent.currentHp],[[['Drained',2]],of(bled,stout.id).currentHp]);
+}
+
+// Goblin Scuttle becomes a Stride of half Speed with Skittering Scuttle, away from foes who would answer it.
+{
+ const friend=hero('Human','Skilled Human',[],{id:'comb-pc-b',sourceCharacterId:'b',name:'Bo',x:8,y:3,weapons:[]});
+ const squares=(goblin:Combatant,foe:Combatant)=>{
+  const g=on(ground(),friend.id),run=dispatchCombatAction(initialCombatantSnapshot([goblin,friend,foe]),moveRequest('walk',friend.id,'stride',4,3),0,g,dice([.5]));
+  return {run,g,labels:run.snapshot.pending?pendingCombatPrompt(run.snapshot)!.choices.filter(c=>c.label.startsWith('Goblin Scuttle')):[]};
+ };
+ const quick=hero('Goblin','Snow Goblin',['Goblin Scuttle','Skittering Scuttle'],{level:9,weapons:[],speed:25} as never),slow={...quick,feats:quick.feats!.slice(0,1)} as Combatant;
+ const at=(c:{id:string})=>{const [,,x,y]=JSON.parse(c.id);return Math.max(Math.abs(x-3),Math.abs(y-3));};
+ assert.equal(Math.max(...squares(slow,far).labels.map(at)),1);
+ const swift=squares(quick,far);
+ assert.equal(Math.max(...swift.labels.map(at)),2,'half of 25 feet');
+ const two=swift.labels.find(c=>at(c)===2)!,ran=resumeCombatAction(swift.run.snapshot,combatPromptDecision(pendingCombatPrompt(swift.run.snapshot)!,two.id),swift.run.snapshot.revision,swift.g,dice([.5]));
+ const [,,x,y]=JSON.parse(two.id),moved=of(ran.snapshot.state as Combatant[],quick.id);
+ assert.deepEqual([moved.x,moved.y,moved.reactionAvailable],[x,y,false]);
+}
+
+// Tikling Bird Twirl: a melee critical hit, then a Step or a Stride; the map shows one kind at a time.
+{
+ const bull=hero('Sarangay','Rhinoceros Sarangay',['Tikling Bird Twirl']),near={...brute,x:4,y:3} as Combatant;
+ const open=(s:readonly Combatant[])=>openConditionResponses(s,{encounterId:'field',round:1,nowSeconds:1000}).map(o=>o.name);
+ const hit=(n:number,foe=near)=>did(play([bull,foe],strikeRequest('h',bull.id,brute.id,'own'),on(ground()),[d20(n),.5])).state;
+ const twirl=hit(20);
+ assert.deepEqual(open(twirl),['Tikling Bird Twirl']);
+ assert.deepEqual(open(hit(10,{...near,ac:22} as Combatant)),[],'an ordinary hit is not enough');
+ const source=id('Tikling Bird Twirl'),modes=l4ActionModes(twirl,bull.id,source,undefined,on(ground()).strike);
+ assert.deepEqual(choiceGroups(modeOptions(modes,'x')),['Step','Stride']);
+ const go=(mode:string)=>of(did(play(twirl,l4ClassFeatRequest('a',bull.id,source,[],{mode}))).state,bull.id);
+ const ran=go('stride:0,3'),stepped=go('step:2,3'),stayed=go('skip');
+ assert.deepEqual([[ran.x,ran.reactionAvailable],[stepped.x,stepped.reactionAvailable],[stayed.x,stayed.reactionAvailable]],[[0,false],[2,false],[3,true]]);
+ const bow={...bull,weapons:[{...bull.weapons[0],isRanged:true,rangeIncrement:60}]} as Combatant;
+ assert.deepEqual(open(did(play([bow,{...near,x:6} as Combatant],strikeRequest('h',bow.id,brute.id,'own'),on(ground()),[d20(20),.5])).state),[],'not from a ranged Strike');
 }

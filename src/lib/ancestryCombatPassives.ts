@@ -58,7 +58,6 @@ const roots={
  scavengersSearch:{feat:"Scavenger's Search",sourceId:'feats:zaGD9Og2p8Opa0oJ',trait:'tengu',minimumLevel:1},
  webWalker:{feat:'Web Walker',sourceId:'feats:KXUVAI6SDtxwjO7t',trait:'anadi',minimumLevel:1},
  pyrophilicRecovery:{feat:'Pyrophilic Recovery',sourceId:'feats:BF5B2kDrSruQpqgS',trait:'leshy',minimumLevel:1},
- vigorousHealth:{feat:'Vigorous Health',sourceId:'feats:D2tyUKQiDSq3JO1Z',trait:'hobgoblin',minimumLevel:1},
  serpentsTongue:{feat:"Serpent's Tongue",sourceId:'feats:roC6o0xJ8hDzHIWY',trait:'nagaji',minimumLevel:1},
  benefactorsStrike:{feat:"Benefactor's Strike",sourceId:'feats:9tO7Kovo3Ugy0175',trait:'kobold',minimumLevel:5},
  torchGoblin:{feat:'Torch Goblin',sourceId:'feats:U5FcfRvveTKtgebq',trait:'goblin',minimumLevel:5},
@@ -436,10 +435,6 @@ export function pyrophilicRecoveryAmount(actor:Owner,fireHpLost:number):number{
  if(!owns(actor,roots.pyrophilicRecovery)||!Number.isFinite(fireHpLost)||fireHpLost<=0)return 0;
  const maxByLevel=Math.max(1,Math.floor((actor.level??1)/2));
  return Math.min(maxByLevel,Math.floor(fireHpLost/2));
-}
-/** Vigorous Health (feats:D2tyUKQiDSq3JO1Z): DC 17 flat check to avoid gaining Drained. */
-export function ownsVigorousHealth(actor:Owner):boolean{
- return owns(actor,roots.vigorousHealth);
 }
 /** Proximity Alert (feats:enRKfPyCLU5FMUOX): +2 circumstance bonus to Perception initiative rolls. */
 export function proximityAlertInitiativeModifiers(actor:Owner,statistic='perception'):NumericModifier[]{

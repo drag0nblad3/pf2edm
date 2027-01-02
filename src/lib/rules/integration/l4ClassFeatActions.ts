@@ -12,7 +12,7 @@ import { consumeSkillGuidance } from '../../playerRules';
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
-import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, INSCRIBED_BLAST, STRIX_VENGEANCE, FEED_ON_PAIN, MASK_OF_PAIN, PRIDE_IN_ARMS, VICTORIOUS_VIGOR, fedOn, maskDice, vigor, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
+import { EVADE_DOOM, FORTIFIED_MIND, VIGOROUS_HEALTH, shrugOff, AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, INSCRIBED_BLAST, STRIX_VENGEANCE, FEED_ON_PAIN, MASK_OF_PAIN, PRIDE_IN_ARMS, VICTORIOUS_VIGOR, fedOn, maskDice, vigor, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
 import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
 import { SAVE_AIDS, prepareSaveAid } from './preparedAid';
 import { ABLATION_ENERGY } from './spellshapes';
@@ -275,6 +275,17 @@ function respond(r: Run, trigger: string) {
   need(taken, trigger);
   return taken!;
 }
+/** A DC 17 flat check against a condition the owner is just gaining. */
+const resistCondition: Behaviour = {
+  modes: () => [{ key: 'use', label: 'Attempt the flat check' }, { key: 'skip', label: 'Accept it' }],
+  run(r) {
+    const { actor, mark } = respond(r, `${r.spec.name} answers gaining the condition`);
+    if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+    const flat = resolveFlatCheck(17, r.roll);
+    r.note({ detail: `Flat check ${flat.natural} vs DC 17: ${flat.success ? 'it does not take hold' : 'it takes hold'}` });
+    return patch(r.state, actor.id, () => (flat.success ? shrugOff(actor, mark) : actor));
+  },
+};
 const useOrSkip = (use: string) => () => [{ key: 'use', label: use }, { key: 'skip', label: 'Do not use it' }];
 /** Temporary Hit Points from the caster's own magic, until the end of their next turn. */
 /** Temporary Hit Points equal to this creature's Constitution modifier until the end of its next turn. */
@@ -991,6 +1002,9 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(r.state, actor.id, () => ({ ...actor, conditions: [...spendAcumen(actor.conditions), { name: 'Theoretical Acumen' as const, vsId: given.targetId, value, sourceId: actor.id, ...(r.mode === 'defense' ? { note: 'defense' } : {}), durationRounds: r.g.turnOwnerId === actor.id ? 2 : 1, expiresOnId: actor.id, expiresAt: 'end' as const }] }));
     },
   },
+  [EVADE_DOOM]: resistCondition,
+  [FORTIFIED_MIND]: resistCondition,
+  [VIGOROUS_HEALTH]: resistCondition,
   [VOMIT_STOMACH]: {
     modes: useOrSkip('Use the reaction'),
     run(r) {
