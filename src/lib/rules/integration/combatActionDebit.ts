@@ -73,6 +73,15 @@ export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit
  if(next.side==='enemy'&&!preserveStrikeHit&&next.lastStrikeHit)next={...next,lastStrikeHit:undefined};
  return next;
 }
+/** Cadence Call: an ally that spends its extra action is slowed 1 from the end of this turn to the end of its next one.
+ * Slowed only counts as a turn starts, so it can be given at once. */
+function settleExtraActionCost(actor:Combatant,kind:string):Combatant{
+ const pays=(c:Combatant['conditions'][number])=>c.name==='Quickened'&&(c.extraActions===null||liveQuickenedActions([c])!.some(a=>a.replace('basic:','')===kind.replace('basic:','')));
+ const source=actor.conditions.filter(pays),cadence=source.find(c=>c.extraActionSlows);
+ // Another grant that covers the same action pays for it first.
+ if(!cadence||source.some(c=>!c.extraActionSlows))return actor;
+ return {...actor,conditions:[...actor.conditions,{name:'Slowed',value:1,sourceId:cadence.sourceId,applicationId:cadence.applicationId,durationRounds:2,expiresAt:'end',expiresOnId:actor.id}]};
+}
 export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatActionDebit):Combatant[]{
  const actor=state.find(c=>c.id===debit.actorId);
  const owner=state.find(c=>c.id===debit.ownerId);
@@ -84,7 +93,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
   if(c.id===debit.actorId){
    next=settleReflection(next);
    if(debit.useTandem){if(!c.tandemBonusAction)throw Error('Tandem already spent');next={...next,tandemBonusAction:false};}
-   if(debit.useQuickened){if(!c.quickenedAction)throw Error('Quickened already spent');next={...next,quickenedAction:false};}
+   if(debit.useQuickened){if(!c.quickenedAction)throw Error('Quickened already spent');next=settleExtraActionCost({...next,quickenedAction:false},debit.kind);}
    // Casting is an action consequence regardless of who submitted the request.
    // Actual breath expenditure remains owned by the turn boundary.
    if(debit.kind==='cast-a-spell'&&c.aquaticBreathing==='air')next={...next,aquaticCastThisTurn:true};

@@ -30,6 +30,15 @@ const hit = dispatchCombatAction(normalStart, { ...req, id: 'dm-hit' }, normalSt
 const afterHitTarget = hit.snapshot.state.find((c) => c.id === target.id)!;
 assert.equal(hasCondition(afterHitTarget, 'Frightened'), false);
 
+// Devrin's Cunning Stance: hitting an off-guard enemy costs it its reactions; otherwise nothing.
+const sly = { ...attacker, conditions: [{ name: 'Devrin Marshal Aura' as const, sourceId: attacker.id }] };
+const struck = (foe: Combatant) => {
+  const before = initialCombatantSnapshot([sly, foe]);
+  return dispatchCombatAction(before, { ...req, id: 'devrin' }, before.revision, g, { next: () => 0.6 }).snapshot.state.find((c) => c.id === foe.id)!;
+};
+assert.equal(hasCondition(struck({ ...target, conditions: [{ name: 'Off-Guard' }] }), 'No Reactions'), true);
+assert.equal(hasCondition(struck(target), 'No Reactions'), false);
+
 // 2. Push Back the Dead!: undead Strike resistance applies in combatDamageMitigation.
 const undeadAttacker: Combatant = { ...enemy, id: 'undead-1', traits: ['undead'] };
 const wardedAlly: Combatant = {

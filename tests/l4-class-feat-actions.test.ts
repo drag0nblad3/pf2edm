@@ -17,8 +17,10 @@ import {
 } from '../src/lib/rules/integration/l4ClassFeatActions';
 import { l4ActionFeatId } from '../src/lib/rules/integration/l4ClassFeatActionSpecs';
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
+import { withSkillAuras } from '../src/lib/rules/combat/skillAuras';
+import { applyCombatActionDebit, planCombatActionDebit } from '../src/lib/rules/integration/combatActionDebit';
 import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
-import { getEffectiveSave, resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
+import { getEffectiveSave, resolveCombatSkillCheck, resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
 import { getTargetVisibilityState } from '../src/lib/rules/combat/visibility';
 import { isOffGuardAgainst } from '../src/lib/rules/combat/defensiveGeometry';
 import { settleCombatConditionGrants } from '../src/lib/rules/integration/combatConditionGrants';
@@ -638,6 +640,22 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   denied([called.me, nearAlly, foe], 'Cadence Call');
   denied([{ ...marshal, flourishUsed: true }, nearAlly, foe], 'Cadence Call');
   denied([marshal, farAlly, foe], 'Cadence Call');
+  denied([marshal, { ...nearAlly, conditions: [{ name: 'Deafened' }] }, foe], 'Cadence Call');
+  // Spending the extra Stride costs the ally an action on its next turn; its other actions do not.
+  const ready = { ...called.other('near'), quickenedAction: true, actionsRemaining: 3 };
+  const after = (kind: 'stride' | 'strike') => applyCombatActionDebit([ready], planCombatActionDebit([ready], 'near', 1, 0, kind)!)[0];
+  assert.deepEqual([after('stride').actionsRemaining, getConditionValue(after('stride'), 'Slowed')], [3, 1]);
+  assert.deepEqual([after('strike').actionsRemaining, hasCondition(after('strike'), 'Slowed')], [2, false]);
+
+  // Devrin's Cunning Stance: skill checks in the aura gain +1.
+  const sly = actor({ level: 4, skills: { ...marshal.skills, deception: 40 }, skillRanks: { ...marshal.skillRanks, deception: 2 }, feats: [marshal.feats![0], feat("Devrin's Cunning Stance", 4, 'Archetype')] } as Partial<Combatant>);
+  const entered = run([sly, nearAlly, foe], "Devrin's Cunning Stance").me;
+  assert.equal(marshalAuraRadiusFt(entered), 20, 'a critical success widens the aura');
+  const athletics = (c: Combatant, state: Combatant[]) => withSkillAuras(state, () => resolveCombatSkillCheck(c, 'athletics', [], 'rolled-skill').total);
+  const plain = athletics(nearAlly, [sly]);
+  assert.deepEqual([athletics(nearAlly, [entered]), athletics(farAlly, [entered]), athletics(nearAlly, [{ ...entered, defeated: true }])], [plain + 1, plain, plain]);
+  assert.equal(athletics({ ...nearAlly, side: 'enemy' } as Combatant, [entered]), athletics({ ...nearAlly, side: 'enemy' } as Combatant, []));
+  denied([{ ...sly, skillRanks: { ...sly.skillRanks, deception: 0 } } as Combatant, foe], "Devrin's Cunning Stance");
 
   // Dash of Herbs (L6 Wood Kineticist): injuries mode heals d10s+4, sickened mode grants Fort save, 10-min immunity.
   const kin = actor({ className: 'Kineticist', level: 6, kineticAuraActive: true, freeHands: 1, feats: [feat('Dash of Herbs', 6, 'Class')] });

@@ -183,6 +183,7 @@ export type ConditionName =
   | 'Inspiring Marshal Aura'
   | 'Dread Marshal Aura'
   | 'Strategist Marshal Aura'
+  | 'Devrin Marshal Aura'
   | 'Regalia Aura'
   | 'Strategist Stance'
   | 'Marshal Stance Lockout'
@@ -451,6 +452,8 @@ export interface ConditionInstance {
   persistsAcrossEncounters?:true;
   /** Quickened grant: canonical action IDs; null explicitly permits any single action. Missing means unresolved. */
   extraActions?: readonly string[] | null;
+  /** Quickened grant: whoever spends the extra action is slowed 1 on their next turn. */
+  extraActionSlows?: true;
   value?: number;
   /**
    * How many turns the condition lasts. It counts down on the turn of `expiresOnId`

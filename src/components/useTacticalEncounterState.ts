@@ -1,3 +1,4 @@
+import {showSkillAuras} from '../lib/rules/combat/skillAuras';
 import {showBoard} from '../lib/rules/combat/visibility';
 import {constructCheckpointIssue} from '../lib/campaigns/companionVitality';
 import { expectedCarriedItems } from '../lib/combatCarriedItems';
@@ -86,7 +87,8 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const tileMap=useMemo(()=>projectBattlefieldTiles(encounter,combatantSnapshot.receipts,storedCombatants),[encounter,combatantSnapshot.receipts,storedCombatants]);
   // Before anything below asks who is beside whom.
   useMemo(()=>showBoard(tileMap),[tileMap]);
-  useEffect(()=>{showBoard(tileMap);return ()=>showBoard(undefined);},[tileMap]);
+  useMemo(()=>showSkillAuras(storedCombatants),[storedCombatants]);
+  useEffect(()=>{showBoard(tileMap);return ()=>{showBoard(undefined);showSkillAuras([]);};},[tileMap]);
   const setCombatants = useCallback((update: React.SetStateAction<Combatant[]>) => {
     if(nativeRegeneration){setPilotError('This action requires an unimplemented legacy mutation; no combatant changes were made.');return;}
     setCombatantSnapshot(previous => updateLegacyCombatants(previous, state => typeof update === 'function' ? update(state) : update));
