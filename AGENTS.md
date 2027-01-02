@@ -8,6 +8,7 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 - **Primitive inventory (`mechanicalConcepts.json`):** `node scripts/query-concepts.mjs --search "<term>"` and `--upsert <json>`
 - **DNI & integrability scan:** `node scripts/query-dni.mjs --name "<name>" --scan` and `--add-entry <json>`
 - **Archetype progress:** `node scripts/query-archetypes.mjs` in priority order, `--name "<archetype>"` for its feats; record each finding with `--set "<feat>" --status done|partial|missing --note "<what is missing>"`
+- **Ancestry progress:** `node scripts/query-ancestries.mjs`, same options; `--batch all` or `--batch <number>` for the shared rules to build next
 - **Runtime/review catalogs:** `node scripts/query-compendium.mjs --list` or `--catalog <name> --name "<term>"` (includes `ir-overrides`)
 - **Edit `ir-overrides.json` or spell reviews:** `node scripts/edit-content-registry.mjs --registry ir-overrides --section entries --id <id> --set '<json>'` (or `--remove`); `--registry spell-reviews --id <id> --remove`
 - **Compiled entries:** `bun scripts/compile-entries.ts --only <id-or-substring>` previews without writing; `bun run compile:content` rebuilds compiled entries and spell programs, then certify with `bun scripts/fuzz-compiled-content.ts --certify`

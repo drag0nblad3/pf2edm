@@ -86,3 +86,13 @@ assert.equal(feat('Jalmeri Heavenseeker','Skyseeker')?.level,8,'a prerequisite w
 assert.equal(feat('Beastmaster','Pack Takedown')?.level,20,'a chain of prerequisites');
 assert.equal(feat('Wizard','Basic Wizard Spellcasting')?.status,'partial','a recorded finding outranks the mark');
 assert.throws(()=>execFileSync('node',['scripts/query-archetypes.mjs','--set','No Such Feat','--status','done'],{stdio:'pipe'}));
+
+// The ancestry tracker shares that code. It checks for itself that the list names every ancestry once and that batches name real entries.
+const ancestries=(...args:string[])=>execFileSync('node',['scripts/query-ancestries.mjs',...args],{encoding:'utf8'}).trim().split('\n');
+assert.equal(ancestries().filter(line=>/^\d+\. /.test(line)).length,72);
+const ardande=ancestries('--name','Ardande').map(line=>JSON.parse(line));
+assert.ok(ardande.some(row=>row.feat==='Caustic Nectar'),'a feat printed without an ancestry trait goes by its prerequisite');
+assert.ok(ardande.some(row=>row.feat==='Elemental Lore')&&ardande[0].heritage==='Ardande','a feat several heritages share');
+assert.equal(ancestries('--name','Fetchling').map(line=>JSON.parse(line)).find(row=>row.heritage==='Resolute Fetchling')?.status,'done','a recorded finding outranks the mark');
+assert.match(ancestries('--batch','all')[0],/^Batch 1: /);
+assert.throws(()=>execFileSync('node',['scripts/query-ancestries.mjs','--set','No Such Feat','--status','done'],{stdio:'pipe'}));

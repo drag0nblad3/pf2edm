@@ -21,6 +21,10 @@ Read relevant modules and line ranges, not entire screen files, megabyte JSONs, 
   - `node scripts/query-archetypes.mjs --name "Mauler"` (each feat with its status and what is missing)
   - `node scripts/query-archetypes.mjs --set "Clear the Way" --status done --note "..."` after checking or building a feat, so nobody has to read it again (`--clear "<feat>"` removes it)
   - done = every rule checked; partial = checked, and the note says what is missing; unchecked = live code acts on it but nobody has confirmed all of it; missing = nothing in play reads it; dni = skip; `recheck` = the app's own mark changed since it was recorded. Class feats an archetype opens (such as Archer's fighter feats) are not listed.
+- **Ancestry progress ([priority list and shared rules](ANCESTRY_PRIORITY.md)):**
+  - `node scripts/query-ancestries.mjs` (ancestries and versatile heritages in priority order; same options and statuses as archetypes, `--name "Dwarf"`, `--set "Boulder Roll" --status done`)
+  - `node scripts/query-ancestries.mjs --batch all` (shared rules to build, with live counts), `--batch 3` (one batch), `--batch none` (missing entries in no batch)
+  - Lists the ancestry itself, its heritages and its ancestry feats. `ogl` marks older content, which comes after ORC. Rare feats nobody allowed count as dni. Heritage marks come from names in the code, so a `missing` heritage may already play from its own rules; probe it before building.
 - **Large runtime & review catalogs (`runtime-*.json`, `primitive-spell-program-reviews.json`, etc.):**
   - `node scripts/query-compendium.mjs --list`
   - `node scripts/query-compendium.mjs --catalog runtime-spell-save-rules --name "Fireball" --full`

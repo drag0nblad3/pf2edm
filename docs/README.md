@@ -59,6 +59,7 @@ Load only the page your task needs. Finished handoffs, audits and batch records 
 
 ## Everything else
 
+- [Ancestry priority list](ANCESTRY_PRIORITY.md)
 - [Ancestry roster expansion](ANCESTRY_ROSTER_EXPANSION.md)
 - [Archetype priority list](ARCHETYPE_PRIORITY.md)
 - [PF2EDM — Automatic content engineering roadmap](AUTOMATIC_CONTENT_ENGINEERING_ROADMAP.md)
