@@ -19,6 +19,14 @@ Read relevant modules and line ranges, not entire screen files, megabyte JSONs, 
 - **Large runtime & review catalogs (`runtime-*.json`, `primitive-spell-program-reviews.json`, etc.):**
   - `node scripts/query-compendium.mjs --list`
   - `node scripts/query-compendium.mjs --catalog runtime-spell-save-rules --name "Fireball" --full`
+  - `node scripts/query-compendium.mjs --catalog ir-overrides --id EXACT_ID --full` (its records have no name, so `--name` and `--text` also match the ID)
+- **Edit reviewed content registries (`ir-overrides.json`, `primitive-spell-program-reviews.json`):**
+  - `node scripts/edit-content-registry.mjs --registry ir-overrides --section entries --id EXACT_ID --set '{"flavor":["..."]}'` (replaces the whole record; `--section glossary` for glossary keys)
+  - `node scripts/edit-content-registry.mjs --registry ir-overrides --section entries --id EXACT_ID --remove`
+  - `node scripts/edit-content-registry.mjs --registry spell-reviews --id EXACT_ID --remove`
+- **Compiled entries:**
+  - `bun scripts/compile-entries.ts --only EXACT_ID_OR_SUBSTRING` (writes nothing; `runtime` says whether the game would load the entry)
+  - `bun run compile:content` rebuilds `compiled-entries.json` and `primitive-spell-actions.json`. The result is uncertified until `bun scripts/fuzz-compiled-content.ts --certify` has run.
 - **Source size audit:**
   - `node scripts/audit-source-size.mjs` (largest modules + estimated token counts)
   - `node scripts/audit-source-size.mjs --check`
