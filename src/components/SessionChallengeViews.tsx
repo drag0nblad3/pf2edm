@@ -28,7 +28,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
           <InfluenceSubsystem
             key={currentNode.id}
             scene={currentNode}
-            party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))}
+            party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))} skillDice={context.skillDice}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:influence:${currentNode.id}`}
             comebackPlace={comebackPlace}
             onComeback={recordComeback}
@@ -54,7 +54,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
           <InfiltrationSubsystem
             key={currentNode.id}
             scene={currentNode}
-            party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))}
+            party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))} skillDice={context.skillDice}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:infil:${currentNode.id}`}
             onComplete={(res) => {
               if(!claimChallengeCompletion(res.heroPointsByPc,res.clean))return;
@@ -84,7 +84,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
           <ChaseSubsystem
             key={currentNode.id}
             scene={{...currentNode,obstacles:currentNode.obstacles.map(o=>({...o,approaches:o.approaches.filter(a=>!a.requiresFlag||sessionFlags.includes(a.requiresFlag))}))}}
-            party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))}
+            party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))} skillDice={context.skillDice}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:chase:${currentNode.id}`}
             onComplete={(res) => {
               if(!claimChallengeCompletion(res.heroPointsByPc))return;

@@ -43,6 +43,8 @@ export function nativeDiehardAcquisition(sheet:CharacterSheet):DiehardAcquisitio
  if(matches.length!==1)return;
  const feat=matches[0];
  if(guardianDiehardGrant(sheet)===feat)return {characterId:sheet.id,featId:feat.id,slotLabel:TOUGH_TO_KILL};
+ // Returned (background) gives the feat itself.
+ if(feat.slot==='Background grant'&&sheet.background==='Returned'&&feat.category==='General'&&feat.level===1&&feat.sourceBook===source.src)return {characterId:sheet.id,featId:feat.id,slotLabel:feat.slot};
  const slot=generalFeatSlots({level:sheet.level,ancestryName:sheet.ancestry,heritageName:sheet.heritage??'',selectedFeats:[]}).find(s=>s.label===feat.slot);
  if(!slot||feat.level!==slot.level||feat.category!=='General'||feat.sourceBook!==source.src||feat.actions!=='passive'||!feat.id||feat.isFreeArchetype||feat.dailyChoice||
     sheet.feats.filter(f=>f.slot===slot.label).length!==1)return;

@@ -83,7 +83,8 @@ export function runExpandedDedicationCases(build:Build){
  const mage=pair('Rivethun Involutionist','Basic Rivethun Spellcasting');
  assert.equal(mage.spellcasters[0].slotsMax[1],1);
  assert.equal(mage.spellcasters[0].ability,'wis');
- assert.equal(mage.spellcasters[0].spells.length,2);
+  // Two cantrips, and the rank 1 spell its slot is for.
+  assert.deepEqual(mage.spellcasters[0].spells.map(s=>s.rank),[0,0,1]);
  const spirit=lookupCompendiumFeat('Spirit Companion')!;
  const involutionist={...mage,companions:[],feats:mage.feats.filter(f=>f.name!=='Basic Rivethun Spellcasting')};
  const spiritSlot=advancementFeatSlots(involutionist.className,4,true)!.findIndex(s=>s.kind==='free-archetype');

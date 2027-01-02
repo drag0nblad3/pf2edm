@@ -152,9 +152,23 @@ User-directed: enemies should use skill actions, and fixed "level + N" Athletics
 - `scripts/live-ai-allowed.json` is that list. `scripts/check-no-live-ai.mjs` keeps live AI inside it, requires each area to load only behind its build flag, and refuses service keys everywhere. With `--built` it confirms an ordinary build contains none of it.
 - The rest of the game, and every ordinary build, stays offline.
 
+## 2027-01-02 — All core backgrounds
+
+- User: "Add all the core backgrounds." Read as the 63 of Player Core and Player Core 2. Nine are DNI, so 54 are in, and `tests/backgrounds.test.ts` holds each row to the pinned source.
+- A choice that the book leaves to the player is asked for (`backgroundIssue`), never filled in. A choice that it gives to the GM (Haunted's skill, Amnesiac's third boost) is the player's in the builder, which says so.
+- Pathfinder Hopeful still takes any boost, though its source says Constitution or Intelligence: the recommended drafts rely on it.
+- Still the GM's to play: the Haunted entity's offer of +1 and its fear, and what Royalty's influence achieves. Fey's Fortune does not reach puzzles, story contests, Live DM scenes or class feats that roll their own skill check.
+
 ## 2027-01-02 — Ancestry disguises, divination and object tricks are DNI
 
 User-directed, from the possible DNI batch of [the ancestry priority list](ANCESTRY_PRIORITY.md). 27 ancestry feats of level 5 and 9 joined `content-dni.json`.
 
 - **Still to build:** No Evidence, Cunning Hair, Hefting Shadow, Big Mouth, Solidarity, and Demolitionist, which must also work against walls.
 - **Built without their disguise or food clause:** False Priest Form (cantrips, Recall Knowledge), Shore Gift (land Speed) and Azarketi Purification (saves against poison).
+
+## 2027-01-02 — Backgrounds with new boost and skill pairings
+
+- User: "Of the remaining backgrounds, add some that give unique stat/skill combinations. And anything from the Strength of Thousands AP."
+- All five Strength of Thousands Player's Guide backgrounds are in, and Magaambya Academic with them. Teacher Ot is Teacher Osei here, as in the campaign (`published` keeps the book's name).
+- Unsponsored offers Intimidation only: its Diplomacy option grants Group Impression, which is DNI.
+- From other books, a background is added only for a pairing of boosts and trained skill that no other row has; `tests/backgrounds.test.ts` holds that. Passed over: rare ones, those with a special ability or standing bonus, and those that need Organized Play credit.

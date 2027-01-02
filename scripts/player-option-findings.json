@@ -1,1 +1,5 @@
-{}
+{
+  "background: feybound": {"status":"partial","mark":"partial","note":"Fey's Fortune does not reach puzzles, story contests, Live DM scenes or class feats that roll their own skill check."},
+  "background: haunted": {"status":"partial","mark":"partial","note":"The entity's offer of +1 and its fear stay with the GM."},
+  "background: royalty": {"status":"partial","mark":"partial","note":"What its influence achieves stays with the GM."}
+}

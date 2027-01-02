@@ -6,7 +6,7 @@ import {loadPinnedSideFile} from './primitive-localization-source.mjs';
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root));
 const manifest=JSON.parse(read('data/pf2e-source/manifest.json'));
-const packs=new Set(['feats','class-features','ancestry-features','heritages','equipment','actions']);
+const packs=new Set(['feats','class-features','ancestry-features','heritages','equipment','actions','backgrounds']);
 const records=[],candidatePool=[],actionNames={};
 for(const pack of manifest.packs.filter(p=>packs.has(p.pack))){
  for(const shard of pack.source.files){
@@ -20,6 +20,8 @@ for(const pack of manifest.packs.filter(p=>packs.has(p.pack))){
    // Actions are grant targets only: their names resolve pinned UUIDs.
    if(pack.pack==='actions'){if(d.parentId===null&&['ORC','OGL'].includes(d.publication?.license))actionNames[d.id]=d.name;continue;}
    if(d.parentId!==null||!Array.isArray(d.system?.rules)||!d.system.rules.length)continue;
+   // The builder makes a background's choices and grants; only a sense it gives is a standing rule.
+   if(pack.pack==='backgrounds'&&!d.system.rules.some(r=>r.key==='Sense'))continue;
    records.push({id:d.id,name:d.name,type:d.type,file:d.file,parentId:d.parentId,publication:d.publication,level:d.system?.level?.value,system:{actionType:d.system?.actionType??{value:'unknown'},rules:d.system?.rules}});
   }
  }
@@ -77,7 +79,7 @@ const deities=manifest.packs.filter(p=>p.pack==='deities').flatMap(p=>p.source.f
  if(bytes.length!==shard.bytes||createHash('sha256').update(bytes).digest('hex')!==shard.sha256)throw Error('Archive fingerprint mismatch '+shard.file);
  return bytes.toString('utf8').trim().split('\n').map(l=>JSON.parse(l));
 })).filter(d=>d.parentId===null&&['deity','pantheon'].includes(d.system?.category)&&d.system?.font?.length&&['ORC','OGL'].includes(d.publication?.license))
- .map(({id,name,system:s})=>({id,name,skills:s.skill??[],
+ .map(({id,name,system:s})=>({id,name,skills:s.skill??[],attributes:s.attribute??[],
   sanctification:[...(s.sanctification?.modal==='must'?[]:['None']),...(s.sanctification?.what??[]).map(title)],
   font:s.font,weapons:s.weapons??[],domains:s.domains?.primary??[],alternateDomains:s.domains?.alternate??[],
   spells:Object.entries(s.spells??{}).map(([rank,uuid])=>({rank:Number(rank),uuid})).sort((a,b)=>a.rank-b.rank)}))

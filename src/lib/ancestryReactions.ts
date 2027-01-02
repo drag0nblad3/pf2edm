@@ -1,4 +1,5 @@
 import {effectiveCombatSkillRank} from './rules/integration/temporaryMutagenSkills';
+import {skillFortune} from './rules/combat/attackMisfortune';
 import {CRINGE_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
 import type {DurationClockContext} from './rules/effects/durations';
 import {combatReactionEligible,spendCombatReaction} from './rules/integration/combatReactionDebit';
@@ -46,8 +47,8 @@ export function ownsAncestryAbility(actor:Combatant,name:AncestryDailyUse):boole
 }
 export function ancestryLuckOptions(actor:Combatant,context:LuckContext|undefined,degree:DegreeOfSuccess,fortune=false,rolled?:{natural:number;modifier:number}):AncestryLuckName[]{
  const steady:AncestryLuckName[]=context?.kind==='skill'&&rolled&&persistentNatural(actor,context.skill,degree,rolled)!==undefined?['Elven Persistence']:[];
- // It changes the result without rolling, so a fortune effect does not rule it out.
- if(fortune)return steady;
+ // It changes the result without rolling, so a fortune effect does not rule it out. Others: one fortune effect to a check.
+ if(fortune||context?.kind==='skill'&&skillFortune(actor))return steady;
  if(!context||!failed(degree)||actor.defeated||actor.conditions.some(c=>reactionBlockedConditions.has(c.name)))return [];
  const ready=(n:AncestryLuckName)=>ownsAncestryAbility(actor,n)&&!(actor.daily?.ancestryUses??[]).includes(n);
  const out:AncestryLuckName[]=[];
