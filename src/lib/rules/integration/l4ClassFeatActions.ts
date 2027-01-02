@@ -1,3 +1,5 @@
+import { activeAnimal, ownsBeastmasterFeat } from './beastmasterFeats';
+import { PACK_MOVEMENT, owePackMovement } from './sustainedGifts';
 import {CUTTING_HEAVEN,cuttingHeavenChoices} from './handwrapsRunes';
 import {shareOverdrive,OVERDRIVE_ALLY} from './inventorOverdrive';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -1203,6 +1205,17 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   },
   [INSPIRING_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'inspiring') },
   [DREAD_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'dread') },
+  [PACK_MOVEMENT]: {
+    run(r) {
+      need(ownsBeastmasterFeat(r.actor, PACK_MOVEMENT) && r.actor.level >= 8, 'Pack Movement is not acquired');
+      need(!r.actor.flourishUsed, 'Flourish already used this turn');
+      const beast = activeAnimal(r.state, r.actor);
+      need(beast && !cannotAct(beast) && beast.id !== r.actor.mountedOnId, 'Your companion must be able to move on its own');
+      const shared = (['climb', 'fly', 'swim'] as const).filter((m) => [r.actor, beast!].every((c) => (c.alternateSpeeds?.[m] ?? 0) > 0));
+      r.note({ detail: `${r.actor.name} and ${beast!.name} each move, then Strike a creature both can reach` });
+      return r.state.map((c) => c.id === r.actor.id ? { ...owePackMovement(c, r.actor.id, shared), flourishUsed: true } : c.id === beast!.id ? owePackMovement(c, r.actor.id, shared) : c);
+    },
+  },
   [STRATEGIST_STANCE_ID]: { run: (r) => marshalStance(r, 'strategist') },
   [DEVRIN_STANCE_ID]: { run: (r) => marshalStance(r, 'devrin') },
   [STEEL_YOURSELF_ID]: { run: (r) => marshalAlly(r, resolveSteelYourself(r.actor, targetOf(r), lineBlocked(r))) },

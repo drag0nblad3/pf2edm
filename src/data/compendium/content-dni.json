@@ -21434,6 +21434,20 @@
       "status": "DNI",
       "reason": "off-map-sensing",
       "note": "1-hour remote invisible scrying eye sensor as Clairvoyance."
+    },
+    {
+      "id": "spells:5WM3WjshXgrkVCg6",
+      "name": "Beastmaster Trance",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Perceives through a companion up to a mile away while unable to act; no placed encounter uses it."
+    },
+    {
+      "id": "feats:Ckglzh4dXcGWPNS3",
+      "name": "Beastmaster's Trance",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Grants only Beastmaster Trance, which perceives through a companion up to a mile away."
     }
   ],
   "clauseExclusions": [
