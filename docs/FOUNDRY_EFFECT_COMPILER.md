@@ -1,5 +1,4 @@
 # Foundry effect compiler
-
 This extends the existing hashed Foundry archive and spell compiler to standalone spell-effect documents. No archive or live catalog changes. Foundry source reference at pinned revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7: `src/module/item/abstract-effect/helpers.ts` (remaining duration), `src/module/item/effect/document.ts` (origin initiative and start time), and `src/module/item/effect/data.ts` (expiry and duration schema).
 
 Run from the repository root:
@@ -24,7 +23,6 @@ node scripts/foundry-effect-compiler.mjs --approvals approvals.json --draft-out 
 The emitter validates revision, IDs, fingerprints, completeness and uniqueness; never overwrites existing output or writes in the runtime/source directories. No automatic activation.
 
 ## Runtime adapter
-
 `src/lib/rules/effects/compiledEffects.ts` uses existing duration, effect group, condition and typed modifier core contracts. An authorized caller supplies the reviewed definition, unique application ID, origin, recipient, and clock context. Activation returns a complete private transition. Modifier candidates are scoped to the recipient and exact selector; positive save-effect predicates require supplied actual effect traits. Typed candidates compete with existing typed modifiers; never add a baked sheet bonus twice.
 
 Finite turn-start durations are converted to origin-start round counters for an application during the origin's turn, or elapsed game seconds outside combat. Encounter and unlimited durations bind explicitly. The restricted combat clock assumes uninterrupted encounter rounds with a represented origin. It does not yet transition elapsed/turn clocks across encounter boundaries or support absent origins, off-turn activation, turn-end/round-end special cases, sustained clocks, or encounter-time irregularities. Those require a reviewed lifecycle adapter, not a guessed timer.
@@ -35,7 +33,5 @@ Full archive tests and production runtime tests validate every complete draft, a
 
 Next: effect activation binding from reviewed spell outcomes, typed live check projections and persistent checkpoint state, then bounded aura membership/counters, richer predicate contexts, sustained durations and damage defenses.
 
-
 ## Rank-dependent values
-
 The bounded parser accepts only nonzero bounded integers or a nested ternary over gte/gt/lte/lt comparisons of the effect's @item.level to an integer rank threshold. It enumerates ranks 1–10 into literal complete effect definitions; no upstream expression is executed or shipped to gameplay. Unsupported arithmetic, actor data, arbitrary identifiers, zero-valued branches, malformed syntax, or deeper expressions remain blocked. Heroism's exact pinned rule compiles into +1 at effect ranks 1–5, +2 at 6–8, and +3 at 9–10. Its linked spell begins at rank 3; the effect rows below 3 do not authorize casts. The approval must explicitly name rankBinding: "effect-item-level". A separate reviewed spell binding must determine whether the item's level corresponds to cast rank, source fixed level, or some other context. Every complete generated rank definition is validated and materialized by the runtime tests. No published content or automatic activation.

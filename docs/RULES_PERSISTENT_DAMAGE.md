@@ -1,5 +1,4 @@
 # Shared persistent damage runtime
-
 - The same bounded additive formula parser feeds ordinary damage rolling, nominal persistent-damage comparisons, and deferred critical formula scaling. Unsupported formulas are not partially parsed.
 - Persistent conditions are keyed by canonical damage type, regardless of source or creature side. Duplicate old-save conditions are resolved to one strongest tick per type. Legacy vitality/void names normalize to the remastered types. Equal nominal values keep the existing condition; subtractive formulas use nominal, not exact clamped, means.
 - Every ending unit, including an enemy, processes every active damage type with one independent DC 15 recovery check. A successful check clears only that damage type. The UI reports raw rolled damage separately from the existing mitigation float.

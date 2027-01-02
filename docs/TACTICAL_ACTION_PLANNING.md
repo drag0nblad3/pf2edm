@@ -1,5 +1,4 @@
 # Tactical action planning
-
 No general turn/action queue, GM editor, or exploration/combat continuity expansion. A draft describes one action, including explicitly defined subordinate activities.
 
 ## Implemented

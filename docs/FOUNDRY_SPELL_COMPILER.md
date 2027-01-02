@@ -1,9 +1,7 @@
 # Foundry structured spell compiler
-
 The source is the same manifest-verified pinned archive as the Foundry content automation tool. Unlike a RuleElement-only census, this compiler reads all root spell documents and all separate spell-effect documents, even when a spell has no RuleElements.
 
 ## Upstream mechanics
-
 At revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7:
 - `packs/pf2e/spells/` stores damage component IDs, kinds, formulas, saves, casting times, targets, areas, traits, duration, heightening, and overlays.
 - `packs/pf2e/spell-effects/` stores standalone effect documents with durations, badges/counters, and rule elements, often linked to the spell by a "Granted by" UUID or a forward reference.
@@ -13,7 +11,6 @@ At revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7:
 Example: Bless has a separate effect with a one-minute duration, status attack modifier, aura and badge-scaled radius. Its rules are preserved alongside the linked spell rather than inferred from the title or description. Quench has explicit interval damage but requires ongoing area, target eligibility and Counteract handling; its structured damage is extracted without claiming automation.
 
 ## Commands
-
 ```sh
 node scripts/foundry-spell-compiler.mjs
 node scripts/foundry-spell-compiler.mjs --out spell-review.json
@@ -37,9 +34,7 @@ Draft records contain exact source identity, provenance, rankProfiles and effect
 
 The full archive and synthetic fixtures run in rules CI, which publishes the spell-review JSON next to the generic Foundry review report. No Foundry code is executed or copied into the runtime; no network access is required.
 
-
 ## Narrow outcome and target compiler
-
 The outcome extension uses a whole-clause grammar for exactly four outcome paragraphs. Condition references must resolve to archived condition definitions, with exact condition names and explicit values for valued conditions. It handles unaffected targets, explicit half/full/double damage, supported linked conditions, and literal round or next-turn durations. A round-based duration uses the caster's start boundary (Player Core duration rule: https://roll20.net/compendium/pf2/Durations). Intrinsic recovery conditions retain their own recovery instead of receiving an invented timer. Unconsumed text, ambiguous links, additional actions, conditional branches, and unhandled effects reject the table. The rest of the spell's prose, including non-outcome clauses, still needs explicit review.
 
 The target adapter accepts an explicit one-or-two or up-to-N creature declaration. A bare "N creatures" is not assumed to mean a minimum or maximum; for a fixed heightened row, an exact corroborating active "You can target up to N creatures" sentence can supply the bound. A hostile-only runtime target shape is still a review gate, not an assertion that the source spell forbids friendly targets.

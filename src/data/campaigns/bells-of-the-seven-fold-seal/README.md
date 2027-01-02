@@ -1,8 +1,7 @@
 # Bells of the Seven-Fold Seal (Tian Xia Mythic Pilgrimage)
-
 ## Campaign Status
-**Playable Side-Campaign Module (`BELLS_AP_MODULE`) — Isolated in Side Campaigns Studio.**
-This campaign is surfaced interactively inside `SideCampaignsStudio.tsx` with 5-slot persistence (`SideCampaignSaveBar`), live **Shrine Harmony & Spirit Taboos** tracking, **Kami-Bound Relics / Soul Seeds** forging, three campaign-spanning **Interactive Mysteries**, and five compiled **Session 0 & Act I** tactical encounters wired to bundled WebP battlemaps. It remains isolated from `src/data/campaigns/registerBuiltInAdventurePaths.ts`.
+Playable Side-Campaign Module (`BELLS_AP_MODULE`) — Isolated in Side Campaigns Studio.
+This campaign is surfaced interactively inside `SideCampaignsStudio.tsx` with 5-slot persistence (`SideCampaignSaveBar`), live Shrine Harmony & Spirit Taboos tracking, Kami-Bound Relics / Soul Seeds forging, three campaign-spanning Interactive Mysteries, and five compiled Session 0 & Act I tactical encounters wired to bundled WebP battlemaps. It remains isolated from `src/data/campaigns/registerBuiltInAdventurePaths.ts`.
 
 ## Runtime Modules
 - `types.ts` — `BellsApState`, Ward-Bells (0–6), Seasonal Taboos, Kami-Relic records, and mystery IDs.

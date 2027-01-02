@@ -1,9 +1,7 @@
 # Sustained effect lifecycle contract
-
 Engine capability, not a claim that individual spells or items are automated.
 
 ## Semantics
-
 - Player Core Sustain (Concentrate, one action): https://pf2e.fyi/action/sustain
 - Spell duration reference: https://roll20.net/compendium/pf2/Durations
 - Dismiss only where the source authorizes it: https://roll20.net/compendium/pf2/Rules%3ABasic%20Actions?expansion=27463
@@ -16,7 +14,6 @@ Use `settleEffectAction` only after legal action execution/settlement. Its bindi
 Duration renewal is idempotent within a turn, but special benefits can be action-specific. The returned specialSustain flag is an instruction to the action resolver, NOT a benefit executor or replay receipt. The gateway must ensure exactly-once action settlement, resource debit and per-source frequency limits.
 
 ## Adoption blockers
-
 The new duration kind participates in the shared duration engine and source-scoped duration validation. It does not yet supply a universal encounter/exploration clock, live action registration, or grouped condition/stat/creature teardown. Do not mark spells or items automated on this basis alone. Existing Bless/Bane and summoned-minion controls remain legacy-owned. Before migrating them, connect the real turn/elapsed events, authoritative activation identity, action/reaction transaction and linked effect cleanup. Source-specific extra Sustain effects, special off-turn actions, unconsciousness restrictions and unusual duration caps must be handled in reviewed definitions.
 
 Regression suite: tests/rules-effects-lifecycle.test.ts. Require integrated and app CI before merge.

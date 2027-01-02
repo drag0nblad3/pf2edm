@@ -1,5 +1,4 @@
 # Temporary immunity contract
-
 Temporary immunity belongs to the creature that is protected, not to the caster. It can be keyed to all casters of the same reviewed effect family or to a specific caster. The sourceId must be a canonical reviewed effect-family identifier, stable across spell rank, spell-list instance, alias and caster; do not derive it from name or runtime ID. The immunity does not remove an effect already in progress, and repeat exposure cannot extend an active window. It is not dependent on ongoing caster ownership of the source spell.
 
 The generic PC and monster save routes now accept `SpellEntry.saveImmunity`:
@@ -13,7 +12,6 @@ The protected target skips the save and all subsequent outcome settlement while 
 The generic core also accepts elapsed time and daily-preparation expiry when supplied by an authoritative clock. The live spell adapter deliberately rejects elapsed immunity definitions until campaign game time and persistent actor identity are available. Guidance, Sure Strike, Shield and other legacy named immunity markers remain unchanged; no new published immunity definitions are activated. This is not a general immunity to damage types, conditions, or spell traits. Special-case spell routes (including Bane aura, Heal/Harm, self and ally effects, summoning and Spellstrike) need their own adoption review. Do not infer that every spell with temporary immunity is fully supported.
 
 ## Spell engine priorities (user-directed order)
-
 1. Effect lifetime, temporary immunity and exact grouped cleanup.
 2. Generic targeting and area effects.
 3. Heightening and variable casting.

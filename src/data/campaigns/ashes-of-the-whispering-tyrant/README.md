@@ -1,6 +1,5 @@
 # Ashes of the Whispering Tyrant — Complete Level 1–20 Adventure Path Module
-
-**Status: Live in the built-in Adventure Path launcher (`registerBuiltInAdventurePaths.ts`) with interactive Lantern Watch Bastion & Crusader Relics Hub (`src/components/ap/AshesBastionHub.tsx`), classified battlemap walls, and expanded Act I (Sessions 0–4).**
+Status: Live in the built-in Adventure Path launcher (`registerBuiltInAdventurePaths.ts`) with interactive Lantern Watch Bastion & Crusader Relics Hub (`src/components/ap/AshesBastionHub.tsx`), classified battlemap walls, and expanded Act I (Sessions 0–4).
 
 See the full design bible in [docs/ASHES_OF_THE_WHISPERING_TYRANT.md](../../../../docs/ASHES_OF_THE_WHISPERING_TYRANT.md).
 

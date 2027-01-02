@@ -1,5 +1,4 @@
 # Spell projectile allocation
-
 The shared projectile planner validates the entire allocation against the current board before resources are debited. Repeated target IDs are permitted: each ID allocates one projectile. The total must equal the rule's explicit projectile count. Partial selection permits fewer but not more projectiles. Targets must be distinct actor occurrences, alive, hostile, within range and reachable by line of effect; repeated IDs aggregate on the same occurrence.
 
 The damage resolver rolls each projectile independently and returns one summed damage packet per recipient. This allows the existing damage pipeline to apply immunity, weakness and resistance to the combined amount rather than to each projectile.
