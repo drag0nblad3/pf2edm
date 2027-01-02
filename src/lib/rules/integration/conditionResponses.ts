@@ -6,7 +6,7 @@ import type {Combatant,ConditionName,SpellcasterProfile,SpellEntry,WeaponAttack}
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {exclusiveScopedEffect,hasScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
-import {effectiveMaxHp} from '../effects/vitality';
+import {undoDrain} from './combatHealing';
 import {cannotAct,getConditionValue,hasCondition,reduceLiveCondition,unseenStateFor} from '../combat/conditionState';
 import {isNear} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -137,7 +137,7 @@ export function shrugOff(actor:Combatant,mark:Pick<Mark,'option'>):Combatant{
   const grown=before>0&&!own.some(c=>value(c)===before)?own.find(c=>value(c)>before):undefined;
   const conditions=next.conditions.flatMap(c=>c.name!==name||value(c)<=before?[c]:c===grown?[{...c,value:before}]:[]);
   const back={...next,conditions};
-  return name==='Drained'&&next.currentHp>0?{...back,currentHp:Math.min(effectiveMaxHp(back.maxHp,before,back.level??1),next.currentHp+gained*(next.level??1))}:back;
+  return name==='Drained'?undoDrain(next,back,before,gained):back;
  },actor);
 }
 const RESPONSES:readonly ConditionResponse[]=[
