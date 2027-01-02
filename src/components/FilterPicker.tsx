@@ -7,12 +7,14 @@ const box = 'rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F
 const sortKey = (label: string) => label.replace(/^[^\p{L}\p{N}]+/u, '');
 
 /** One choice from a list too long for a drop-down: search by name, narrow by filter, then tap. */
-export function FilterPicker({ label, value, options, filters, onChange, placeholder = 'Choose', disabled }: {
+export function FilterPicker({ label, value, options, filters, browse, onChange, placeholder = 'Choose', disabled }: {
   label: string;
   value: string;
   options: readonly PickerOption[];
   /** Tag to heading. A filter only shows when it can narrow the list. */
   filters: Readonly<Record<string, PickerFilter>>;
+  /** A filter to open on: its values to tap, in place of the whole list, until something narrows it. */
+  browse?: string;
   onChange: (value: string) => void;
   placeholder?: string;
   disabled?: boolean;
@@ -22,6 +24,7 @@ export function FilterPicker({ label, value, options, filters, onChange, placeho
   const [text, setText] = useState('');
   const [chosen, setChosen] = useState<Record<string, string[]>>({});
   const trigger = useRef<HTMLButtonElement>(null);
+  const [all, setAll] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const sorted = useMemo(() => [...options].sort((a, b) => {
     if ((a.value === '') !== (b.value === '')) return a.value === '' ? -1 : 1;
@@ -35,6 +38,8 @@ export function FilterPicker({ label, value, options, filters, onChange, placeho
   const on = Object.fromEntries(choices.map((c) => [c.tag, (chosen[c.tag] ?? []).filter((v) => c.all.includes(v))]));
   const narrowed = Object.values(on).some((v) => v.length);
   const shown = open ? pickerMatches(sorted, text, on) : [];
+  const groups = open && !all && !narrowed && !text.trim() ? choices.find((c) => c.tag === browse) : undefined;
+  const groupCounts = groups && valueCounts(sorted, '', on, groups.tag, false);
   const set = (tag: string, next: string[]) => { setChosen((prev) => ({ ...prev, [tag]: next })); setLimit(PAGE); };
   const current = sorted.find((o) => o.value === value);
   const pick = (next: string) => {
@@ -87,25 +92,35 @@ export function FilterPicker({ label, value, options, filters, onChange, placeho
             })}
           </div>}
           <div className="flex min-h-[32px] items-center justify-between text-xs text-[#B4BAC6]">
-            <span className="tabular-nums" role="status">{shown.length} of {options.length}</span>
-            {(narrowed || text) && <button type="button" onClick={() => { setChosen({}); setText(''); setLimit(PAGE); }} className="px-2 py-2 text-[#E5B85C]">Clear filters</button>}
+            <span className="tabular-nums" role="status">{groups ? `Browse by ${groups.heading.toLowerCase()}, or filter above` : `${shown.length} of ${options.length}`}</span>
+            {(narrowed || text || (all && browse)) && <button type="button" onClick={() => { setAll(false); setChosen({}); setText(''); setLimit(PAGE); }} className="px-2 py-2 text-[#E5B85C]">{browse ? 'Start over' : 'Clear filters'}</button>}
           </div>
-          <ul className="space-y-1" aria-label={`${label} options`}>
-            {shown.slice(0, limit).map((o) => (
-              <li key={o.value}>
-                <button type="button" aria-pressed={o.value === value} onClick={() => pick(o.value)}
-                  className={`w-full min-h-[44px] rounded-md border px-3 py-2 text-left text-sm text-[#F3F4F6] ${o.value === value ? 'border-[#D4A24C] bg-[#D4A24C]/15' : 'border-white/10 bg-[#11141B] hover:bg-white/5'}`}>
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="min-w-0">{o.label}</span>
-                    {o.badge && <span className="shrink-0 rounded bg-[#D4A24C]/15 px-1.5 py-0.5 text-[11px] font-medium text-[#E5B85C]"><span aria-hidden="true">{o.badge.text}</span><span className="sr-only">{o.badge.spoken}</span></span>}
-                  </span>
-                  {o.detail && <span className="block text-xs text-[#B4BAC6]">{o.detail}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {shown.length === 0 && <p className="text-sm text-[#B4BAC6]">Nothing matches. Clear a filter or change the search.</p>}
-          {shown.length > limit && <button type="button" onClick={() => setLimit((l) => l + PAGE)} className={`${box} min-h-[44px] w-full`}>Show {Math.min(PAGE, shown.length - limit)} more</button>}
+          {groups && groupCounts ? <>
+            <div role="group" aria-label={`Browse by ${groups.heading.toLowerCase()}`} className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+              {groups.all.map((v) => <button key={v} type="button" onClick={() => set(groups.tag, [v])}
+                className={`${box} flex min-h-[44px] items-center justify-between gap-2 px-3 text-left`}>
+                <span className="min-w-0">{v}</span><span className="text-xs tabular-nums text-[#B4BAC6]">{groupCounts.get(v) ?? 0}</span>
+              </button>)}
+            </div>
+            <button type="button" onClick={() => setAll(true)} className={`${box} min-h-[44px] w-full`}>Show all {options.length}</button>
+          </> : <>
+            <ul className="space-y-1" aria-label={`${label} options`}>
+              {shown.slice(0, limit).map((o) => (
+                <li key={o.value}>
+                  <button type="button" aria-pressed={o.value === value} onClick={() => pick(o.value)}
+                    className={`w-full min-h-[44px] rounded-md border px-3 py-2 text-left text-sm text-[#F3F4F6] ${o.value === value ? 'border-[#D4A24C] bg-[#D4A24C]/15' : 'border-white/10 bg-[#11141B] hover:bg-white/5'}`}>
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0">{o.label}</span>
+                      {o.badge && <span className="shrink-0 rounded bg-[#D4A24C]/15 px-1.5 py-0.5 text-[11px] font-medium text-[#E5B85C]"><span aria-hidden="true">{o.badge.text}</span><span className="sr-only">{o.badge.spoken}</span></span>}
+                    </span>
+                    {o.detail && <span className="block text-xs text-[#B4BAC6]">{o.detail}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {shown.length === 0 && <p className="text-sm text-[#B4BAC6]">Nothing matches. Clear a filter or change the search.</p>}
+            {shown.length > limit && <button type="button" onClick={() => setLimit((l) => l + PAGE)} className={`${box} min-h-[44px] w-full`}>Show {Math.min(PAGE, shown.length - limit)} more</button>}
+          </>}
         </div>
       )}
     </div>
