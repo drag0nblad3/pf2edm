@@ -9,7 +9,7 @@ import {withCombinationForm} from '../../inventoryWeapon';
 import {thrallSanctification} from '../integration/thrallLifecycle';
 import {pilgrimTokenInitiativePriority} from '../exploration/pilgrimToken';
 import {applyAfterYou} from '../integration/swashbucklerReactions';
-import {chosenInitiativeCircumstance,applyHappenedBefore,applySwaggeringPanache,applyFavoredPrey,applyQuickTempered,settleOpeningInitiativeActions} from '../integration/initiativeFreeActions';
+import {chosenInitiativeCircumstance,applyHappenedBefore,applySwaggeringPanache,applyFavoredPrey,applyQuickTempered,applyOpeningStrides,initiativeRerollLimit,spendInitiativeReroll,settleOpeningInitiativeActions} from '../integration/initiativeFreeActions';
 import {ownedArmorSpecializationResistances} from '../progression/armorSpecialization';
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {withTurnStartTriggers} from '../integration/turnStartTriggers';
@@ -181,7 +181,7 @@ export function initializeEncounterWithExploration(
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
     const regionBonus=downed?[]:unnaturalWildernessInitiative(pc,encounter.naturalRegion,openingEnemyTraits);
     const lastwallBonus=downed?[]:alwaysReadyInitiative({...pc,side:'pc'},openingEnemyTraits);
-    let detectionInitiativeDelta=0;
+    let detectionInitiativeDelta=0,rerolledInitiative=false;
     const initiativeResult=(base:number,circ:number,statistic:InitiativeStatistic,contextualItems:readonly NumericModifier[],region:readonly NumericModifier[])=>{
       const ancestryActor={id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc' as const,playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats};
       const cute=harmlesslyCuteInitiativeModifier(ancestryActor,statistic);
@@ -198,7 +198,13 @@ export function initializeEncounterWithExploration(
       initiativeStatistic=statistic;
       // Chronoskimmer: a stable timestream counts as 10, an unstable one as 19 or 1 (DC 11 flat check).
       const stream=downed?undefined:chosenInitiativeOption(initiativeActions,pc,TIMESTREAM)?.option;
-      const die=stream==='stabilize'?10:stream==='destabilize'?d20()>=11?19:1:d20();
+      let die=stream==='stabilize'?10:stream==='destabilize'?d20()>=11?19:1:d20();
+      const limit=downed||stream?undefined:initiativeRerollLimit(initiativeActions,pc);
+      if(limit!==undefined&&die<=limit){
+        const again=d20();
+        explorationLogs.push({actorName:pc.name,summary:'Initiative · Sense for Trouble',detail:"Cat's Luck rerolls a "+die+' and gets '+again+': '+Math.max(die,again)+' counts.'});
+        die=Math.max(die,again);rerolledInitiative=true;
+      }
       if(stream)explorationLogs.push({actorName:pc.name,summary:'Initiative · Chronoskimmer',detail:stream==='stabilize'?'A stable timestream: 10 instead of a roll.':'An unstable timestream: '+die+' instead of a roll.'});
       const result=initiativeResult(base,circ,statistic,contextualItems,regionBonus);
       detectionInitiativeDelta=statistic==='stealth'&&regionBonus.length?result.total-initiativeResult(base,circ,statistic,contextualItems,[]).total:0;
@@ -413,7 +419,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       ...(pc.daily?.reportedCreatureIds?.length?{priorCreatureReports:[...pc.daily.reportedCreatureIds]}:{}),
-      daily: pc.daily ? { ...pc.daily } : undefined,
+      daily: rerolledInitiative ? spendInitiativeReroll(pc.daily) : pc.daily ? { ...pc.daily } : undefined,
       ...classEquipmentFacts(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
       consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc), ...esotericaScrolls(pc), ...temporaryTalismanStock(pc).map(t=>t.stock)],
@@ -601,7 +607,8 @@ export function initializeEncounterWithExploration(
   combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applyFavoredPrey(combatants,mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);
   combatants=settleOpeningInitiativeActions(combatants,mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],d20,()=>random?.next()??Math.random(),explorationLogs,afterYouIds);
-  return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
+  combatants=applyOpeningStrides(mountedDeployment(combatants,party,encounter,tileMap),mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);
+  return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(combatants),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
 export function initializeCombatants(

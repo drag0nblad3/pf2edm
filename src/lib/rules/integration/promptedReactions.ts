@@ -70,6 +70,10 @@ const WHEN:Record<string,string>={
  'feats:wjhhlh82MABhfxCO':'an enemy’s critical hit damages you or a strix ally you can see', // Strix Vengeance
  'feats:ZbRVqf14RTJJIZXG':'you fail a skill check or a saving throw and can still reroll it today', // Halfling Luck
  'feats:3kH0fGOIoYvPNQsq':'combat begins, before initiative is rolled', // After You
+ 'feats:OOBSMpdAfYuiiQqo':'combat begins, before initiative is rolled', // Recognize Ambush
+ 'feats:UHJ93iBd1Q5iKbKa':'combat begins, before initiative is rolled', // Scurry!
+ 'feats:mzSKb12YVNN8U0NC':'combat begins, before initiative is rolled', // Scurry! (Gremlin)
+ 'feats:T8cBEhuHWkh3MqgO':'combat begins, before initiative is rolled', // Sense for Trouble
  'feats:NHheDmNB7L4REmlr':'combat begins, before initiative is rolled', // Swaggering Initiative
  'feats:dSSwRyuhKTq1VubX':'you Shield Block a melee Strike made with a held weapon', // Disarming Block
  'feats:HoDs90589eYQwcre':'you Intercept an Attack made with a melee weapon by an adjacent creature', // Disarming Intercept

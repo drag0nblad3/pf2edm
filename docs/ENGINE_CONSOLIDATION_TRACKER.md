@@ -105,6 +105,13 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 Keep at most 3 recent entries here, newest first. Older entries: [handoff log](archive/ENGINE_CONSOLIDATION_HANDOFF_LOG.md).
 
+**4.4 Ancestry batch 1: start of a fight (2027-01-02, user: "Do batch 1").** Recognize Ambush, Scurry!, Scurry! (Gremlin) and Sense for Trouble play from the prompt before initiative (`initiativeFreeActions.ts`). Cases: end of `tests/shared-ancestry-rules.cases.ts`.
+
+- **Shared pieces:** a move into cover before anyone acts (`openingStride.ts`; the player says what matters, because the map is not shown yet), a free draw that replaces what is in hand (`instead` in `INITIATIVE_DEEDS`), and a reroll chosen as "a die this low or lower" (`initiativeRerollLimit`). Halfling Luck and similar could use the last one if a feat ever allows it.
+- **Also:** an exemplar's automatic ikon shift no longer replaces an initiative action the player chose.
+- **Found on the way:** Shame the Sin, Demonblood Frenzy, Defensive Needles, Ageless Patience, Defiance Unto Death and Mask of Power have tested helpers that nothing calls. Noted in `ancestry-findings.json`.
+- **Next:** batch 2 of [the ancestry priority list](ANCESTRY_PRIORITY.md). Batch 21 is the lowest priority (user).
+
 **Tracker checkpoint: ancestry and archetype entries checked (2027-01-02, Tyler: "Start filling in the trackers").** No unchecked entries are left for Human, Gnome, Leshy, Minotaur, Orc, Dromaar and Aiuvarin, or for archetypes 1 to 10. Feats that grant fixed innate spells are recorded for every ancestry. Read them with the query scripts.
 
 - **How:** printed text against the code and tests, plus probes that build a character with and without the option. Not played on the board screen. A clause nobody confirmed is partial, "not checked".
@@ -118,10 +125,3 @@ Keep at most 3 recent entries here, newest first. Older entries: [handoff log](a
 - **Found on the way:** a bow or crossbow with critical specialization could not use any native Strike activity; its pin now plays natively (`pinnedToSurface`) and comes off with an Interact. An archetype psychic's cantrips never ran in a fight, and one made in the builder could take a cantrip from outside the chosen mind.
 - **Left out:** see the findings. Nothing is built for Spirit of the Beast, which the spell compiler cannot read yet, or Ride-By Recovery, which needs loose items on the ground. Spontaneous casting archetypes made at level 4 or higher start with no ranked spells chosen.
 - **Next:** Bastion and Blessed One: their checked feats work, and four others are missing.
-
-**4.4 Class checkpoint: fighter, barbarian, rogue, druid and wizard to level 8 (2027-01-02, Tyler: "Bring fighter, wizard, druid, barbarian, rogue to level 8-ready").** Each climbs from 1 to 8 and plays its features. About 60 class feats, most of levels 6 and 8, now play. What is done and left, feat by feat with the reason: `node scripts/query-classes.mjs --name "<class>" --max-level 8`. Cases: `tests/five-classes-l8.cases.ts`.
-
-- **Class tracker (Tyler: "put together a tracker so whole class and feat files won't have to be read").** `scripts/query-classes.mjs` covers every class. It shares `scripts/option-findings.mjs` with the archetype query. Only fighter, barbarian, rogue, druid and wizard have recorded findings so far. `scripts/query-player-options.mjs` does the same for every other player option without a tracker (Tyler, same day). Backgrounds stand out there: the builder offers 19 of 547.
-- **New shared pieces:** triggers in `conditionResponses.ts` (a Strike brings a foe down, misses or hits you; you Shove, Rage or transform; an ally hits beside you); `answeringActions.ts` for the Strike or maneuver that answers one; what lasts until a rage ends; spellshapes that push or shield (`spellshapeRiders.ts`); group displays (`many` in `socialStyles.ts`); bonuses that count only against magic (`statistics.ts`); ward terrain that helps saves (`temporaryBattlefieldTerrain.ts`); a penalty to the next attack's AC.
-- **Found on the real board:** seven reaction feats opened a manual ruling when pressed. Tactical Entry was refused to a hidden rogue, which is its normal case. Test prompts now fail if a choice shows an internal ID (`tests/support/castingBoard.ts`).
-- **Left:** spells, at Tyler's request, and the feats that wait for them; Untamed Form's shapes, which Insect, Ferocious and Soaring Shape need; Steal in combat (Mug, Swipe Souvenir); Split Slot; Advanced Weapon Training.

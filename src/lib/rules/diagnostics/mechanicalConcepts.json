@@ -6008,5 +6008,17 @@
     "integrationEvidence": [
       "A prompted answer that plays a Strike or maneuver at once against the creature that caused it."
     ]
+  },
+  {
+    "id": "initiative.opening-cover-stride",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/openingStride.ts",
+      "symbol": "settleOpeningStride"
+    },
+    "testCandidate": "tests/shared-ancestry-rules.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterInitialization.ts: whoever chose Scurry! moves into cover once everyone is placed, before anyone acts"
+    ]
   }
 ]

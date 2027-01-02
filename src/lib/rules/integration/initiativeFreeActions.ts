@@ -18,12 +18,15 @@ import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {ordinaryDemoralizeTarget} from './combatDemoralize';
 import {planSocialCheck,socialDegree,settleSocialCheck,socialTotal} from './nativeSocialChecks';
 import type {ImportedFeat,RecallQuestionKey} from '../../../types/pf2e';
+import {ownsAncestryFeat} from '../../ancestryFeatEffects';
+import {hasSpentAncestryDailyUse,ownsAncestryAbility,spendAncestryDailyUse} from '../../ancestryReactions';
+import {OPENING_COVER_OPTIONS,settleOpeningStride} from './openingStride';
 
 /** Free actions whose trigger is "you are about to roll initiative". The
  * player chooses them in the start-of-combat prompt; the choices are recorded
  * in the encounter-start evidence as sorted "key:characterId" entries and
  * replayed with the seed. Add a new initiative trigger as a profile here. */
-type SheetLike={companions?:readonly CompanionProfile[];id:string;name?:string;className?:string;level:number;explorationActivity?:string;skills?:{intimidation?:{profRank:number}};feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null;id?:string;publishedFeatSourceId?:string;sourceLink?:ImportedFeat['sourceLink']}[];weapons?:readonly WeaponAttack[];subclass?:string;specials?:readonly string[];daily?:{classFeatureDailyUses?:readonly string[];folio?:readonly string[];preparedTactics?:readonly string[]}};
+type SheetLike={companions?:readonly CompanionProfile[];id:string;name?:string;className?:string;level:number;explorationActivity?:string;ancestry?:string;heritage?:string;skills?:{intimidation?:{profRank:number}};feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null;id?:string;publishedFeatSourceId?:string;sourceLink?:ImportedFeat['sourceLink']}[];weapons?:readonly WeaponAttack[];subclass?:string;specials?:readonly string[];daily?:{ancestryUses?:readonly string[];classFeatureDailyUses?:readonly string[];folio?:readonly string[];preparedTactics?:readonly string[]}};
 export interface InitiativeFreeActionProfile {
  key:string;
  label:string;
@@ -84,6 +87,22 @@ function preparedSwapOptions(pc:SheetLike){
  const prepared=[...new Set(pc.daily?.preparedTactics??[])],folio=[...new Set(pc.daily?.folio??[])].filter(n=>owned.has(n));
  return prepared.filter(n=>eligible.has(n)&&folio.includes(n)).flatMap(from=>folio.filter(n=>!prepared.includes(n)).map(to=>({id:JSON.stringify([from,to]),label:from+' → '+to})));
 }
+/** The sheet as the ancestry owners read it. */
+const ancestryOwner=(pc:SheetLike)=>({...pc,side:'pc',id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage}) as unknown as Combatant;
+/** Scurry! (feats:UHJ93iBd1Q5iKbKa) and Scurry! (Gremlin) (feats:mzSKb12YVNN8U0NC): Stride into cover. */
+export const SCURRY='scurry';
+const SCURRIERS=[['awakened-animal','Scurry!'],['gremlin','Scurry! (Gremlin)']] as const;
+/** Sense for Trouble (feats:T8cBEhuHWkh3MqgO): Cat's Luck rerolls initiative and keeps the higher die. The rule lets
+ * the player look at the roll first, so the choice made beforehand is how low it must be. */
+export const SENSE_FOR_TROUBLE='sense-for-trouble';
+const TROUBLE_LIMITS=[{id:'5',label:'Reroll a 5 or lower'},{id:'10',label:'Reroll a 10 or lower'},{id:'15',label:'Reroll a 15 or lower'},{id:'19',label:'Reroll anything but a 20'}] as const;
+const sensesTrouble=(pc:SheetLike)=>{const cat=ancestryOwner(pc);return ownsAncestryFeat(cat,'catfolk','Sense for Trouble')&&ownsAncestryAbility(cat,"Cat's Luck")&&!hasSpentAncestryDailyUse(cat.daily,"Cat's Luck");};
+/** The highest die this character rerolls, if it chose to. */
+export function initiativeRerollLimit(entries:readonly string[]|undefined,pc:SheetLike):number|undefined{
+ const option=chosenInitiativeOption(entries,pc,SENSE_FOR_TROUBLE)?.option;
+ return TROUBLE_LIMITS.some(l=>l.id===option)?Number(option):undefined;
+}
+export const spendInitiativeReroll=(daily:Combatant['daily'])=>spendAncestryDailyUse(daily,"Cat's Luck");
 export const FAVORED_PREY='favored-prey';
 const favoredPreyTraits=(pc:SheetLike)=>{const extra=pc.feats?.find(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='favored prey')?.extra;return extra&&Object.hasOwn(FAVORED_PREY_OPTIONS,extra)?FAVORED_PREY_OPTIONS[extra]:undefined;};
 /** Exploration activities whose initiative roll is Stealth. */
@@ -116,6 +135,10 @@ export const initiativeFreeActions=():readonly InitiativeFreeActionProfile[]=>ta
  ...INITIATIVE_DEEDS.map((deed):InitiativeFreeActionProfile=>({key:deed.key,label:deed.label,summary:()=>deed.summary,
   options:pc=>initiativeDeedOptions(deedOwner(pc),deed),
   owns:pc=>(!deed.stealth||STEALTH_ACTIVITIES.has(pc.explorationActivity??''))&&initiativeDeedOptions(deedOwner(pc),deed).length>0})),
+ {key:SCURRY,label:'Scurry!',summary:()=>'Stride into cover before anyone acts.',options:()=>OPENING_COVER_OPTIONS,
+  owns:pc=>SCURRIERS.some(([trait,name])=>ownsAncestryFeat(ancestryOwner(pc),trait,name))},
+ {key:SENSE_FOR_TROUBLE,label:'Sense for Trouble',summary:()=>"Cat's Luck: reroll a low initiative and keep the higher die. Uses today's Cat's Luck only if you reroll.",
+  options:()=>TROUBLE_LIMITS,owns:sensesTrouble},
  {key:SWIFT_GUARDIAN,label:'Swift Guardian',summary:()=>'Send your companion away and call another one in its place.',
   options:pc=>swiftGuardianOptions(pc),owns:pc=>swiftGuardianOptions(pc).length>0},
  {key:TIMESTREAM,label:'Shift your timestream',summary:()=>'Instead of rolling initiative, count as 10 on the die, or risk a DC 11 flat check: 19 on a success, 1 on a failure.',
@@ -203,11 +226,12 @@ export function settleOpeningInitiativeActions(state:Combatant[],party:readonly 
  }
  return working;
 }
+const BY_NAME:ReadonlySet<string>=new Set([SWIFT_GUARDIAN,TIMESTREAM,SCURRY,SENSE_FOR_TROUBLE]);
 /** The option (a weapon to draw) this character's owned action was given, if any. */
 export function chosenInitiativeOption(entries:readonly string[]|undefined,pc:SheetLike,only?:string):{key:string;option:string}|undefined{
  for(const {key,options,owns} of initiativeFreeActions()){
-  // Swift Guardian and a shifted timestream are asked for by name; they sit beside an opening deed.
-  if(!options||(only?key!==only:key===SWIFT_GUARDIAN||key===TIMESTREAM))continue;
+  // These are asked for by name; they sit beside an opening deed.
+  if(!options||(only?key!==only:BY_NAME.has(key)))continue;
   const prefix=key+':'+pc.id+'@',entry=entries?.find(e=>e.startsWith(prefix));
   if(entry&&owns(pc))return {key,option:entry.slice(prefix.length)};
  }
@@ -249,6 +273,16 @@ export function applyQuickTempered(combatants:Combatant[],party:readonly SheetLi
   const raged=quickTemperedRage(state,actor.id,choice.option);
   logs.push({actorName:actor.name,summary:'Quick-Tempered',detail:raged?.detail??'Not used: '+actor.name+' cannot Rage as a free action now.'});
   return raged?.state??state;
+ },combatants);
+}
+/** Once everyone is in place: whoever chose to scurry moves into cover. */
+export function applyOpeningStrides(combatants:Combatant[],party:readonly SheetLike[],entries:readonly string[]|undefined,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,lightSources:readonly MapLightSource[],logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{
+ return party.reduce((state,pc)=>{
+  const choice=chosenInitiativeOption(entries,pc,SCURRY),actor=state.find(c=>c.id==='comb-pc-'+pc.id);
+  if(!choice||!actor)return state;
+  const moved=settleOpeningStride(state,actor.id,choice.option,{encounter,tileMap,lightSources:[...lightSources],darknessZones:encounter.darknessZones??[],round:1,turnOwnerId:actor.id});
+  logs.push({actorName:actor.name,summary:'Scurry!',detail:'issue' in moved?'Not used: '+moved.issue:moved.detail});
+  return 'issue' in moved?state:moved.state;
  },combatants);
 }
 /** After ordering: a swaggering swashbuckler who acts first gains panache. */
