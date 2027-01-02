@@ -316,7 +316,7 @@ Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threat
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.
 - Leaving a hazard half-way and reloading starts that hazard again. The other three keep their place.
 - Ready-made heroes exist for levels 1 and 2. A campaign that starts higher needs an imported party.
-- Maps come from existing encounters. A new painted map needs an encounter in the normal game data first.
+- Maps come from the battlemap index. A map used by a fight brings that fight's walls and starting squares; the reusable and redrawn maps have their own (`stapleBattleMapTerrain.ts`, `redrawnBattleMapTerrain.ts`). Any other map is open ground with default starting squares. The squares are only where each side gathers: the game places up to 12 foes of any size around them on safe, level ground (`spawnPlacement.ts`).
 - Loot found mid-scene reaches packs or the vault at once, but shopping and handing out vault items happen on Home.
 
 ## Prompt for an AI helping you write

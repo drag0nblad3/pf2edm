@@ -12,15 +12,29 @@ import {
   resolvePublicBattlemapUrl,
 } from '../src/data/battlemapIndexAssets';
 import { registerBuiltInAdventurePaths } from '../src/data/campaigns/registerBuiltInAdventurePaths';
+import { ALL_SUNBOUGH_CAMPAIGN_MAPS } from '../src/data/campaigns/sunbough/maps';
 import { mapLibrary } from '../src/lib/liveDm/campaign';
+import { placeFoes } from '../src/lib/rules/combat/spawnPlacement';
+import { REDRAWN_BATTLE_MAP_IDS } from '../src/data/redrawnBattleMapTerrain';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
+/** City and regional overviews: pictures to look at, not maps to fight on. */
+const OVERVIEW_IMAGES = new Set([
+  '01_academy_island_campus_overview_3df8df9c.webp',
+  '10_canal_city_overview_7852b1a8.webp',
+  'b3_01_drowned_reaches_overview.webp',
+  'b3_16_julara_town_overview.webp',
+  'b4_01_mzala_city_overview.webp',
+  'b4_04_shrine_of_the_eclipse_cross_section.webp',
+  'b4_13_osibura_city_overview.webp',
+  'map_absalom_districts_hub_1796066073036.jpg',
+]);
 const KEBAB_CASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 describe('Unified Battlemap Index', () => {
   test('every BATTLEMAP_INDEX entry has unique kebab-case id, non-empty metadata, and valid grid dimensions', () => {
     const entries = Object.entries(BATTLEMAP_INDEX);
-    expect(entries.length).toBeGreaterThan(100);
+    expect(entries.length).toBeGreaterThanOrEqual(260);
     expect(entries.length).toBe(ALL_BATTLEMAP_ENTRIES.length);
 
     const seenIds = new Set<string>();
@@ -59,23 +73,27 @@ describe('Unified Battlemap Index', () => {
     expect(missing).toEqual([]);
   });
 
-  test('no battlemap file in src/assets/images/*battlemap* or public/assets/aistudio/*map* / staple*.webp is missing from BATTLEMAP_INDEX', () => {
+  test('every tactical map image on disk is indexed, and the overview pictures are not', () => {
     const indexedPaths = new Set(ALL_BATTLEMAP_ENTRIES.map((e) => e.assetPath));
 
     const srcImagesDir = path.join(REPO_ROOT, 'src/assets/images');
     const srcBattlemaps = fs
       .readdirSync(srcImagesDir)
-      .filter((f) => f.includes('battlemap'))
+      .filter((f) => f.includes('battlemap') || f.startsWith('map_'))
       .map((f) => `src/assets/images/${f}`);
 
     const aistudioDir = path.join(REPO_ROOT, 'public/assets/aistudio');
     const publicBattlemaps = fs
       .readdirSync(aistudioDir)
-      .filter((f) => f.includes('map') || /^staple2?_.*\.webp$/.test(f))
+      .filter((f) => f.includes('map') || /^(?:staple\d*|\d{2}|b\d+_\d{2})_.*\.(?:webp|jpe?g|png)$/.test(f))
       .map((f) => `public/assets/aistudio/${f}`);
 
-    const missingSrc = srcBattlemaps.filter((p) => !indexedPaths.has(p));
-    const missingPublic = publicBattlemaps.filter((p) => !indexedPaths.has(p));
+    const isOverview = (p: string) => OVERVIEW_IMAGES.has(path.basename(p));
+    const onDisk = [...srcBattlemaps, ...publicBattlemaps];
+    expect(onDisk.filter(isOverview).length).toBe(OVERVIEW_IMAGES.size);
+    expect(ALL_BATTLEMAP_ENTRIES.filter((e) => isOverview(e.assetPath))).toEqual([]);
+    const missingSrc = srcBattlemaps.filter((p) => !indexedPaths.has(p) && !isOverview(p));
+    const missingPublic = publicBattlemaps.filter((p) => !indexedPaths.has(p) && !isOverview(p));
 
     expect(missingSrc).toEqual([]);
     expect(missingPublic).toEqual([]);
@@ -121,6 +139,85 @@ describe('Unified Battlemap Index', () => {
     expect(ashesBridge.map((e) => e.id)).toContain('ashes-map-broken-bridge-vigil');
   });
 
+  test('searchBattlemaps finds the specialty staples and the Sunbough maps', () => {
+    for (const [term, id] of [
+      ['feywild', 'staple3-feywild-twilight-glade'],
+      ['shadow-plane', 'staple3-shadow-plane-ruins'],
+      ['underwater', 'staple3-underwater-coral-wreck'],
+      ['plains', 'staple3-open-plains-road'],
+      ['tavern', 'staple3-multiroom-tavern-inn'],
+      ['magic-shop', 'staple3-arcane-curio-shop'],
+      ['dragon', 'staple3-dragon-hoard-cavern'],
+      ['spider', 'staple3-spider-webbed-cavern'],
+    ]) expect(searchBattlemaps([term]).map((e) => e.id)).toContain(id);
+    expect(searchBattlemaps([], { source: 'sunbough' }).length).toBe(72);
+    expect(searchBattlemaps(['tavern'], { source: 'sunbough' }).map((e) => e.id)).toContain('sunbough-map-b3-julara-alehouse');
+  });
+
+  test('Sunbough entries agree with the campaign about file, grid and fights', () => {
+    registerBuiltInAdventurePaths();
+    const lib = mapLibrary();
+    for (const entry of searchBattlemaps([], { source: 'sunbough' })) {
+      const spec = ALL_SUNBOUGH_CAMPAIGN_MAPS.find((m) => `sunbough-map-${m.id}` === entry.id)!;
+      expect(spec).toBeDefined();
+      expect(path.basename(spec.url)).toBe(path.basename(entry.assetPath));
+      expect([entry.gridCols, entry.gridRows]).toEqual([spec.gridWidth, spec.gridHeight]);
+      for (const fight of entry.linkedEncounterIds ?? []) {
+        expect(path.basename(lib.get(fight)!.backgroundMapUrl!)).toBe(path.basename(entry.assetPath));
+      }
+    }
+  });
+
+  test('redrawn maps start everyone on safe ground they can walk from', () => {
+    registerBuiltInAdventurePaths();
+    const lib = mapLibrary();
+    for (const id of REDRAWN_BATTLE_MAP_IDS) {
+      const entry = BATTLEMAP_INDEX[id], map = lib.get(id)!;
+      expect(map.terrainTiles.length).toBe(entry.gridCols * entry.gridRows);
+      const tiles = new Map(map.terrainTiles.map((t) => [`${t.x},${t.y}`, t]));
+      const walkable = (x: number, y: number) => {
+        const t = tiles.get(`${x},${y}`);
+        return Boolean(t && t.terrain !== 'wall' && t.terrain !== 'hazard' && (t.elevationFt ?? 0) >= 0);
+      };
+      const reached = new Set<string>(), queue = [map.pcSpawns[0]];
+      while (queue.length) {
+        const { x, y } = queue.pop()!;
+        if (reached.has(`${x},${y}`) || !walkable(x, y)) continue;
+        reached.add(`${x},${y}`);
+        queue.push({ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 });
+      }
+      for (const { x, y } of [...map.pcSpawns, ...map.enemies.map((e) => ({ x: e.spawnX, y: e.spawnY }))]) {
+        expect(`${id} ${x},${y} ${reached.has(`${x},${y}`)}`).toBe(`${id} ${x},${y} true`);
+      }
+    }
+  });
+
+  test('the game finds safe starting squares on every map for large teams and creatures of any size', () => {
+    registerBuiltInAdventurePaths();
+    const lib = mapLibrary(), widths: Record<string, number> = { Tiny: 1, Medium: 1, Large: 2, Huge: 3, Gargantuan: 4 };
+    const teams = [Array<string>(12).fill('Medium'), ['Medium', 'Large', 'Large', 'Huge', 'Gargantuan', 'Tiny', 'Medium', 'Medium']];
+    const bad: string[] = [];
+    for (const { id } of ALL_BATTLEMAP_ENTRIES) {
+      const map = lib.get(id)!, tiles = new Map(map.terrainTiles.map((t) => [`${t.x},${t.y}`, t]));
+      const underwater = tiles.get(`${map.pcSpawns[0].x},${map.pcSpawns[0].y}`)?.terrain === 'water';
+      for (const team of teams) {
+        const taken = new Set(map.pcSpawns.map((p) => `${p.x},${p.y}`));
+        placeFoes(team.map((size) => ({ size })), map).forEach((spot, i) => {
+          const heights = new Set<number>(), width = widths[team[i]];
+          for (let x = spot.spawnX; x < spot.spawnX + width; x++) for (let y = spot.spawnY; y < spot.spawnY + width; y++) {
+            const key = `${x},${y}`, tile = tiles.get(key);
+            heights.add(tile?.elevationFt ?? 0);
+            if (x < 0 || y < 0 || x >= map.gridWidth || y >= map.gridHeight || taken.has(key) || tile?.terrain === 'wall' || tile?.terrain === 'hazard'
+              || (tile?.terrain === 'water' && !tile.shallowWater && !underwater)) bad.push(`${id}: ${team[i]} at ${key}`);
+            taken.add(key);
+          }
+          if (heights.size > 1) bad.push(`${id}: ${team[i]} across a ledge`);
+        });
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   test('Live DM mapLibrary() includes all BATTLEMAP_INDEX entries with authored templates or standalone spawns', () => {
     registerBuiltInAdventurePaths();
     const lib = mapLibrary();
@@ -155,7 +252,7 @@ describe('Unified Battlemap Index', () => {
     }
 
     const staples = searchBattlemaps([], { source: 'staple' });
-    expect(staples.length).toBe(24);
+    expect(staples.length).toBe(32);
     for (const entry of staples) {
       const map = lib.get(entry.id)!;
       expect(map.terrainTiles.length).toBe(entry.gridCols * entry.gridRows);

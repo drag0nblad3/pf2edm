@@ -397,9 +397,9 @@ import fs from 'node:fs';
 import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../src/data/stapleBattleMaps';
 import {resolveBattlemapAsset} from '../src/data/battlemapAssets';
 test('all staple map files have unique ids, correct dimensions and deployment-safe URLs', () => {
-  assert.equal(STAPLE_BATTLE_MAPS.length, 24);
-  assert.equal(new Set(STAPLE_BATTLE_MAPS.map(m=>m.id)).size, 24);
-  assert.equal(new Set(STAPLE_BATTLE_MAPS.map(m=>m.filename)).size, 24);
+  assert.equal(STAPLE_BATTLE_MAPS.length, 32);
+  assert.equal(new Set(STAPLE_BATTLE_MAPS.map(m=>m.id)).size, 32);
+  assert.equal(new Set(STAPLE_BATTLE_MAPS.map(m=>m.filename)).size, 32);
   for (const map of STAPLE_BATTLE_MAPS) {
     assert.ok(map.title && map.category && map.tacticalNotes);
     assert.ok(map.filename.endsWith(`_${map.cols}x${map.rows}.webp`));
@@ -408,7 +408,7 @@ test('all staple map files have unique ids, correct dimensions and deployment-sa
     assert.equal(stapleBattleMapUrl(map,'/pf2edm/'),`/pf2edm/assets/aistudio/${map.filename}`);
     assert.equal(resolveBattlemapAsset(map.id),stapleBattleMapUrl(map));
   }
-  assert.equal(STAPLE_BATTLE_MAPS.filter(m=>m.cols===30&&m.rows===22).length,22);
+  assert.equal(STAPLE_BATTLE_MAPS.filter(m=>m.cols===30&&m.rows===22).length,30);
   assert.equal(STAPLE_BATTLE_MAPS.filter(m=>m.cols===24&&m.rows===24).length,1);
   assert.equal(STAPLE_BATTLE_MAPS.filter(m=>m.cols===36&&m.rows===18).length,1);
 });
@@ -436,7 +436,8 @@ test('staple map terrain is complete, valid, and connects safe starting slots', 
     assert.equal(new Set(points.map(p=>`${p.x},${p.y}`)).size,10,map.id);
     for (const p of points) {
       const t=tiles.get(`${p.x},${p.y}`)!;
-      assert.ok(['open','difficult'].includes(t.terrain)&&(t.elevationFt??0)>=0,`${map.id} unsafe spawn: ${p.x},${p.y}`);
+      // The seabed map is under water throughout, so its fighters start swimming.
+      assert.ok((map.id==='staple3-underwater-coral-wreck'?['water']:['open','difficult']).includes(t.terrain)&&(t.elevationFt??0)>=0,`${map.id} unsafe spawn: ${p.x},${p.y}`);
       assert.ok(footprintFits({...p,size:'Medium'},{gridWidth:map.cols,gridHeight:map.rows},tiles),map.id);
     }
     // A conservative orthogonal route must join every staging square without

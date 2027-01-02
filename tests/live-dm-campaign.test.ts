@@ -220,6 +220,9 @@ test('Broken Marches round trip preserves scene limits and distinct fight reward
   story.advancement='xp';
   const cramped=structuredClone(story);
   cramped.scenes.mill.map='sunbough-b1-kitchen-pests';
+  // The game places the foes itself, so a small map with few authored spots no longer rules a fight out.
+  expect(checkCampaign(cramped).warnings.join()).not.toContain('no legal fight');
+  cramped.scenes.mill.foes={warden:{creature:'pathfinder-monster-core:NqbaJG3tPG0NGJud',name:'Iron Warden'}};
   expect(checkCampaign(cramped).warnings.join()).toContain('no legal fight for four level 1 heroes');
   const game=campaignGame(story,'marches-loop');
   let run=game.fresh(structuredClone(party),'loop'),seconds=0;
@@ -235,9 +238,10 @@ test('Broken Marches round trip preserves scene limits and distinct fight reward
   for(const scene of ['missing-wagon','mill']){
     go(scene);
     if(scene==='missing-wagon'){
-      const tooMany={...fight,foes:['foe-2',{kind:'foe-1',name:'Fang'}]};
+      const tooMany={...fight,foes:Array.from({length:13},(_,i)=>({kind:'foe-1',name:'Fang '+i}))};
       expect(game.apply(run,[tooMany],'player').pendingFight).toBeNull();
-      expect(game.turns(run,'player').at(-1)!.content).not.toContain('foe-1 (Wolf');
+      // The wagon map was drawn for a single foe; wolves are still on offer.
+      expect(game.turns(run,'player').at(-1)!.content).toContain('foe-1 (Wolf');
     }
     run=game.apply(run,[scene==='mill'?{...fight,foes:['foe-3','foe-1']}:fight],'player');
     const pending=run.pendingFight!;

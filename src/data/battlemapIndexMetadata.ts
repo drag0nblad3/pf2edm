@@ -5,6 +5,7 @@
  */
 
 import { STAPLE_BATTLE_MAPS } from './stapleBattleMaps';
+import { SUNBOUGH_BATTLEMAP_ENTRIES } from './sunboughBattlemapIndex';
 
 export type BattlemapSource =
   | 'starstone'
@@ -14,6 +15,7 @@ export type BattlemapSource =
   | 'ashes'
   | 'bells'
   | 'chains'
+  | 'sunbough'
   | 'staple';
 
 export type BattlemapBiome =
@@ -588,6 +590,54 @@ const SIDE_CAMPAIGN_ENTRIES: readonly BattlemapIndexEntry[] = [
 ];
 
 const STARSTONE_CORE_ENTRIES: readonly BattlemapIndexEntry[] = [
+  {
+    id: 'grand-lodge-courtyard',
+    title: 'Grand Lodge Courtyard',
+    shortLabel: 'Grand Lodge Courtyard',
+    description: 'A paved lodge courtyard with a round fountain, a memorial crescent and guardian lions by the front steps.',
+    source: 'starstone',
+    assetPath: 'src/assets/images/map_grand_lodge_courtyard_1796066068002.jpg',
+    gridCols: 30,
+    gridRows: 17,
+    scaleFeet: 5,
+    biome: 'urban',
+    setting: 'outdoor',
+    lighting: 'bright',
+    features: ['Round fountain with an armillary sculpture', 'Lion-flanked front steps', 'Curved memorial wall with benches', 'Supply cart and hedges'],
+    tags: ['courtyard', 'fountain', 'plaza', 'lodge', 'city', 'garden'],
+  },
+  {
+    id: 'cairnlands-tower-seven',
+    title: 'Cairnlands Tower Seven',
+    shortLabel: 'Cairnlands Tower Seven',
+    description: 'A round watchtower on a broken curtain wall at dusk, with a raider camp beside the breach.',
+    source: 'starstone',
+    assetPath: 'src/assets/images/map_cairnlands_tower_seven_1796066072152.jpg',
+    gridCols: 30,
+    gridRows: 17,
+    scaleFeet: 5,
+    biome: 'ruins',
+    setting: 'outdoor',
+    lighting: 'dim',
+    features: ['Round tower with an open cellar hatch', 'Curtain wall with a barred gate and a rubble breach', 'Campfire with logs and crates', 'Burial cairns on the moor'],
+    tags: ['watchtower', 'ruins', 'siege wall', 'camp', 'moor', 'night'],
+  },
+  {
+    id: 'amber-mortar-apothecary',
+    title: 'Amber Mortar Apothecary',
+    shortLabel: 'Amber Mortar Apothecary',
+    description: 'A wrecked apothecary shop with toppled shelves, burning reagents, a stone cellar and a storeroom.',
+    source: 'starstone',
+    assetPath: 'src/assets/images/map_amber_mortar_apothecary_1796066069399.jpg',
+    gridCols: 30,
+    gridRows: 17,
+    scaleFeet: 5,
+    biome: 'urban',
+    setting: 'indoor',
+    lighting: 'dim',
+    features: ['Long curved counter', 'Burning spilled reagents', 'Work tables and fallen shelves', 'Stone cellar with a hatch and a looted storeroom'],
+    tags: ['apothecary', 'alchemist', 'shop', 'magic-shop', 'fire', 'potions'],
+  },
   // Session 0 & Session 1 Starstone maps
   {
     id: 'sparring-yard',
@@ -1138,12 +1188,12 @@ const STARSTONE_CORE_ENTRIES: readonly BattlemapIndexEntry[] = [
     description: 'Defensive circle of canvas trade wagons around a central firepit beside a weathered stone milepost on the Cairnlands plain.',
     source: 'starstone',
     assetPath: 'src/assets/images/cairnlands_wagon_camp_battlemap_1796333244009.jpg',
-    gridCols: 30,
-    gridRows: 22,
+    gridCols: 24,
+    gridRows: 32,
     scaleFeet: 5,
     biome: 'wilderness',
     setting: 'outdoor',
-    lighting: 'bright',
+    lighting: 'dim',
     features: ['Circled Trade Wagons', 'Central Campfire Clearing', 'Stone Road Milepost', 'Crate & Barrel Barricades'],
     tags: ['starstone', 'cairnlands', 'wagon', 'caravan', 'camp', 'wilderness', 'road'],
   },
@@ -2532,7 +2582,7 @@ const STARSTONE_CORE_ENTRIES: readonly BattlemapIndexEntry[] = [
     source: 'starstone',
     assetPath: 'src/assets/images/oasis_terraces_battlemap_1796593428352.jpg',
     gridCols: 30,
-    gridRows: 22,
+    gridRows: 17,
     scaleFeet: 5,
     biome: 'desert',
     setting: 'outdoor',
@@ -2560,16 +2610,16 @@ const STARSTONE_CORE_ENTRIES: readonly BattlemapIndexEntry[] = [
     id: 'pillars-sun-bridge-classic',
     title: 'Pillars of the Sun Bridge (Classic)',
     shortLabel: 'Sun Bridge Classic',
-    description: 'Sunlit Osirian stone causeway spanning a steep desert gorge flanked by mirrored obelisks and low sandstone parapets.',
+    description: 'Sunlit Osirian stone causeway spanning a steep desert gorge between four gate towers, lined with sphinx statues and low sandstone parapets.',
     source: 'starstone',
     assetPath: 'src/assets/images/pillars_sun_bridge_battlemap_1796591510494.jpg',
     gridCols: 30,
-    gridRows: 22,
+    gridRows: 17,
     scaleFeet: 5,
     biome: 'desert',
     setting: 'outdoor',
     lighting: 'bright',
-    features: ['Elevated Stone Causeway', 'Mirrored Sun Obelisks', 'Steep Gorge Drop-Off', 'Low Sandstone Parapets'],
+    features: ['Elevated Stone Causeway', 'Sphinx Statues', 'Four Gate Towers', 'Steep Gorge Drop-Off', 'Low Sandstone Parapets'],
     tags: ['starstone', 'osirion', 'desert', 'bridge', 'solar', 'classic'],
   },
   {
@@ -2612,7 +2662,7 @@ const STARSTONE_CORE_ENTRIES: readonly BattlemapIndexEntry[] = [
     source: 'starstone',
     assetPath: 'src/assets/images/sphinx_river_docks_battlemap_1796591506416.jpg',
     gridCols: 30,
-    gridRows: 22,
+    gridRows: 17,
     scaleFeet: 5,
     biome: 'desert',
     setting: 'outdoor',
@@ -3203,6 +3253,14 @@ const PUBLIC_AISTUDIO_ENTRIES: readonly BattlemapIndexEntry[] = [
 ];
 
 const STAPLE_INDEX_DETAILS: Readonly<Record<string, readonly [BattlemapBiome, BattlemapSetting, BattlemapLighting]>> = {
+  'staple3-feywild-twilight-glade': ['planar','outdoor','dim'],
+  'staple3-shadow-plane-ruins': ['planar','outdoor','dark'],
+  'staple3-underwater-coral-wreck': ['maritime','outdoor','dim'],
+  'staple3-open-plains-road': ['wilderness','outdoor','bright'],
+  'staple3-multiroom-tavern-inn': ['urban','mixed','bright'],
+  'staple3-arcane-curio-shop': ['urban','mixed','bright'],
+  'staple3-dragon-hoard-cavern': ['underground','indoor','dim'],
+  'staple3-spider-webbed-cavern': ['underground','indoor','dark'],
   'staple2-snowy-village-square': ['urban','outdoor','dim'],
   'staple2-airship-sky-deck': ['planar','outdoor','bright'],
   'staple2-flooded-temple-ruins': ['ruins','mixed','dim'],
@@ -3234,7 +3292,7 @@ const STAPLE_ENTRIES: readonly BattlemapIndexEntry[] = STAPLE_BATTLE_MAPS.map(ma
     id: map.id, title: map.title, shortLabel: map.title, description: map.tacticalNotes,
     source: 'staple', assetPath: `public/assets/aistudio/${map.filename}`,
     gridCols: map.cols, gridRows: map.rows, scaleFeet: 5, biome, setting, lighting,
-    features: [map.tacticalNotes], tags: map.category.split(' / '),
+    features: [map.tacticalNotes], tags: map.tags ?? map.category.split(' / '),
   };
 });
 
@@ -3242,6 +3300,7 @@ const ALL_ENTRIES: readonly BattlemapIndexEntry[] = [
   ...SIDE_CAMPAIGN_ENTRIES,
   ...STARSTONE_CORE_ENTRIES,
   ...PUBLIC_AISTUDIO_ENTRIES,
+  ...SUNBOUGH_BATTLEMAP_ENTRIES,
   ...STAPLE_ENTRIES,
 ];
 

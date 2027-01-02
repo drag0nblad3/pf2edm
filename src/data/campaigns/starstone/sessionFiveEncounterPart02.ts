@@ -1,3 +1,4 @@
+import { redrawnMap } from '../../redrawnBattleMapTerrain';
 import {
   CombatEncounterData,
   GridTile,
@@ -8,7 +9,7 @@ import {
   FUTURE_SESSION_BATTLEMAPS,
 } from '../../tokenAssets';
 import { instantiateCreature } from '../../../lib/bestiary';
-import { diobelCoveMap, salvageBrigDeckMap, buildDiobelCoveFlipMatTiles, buildSalvageBrigDeckFlipMatTiles, RAW_WHARF_SHAKEDOWN_ENCOUNTER, RAW_CUSTOMS_LOCKUP_ENCOUNTER } from './sessionFiveEncounterPart01';
+import { diobelCoveMap, salvageBrigDeckMap, buildDiobelCoveFlipMatTiles, RAW_WHARF_SHAKEDOWN_ENCOUNTER, RAW_CUSTOMS_LOCKUP_ENCOUNTER } from './sessionFiveEncounterPart01';
 
 const signalCliffMap = FUTURE_SESSION_BATTLEMAPS.signalCliffMap;
 
@@ -276,17 +277,12 @@ const RAW_GILDED_BARNACLE_ENCOUNTER: CombatEncounterData = {
   ambientLight: 'dim',
   lightSources: [
     { id: 'ls-s5-brig-1', x: 11, y: 15, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Cracked Azlanti Tuning Prism' },
-    { id: 'ls-s5-brig-2', x: 11, y: 5, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Stern Quarterdeck Binnacle Lamp' },
-    { id: 'ls-s5-brig-3', x: 11, y: 26, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Forecastle Bow Lantern' },
+    { id: 'ls-s5-brig-2', x: 11, y: 29, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Stern Quarterdeck Binnacle Lamp' },
+    { id: 'ls-s5-brig-3', x: 11, y: 5, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Forecastle Bow Lantern' },
   ],
   backgroundMapUrl: salvageBrigDeckMap,
-  terrainTiles: buildSalvageBrigDeckFlipMatTiles(),
-  pcSpawns: [
-    { x: 9, y: 26 },
-    { x: 11, y: 26 },
-    { x: 13, y: 26 },
-    { x: 14, y: 25 },
-  ],
+  terrainTiles: redrawnMap('salvage-brig-deck').terrainTiles,
+  pcSpawns: redrawnMap('salvage-brig-deck').pcSpawns,
   flagEffects: [
     {
       flag: 's5_crew_divided',
@@ -335,7 +331,7 @@ const RAW_GILDED_BARNACLE_ENCOUNTER: CombatEncounterData = {
       name: 'Captain Merek Varnish (Aspis Corsair)',
       template: 'elite',
       spawnX: 11,
-      spawnY: 6,
+      spawnY: 27,
       portraitUrl: FULLBODY_TOKEN_ASSETS.salvageCaptain,
       tokenColor: '#9f1239',
       falseRecallFact: 'Captain Varnish fights solely with two-handed boarding pikes and can never disarm opponents.',
@@ -344,8 +340,8 @@ const RAW_GILDED_BARNACLE_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-npc-core:SK7BA4K7ALWtfNBe',
       id: 's5-boss-tide-arcanist',
       name: 'Tide Arcanist Veyra',
-      spawnX: 14,
-      spawnY: 7,
+      spawnX: 13,
+      spawnY: 27,
       template: 'weak',
       portraitUrl: FULLBODY_TOKEN_ASSETS.tideArcanist,
       tokenColor: '#1d4ed8',
