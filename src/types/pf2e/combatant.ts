@@ -234,6 +234,8 @@ export interface Combatant {
   passesThroughEnemies?: true;
   /** How far the jump now being made goes (Explosive Leap, Black Powder Boost). */
   activityLeap?: {readonly setFt?:number;readonly bonusFt?:number;readonly intoWater?:true};
+  /** What the activity now being played lends its moves and its Strike (moveActivities.ts). */
+  activityGrant?: {readonly speed?:{readonly type:'circumstance'|'status';readonly value:number};readonly speedTimes?:number;readonly onWater?:true;readonly reachFt?:number};
   /** Voluntary diagonal movement count; reset at the turn boundary. */
   diagonalStepsThisTurn?: number;
   conditions: ConditionInstance[];

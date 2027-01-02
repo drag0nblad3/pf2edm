@@ -17,8 +17,9 @@ function MoveActivityPanel({ row, context }: { row: MoveActivity; context: Tacti
   // Interpose: only squares beside someone to trade places with.
   const routes = !row.swaps ? all : all.filter((r) => { const [x, y] = r.path.at(-1)!.split(',').map(Number); return state.some((c) => c.id !== a.id && c.side === a.side && !c.defeated && creatureDistanceFt({ ...a, x, y }, c) <= 5); });
   const path = (moveKind === 'stay' ? routes[0] : routes.find((r) => r.path.join(' ') === routeKey))?.path;
+  const stops = routes.find((r) => r.path.join(' ') === routeKey)?.stops;
   const guns = row.fires ? activityFirearms(a) : [], firearmId = guns.length === 1 ? guns[0].id : guns.find((w) => w.id === gun)?.id;
-  const moved: MoveActivitySelection | undefined = path ? { actorId: a.id, actionId: row.id, move: moveKind, path: [...path], ...(leapTo&&moveThenLeap(moveKind)?{leapTo}:{}), ...(firearmId ? { firearmId } : {}) } : undefined;
+  const moved: MoveActivitySelection | undefined = path ? { actorId: a.id, actionId: row.id, move: moveKind, path: [...path], ...(stops ? { stops: [...stops] } : {}), ...(leapTo&&moveThenLeap(moveKind)?{leapTo}:{}), ...(firearmId ? { firearmId } : {}) } : undefined;
   const partners = moved && row.swaps ? swapPartners(state, moved, g) : moved && row.pushesAlly ? rescuable(state, moved, g) : [], partner = partners.length === 1 ? partners[0] : partners.find((c) => c.id === ally);
   const pushes = row.pushesAlly && path && partner ? allyPushSquares(state.map((c) => { const [x, y] = path.at(-1)!.split(',').map(Number); return c.id === a.id ? { ...c, x, y } : c; }), a.id, partner.id, g) : [];
   const base = moved && { ...moved, ...(partner ? { swapWithId: partner.id } : {}), ...(pushes.includes(pushTo) ? { pushTo } : {}) };
@@ -48,8 +49,8 @@ function MoveActivityPanel({ row, context }: { row: MoveActivity; context: Tacti
       <option value="">Move to</option>
       {routes.map((r) => <option key={r.path.join(' ')} value={r.path.join(' ')}>Square {r.path.at(-1)}{r.foes.length ? ' through ' + r.foes.map((f) => f.name).join(', ') : ''}</option>)}
     </select>}
-    {moved&&moveThenLeap(moveKind)&&<select aria-label={row.name+(moveKind==='leap-swim'?' Swim destination':' Leap landing')} className={select} value={leapTo} onChange={e=>{setLeapTo(e.target.value);setFollowKey('');}}>
-      <option value="">{moveKind==='leap-swim'?'Do not Swim farther':'Leap to'}</option>
+    {moved&&moveThenLeap(moveKind)&&<select aria-label={row.name+(moveKind==='leap-swim'?' Swim destination':moveKind==='step-sneak'?' Sneak destination':' Leap landing')} className={select} value={leapTo} onChange={e=>{setLeapTo(e.target.value);setFollowKey('');}}>
+      <option value="">{moveKind==='leap-swim'?'Do not Swim farther':moveKind==='step-sneak'?'Sneak to':'Leap to'}</option>
       {moveActivityLeapRoutes(state,moved,g).map(key=><option key={key} value={key}>Square {key}</option>)}
     </select>}
     {path&&row.then.kind==='tackle'&&<select aria-label={row.name+' follow-up'} className={select} value={followKey} onChange={e=>setFollowKey(e.target.value)}>
@@ -75,7 +76,7 @@ function MoveActivityPanel({ row, context }: { row: MoveActivity; context: Tacti
     {path && row.then.kind === 'maneuver' && <>
       <select aria-label={row.name + ' attack'} className={select} value={followKey} onChange={(e) => setFollowKey(e.target.value)}>
         <option value="">No attack</option>
-        {t && MANEUVERS.map((m) => <option key={m.actionId} value={m.actionId}>{m.label} {t.name}</option>)}
+        {t && MANEUVERS.filter((m) => m.actionId === 'basic:trip' || !(row.then.kind === 'maneuver' && row.then.prank)).map((m) => <option key={m.actionId} value={m.actionId}>{m.label} {t.name}</option>)}
       </select>
       {followKey && <select aria-label={row.name + ' attack from'} className={select} value={at} onChange={(e) => setAt(e.target.value)}>
         <option value="">Attack from</option>

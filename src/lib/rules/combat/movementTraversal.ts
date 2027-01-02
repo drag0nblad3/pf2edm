@@ -59,7 +59,7 @@ export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementM
  const lens=lensPassage(state,actor),slowed=[...(hampering??[]),...(!flying&&lens?lens.slow:[])];
  const temporaryDifficult=slowed.length?new Set([...(baseDifficult??[]),...slowed]):baseDifficult;
  const footprint=movingFootprint(actor,flying,mode==='climb'),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
- return {mode,flying,climbs:flying&&!isAirborne(actor),blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
+ return {mode,flying,...(mode==='stride'&&!flying&&actor.activityGrant?.onWater?{waterSprintSurface:true}:{}),climbs:flying&&!isAirborne(actor),blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
 /** How high a mound or a wall one can fly over fills its square. */
 const raisedFt=(t:GridTile|undefined)=>t?.mound?.heightFt??(t?.terrain==='wall'?mapWallKind(t.label).heightFt??0:0);

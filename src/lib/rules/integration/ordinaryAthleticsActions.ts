@@ -25,13 +25,13 @@ import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
-import {athleticsTargetSizeAllowed,maneuverConditions,targetHasDisarmableWeapon,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
+import {strengthReaches,athleticsTargetSizeAllowed,maneuverConditions,targetHasDisarmableWeapon,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
 import {athleticsMapCandidates,classFeatHarderFall,classFeatCrushingGrabDamage,classFeatPunishingShoveDamage,type GrappleDamageChoice} from '../combat/classFeatPassives';
 import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {sneakAttackProfile} from './sneakAttack';
 import {twoHandedMelee} from './haftStriker';
 import {meleeReachFt} from '../combat/sizeEffects';
-import {creatureDistanceFt,withinCreatureReach,isNear} from '../combat/gridGeometry';
+import {creatureDistanceFt,creatureSizeRank,withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {ownedBluntShot} from './inventorInnovation';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {cannotAct,hasCondition,removeCondition} from '../combat/conditionState';
@@ -110,6 +110,8 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  'activity:wing-bounce':{actions:['basic:trip'],part:false},
  'activity:published-strike-series':{actions:['basic:disarm'],part:false},
  'feats:5My8JBXkQru8m2n1':{actions:['basic:trip'],part:true},
+ // Prompt Pratfall.
+ 'feats:pDdrbJjH1RNTl1oN':{actions:['basic:trip'],part:'prank'},
  'feats:qpoE2KhsPbF1ZDsx':{actions:['basic:grapple'],part:true},
  'feats:wz2edbLFnDKDNWWZ':{actions:['basic:grapple','basic:shove','basic:trip'],part:true},
  'feats:A981119DMdqE9Pg1':{actions:['basic:grapple','basic:shove'],part:true},
@@ -125,9 +127,9 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  [DISARMING_BLOCK]:{actions:['basic:disarm'],part:'handless'},
  [DISARMING_INTERCEPT]:{actions:['basic:disarm'],part:'armored'},
 };
-/** handless: no hand need be free; armored: nor for this one, which adds the armor's potency. */
-type PartOf=boolean|'slam'|'tackle'|'handless'|'armored';
-const partOf=(v:unknown):PartOf=>v==='slam'||v==='tackle'||v==='handless'||v==='armored'?v:v===true;
+/** handless: no hand need be free; armored: nor for this one, which adds the armor's potency; prank: a larger creature may be Tripped, with either skill. */
+type PartOf=boolean|'slam'|'tackle'|'handless'|'armored'|'prank';
+const partOf=(v:unknown):PartOf=>v==='slam'||v==='tackle'||v==='handless'||v==='armored'||v==='prank'?v:v===true;
 function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false,partOfDash:PartOf=false,program?:CheckProgram){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
@@ -145,7 +147,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(partOfDash==='tackle'&&(kind!=='trip'||!ownsNonCoreMartialFeat(actor,'flyingTackle')||(actor.skillRanks?.athletics??0)<1||!isNear(actor,target,5)))return;
  if(program&&(program.action!==kind||!ownsCheckProgram(actor,program)||weaponId!==undefined||crush!==undefined))return;
  if(charmedBy(actor,target.id))return;
- if(!athleticsTargetSizeAllowed(actor,target,kind))return;
+ if(!athleticsTargetSizeAllowed(actor,target,kind)&&!(partOfDash==='prank'&&strengthReaches(actor,target)&&creatureSizeRank(target.size)-creatureSizeRank(actor.size)<=((actor.skillRanks?.performance??0)>=8?4:3)))return;
  if(kind==='disarm'&&!targetHasDisarmableWeapon(target))return;
  if(kind==='shove')try{if(shoveMovement(state,actor.id,target.id,criticalShoveFt(actor),g).status==='manual')return;}catch{return;}
  // Preserve the existing interactive reroll, Aid and damage-reaction routes for PCs
@@ -179,14 +181,14 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const bravado=!gust&&swashbucklerBravado(actor,kind);
  const map=computeMAP(actor.attacksThisTurn-(partOfDash==='slam'?1:0),weapon?.traits??[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===target.id,athleticsMapCandidates(actor,weapon));
  const item=maneuverWeaponItemModifier(weapon,kind);
- const modifier=gust?resolveSpellAttackModifier(actor,pool!.attackBonus,{onOwnTurn:g.turnOwnerId===actor.id,attribute:pool!.ability,guidance:true,effectClock:combatEffectClock(state,g),extra:monsterHunterCandidates(actor,'Monster Hunter',target.id)}).total:resolveTargetedCombatSkillCheck(actor,'athletics',target,kind,[
+ const modifier=gust?resolveSpellAttackModifier(actor,pool!.attackBonus,{onOwnTurn:g.turnOwnerId===actor.id,attribute:pool!.ability,guidance:true,effectClock:combatEffectClock(state,g),extra:monsterHunterCandidates(actor,'Monster Hunter',target.id)}).total:Math.max(...(partOfDash==='prank'&&Number.isFinite(actor.skills?.performance)?['athletics','performance'] as const:['athletics'] as const).map(skill=>resolveTargetedCombatSkillCheck(actor,skill,target,kind,[
   ...recallSubjectCheckModifiers(actor,target.id),...(item?[item]:[]),...(partOfDash==='armored'?[{source:'Disarming Intercept (armor)',type:'item' as const,value:actor.armorClassBasis?.potency??0}]:[]),...(ranged?[{source:'ranged-trip',type:'circumstance' as const,value:-2}]:[]),{source:'multiple-attack-penalty',type:'untyped',value:map},
   {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(actor,stylishBonus):0},
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,'athletics')},
   ...monsterHunterCandidates(actor,'Monster Hunter',target.id,'maneuver'),
   {source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)},
   {source:'Athletic Strategist (Intelligence)',type:'untyped',value:devised!==undefined&&actor.playerAttributes?actor.playerAttributes.int-actor.playerAttributes.str:0}
- ],combatEffectClock(state,g)).total;
+ ],combatEffectClock(state,g)).total));
  if(!Number.isSafeInteger(modifier))return;
  const harderFall=kind==='trip'&&!ranged&&classFeatHarderFall(actor,isOffGuardAgainst(target,actor,[...state],true).offGuard);
  return {actor,target,reach,freeHand:!weapon,dc,fixed,modifier,bravado,map,ranged,harderFall,devised,spell:gust?ANEMOS:tentacle?DARK_FORM:undefined};
