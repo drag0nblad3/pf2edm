@@ -78,6 +78,7 @@ Load only the page your task needs. Finished handoffs, audits and batch records 
 - [Foundry content automation tool](FOUNDRY_CONTENT_AUTOMATION.md)
 - [Foundry effect compiler](FOUNDRY_EFFECT_COMPILER.md)
 - [Foundry structured spell compiler](FOUNDRY_SPELL_COMPILER.md)
+- [Partial & manual-followup spells through rank 3 — priority queue](PARTIAL_SPELLS_R0_3_PRIORITY.md)
 - [Integrability scan](INTEGRABILITY_SCAN.md)
 - [Low-level Barbarian implementation handoff](LOW_LEVEL_BARBARIAN_HANDOFF.md)
 - [Player automation report](PLAYER_AUTOMATION.md)
