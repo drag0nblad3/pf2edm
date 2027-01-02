@@ -1,10 +1,10 @@
 // Ancestry and versatile heritage progress in docs/ANCESTRY_PRIORITY.md order, and the shared-rule batches of that file
 // with live statuses. Findings: ancestry-findings.json. Usage: docs/TOKEN_EFFICIENT_WORK.md.
 import fs from 'node:fs';
-import {contentProgress, file, json, key, numberedList, readFlags, summarize} from './content-progress.mjs';
+import {byLevel, file, findings, json, key, readFlags, tally} from './option-findings.mjs';
 
 const LIST = 'docs/ANCESTRY_PRIORITY.md';
-const {flags, maxLevel, limit} = readFlags(['batch']);
+const {flags, maxLevel, limit} = readFlags(['name', 'batch', 'limit', 'max-level', 'set', 'status', 'note', 'clear']);
 
 const archive = json('src/data/characterBuilder/ancestryArchive.json');
 const slug = (name) => key(name).replaceAll(' ', '-');
@@ -12,10 +12,8 @@ const records = (...packs) => packs.flatMap((pack) => fs.readFileSync(file(`data
 const packs = fs.readdirSync(file('data/pf2e-source')).filter((name) => /^(?:feats|heritages|ancestries)-\d+\.jsonl$/.test(name)).map((name) => name.replace('.jsonl', ''));
 const ogl = new Set(records(...packs).filter((r) => r.license !== 'ORC').map((r) => key(r.name)));
 
-/** A DNI entry, or a rare feat nobody allowed: the builder offers neither (src/lib/compendium/contentDni.ts). */
-const dniList = json('src/data/compendium/content-dni.json');
-const names = (list) => new Set(list.filter((e) => e.id.startsWith('feats:')).map((e) => key(e.name)));
-const excluded = names(dniList.entries), allowed = names(dniList.rareAllowed);
+/** The builder offers no rare feat unless it is allowed (src/lib/compendium/contentDni.ts). */
+const allowed = new Set(json('src/data/compendium/content-dni.json').rareAllowed.filter((e) => e.id.startsWith('feats:')).map((e) => key(e.name)));
 
 const roots = new Map([...archive.ancestries, ...archive.heritages.filter((h) => !h.ancestry)].map((r) => [key(r.name), r]));
 const feats = new Map(Object.values(json('src/data/compendium/feats.json')).filter((f) => f.c === 'ancestry').map((f) => [key(f.n), f]));
@@ -38,29 +36,40 @@ for (const h of archive.heritages) {
   if (h.ancestry) members.get(key(h.ancestry)).push(key(h.name));
 }
 for (const [id, f] of feats) {
-  const dni = excluded.has(id) || (f.ra === 'rare' && !allowed.has(id)), own = owners(id);
-  items.set(id, {kind: 'feat', name: f.n, level: f.l, dni, ...old(id)});
+  const unavailable = f.ra === 'rare' && !allowed.has(id), own = owners(id);
+  items.set(id, {kind: 'feat', name: f.n, level: f.l, unavailable, ...old(id)});
   for (const root of own) members.get(root).push(id);
-  if (!own.length && !dni) unowned.push(id);
+  if (!own.length && !unavailable) unowned.push(id);
 }
-const {record, row} = contentProgress({findingsPath: 'scripts/ancestry-findings.json', items});
 
+const tracker = findings('scripts/ancestry-findings.json');
 if (flags.set || flags.clear) {
-  record(flags);
+  const id = key(flags.set ?? flags.clear), item = items.get(id);
+  if (!item) throw new Error(`No ancestry, heritage or ancestry feat named "${flags.set ?? flags.clear}"`);
+  console.log(JSON.stringify({[item.kind]: item.name, ...tracker.record(id, item.kind, item.name, flags)}));
   process.exit(0);
 }
+const row = (id) => {
+  const {kind, name, level, unavailable, ...facts} = items.get(id);
+  return {[kind]: name, level, ...facts, ...(unavailable ? {status: 'dni'} : tracker.status(id, kind, name))};
+};
 
-const priority = numberedList(LIST);
+const list = fs.readFileSync(file(LIST), 'utf8');
+const priority = [...list.matchAll(/^(\d+)\. (.+)$/gm)].map((m) => ({rank: Number(m[1]), name: m[2].trim()}));
 for (const {name} of priority) if (!roots.has(key(name))) throw new Error(`Unknown ancestry or versatile heritage in the priority list: ${name}`);
 for (const [root, {name}] of roots) if (priority.filter((p) => key(p.name) === root).length !== 1) throw new Error(`The priority list must name ${name} once`);
-const batches = [...fs.readFileSync(file(LIST), 'utf8').matchAll(/^### Batch (\d+): (.+)\n+(?:.+\n+)*?Entries: (.+)$/gm)].map((m) => ({number: Number(m[1]), title: m[2].trim(), ids: m[3].split(';').map(key)}));
+const batches = [...list.matchAll(/^### Batch (\d+): (.+)\n+(?:.+\n+)*?Entries: (.+)$/gm)].map((m) => ({number: Number(m[1]), title: m[2].trim(), ids: m[3].split(';').map(key)}));
 const batched = batches.flatMap((b) => b.ids);
 for (const id of batched) if (!items.has(id)) throw new Error(`A batch names something unknown: ${id}`);
 for (const [i, id] of batched.entries()) if (batched.indexOf(id) !== i) throw new Error(`Two batches name ${id}`);
 
 const rows = (ids) => ids.map(row).filter((r) => r.level <= maxLevel);
-const sorted = (list) => list.map((r) => [r.ancestry ? 0 : r.heritage ? 1 : 2, r]).sort(([a, x], [b, y]) => a - b || x.level - y.level || ((x.heritage ?? x.feat) < (y.heritage ?? y.feat) ? -1 : 1)).map(([, r]) => r);
-const count = (list) => summarize(list, (status, found) => (status === 'missing' && found.some((r) => r.ogl) ? ` (${found.filter((r) => r.ogl).length} OGL)` : ''));
+const KINDS = ['ancestry', 'heritage', 'feat'];
+const sorted = (found) => KINDS.flatMap((kind) => found.filter((r) => r[kind]).sort(byLevel(kind)));
+const count = (found) => {
+  const old = found.filter((r) => r.status === 'missing' && r.ogl).length;
+  return tally(found).replace(/\d+ missing/, (text) => (old ? `${text} (${old} OGL)` : text));
+};
 
 if (flags.name) {
   if (!roots.has(key(flags.name))) throw new Error(`No ancestry or versatile heritage named "${flags.name}"`);
