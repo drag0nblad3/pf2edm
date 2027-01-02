@@ -7,6 +7,7 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 - **Pinned Foundry source:** `node scripts/query-source.mjs --name "<name>" --limit 5` (add `--id <id> --full` for one full record)
 - **Primitive inventory (`mechanicalConcepts.json`):** `node scripts/query-concepts.mjs --search "<term>"` and `--upsert <json>`
 - **DNI & integrability scan:** `node scripts/query-dni.mjs --name "<name>" --scan` and `--add-entry <json>`
+- **Ancestry progress:** `node scripts/query-ancestries.mjs`, used like the archetype query; `--batch all` or `--batch <number>` for the shared rules to build next
 - **Archetype progress:** `node scripts/query-archetypes.mjs` in priority order, `--name "<archetype>"` for its feats; record each finding with `--set "<feat>" --status done|partial|missing --note "<what is missing>"`
 - **Runtime/review catalogs:** `node scripts/query-compendium.mjs --list` or `--catalog <name> --name "<term>"` (includes `ir-overrides`)
 - **Edit `ir-overrides.json` or spell reviews:** `node scripts/edit-content-registry.mjs --registry ir-overrides --section entries --id <id> --set '<json>'` (or `--remove`); `--registry spell-reviews --id <id> --remove`

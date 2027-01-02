@@ -78,6 +78,16 @@ for(const [shown,title,kind] of [
 for(const plain of ['Hide','Medium','Horizon Hunters','Save draft','Kyra: Scout · Ezren: Avoid Notice','You find a fireball scorch on the wall.'])assert.equal(detailForText(plain),undefined,plain);
 assert.equal(detailForRef(inspectRef('subclass','Thief'))?.title,'Thief');
 
+// The ancestry tracker shares that code. It checks for itself that the list names every ancestry once and that batches name real entries.
+const ancestries=(...args:string[])=>execFileSync('node',['scripts/query-ancestries.mjs',...args],{encoding:'utf8'}).trim().split('\n');
+assert.equal(ancestries().filter(line=>/^\d+\. /.test(line)).length,72);
+const ardande=ancestries('--name','Ardande').map(line=>JSON.parse(line));
+assert.ok(ardande.some(row=>row.feat==='Caustic Nectar'),'a feat printed without an ancestry trait goes by its prerequisite');
+assert.ok(ardande.some(row=>row.feat==='Elemental Lore')&&ardande[0].heritage==='Ardande','a feat several heritages share');
+assert.equal(ancestries('--name','Fetchling').map(line=>JSON.parse(line)).find(row=>row.heritage==='Resolute Fetchling')?.status,'done','a recorded finding outranks the mark');
+assert.match(ancestries('--batch','all')[0],/^Batch 1: /);
+assert.throws(()=>execFileSync('node',['scripts/query-ancestries.mjs','--set','No Such Feat','--status','done'],{stdio:'pipe'}));
+
 // The archetype tracker reads these marks, the priority list and the recorded findings.
 const archetypes=(...args:string[])=>execFileSync('node',['scripts/query-archetypes.mjs',...args],{encoding:'utf8'}).trim().split('\n');
 assert.match(archetypes('--limit','1')[0],/^1\. Marshal: \d+ /);

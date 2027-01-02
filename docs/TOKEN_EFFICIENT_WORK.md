@@ -16,6 +16,10 @@ Read relevant modules and line ranges, not entire screen files, megabyte JSONs, 
   - `node scripts/query-dni.mjs --name "Draft Contract" --scan`
   - `node scripts/query-dni.mjs --id EXACT_ID --scan --full`
   - `node scripts/query-dni.mjs --add-entry '{"id":"...","name":"...","status":"DNI","reason":"...","note":"..."}'`
+- **Ancestry progress ([priority list and shared rules](ANCESTRY_PRIORITY.md)):**
+  - `node scripts/query-ancestries.mjs` (ancestries and versatile heritages in priority order; same options and statuses as archetypes, `--name "Dwarf"`, `--set "Boulder Roll" --status done`)
+  - `node scripts/query-ancestries.mjs --batch all` (shared rules to build, with live counts), `--batch 3` (one batch), `--batch none` (missing entries in no batch)
+  - Lists the ancestry itself, its heritages and its ancestry feats. `ogl` marks older content, which comes after ORC. Rare feats nobody allowed count as dni. Heritage marks come from names in the code, so a `missing` heritage may already play from its own rules; probe it before building.
 - **Archetype progress ([priority list](ARCHETYPE_PRIORITY.md)):**
   - `node scripts/query-archetypes.mjs` (one line per archetype, in priority order; `--limit 10`, `--max-level 8`)
   - `node scripts/query-archetypes.mjs --name "Mauler"` (each feat with its status and what is missing)
