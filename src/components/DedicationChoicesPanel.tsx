@@ -43,7 +43,7 @@ export const DedicationChoicesPanel: React.FC<{
                   <label>
                     {label(a.def.option.label)}
                     <select className={selectCls} value={a.option?.name ?? ''}
-                      onChange={(e) => update(name, { option: e.target.value, skills: [], cantrips: [] })}>
+                      onChange={(e) => update(name, { option: e.target.value, skills: [], cantrips: [], spells: {}, signatures: [] })}>
                       {a.def.option.choices.map((o) => <option key={o.name} value={o.name}>{o.name}</option>)}
                     </select>
                   </label>
@@ -85,7 +85,7 @@ export const DedicationChoicesPanel: React.FC<{
                   <label>
                     {label('Tradition')}
                     <select className={selectCls} value={sc.tradition}
-                      onChange={(e) => update(name, { tradition: e.target.value as SpellTradition, cantrips: [] })}>
+                      onChange={(e) => update(name, { tradition: e.target.value as SpellTradition, cantrips: [], spells: {}, signatures: [] })}>
                       {(['arcane', 'divine', 'occult', 'primal'] as const).filter(t=>!a.def.spellcasting?.traditionAbilities||a.def.spellcasting.traditionAbilities[t]).map((t) => <option key={t} value={t}>{title(t)}</option>)}
                     </select>
                   </label>

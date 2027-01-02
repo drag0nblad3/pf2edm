@@ -10,7 +10,7 @@
   "basic druid spellcasting": {"status":"partial","mark":"none","note":"Slots and level 4 choice work and are tested (archetype-basic-casting.cases.ts); later ranks not checked. The app's red mark is wrong."},
   "basic necromancer spellcasting": {"status":"partial","mark":"none","note":"Slots and level 4 choice work and are tested (archetype-basic-casting.cases.ts); later ranks not checked. The app's red mark is wrong."},
   "basic oracle spellcasting": {"status":"partial","mark":"none","note":"Slots and level 4 choice work and are tested (archetype-basic-casting.cases.ts); later ranks not checked. The app's red mark is wrong."},
-  "basic psychic spellcasting": {"status":"partial","mark":"partial","note":"The slots and the mind's granted spell work, and levelling up asks for the spells. A character created at level 4 or higher starts with no ranked spells chosen, as with every spontaneous casting archetype."},
+  "basic psychic spellcasting": {"status":"done","mark":"partial"},
   "basic sorcerer spellcasting": {"status":"partial","mark":"none","note":"Slots and level 4 choice work and are tested (archetype-basic-casting.cases.ts); later ranks not checked. The app's red mark is wrong."},
   "basic thoughtform": {"status":"done","mark":"partial"},
   "basic witch spellcasting": {"status":"partial","mark":"none","note":"Slots and level 4 choice work and are tested (archetype-basic-casting.cases.ts); later ranks not checked. The app's red mark is wrong."},

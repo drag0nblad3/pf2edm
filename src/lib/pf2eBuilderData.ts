@@ -63,6 +63,7 @@ import { offeredSkillKits, pickedSkillKits, withSkillKits } from './skillKits';
 import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { withCreatedPalatineFeats } from './archetypeDomainInnateFollowups';
+import { withCreatedArchetypeSpells } from './rules/spellcasting/createdArchetypeSpells';
 import { withCreatedPsi } from './rules/spellcasting/archetypePsychic';
 import { withCreatedBlessing } from './campaigns/championBlessingAdvancement';
 import { withCreatedDevotion } from './archetypeLevelFourExistingGrants';
@@ -796,6 +797,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   sheet=applyNativeChampionDeity(sheet,draft.championDeity);
   sheet=withCreatedArchetypeFocus(sheet);
   sheet=withCreatedCasterClassFeats(sheet,draft.dedicationChoices);
+  sheet=withCreatedArchetypeSpells(sheet,draft.dedicationChoices);
   sheet=withCreatedDevotion(sheet,draft.dedicationChoices?.['Devout Magic']?.option);
   sheet=withCreatedPsi(sheet,draft.dedicationChoices?.['Psi Development']?.option);
   sheet=withCreatedBlessing(sheet,draft.dedicationChoices?.['Devout Blessing']?.option);
