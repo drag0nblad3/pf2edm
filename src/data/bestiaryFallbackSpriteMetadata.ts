@@ -182,7 +182,15 @@ export type BestiaryFallbackSheetId =
   | 'bestiary-titan2-ancient-dragons'
   | 'bestiary-titan2-dark-dragons'
   | 'bestiary-titan2-mythic-titans'
-  | 'bestiary-titan2-colossi-behemoths';
+  | 'bestiary-titan2-colossi-behemoths'
+  | 'bestiary-titan3-troops-final'
+  | 'bestiary-titan3-troops-sot'
+  | 'bestiary-titan3-huge-dinosaurs-beasts'
+  | 'bestiary-titan3-huge-monsters'
+  | 'bestiary-titan3-huge-giants-topiary'
+  | 'bestiary-titan3-adult-dragons'
+  | 'bestiary-titan3-adult-dragons2'
+  | 'bestiary-titan3-epic-colossi';
 
 export type BestiaryFallbackSpriteId =
   // Sheet 1: Humanoids
@@ -1460,7 +1468,39 @@ export type BestiaryFallbackSpriteId =
   | 'titan2_tor_linnorm'
   | 'titan2_terotricus'
   | 'titan2_dibrasgorth'
-  | 'titan2_volnagur';
+  | 'titan2_volnagur'
+  | 'titan3_bill_band'
+  | 'titan3_velociraptor_pack'
+  | 'titan3_woodland_scouts'
+  | 'titan3_sun_warrior_brigade'
+  | 'titan3_gold_defender_garrison'
+  | 'titan3_soul_swarm'
+  | 'titan3_clockwork_clock_tower'
+  | 'titan3_ironclad_annihilator_beetle'
+  | 'titan3_hadrosaurid'
+  | 'titan3_iguanodon'
+  | 'titan3_ankhrav_hive_mother'
+  | 'titan3_giant_hippocampus'
+  | 'titan3_praskith'
+  | 'titan3_doldrums_heap'
+  | 'titan3_khravgodon'
+  | 'titan3_mobogo'
+  | 'titan3_hippopotamus_topiary'
+  | 'titan3_argorth'
+  | 'titan3_quai_dau_to'
+  | 'titan3_grikkitog'
+  | 'titan3_coral_dragon_adult'
+  | 'titan3_horned_dragon_adult'
+  | 'titan3_adamantine_dragon_adult'
+  | 'titan3_mirage_dragon_adult'
+  | 'titan3_empyreal_dragon_adult'
+  | 'titan3_fortune_dragon_adult'
+  | 'titan3_whisper_dragon_ancient'
+  | 'titan3_resurrection_dragon_ancient'
+  | 'titan3_giylea'
+  | 'titan3_lerritan'
+  | 'titan3_sorvuth_ka'
+  | 'titan3_dimari_diji';
 
 export interface BestiaryFallbackSheetMeta {
   readonly id: BestiaryFallbackSheetId;
@@ -2881,6 +2921,78 @@ export const BESTIARY_FALLBACK_SHEET_METADATA: Readonly<
     alreadyTransparent: true,
     label: 'Bestiary TITAN2 — Colossi Behemoths',
   },
+  'bestiary-titan3-troops-final': {
+    id: 'bestiary-titan3-troops-final',
+    assetPath: 'src/assets/images/bestiary_titan3_troops_final.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN3 — Troops Final',
+  },
+  'bestiary-titan3-troops-sot': {
+    id: 'bestiary-titan3-troops-sot',
+    assetPath: 'src/assets/images/bestiary_titan3_troops_sot.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN3 — Troops Sot',
+  },
+  'bestiary-titan3-huge-dinosaurs-beasts': {
+    id: 'bestiary-titan3-huge-dinosaurs-beasts',
+    assetPath: 'src/assets/images/bestiary_titan3_huge_dinosaurs_beasts.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN3 — Huge Dinosaurs Beasts',
+  },
+  'bestiary-titan3-huge-monsters': {
+    id: 'bestiary-titan3-huge-monsters',
+    assetPath: 'src/assets/images/bestiary_titan3_huge_monsters.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN3 — Huge Monsters',
+  },
+  'bestiary-titan3-huge-giants-topiary': {
+    id: 'bestiary-titan3-huge-giants-topiary',
+    assetPath: 'src/assets/images/bestiary_titan3_huge_giants_topiary.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN3 — Huge Giants Topiary',
+  },
+  'bestiary-titan3-adult-dragons': {
+    id: 'bestiary-titan3-adult-dragons',
+    assetPath: 'src/assets/images/bestiary_titan3_adult_dragons.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN3 — Adult Dragons',
+  },
+  'bestiary-titan3-adult-dragons2': {
+    id: 'bestiary-titan3-adult-dragons2',
+    assetPath: 'src/assets/images/bestiary_titan3_adult_dragons2.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN3 — Adult Dragons2',
+  },
+  'bestiary-titan3-epic-colossi': {
+    id: 'bestiary-titan3-epic-colossi',
+    assetPath: 'src/assets/images/bestiary_titan3_epic_colossi.webp',
+    cols: 2,
+    rows: 2,
+    insetRatio: 0.012,
+    alreadyTransparent: true,
+    label: 'Bestiary TITAN3 — Epic Colossi',
+  },
 };
 
 export const BESTIARY_FALLBACK_SPRITES: Readonly<
@@ -4275,6 +4387,46 @@ export const BESTIARY_FALLBACK_SPRITES: Readonly<
   titan2_terotricus: { id: 'titan2_terotricus', sheetId: 'bestiary-titan2-colossi-behemoths', col: 1, row: 0, label: 'Terotricus' },
   titan2_dibrasgorth: { id: 'titan2_dibrasgorth', sheetId: 'bestiary-titan2-colossi-behemoths', col: 0, row: 1, label: 'Dibrasgorth' },
   titan2_volnagur: { id: 'titan2_volnagur', sheetId: 'bestiary-titan2-colossi-behemoths', col: 1, row: 1, label: 'Volnagur' },
+  // bestiary-titan3-troops-final
+  titan3_bill_band: { id: 'titan3_bill_band', sheetId: 'bestiary-titan3-troops-final', col: 0, row: 0, label: 'Bill-Band' },
+  titan3_velociraptor_pack: { id: 'titan3_velociraptor_pack', sheetId: 'bestiary-titan3-troops-final', col: 1, row: 0, label: 'Velociraptor Pack' },
+  titan3_woodland_scouts: { id: 'titan3_woodland_scouts', sheetId: 'bestiary-titan3-troops-final', col: 0, row: 1, label: 'Woodland Scouts' },
+  titan3_sun_warrior_brigade: { id: 'titan3_sun_warrior_brigade', sheetId: 'bestiary-titan3-troops-final', col: 1, row: 1, label: 'Sun Warrior Brigade' },
+  // bestiary-titan3-troops-sot
+  titan3_gold_defender_garrison: { id: 'titan3_gold_defender_garrison', sheetId: 'bestiary-titan3-troops-sot', col: 0, row: 0, label: 'Gold Defender Garrison' },
+  titan3_soul_swarm: { id: 'titan3_soul_swarm', sheetId: 'bestiary-titan3-troops-sot', col: 1, row: 0, label: 'Soul Swarm' },
+  titan3_clockwork_clock_tower: { id: 'titan3_clockwork_clock_tower', sheetId: 'bestiary-titan3-troops-sot', col: 0, row: 1, label: 'Clockwork Clock Tower' },
+  titan3_ironclad_annihilator_beetle: { id: 'titan3_ironclad_annihilator_beetle', sheetId: 'bestiary-titan3-troops-sot', col: 1, row: 1, label: 'Ironclad Annihilator Beetle' },
+  // bestiary-titan3-huge-dinosaurs-beasts
+  titan3_hadrosaurid: { id: 'titan3_hadrosaurid', sheetId: 'bestiary-titan3-huge-dinosaurs-beasts', col: 0, row: 0, label: 'Hadrosaurid' },
+  titan3_iguanodon: { id: 'titan3_iguanodon', sheetId: 'bestiary-titan3-huge-dinosaurs-beasts', col: 1, row: 0, label: 'Iguanodon' },
+  titan3_ankhrav_hive_mother: { id: 'titan3_ankhrav_hive_mother', sheetId: 'bestiary-titan3-huge-dinosaurs-beasts', col: 0, row: 1, label: 'Ankhrav Hive Mother' },
+  titan3_giant_hippocampus: { id: 'titan3_giant_hippocampus', sheetId: 'bestiary-titan3-huge-dinosaurs-beasts', col: 1, row: 1, label: 'Giant Hippocampus' },
+  // bestiary-titan3-huge-monsters
+  titan3_praskith: { id: 'titan3_praskith', sheetId: 'bestiary-titan3-huge-monsters', col: 0, row: 0, label: 'Praskith' },
+  titan3_doldrums_heap: { id: 'titan3_doldrums_heap', sheetId: 'bestiary-titan3-huge-monsters', col: 1, row: 0, label: 'Doldrums Heap' },
+  titan3_khravgodon: { id: 'titan3_khravgodon', sheetId: 'bestiary-titan3-huge-monsters', col: 0, row: 1, label: 'Khravgodon' },
+  titan3_mobogo: { id: 'titan3_mobogo', sheetId: 'bestiary-titan3-huge-monsters', col: 1, row: 1, label: 'Mobogo' },
+  // bestiary-titan3-huge-giants-topiary
+  titan3_hippopotamus_topiary: { id: 'titan3_hippopotamus_topiary', sheetId: 'bestiary-titan3-huge-giants-topiary', col: 0, row: 0, label: 'Hippopotamus Topiary' },
+  titan3_argorth: { id: 'titan3_argorth', sheetId: 'bestiary-titan3-huge-giants-topiary', col: 1, row: 0, label: 'Argorth' },
+  titan3_quai_dau_to: { id: 'titan3_quai_dau_to', sheetId: 'bestiary-titan3-huge-giants-topiary', col: 0, row: 1, label: 'Quai Dau To' },
+  titan3_grikkitog: { id: 'titan3_grikkitog', sheetId: 'bestiary-titan3-huge-giants-topiary', col: 1, row: 1, label: 'Grikkitog' },
+  // bestiary-titan3-adult-dragons
+  titan3_coral_dragon_adult: { id: 'titan3_coral_dragon_adult', sheetId: 'bestiary-titan3-adult-dragons', col: 0, row: 0, label: 'Coral Dragon (Adult)' },
+  titan3_horned_dragon_adult: { id: 'titan3_horned_dragon_adult', sheetId: 'bestiary-titan3-adult-dragons', col: 1, row: 0, label: 'Horned Dragon (Adult)' },
+  titan3_adamantine_dragon_adult: { id: 'titan3_adamantine_dragon_adult', sheetId: 'bestiary-titan3-adult-dragons', col: 0, row: 1, label: 'Adamantine Dragon (Adult)' },
+  titan3_mirage_dragon_adult: { id: 'titan3_mirage_dragon_adult', sheetId: 'bestiary-titan3-adult-dragons', col: 1, row: 1, label: 'Mirage Dragon (Adult)' },
+  // bestiary-titan3-adult-dragons2
+  titan3_empyreal_dragon_adult: { id: 'titan3_empyreal_dragon_adult', sheetId: 'bestiary-titan3-adult-dragons2', col: 0, row: 0, label: 'Empyreal Dragon (Adult)' },
+  titan3_fortune_dragon_adult: { id: 'titan3_fortune_dragon_adult', sheetId: 'bestiary-titan3-adult-dragons2', col: 1, row: 0, label: 'Fortune Dragon (Adult)' },
+  titan3_whisper_dragon_ancient: { id: 'titan3_whisper_dragon_ancient', sheetId: 'bestiary-titan3-adult-dragons2', col: 0, row: 1, label: 'Whisper Dragon (Ancient)' },
+  titan3_resurrection_dragon_ancient: { id: 'titan3_resurrection_dragon_ancient', sheetId: 'bestiary-titan3-adult-dragons2', col: 1, row: 1, label: 'Resurrection Dragon (Ancient)' },
+  // bestiary-titan3-epic-colossi
+  titan3_giylea: { id: 'titan3_giylea', sheetId: 'bestiary-titan3-epic-colossi', col: 0, row: 0, label: 'Giylea' },
+  titan3_lerritan: { id: 'titan3_lerritan', sheetId: 'bestiary-titan3-epic-colossi', col: 1, row: 0, label: 'Lerritan' },
+  titan3_sorvuth_ka: { id: 'titan3_sorvuth_ka', sheetId: 'bestiary-titan3-epic-colossi', col: 0, row: 1, label: 'Sorvuth-Ka' },
+  titan3_dimari_diji: { id: 'titan3_dimari_diji', sheetId: 'bestiary-titan3-epic-colossi', col: 1, row: 1, label: 'Dimari-Diji' },
 };
 
 export function bestiarySpriteUri(id: BestiaryFallbackSpriteId): string {

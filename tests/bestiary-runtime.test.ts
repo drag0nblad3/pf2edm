@@ -323,9 +323,9 @@ import {
 assert.equal(ENEMY_SPRITE_ENTRIES.length, Object.keys(ENEMY_SPRITE_MAP).length);
 assert.ok(ENEMY_SPRITE_ENTRIES.length >= 700);
 // Every fallback, low-CR, expansion & titan sheet & cell must exist on disk, be wired in SHEET_URLS, and match unique grid coordinates.
-assert.equal(Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length, 172);
+assert.equal(Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length, 180);
 assert.equal(Object.keys(SHEET_URLS).length, Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length);
-assert.equal(Object.keys(BESTIARY_FALLBACK_SPRITES).length, 1260);
+assert.equal(Object.keys(BESTIARY_FALLBACK_SPRITES).length, 1292);
 const transparentSheets = Object.values(BESTIARY_FALLBACK_SHEET_METADATA).filter(sheet => /^(bestiary-bosses-|bestiary-mid-cr-|bestiary-undead-|bestiary-humanoids-)/.test(sheet.id));
 assert.equal(transparentSheets.length, 18);
 const stapleSheetIds = new Set(transparentSheets.map(sheet => sheet.id));
@@ -348,7 +348,7 @@ for (const cell of Object.values(BESTIARY_FALLBACK_SPRITES)) {
   assert.ok(!seenBestiaryCells.has(coordinate), `Duplicate cell: ${coordinate}`);
   seenBestiaryCells.add(coordinate);
 }
-assert.equal(seenBestiaryCells.size, 1260);
+assert.equal(seenBestiaryCells.size, 1292);
 const newCells = Object.values(BESTIARY_FALLBACK_SPRITES).filter(cell => stapleSheetIds.has(cell.sheetId));
 assert.equal(newCells.length, 144);
 for (const sheet of transparentSheets) {

@@ -1551,6 +1551,46 @@ const ENEMY_SPRITE_SHEET_ROWS: readonly EnemySpriteSheetRow[] = [
   bestiarySheetRow('pathfinder-monster-core:3IPLvfez8DzwwNqm', 'titan2_terotricus'), // Terotricus
   bestiarySheetRow('pathfinder-monster-core-2:ZCoLuOCfhO3DAeSv', 'titan2_dibrasgorth'), // Dibrasgorth
   bestiarySheetRow('pathfinder-monster-core-2:XVEpt8dz9fMBXROb', 'titan2_volnagur'), // Volnagur
+  // bestiary-titan3-troops-final
+  bestiarySheetRow('pathfinder-npc-core:9mNCRx22F1RQDmFq', 'titan3_bill_band'), // Bill-Band
+  bestiarySheetRow('pathfinder-monster-core-2:UJxwbvJ4CvGDyNYA', 'titan3_velociraptor_pack'), // Velociraptor Pack
+  bestiarySheetRow('pathfinder-npc-core:IYEVUYP6fXJCleTQ', 'titan3_woodland_scouts'), // Woodland Scouts
+  bestiarySheetRow('strength-of-thousands-bestiary:mcoOsewoxkLKY5vD', 'titan3_sun_warrior_brigade'), // Sun Warrior Brigade
+  // bestiary-titan3-troops-sot
+  bestiarySheetRow('strength-of-thousands-bestiary:1kr9leAaxUEsE69J', 'titan3_gold_defender_garrison'), // Gold Defender Garrison
+  bestiarySheetRow('strength-of-thousands-bestiary:5tqXmxNn2WgtZgV4', 'titan3_soul_swarm'), // Soul Swarm
+  bestiarySheetRow('strength-of-thousands-bestiary:BkBwYuqaYBbIsp1b', 'titan3_clockwork_clock_tower'), // Clockwork Clock Tower
+  bestiarySheetRow('strength-of-thousands-bestiary:q6PegBHxW3orhjyw', 'titan3_ironclad_annihilator_beetle'), // Ironclad Annihilator Beetle
+  // bestiary-titan3-huge-dinosaurs-beasts
+  bestiarySheetRow('pathfinder-monster-core:3zqVFz4FfRYv5Sgy', 'titan3_hadrosaurid'), // Hadrosaurid
+  bestiarySheetRow('pathfinder-monster-core-2:8G5IWZdj7LG4WHPv', 'titan3_iguanodon'), // Iguanodon
+  bestiarySheetRow('pathfinder-monster-core:qYw2ToefDK5Vrwgu', 'titan3_ankhrav_hive_mother'), // Ankhrav Hive Mother
+  bestiarySheetRow('pathfinder-monster-core:wvP8zBmI0PDO1Uq2', 'titan3_giant_hippocampus'), // Giant Hippocampus
+  // bestiary-titan3-huge-monsters
+  bestiarySheetRow('pathfinder-monster-core-2:yUzeqpglgpcn34Yc', 'titan3_praskith'), // Praskith
+  bestiarySheetRow('pathfinder-monster-core:9qlccWxGFcQmgL3h', 'titan3_doldrums_heap'), // Doldrums Heap
+  bestiarySheetRow('pathfinder-monster-core-2:H9P2QB311Qi5IwUo', 'titan3_khravgodon'), // Khravgodon
+  bestiarySheetRow('pathfinder-monster-core-2:TQtISRsI3FI2ddBR', 'titan3_mobogo'), // Mobogo
+  // bestiary-titan3-huge-giants-topiary
+  bestiarySheetRow('pathfinder-monster-core-2:ogW5nGL2kXGqVwzm', 'titan3_hippopotamus_topiary'), // Hippopotamus Topiary
+  bestiarySheetRow('pathfinder-monster-core-2:JMegWvgrPVElJYDW', 'titan3_argorth'), // Argorth
+  bestiarySheetRow('pathfinder-monster-core:Ao8hNYvOeo2HbJ5p', 'titan3_quai_dau_to'), // Quai Dau To
+  bestiarySheetRow('pathfinder-monster-core:702acAJ1OPRBjcni', 'titan3_grikkitog'), // Grikkitog
+  // bestiary-titan3-adult-dragons
+  bestiarySheetRow('pathfinder-monster-core-2:5upnh1nfYmbEjAGK', 'titan3_coral_dragon_adult'), // Coral Dragon (Adult)
+  bestiarySheetRow('pathfinder-monster-core:ioi5L2CAM6q9aWKJ', 'titan3_horned_dragon_adult'), // Horned Dragon (Adult)
+  bestiarySheetRow('pathfinder-monster-core:hybmXlTxljL9L1dW', 'titan3_adamantine_dragon_adult'), // Adamantine Dragon (Adult)
+  bestiarySheetRow('pathfinder-monster-core:Cq9Cg5dZ3I3cWXXR', 'titan3_mirage_dragon_adult'), // Mirage Dragon (Adult)
+  // bestiary-titan3-adult-dragons2
+  bestiarySheetRow('pathfinder-monster-core:i6gxQwKAPhOQZPgs', 'titan3_empyreal_dragon_adult'), // Empyreal Dragon (Adult)
+  bestiarySheetRow('pathfinder-monster-core:TdhUDXvkKBctIpH8', 'titan3_fortune_dragon_adult'), // Fortune Dragon (Adult)
+  bestiarySheetRow('pathfinder-monster-core-2:XOmx4kDjRW47dc9Z', 'titan3_whisper_dragon_ancient'), // Whisper Dragon (Ancient)
+  bestiarySheetRow('pathfinder-monster-core-2:ahSJaAKNhPGcVOgr', 'titan3_resurrection_dragon_ancient'), // Resurrection Dragon (Ancient)
+  // bestiary-titan3-epic-colossi
+  bestiarySheetRow('pathfinder-monster-core:GmKNb1UIjAkTMDOt', 'titan3_giylea'), // Giylea
+  bestiarySheetRow('pathfinder-bestiary-2:xfcFXLbadD3KdlHW', 'titan3_lerritan'), // Lerritan
+  bestiarySheetRow('pathfinder-monster-core-2:yRZhGvSBQSShp9HF', 'titan3_sorvuth_ka'), // Sorvuth-Ka
+  bestiarySheetRow('strength-of-thousands-bestiary:Cj0ra2zasTZCBRjJ', 'titan3_dimari_diji'), // Dimari-Diji
 ];
 
 export const ENEMY_SPRITE_ENTRIES: readonly EnemySpriteEntry[] = Object.freeze([
