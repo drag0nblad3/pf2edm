@@ -1,4 +1,3 @@
-import {hasActorHeritage} from './ancestryHeritageRules';
 import type {Combatant,CharacterSheet,ConditionInstance,WeaponAttack,DamageComponent,DegreeOfSuccess} from '../types/pf2e';
 import {creatureSizeRank,isNear} from './rules/combat/gridGeometry';
 import type {NumericModifier} from './rules/resolution/modifiers';
@@ -585,7 +584,7 @@ export function activateFisheye<T extends Owner&Pick<Combatant,'daily'|'conditio
 export function ancestryNaturalLightRadii(actor:Owner&Partial<Pick<Combatant,'conditions'>>):{brightRadiusFt:number;dimRadiusFt:number}|undefined{
  const radiant=actor.conditions?.find(c=>c.name==='Radiant Light');
  if(radiant){const bright=radiant.value===40?40:20;return {brightRadiusFt:bright,dimRadiusFt:bright*2};}
- if(owns(actor,roots.darklandsLight)||actor.side==='pc'&&hasActorHeritage({...actor,side:'pc'},'Sprite','Firefly Sprite'))return {brightRadiusFt:20,dimRadiusFt:40};
+ if(owns(actor,roots.darklandsLight)||actor.side==='pc'&&!!actor.playerAncestry&&!!actor.playerHeritage&&heritageSourceFacts(actor.playerAncestry,actor.playerHeritage)?.id==='heritages:LU4i3qXtyzeTGWZQ')return {brightRadiusFt:20,dimRadiusFt:40};
  return undefined;
 }
 /** Pheromonal Message (feats:baVAW4IDiCyKN8Q1): 60 ft (120 ft in water) brief ally-only olfactory message. */
