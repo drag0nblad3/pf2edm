@@ -283,7 +283,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(r.choices?.upheaval!==undefined)facts['activity.upheaval']=r.choices.upheaval;
       if(r.choices?.stunningBlows===true)facts['activity.stunningBlows']=true;
       if(r.choices?.stumblingFeint===true)facts['activity.stumblingFeint']=true;
-      if((paired==='published-strike-series'||paired==='published-flurry')&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
+      if((paired==='published-strike-series'||paired==='published-flurry'||paired==='double-shot'||paired==='triple-shot')&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }
@@ -323,6 +323,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(strikeIntoManeuver(d.id)){
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['activity.attempt']=r.choices?.attempt!==false;
+      {const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }

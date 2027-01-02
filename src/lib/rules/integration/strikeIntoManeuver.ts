@@ -4,7 +4,7 @@ import type { EffectHandler, EffectInvocation, EffectRegistry } from '../core/ef
 import type { MutationPort } from '../core/transactions';
 import { createActivity } from '../resolution/activities.mjs';
 import { ownsPublishedFeat } from '../imports/ownedRuleAdmission';
-import { cannotAct } from '../combat/conditionState';
+import { cannotAct, hasCondition } from '../combat/conditionState';
 import { activityChildInvocation } from './activityChild';
 import { SLAM_DOWN } from './ordinaryAthleticsActions';
 import { STRIKE, strikePilotIssues, type StrikeGeometry } from './atomicStrike';
@@ -15,8 +15,12 @@ import { createStrikeWindows } from './strikeWindows';
  * against the same creature." Both attacks count toward the multiple attack
  * penalty, which rises only after both of them. */
 export const STRIKE_INTO_MANEUVER_EFFECT = 'activity.strike-into-maneuver';
-const ROWS = [{ id: SLAM_DOWN, name: 'Slam Down', maneuver: 'basic:trip', verb: 'Trip', cost: 2, traits: ['fighter', 'flourish'] }] as const;
-const source = (row: (typeof ROWS)[number]) => ({ id: row.id, kind: 'feat' as const, name: row.name });
+interface Row { id: string; name: string; maneuver: 'basic:trip' | 'basic:disarm'; verb: string; cost: 1 | 2; traits: readonly string[]; /** A hit is enough, even one that deals no damage. */ onHit?: true }
+const ROWS: readonly Row[] = [
+  { id: SLAM_DOWN, name: 'Slam Down', maneuver: 'basic:trip', verb: 'Trip', cost: 2, traits: ['fighter', 'flourish'] },
+  { id: 'feats:nL82Dzh0QwkNkJDA', name: 'Disarming Assault', maneuver: 'basic:disarm', verb: 'Disarm', cost: 1, traits: ['barbarian', 'flourish', 'rage'], onHit: true },
+];
+const source = (row: Row) => ({ id: row.id, kind: 'feat' as const, name: row.name });
 export const strikeIntoManeuver = (id: string) => ROWS.find((row) => row.id === id);
 export const strikeIntoManeuverDefinitions: readonly ActionDefinition[] = ROWS.map((row) => ({
   id: row.id, source: source(row), automation: 'automated', traits: { action: row.traits.map((id) => ({ id })) },
@@ -31,6 +35,7 @@ export function strikeIntoManeuverIssue(state: readonly Combatant[], actorId: st
   if (!row || !a || a.side !== 'pc' || !ownsPublishedFeat(a, row.id)) return (row?.name ?? 'This feat') + ' is not acquired';
   if (!g || g.turnOwnerId !== a.id || cannotAct(a)) return 'Requires your turn';
   if (a.flourishUsed) return 'Flourish already used this turn';
+  if (row.traits.includes('rage') && !hasCondition(a, 'Raging')) return 'You must be raging';
   if (!w || w.isRanged) return row.name + ' is a melee Strike';
   return strikePilotIssues(state, a.id, targetId, w.id, g, 'subordinate', 0, false, STRIKE, true).join('; ') || undefined;
 }
@@ -40,7 +45,7 @@ export function createStrikeIntoManeuverHandler(g: StrikeGeometry | undefined, m
   const windows = g ? createStrikeWindows(g) : undefined;
   const rowOf = (i: EffectInvocation) => strikeIntoManeuver(i.action.definition.id)!;
   const weaponOf = (i: EffectInvocation) => String(i.action.context.facts['activity.weaponId'] ?? '');
-  const program = (row: (typeof ROWS)[number]) => ({ id: row.id, mapTiming: 'sequential' as const, steps: [{ actionId: STRIKE, optional: true }, { actionId: row.maneuver, optional: true }] });
+  const program = (row: Row) => ({ id: row.id, mapTiming: 'sequential' as const, steps: [{ actionId: STRIKE, optional: true }, { actionId: row.maneuver, optional: true }] });
   const vitality = (c?: Combatant) => (c ? c.currentHp + c.tempHp : 0);
   const issue = (state: readonly Combatant[], i: EffectInvocation) => strikeIntoManeuverIssue(state, i.action.context.actorId, i.action.definition.id, i.action.context.targetIds[0], weaponOf(i), g);
   const child = (i: EffectInvocation, id: string) => {
@@ -57,7 +62,9 @@ export function createStrikeIntoManeuverHandler(g: StrikeGeometry | undefined, m
         const target = working.find((c) => c.id === targetId);
         if (!target || target.defeated) return 'skip';
         if (!index) return strikePilotIssues(working, parent.actorId, targetId, saved.weaponId, g, 'subordinate', 0, false, STRIKE, true).length ? 'skip' : 'ready';
-        return !saved.attempt || vitality(target) >= saved.vitality || effects.effectSupport!(working as Combatant[], child(i, JSON.stringify([parent.id, 1]))).length ? 'skip' : 'ready';
+        const blow = working.find((c) => c.id === parent.actorId)?.lastActionStrike;
+        const landed = rowOf(i).onHit ? blow?.hit === true && blow.targetId === targetId : vitality(target) < saved.vitality;
+        return !saved.attempt || !landed || effects.effectSupport!(working as Combatant[], child(i, JSON.stringify([parent.id, 1]))).length ? 'skip' : 'ready';
       },
       begin(working, _saved, index, id, rng) {
         if (index) return effects.resolvePhased!(working as Combatant[], child(i, id), rng);

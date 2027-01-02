@@ -1,6 +1,7 @@
 import {heldBy} from '../integration/conditionDependencies';
 import {GHOST_WRANGLER_SOURCE} from './classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {disarmingStance} from './levelSixClassFeats';
 import {bullyingStaffSizeLimit} from '../integration/staffAcrobat';
 import {deadweightSizeLimit} from '../integration/deadweightMutagenRules';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -33,7 +34,7 @@ const incorporeal=(c:Partial<Combatant>)=>!!c.traits?.some(t=>t.trim().toLowerCa
 export const strengthReaches=(actor:Partial<Combatant>,target:Partial<Combatant>)=>incorporeal(actor)===incorporeal(target)||
  !!actor.sourceScopedEffects?.some(e=>e.sourceId===GHOST_WRANGLER_SOURCE&&e.ownerId===actor.id);
 export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>&Partial<Combatant>,target:Pick<Combatant,'size'>&Partial<Combatant>,action?:string){
- return strengthReaches(actor,target)&&maneuverSizeRank(target,action)-maneuverSizeRank(actor,action)<=Math.max(athleticsTargetSizeLimit(actor),deadweightSizeLimit(actor.conditions??[],action),bullyingStaffSizeLimit(actor,action));
+ return strengthReaches(actor,target)&&maneuverSizeRank(target,action)-maneuverSizeRank(actor,action)<=Math.max(athleticsTargetSizeLimit(actor),deadweightSizeLimit(actor.conditions??[],action),bullyingStaffSizeLimit(actor,action),action==='disarm'&&disarmingStance(actor as Combatant)?2:1);
 }
 export function targetHasDisarmableWeapon(target:Combatant):boolean{
  return target.weapons.some(w=>!w.traits.some(t=>t.trim().toLowerCase()==='unarmed'));

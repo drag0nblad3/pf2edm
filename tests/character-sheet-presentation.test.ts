@@ -91,7 +91,7 @@ assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
  assert.equal(getReviewedClassWeaponTraining('Wizard',1)?.baseline.find(row=>row.category==='martial')?.rank,0);
  assert.equal(getReviewedClassWeaponTraining('Cleric',3,'sword','Warpriest')?.baseline.find(row=>row.category==='martial')?.rank,2);
  assert.equal(getReviewedClassWeaponTraining('Cleric',3),undefined);
- assert.equal(getReviewedClassWeaponTraining('Fighter',6,'sword'),undefined);
+ assert.equal(getReviewedClassWeaponTraining('Fighter',9,'sword'),undefined);
  assert.equal(getReviewedClassWeaponTraining('Unknown',1),undefined);
 }
 

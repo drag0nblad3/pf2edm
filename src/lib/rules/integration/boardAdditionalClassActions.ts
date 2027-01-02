@@ -1,3 +1,4 @@
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {innovationLineSource,innovationLineOptions} from './inventorExplode';
 import {surroundsUser} from './impulseActions';
 import {GORILLA_POUND,WOLF_DRAG,TIGER_SLASH,TIGER_SLASH_PUSH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeIds,monkStrikeRequest,monkStrikeAvailable} from './monkStrikeActions';
@@ -41,7 +42,9 @@ export function handleSharedFeatAction(feat:Pick<ImportedFeat,'name'|'publishedF
     const open=specs.filter(s=>cost(s)<=actor.actionsRemaining&&(s.target==='self'?!issueFor(s):targetsFor(s).length>0));
     if(!open.length){
       const affordable=specs.find(s=>cost(s)<=actor.actionsRemaining);
-      refuse(!affordable?'Not enough actions.':(affordable.target==='self'?issueFor(affordable):selectedTarget?issueFor(affordable,selectedTarget.id):undefined)??'No legal target.');
+      // With a foe selected, say what stops the nearest ally instead of "Choose an ally".
+      const near=affordable?.ally&&selectedTarget?.side!==actor.side?state.filter(c=>c.side===actor.side&&c.id!==actor.id&&!c.defeated).sort((a,b)=>creatureDistanceFt(actor,a)-creatureDistanceFt(actor,b))[0]:selectedTarget;
+      refuse(!affordable?'Not enough actions.':(affordable.target==='self'?issueFor(affordable):near?issueFor(affordable,near.id):undefined)??'No legal target.');
       return true;
     }
     choose(feat.name,open.map(s=>s.name+(cost(s)?' ('+'◆'.repeat(cost(s))+')':' (free)')),v=>{
@@ -70,7 +73,7 @@ export function handleSharedFeatAction(feat:Pick<ImportedFeat,'name'|'publishedF
 /** Feats that make an ordinary Feint or Demoralize another way: ask for the
  * weapon and, where the feat allows it, who gets the opening. */
 function handleSocialStyle(feat:ImportedFeat,actor:Combatant,{boardStrikeGeometry,selectedTarget,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice}:Ports):boolean{
-    const name=feat.name.trim().toLowerCase(),style=SOCIAL_STYLES.find(s=>feat.publishedFeatSourceId?s.id===feat.publishedFeatSourceId:s.name.toLowerCase()===name);
+    const name=feat.name.trim().toLowerCase(),style=SOCIAL_STYLES.find(s=>!s.many&&(feat.publishedFeatSourceId?s.id===feat.publishedFeatSourceId:s.name.toLowerCase()===name));
     if(!style)return false;
     const geometry=boardStrikeGeometry(),refuse=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:feat.name,detail});
     const target=selectedTarget&&state.find(c=>c.id===selectedTarget.id&&c.side==='enemy');

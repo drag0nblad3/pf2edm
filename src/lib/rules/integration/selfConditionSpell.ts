@@ -1,3 +1,4 @@
+import {markTransformed} from './conditionResponses';
 import type {Combatant,ConditionInstance,SpellEntry} from '../../../types/pf2e';
 import type {EffectInvocation,EffectRegistry} from '../core/effectRegistry';
 import type {StateChange,Json,RuleIssue,RuleSource} from '../core/contracts';
@@ -119,7 +120,7 @@ export function registerSelfConditionSpellGrant(registry:EffectRegistry<Combatan
 export function applySelfConditionSpellGrant(state:readonly Combatant[],change:StateChange,v:EffectInvocation,binding:SelfConditionSpellBinding):Combatant[]{
  const expected=changeFor(state,v,binding);
  if(!equalJson(json(change),json(expected)))throw Error('Invalid self condition receipt');
- if(binding.form)return enterBattleForm(state,change.entityId,binding.form.cast,{...binding.condition,applicationId:String(change.data.applicationId)},binding.form.geometry);
+ if(binding.form)return markTransformed(state,enterBattleForm(state,change.entityId,binding.form.cast,{...binding.condition,applicationId:String(change.data.applicationId)},binding.form.geometry),change.entityId);
  // Replace this singleton marker; the spell cannot stack with itself.
  // A shield is one barrier whoever raised it.
  const replaced=(x:ConditionInstance)=>binding.source.id===shieldSource?x.name===binding.condition.name||x.name===LAYERED_SHIELD:x.name===binding.condition.name&&x.sourceId===v.action.context.actorId;

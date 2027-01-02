@@ -1,4 +1,5 @@
 import {ownsEidolonFeature} from './eidolonFeatures';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {actsOnOwnerTurn} from './constructCompanion';
 import {compiledFocusedStrikes,compiledHeldStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
 import {UNSTABLE_EFFECT} from './inventorInnovation';
@@ -43,7 +44,9 @@ export interface StrikeVariant {
  uncountedOnFailure?:true;
  /** A hit moves a target of the attacker's size or smaller (strikePressMovement). */
  moves?:StrikeMove;
- /** How many attacks it counts as for the multiple attack penalty. */
+ /** That move never covers more than 5 feet, even on a critical hit. */
+ movesOneSquare?:true;
+ /** How many attacks it counts as for the multiple attack penalty (strikeAttackCount). */
  attacks?:2;
  /** What the aim ignores. `hiddenDC` replaces the flat check against a hidden target. */
  ignores?:{concealed?:true;hiddenDC?:5;lesserCover?:true};
@@ -81,7 +84,7 @@ export interface StrikeVariant {
  /** A condition of the attacker's own that a hit lowers by 1. */
  lowersOwn?:ConditionInstance['name'];
  /** Conditions placed on the target by a hit that dealt it damage. */
- onDamage?(attacker:Combatant,critical:boolean,weapon?:WeaponAttack):ConditionInstance[];
+ onDamage?(attacker:Combatant,critical:boolean,weapon?:WeaponAttack,target?:Combatant):ConditionInstance[];
  /** A hit offers a free Recall Knowledge about the target, with this bonus. */
  recalls?(attacker:Combatant,targetId:string,critical:boolean):number;
  /** Hit or miss, the target is then temporarily immune to it (combatSourceImmunity). */
@@ -104,6 +107,10 @@ export interface StrikeVariant {
  boardKey?:string;
  /** Extra damage of a hit only. */
  hitDamage?(attacker:Combatant,weapon:WeaponAttack):NonNullable<StrikeDamageContributions['activatedDamage']>;
+ /** Damage of the weapon's type that a failure, though not a critical one, deals instead of none. */
+ failureDamage?(attacker:Combatant,weapon:WeaponAttack):number;
+ /** A hit that deals damage brings a flying target down, this many feet at most. On a critical hit it stays down until the end of the attacker's next turn. */
+ fellsFt?:number;
  /** A failure, though not a critical one, still deals the Strike's damage. */
  damagesOnFailure?:true;
 }
@@ -210,6 +217,9 @@ export const restorativeAllies=(state:readonly Combatant[],attacker:Combatant,ta
 };
 export const strikeVariantIds:readonly string[]=STRIKE_VARIANTS.map(v=>v.id);
 export const strikeVariant=(id:string)=>STRIKE_VARIANTS.find(v=>v.id===id);
+/** Furious Focus: a two-handed melee Vicious Swing counts as one attack. */
+const VICIOUS_SWING='feats:2xk4jdwcCfmasYfT',FURIOUS_FOCUS='feats:y61mDkTqk2k77b4x';
+export const strikeAttackCount=(v:StrikeVariant|undefined,a:Combatant,w:WeaponAttack)=>v?.id===VICIOUS_SWING&&!w.isRanged&&!unarmed(w)&&a.heldWeaponHands?.[w.id]===2&&ownsPublishedFeat(a,FURIOUS_FOCUS)?1:v?.attacks??1;
 /** The flat check a Strike needs once the variant's aim is taken into account. */
 export function variantFlatCheckDC(id:string,state:string,dc:number):number{
  const ignores=strikeVariant(id)?.ignores;

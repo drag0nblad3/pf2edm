@@ -24,6 +24,7 @@ const bindings=[
  {id:'activity:twin-takedown',names:['Twin Takedown']},
  {id:'activity:rebounding-toss',names:['Rebounding Toss']},
  {id:'activity:double-shot',names:['Double Shot']},
+ {id:'activity:triple-shot',names:['Triple Shot']},
  {id:'activity:swipe',names:['Swipe']},
  {id:'activity:spell-swipe',names:['Spell Swipe']},
  {id:'activity:expanded-spellstrike',names:['Expansive Spellstrike']},
@@ -41,7 +42,7 @@ const bindings=[
  {id:'reaction:divine-grace',names:['Divine Grace']},
  {id:'reaction:flashy-dodge',names:['Flashy Dodge']},
  {id:'reaction:deflect-projectile',names:['Deflect Projectile']},
- {id:'reaction:guardians-deflection',names:["Guardian's Deflection (Swashbuckler)"]},
+ {id:'reaction:guardians-deflection',names:["Guardian's Deflection (Swashbuckler)","Guardian's Deflection (Fighter)"]},
  {id:'reaction:charmed-life',names:['Charmed Life']},
 ] as const;
 export type GrantedActionId=typeof bindings[number]['id'];

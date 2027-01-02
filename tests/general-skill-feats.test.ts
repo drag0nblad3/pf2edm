@@ -387,6 +387,9 @@ const run=(state:Combatant[],actionId:string,targets:string[],patch:{mode?:strin
  const investigator={...base,level:6,className:'Investigator',currentHp:20,feats:[predictive]} as CharacterSheet;
  assert.ok(plannerGear(investigator).some(o=>o.id===potion.id),'Predictive Purchase grants consumables a level early');
  assert.ok(producePlannedGear(investigator,undefined,100,potion.id,'s1',1000).ok);
+ const rogueFeat={...classifyImportedFeat('Predictive Purchase (Rogue)','Class',8),slot:'Class Feat 8'},rogue={...base,level:8,className:'Rogue',currentHp:20,feats:[rogueFeat]} as CharacterSheet;
+ assert.ok(plannerGear(rogue).some(o=>o.id===potion.id));
+ assert.ok(!plannerGear({...rogue,feats:[]}).some(o=>o.id===potion.id));
  assert.equal(plannerGear({...investigator,level:5}).some(o=>o.id===potion.id),false);
  assert.equal(plannerGear({...investigator,feats:[{...predictive,sourceLink:undefined,publishedFeatSourceId:'feats:wrong'}]}).some(o=>o.id===potion.id),false);
  assert.ok(potion);

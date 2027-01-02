@@ -6,7 +6,7 @@ import { BuilderCompanionArtPicker } from './BuilderCompanionArtPicker';
 import { builderCompanionArtKeys } from '../lib/builderCompanionArt';
 import { CompanionKind, PfsFaction } from '../types/pf2e';
 import { rangerAnimalCompanionGranted, commanderAnimalCompanionGranted, classAnimalCompanionGranted, championFaithfulSteedGranted } from '../lib/pf2eBuilderData';
-import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
+import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS, ownsIncredibleCompanion } from '../lib/pf2eCompanions';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderDetailsStep({context}: {context:CharacterBuilderViewContext}) {
@@ -94,6 +94,18 @@ export function CharacterBuilderDetailsStep({context}: {context:CharacterBuilder
                           />
                           <span>Mature Companion (from a Mature … Companion feat: 1 free Stride/Strike if not Commanded)</span>
                         </label>
+                        {ownsIncredibleCompanion(livePreview.feats, draft.level) && (
+                          <select
+                            aria-label="Incredible Companion"
+                            value={draft.companionAdvancement ?? ''}
+                            onChange={(e) => setDraft({ ...draft, companionAdvancement: e.target.value === 'Nimble' || e.target.value === 'Savage' ? e.target.value : undefined })}
+                            className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                          >
+                            <option value="">Incredible Companion: choose</option>
+                            <option value="Nimble">Nimble</option>
+                            <option value="Savage">Savage</option>
+                          </select>
+                        )}
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"

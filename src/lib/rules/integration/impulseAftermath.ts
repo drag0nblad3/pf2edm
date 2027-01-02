@@ -2,10 +2,10 @@ import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/p
 import type {NumericModifier} from '../resolution/modifiers';
 import type {StrikeGeometry} from './atomicStrike';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
-import {hasCondition,removeCondition} from '../combat/conditionState';
+import {hasCondition} from '../combat/conditionState';
 import {isAirborne} from '../combat/groundContact';
-import {footprintFits,getTileElevationFt,nearestLegalAnchor,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
-import {applyForcedMovementPlacement,forcedDescentPoint} from '../combat/legacyBoardMovement';
+import {occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
+import {pressDown} from './forcedDescent';
 import {WINTER_SLEET,stanceTerrain} from './auraStanceTerrain';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {metalClad} from './kineticistAuraJunctions';
@@ -46,22 +46,6 @@ function onIce(state:readonly Combatant[],ownerId:string,targetId:string,g:Strik
 /** `before` is where everyone stood when the impulse came. */
 export const chillOnIce=(before:readonly Combatant[],state:readonly Combatant[],ownerId:string,targetId:string,g:StrikeGeometry):Combatant[]=>onIce(before,ownerId,targetId,g)?
  settleCombatConditionGrants(state,targetId,[{name:'Slowed',value:1,sourceId:ownerId,durationRounds:1,expiresOnId:targetId,expiresAt:'end'}],undefined,false,g.nowSeconds):[...state];
-/** Pressed down by falling stone. Whoever reaches the ground cannot leave it for a round. */
-function pressDown(state:readonly Combatant[],ownerId:string,targetId:string,feet:number,g:StrikeGeometry):Combatant[]{
- const target=state.find(c=>c.id===targetId);
- if(!target||target.defeated)return [...state];
- const ground=getTileElevationFt(target.x,target.y,g.tileMap),high=target.zFt>ground;
- if(!high&&!isAirborne(target))return [...state];
- const point=high?forcedDescentPoint(state,target,feet,g.encounter,g.tileMap):undefined;
- if(high&&!point)return [...state];
- const next=point?applyForcedMovementPlacement(state,targetId,point):[...state];
- if(next.find(c=>c.id===targetId)!.zFt>ground)return next;
- const landed=settleCombatConditionGrants(patch(next,targetId,c=>({...c,conditions:removeCondition(c.conditions,'Flying')})),targetId,
-  [{name:'Grounded',sourceId:ownerId,durationRounds:1,expiresOnId:ownerId,expiresAt:'start'}],undefined,false,g.nowSeconds);
- // Over a raised wall or a mound there is no room to stand, so it comes down beside it.
- const down=landed.find(c=>c.id===targetId)!,beside=footprintFits(down,g.encounter,g.tileMap)?undefined:nearestLegalAnchor(down,g.encounter,g.tileMap,landed);
- return beside?applyForcedMovementPlacement(landed,targetId,{...beside,zFt:getTileElevationFt(beside.x,beside.y,g.tileMap)}):landed;
-}
 /** After a creature's save has settled. `before` is where everyone stood when the impulse came. */
 export function settleImpulseAftermath(before:readonly Combatant[],state:Combatant[],d:SaveAbility,ownerId:string,targetId:string,degree:DegreeOfSuccess,g:StrikeGeometry):Combatant[]{
  const kind=kindOf(d),target=state.find(c=>c.id===targetId);
@@ -71,7 +55,7 @@ export function settleImpulseAftermath(before:readonly Combatant[],state:Combata
   const now=g.nowSeconds;
   next=patch(next,targetId,c=>({...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],GLARE,c.id,c.id,now===undefined?{kind:'encounter',encounterId:g.encounter.id}:{kind:'elapsed',expiresAtSeconds:now+600},glareClock(g))}));
  }
- if(kind==='weight-of-stone'&&failed(degree))next=pressDown(next,ownerId,targetId,degree==='failure'?40:80,g);
+ if(kind==='weight-of-stone'&&failed(degree))next=pressDown(next,targetId,degree==='failure'?40:80,g,{name:'Grounded',sourceId:ownerId,durationRounds:1,expiresOnId:ownerId,expiresAt:'start'});
  if(kind==='roiling-mudslide'&&failed(degree))next=settleCombatConditionGrants(next,targetId,[{name:'Coated in Mud',sourceId:ownerId,spellDC:d.dc,durationRounds:1,expiresOnId:targetId,expiresAt:'end'}],undefined,false,g.nowSeconds);
  if(d.traits.includes('water')&&degree==='criticalFailure')next=chillOnIce(before,next,ownerId,targetId,g);
  return next;

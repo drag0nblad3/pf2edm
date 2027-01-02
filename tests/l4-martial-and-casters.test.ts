@@ -1,3 +1,4 @@
+import './five-classes-l8.cases';
 import './psychic-cantrips.cases';
 import './psychic-amps.cases';
 import './psychic-gifts.cases';
