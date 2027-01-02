@@ -21448,6 +21448,195 @@
       "status": "DNI",
       "reason": "off-map-sensing",
       "note": "Grants only Beastmaster Trance, which perceives through a companion up to a mile away."
+    },
+    {
+      "id": "feats:8aRa9VHoDKl9B1Z1",
+      "name": "Brightness Seeker",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Grants Augury, which is DNI, and a reaction that depends on its answer. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:mU8vTzrWX9fIlG0d",
+      "name": "Grandmother's Wisdom",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Grants only Augury, which is DNI. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:LRBzEzpS19z3Eghd",
+      "name": "Sense Thoughts",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Grants only Mind Reading, which is DNI. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:KTLdk65OOAVixqtY",
+      "name": "Stonewalker",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Grants One with Stone, which is DNI; the rest finds unusual stonework at legendary Perception. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:6fzu6RGxBfrLfFfh",
+      "name": "One With the Earth",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Grants only One with Plants or One with Stone, both DNI. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:Nb8iLgQeuHU73hQM",
+      "name": "Mirror Refuge",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Hides inside a mirror for ten minutes, like One with Stone, which is DNI. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:QpvmQTvYaiT6iDJR",
+      "name": "Guarded Thoughts",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Only answers attempts to read the mind. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:NhBKdOa02dCMxUnG",
+      "name": "Witness of Earth",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Teaches only the Atone ritual. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:j3dTFgfzmW8AmRxB",
+      "name": "Devil in Plain Sight",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Only hides fiendish features as a disguise. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:qZUdGd2khS9cq4hJ",
+      "name": "Shifting Faces",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Only a disguise. Nothing in play reads whom a hero is disguised as. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:ncVdpZFkqrMJIF75",
+      "name": "Many Guises (Kitsune)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "More uses of Shifting Faces, which is DNI. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:l2JaSC3NA9S6Qq46",
+      "name": "Myriad Forms",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Only adds another appearance to Change Shape. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:9G6wmGCdyXOgExQs",
+      "name": "Many Faces",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Only a disguise. Nothing in play reads whom a hero is disguised as. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:KiakLUgowQFyz5Ka",
+      "name": "Among Humanity",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Only a disguise. Nothing in play reads whom a hero is disguised as. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:0QmONgl21le7URxP",
+      "name": "Forever Among Humanity",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "More uses of Among Humanity, which is DNI. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:f7NdhiiLKBgwy7tj",
+      "name": "Accomplished Shapechanger",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Adds appearances to Change Shape, and a Demoralize against someone who does not know who the nymph is. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:bJTcHDqHOI6xD4AT",
+      "name": "Unyielding Disguise",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Only makes disguise spells last for hours. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:qkXRucQCLLS3VoMa",
+      "name": "Friendform",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Only takes the appearance of a willing friend to pass as them. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:SuEmijj909yxmYOO",
+      "name": "Rat Form",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "A harmless Tiny rat shape for going unnoticed. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:7eyy63BkMv3enk5r",
+      "name": "Internal Respirator",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Only holds the breath for an extra hour. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:tyae2vpOiAMxXvQH",
+      "name": "Inner Breath",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Only holds the breath for an extra hour. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:iCsHR5tdSXDHGjCv",
+      "name": "Plague Sniffer",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Only tells by scent whether a creature is diseased. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:LNyTKhIZlM17026W",
+      "name": "Gnaw",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Only doubles jaws damage against unattended objects. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:fEzxwMCNyvooYqdn",
+      "name": "Miraculous Repair",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Only makes a broken mundane mechanism work for ten minutes. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:TwAps3ewk7KFHKDv",
+      "name": "Sculpt Shadows",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Makes a simple weapon, tool or item of the player's choosing for up to a minute. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:AGznaQpn2cE6jz9H",
+      "name": "Dangle",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Only hangs by the tail from an anchor point the GM accepts. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:ieFjiZSlT9J4boqP",
+      "name": "Dangle (Vanara)",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Only hangs by the tail from an anchor point the GM accepts. User decision, 2027-01-02."
     }
   ],
   "clauseExclusions": [
@@ -21545,6 +21734,27 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "User-directed clause exclusion (2026-12-20): preserve the mechanical Arcana bonus; respect the existing Prestidigitation DNI."
+    },
+    {
+      "id": "feats:UJdKgw8rbpkyoaeR",
+      "clause": "Appearance as a religious official, and its loss on a critically failed Deception check",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Keep the Divine Lance and Haunting Hymn cantrips and Deception to Recall Knowledge about Religion. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:flJuFjYJ7NY9yeWD",
+      "clause": "Appearance as another ancestry and the disguise it counts as",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Keep losing the ancestry swim Speed for a 25-foot land Speed. User decision, 2027-01-02."
+    },
+    {
+      "id": "feats:u94fcPT5Oukqzql5",
+      "clause": "Cleanse Cuisine on liquids",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Keep the +2 status bonus to saves against poisons already in a creature. User decision, 2027-01-02."
     }
   ],
   "rareAllowed": [
