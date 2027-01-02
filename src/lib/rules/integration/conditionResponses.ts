@@ -6,6 +6,7 @@ import type {Combatant,ConditionName,SpellcasterProfile,SpellEntry,WeaponAttack}
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {exclusiveScopedEffect,hasScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
+import {undoDrain} from './combatHealing';
 import {cannotAct,getConditionValue,hasCondition,reduceLiveCondition,unseenStateFor} from '../combat/conditionState';
 import {isNear} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -20,7 +21,7 @@ import {ownsFeed} from './wispAbilities';
 import {exploitsFrightened} from '../imports/enemyEphemeralOffGuard';
 import {REASSURING_PRESENCE} from './socialSkillSourceIds';
 import {nearMagic,ownsLivingNexus} from './livingNexus';
-import {CLAW_SNAG,DISARMING_BLOCK,DISARMING_INTERCEPT,ESCAPE_ANSWER,FIGHT_OR_FLIGHT,GRABBED_ANSWER,TALON_SWEEP} from './ancestryActionIds';
+import {CLAW_SNAG,DISARMING_BLOCK,DISARMING_INTERCEPT,ESCAPE_ANSWER,FIGHT_OR_FLIGHT,GRABBED_ANSWER,TALON_SWEEP,TIKLING_TWIRL} from './ancestryActionIds';
 import {ABSORB_MAGIC,COMFORTING_PRESENCE,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
@@ -58,9 +59,13 @@ interface ConditionResponse {
  /** The feat that gives it, when the action has an id of its own. */
  feat?:string;
  on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'fells'|'ally-fells'|'hurts-mind'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'critted'|'escapes'|'foe-escapes'|'missed'|'blocks'|'intercepts';
+ /** Only a melee Strike sets it off. */
+ melee?:true;
  conditions?:readonly ConditionName[];
  /** A reaction to becoming afflicted, rather than increasing an existing value. */
  newOnly?:true;
+ /** A flat check against gaining it: the mark remembers the value from before. */
+ resists?:true;
  free?:true;per?:'minute'|'ten-minutes'|'hour'|'day';
  owns(actor:Combatant):boolean;
  requires?(actor:Combatant,mark?:Mark):boolean;
@@ -116,7 +121,29 @@ export const spitTargets=(actor:Combatant,state:readonly Combatant[])=>state.fil
  !hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId:c.id,sourceId:SPIT_TAKE,option:'immune'}));
 /** Adjacent living allies are evaluated at the response, not the trigger snapshot. */
 export const adjacentConditionAllies=(actor:Combatant,state:readonly Combatant[],conditions:readonly ConditionName[])=>state.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&!c.mergedFamiliar&&isNear(actor,c,5)&&conditions.some(n=>getConditionValue(c,n)>0));
+/** Ancestries that may shrug a condition off as they gain it: DC 17 flat check. */
+export const EVADE_DOOM='feats:l4ux6Mn2fklB2cXM',FORTIFIED_MIND='feats:0R15gtdXoXbrD8As',VIGOROUS_HEALTH='feats:D2tyUKQiDSq3JO1Z';
+const resisted=(mark:Pick<Mark,'option'>)=>mark.option.split(',').map(v=>{const [name,before]=v.split(':');return {name:name as ConditionName,before:Number(before)};});
+const resists=(id:string,name:string,conditions:readonly ConditionName[],trait:string):ConditionResponse=>({id,name,on:'gains',conditions,traits:[trait],free:true,resists:true,owns:ancestryFeat(id),
+ requires:(a,m)=>!m||resisted(m).some(v=>getConditionValue(a,v.name)>v.before),
+ text:(a,m)=>a.name+' is gaining '+resisted(m).map(v=>v.name.toLowerCase()+(v.name==='Fascinated'?'':' '+getConditionValue(a,v.name))).join(' and ')+'. Attempt a DC 17 flat check to avoid it?'});
+/** The flat check succeeded: back to what it was, with the Hit Points the drain took. */
+export function shrugOff(actor:Combatant,mark:Pick<Mark,'option'>):Combatant{
+ return resisted(mark).reduce((next,{name,before})=>{
+  const gained=getConditionValue(next,name)-before;
+  if(gained<=0)return next;
+  // Another source may hold the earlier value on its own; otherwise the one that grew goes back to it.
+  const value=(c:Combatant['conditions'][number])=>c.value??1,own=next.conditions.filter(c=>c.name===name);
+  const grown=before>0&&!own.some(c=>value(c)===before)?own.find(c=>value(c)>before):undefined;
+  const conditions=next.conditions.flatMap(c=>c.name!==name||value(c)<=before?[c]:c===grown?[{...c,value:before}]:[]);
+  const back={...next,conditions};
+  return name==='Drained'?undoDrain(next,back,before,gained):back;
+ },actor);
+}
 const RESPONSES:readonly ConditionResponse[]=[
+ resists(EVADE_DOOM,'Evade Doom',['Doomed'],'catfolk'),
+ resists(FORTIFIED_MIND,'Fortified Mind',['Fascinated','Stupefied'],'kashrishi'),
+ resists(VIGOROUS_HEALTH,'Vigorous Health',['Drained'],'hobgoblin'),
  {id:COMFORTING_PRESENCE,name:'Comforting Presence',on:'ally-gains',conditions:['Frightened','Stupefied'],newOnly:true,within:5,
   traits:['concentrate','emotion','general','mental','skill'],owns:a=>ownsLowLevelSource(a,COMFORTING_PRESENCE,10,'Skill')&&(effectiveCombatSkillRank(a,'occultism')??0)>=6,
   offer:(a,s)=>adjacentConditionAllies(a,s,['Frightened','Stupefied']).length>0,
@@ -199,6 +226,8 @@ const RESPONSES:readonly ConditionResponse[]=[
  {id:HASTY_CELEBRATION,name:'Hasty Celebration',on:'crits',traits:['emotion','tanuki','visual'],per:'hour',owns:ancestryFeat(HASTY_CELEBRATION),
   offer:(a,s)=>celebrants(a,s).length>0,
   text:(_a,m,s)=>'You critically hit '+named(s,m.targetId)+'. Give allies within 60 feet +2 to attack and damage rolls until the end of your next turn, and be off-guard as long?'},
+ {id:TIKLING_TWIRL,name:'Tikling Bird Twirl',on:'crits',melee:true,traits:['sarangay'],squares:true,owns:ancestryFeat(TIKLING_TWIRL),
+  text:(a,m,s)=>a.name+' critically hit '+named(s,m.targetId)+'. Use the reaction to Step or Stride?'},
  {id:COMICAL_RECOVERY,name:'Comical Recovery',on:'toppled',traits:['general','manipulate','skill'],owns:a=>ownsLowLevelSource(a,COMICAL_RECOVERY,1,'Skill'),
   requires:a=>hasCondition(a,'Prone'),
   text:(a,m)=>a.name+' is about to fall prone. Attempt a Performance check against DC '+m.option+' to stay standing?'},
@@ -251,7 +280,7 @@ export function markConditionResponses(actor:Combatant,conditions:Combatant['con
   const gained=r.conditions!.filter(n=>getConditionValue({...next,conditions},n)>getConditionValue({...next,conditions:before},n));
   if(!gained.length||!r.owns(next))return next;
   const fresh=r.leaves?{...next,sourceScopedEffects:removeScopedSource(next.sourceScopedEffects??[],next.id,r.leaves)}:next;
-  return !able({...fresh,conditions},r)?fresh:marked(fresh,r,{targetId:next.id,option:gained.join(',')});
+  return !able({...fresh,conditions},r)?fresh:marked(fresh,r,{targetId:next.id,option:gained.map(n=>r.resists?n+':'+getConditionValue({...next,conditions:before},n):n).join(',')});
  },actor);
 }
 /** Marks owners who just gave another creature a new or worse condition, or saw an ally get one. */
@@ -283,8 +312,8 @@ export function markRecall(actor:Combatant,targetId:string,modifier:number):Comb
  return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='recalls'&&r.owns(next)&&able(next,r)?marked(next,r,{targetId,option:String(modifier)}):next,actor);
 }
 /** Marks an owner who just demoralized this creature, or critically hit it. */
-export const markDeed=(state:readonly Combatant[],on:'demoralizes'|'crits',actorId:string,targetId:string):Combatant[]=>state.map(a=>a.id!==actorId||!mayAnswer(a)?a:
- RESPONSES.reduce((next,r)=>r.on===on&&r.owns(next)&&able(next,r)?marked(next,r,{targetId,option:on}):next,a));
+export const markDeed=(state:readonly Combatant[],on:'demoralizes'|'crits',actorId:string,targetId:string,ranged=false):Combatant[]=>state.map(a=>a.id!==actorId||!mayAnswer(a)?a:
+ RESPONSES.reduce((next,r)=>r.on===on&&!(r.melee&&ranged)&&r.owns(next)&&able(next,r)?marked(next,r,{targetId,option:on}):next,a));
 const markOne=(actor:Combatant,on:ConditionResponse['on'],mark:Mark):Combatant=>!mayAnswer(actor)?actor:
  RESPONSES.reduce((next,r)=>r.on===on&&r.owns(next)&&able(next,r,mark)?marked(next,r,mark):next,actor);
 /** Marks a hero whom a skill check just knocked prone: `dc` is the check's own DC, or the skill DC of the enemy who made it. */

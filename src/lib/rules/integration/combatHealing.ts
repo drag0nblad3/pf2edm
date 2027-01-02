@@ -5,7 +5,7 @@ import {ensureAquaticUnconscious} from './aquaticBreath';
 import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {isPrototypeConstruct} from './constructCompanion';
 import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
-import {healHp} from '../effects/vitality';
+import {effectiveMaxHp,healHp} from '../effects/vitality';
 import {reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
 import {healingVitalityConditions,combatVitality,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
 import type {Combatant} from '../../../types/pf2e';
@@ -20,6 +20,9 @@ const recoveryHealingRules=[{source:'feats:gfMP2aMs3YGONVeB',level:7,bonus:'leve
 const recoveryHealing=(target:Combatant)=>hasCondition(target,'Dying')?recoveryHealingRules.filter(r=>
  ownsLowLevelSource(target,r.source,r.level,'General')&&!target.daily?.classFeatureDailyUses?.includes(r.source)):[];
 
+/** Drained that never took hold: back to its earlier value, with the Hit Points it took. */
+export const undoDrain=(drained:Combatant,back:Combatant,before:number,gained:number):Combatant=>drained.currentHp<=0?back:
+ {...back,currentHp:Math.min(effectiveMaxHp(back.maxHp,before,back.level??1),drained.currentHp+gained*(drained.level??1))};
 export interface CombatHealingOptions {magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean;healingPolarity?:'vitality'|'void';nowSeconds?:number;/** A divine spell gives it. */divine?:boolean}
 export interface CombatHealingTransition {
  state:Combatant[];

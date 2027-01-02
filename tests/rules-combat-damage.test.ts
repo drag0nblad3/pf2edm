@@ -364,7 +364,7 @@ import {strikeDamageInput} from '../src/lib/rules/integration/strikeDamageInput'
 // L8-L10 party passives: Surging Focus (Cleric), Lucky Keepsake (Leshy), Vivacious Conduit (Gnome), Aura Shaping (Kineticist).
 import { resolveEffectSave } from '../src/lib/rules/combat/statistics';
 import { kineticAuraRadiusFt, kineticAuraContains } from '../src/lib/rules/integration/kineticistAuraJunctions';
-import { vivaciousConduitRestHealing } from '../src/lib/campaigns/sessionRecovery';
+import { restHealing } from '../src/lib/campaigns/restHealing';
 {
   // Surging Focus (L8 Cleric, 1/day): ally drops to 0 HP -> Cleric regains 1 Focus Point once per day.
   const cleric: Combatant = {
@@ -393,8 +393,8 @@ import { vivaciousConduitRestHealing } from '../src/lib/campaigns/sessionRecover
   assert.equal(leshyNonMagicWill, resolveEffectSave(leshyBase, 'will', ['poison']).total, 'Lucky Keepsake does not apply to non-magical saves');
 
   // Vivacious Conduit (L9 Gnome): Con mod * floor(level / 2) HP on 10-minute rest.
-  assert.equal(vivaciousConduitRestHealing({ level: 9, attributes: { str: 0, dex: 2, con: 3, int: 1, wis: 1, cha: 4 }, feats: [{ id: 'feats:7vUOlVqjheZV0Nmc', publishedFeatSourceId: 'feats:7vUOlVqjheZV0Nmc', name: 'Vivacious Conduit', category: 'Ancestry', level: 9, summary: '', ruleStatus: 'automated' }] }), 12);
-  assert.equal(vivaciousConduitRestHealing({ level: 9, attributes: { str: 0, dex: 2, con: 3, int: 1, wis: 1, cha: 4 }, feats: [] }), 0);
+  assert.equal(restHealing({ ancestry: 'Gnome', heritage: '', level: 9, attributes: { str: 0, dex: 2, con: 3, int: 1, wis: 1, cha: 4 }, feats: [{ id: 'feats:7vUOlVqjheZV0Nmc', publishedFeatSourceId: 'feats:7vUOlVqjheZV0Nmc', name: 'Vivacious Conduit', category: 'Ancestry', level: 9, summary: '', ruleStatus: 'automated' }] }).amount, 12);
+  assert.equal(restHealing({ ancestry: 'Gnome', heritage: '', level: 9, attributes: { str: 0, dex: 2, con: 3, int: 1, wis: 1, cha: 4 }, feats: [] }).amount, 0);
 
   // Aura Shaping (L10 Kineticist): kinetic aura expands to 20 ft (L10), 25 ft (L15), 30 ft (L20).
   const kinBase: Combatant = { ...base, id: 'kin', className: 'Kineticist', playerSubclass: 'Single Gate (Wood)', level: 10, kineticAuraActive: true, x: 0, y: 0, feats: [] };

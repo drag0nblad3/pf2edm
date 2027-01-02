@@ -11,6 +11,7 @@ export const GRABBED_ANSWER='feats:PncXj46fgSwTWRl6';
 /** Class and archetype feats that answer something that just happened (answeringActions.ts). */
 export const CLAW_SNAG='feats:H318YDsDaFomRrjn';
 export const TALON_SWEEP='feats:gVx6ZbeNBhxdGECB';
+export const TIKLING_TWIRL='feats:ILJBC1tFusaHVYQI';
 export const FIGHT_OR_FLIGHT='feats:SVcaYXIj8rmvg096';
 export const DISARMING_BLOCK='feats:dSSwRyuhKTq1VubX';
 export const DISARMING_INTERCEPT='feats:HoDs90589eYQwcre';

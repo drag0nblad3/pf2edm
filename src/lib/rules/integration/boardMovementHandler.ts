@@ -141,7 +141,7 @@ return createMovementWindowHandler<Combatant[]>({
     const special=finishSpecialMovement(state,invocation,path,geometry,random),mover=actorFor(state,invocation.action.context.actorId);
     const mud=mudAtMoveEnd(state,invocation,!!mover&&(mover.x!==path.points[0].x||mover.y!==path.points[0].y),random,geometry,movementMode(invocation.action.definition.id));
     const settled=mud?{...special,changes:[...special.changes,...mud.changes],events:[...special.events,...mud.events]}:special;
-    const river=geometry&&riverBedChange(invocation.occurrenceId,actorFor(state,invocation.action.context.actorId),path.points,geometry.encounter);
+    const river=geometry&&riverBedChange(invocation.occurrenceId,actorFor(state,invocation.action.context.actorId),path.points,geometry.encounter,['stride','step'].includes(movementMode(invocation.action.definition.id)));
     const outcome=river?{...settled,changes:[...settled.changes,river]}:settled;
     const actor=actorFor(state,invocation.action.context.actorId);
     // Surface sprinting does not establish immersion mid-route. At the

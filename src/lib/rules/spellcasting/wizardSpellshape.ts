@@ -19,13 +19,20 @@ export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[
   (f.category==='Class'||f.category==='Feature'||f.category==='Archetype')&&
   (f.publishedFeatSourceId===source.sourceId||!f.publishedFeatSourceId&&!f.sourceLink&&f.sourceBook===source.src))===true;
 }
+/** A spell cast by touch, by someone whose touch reaches farther (Long Tongue). */
+export function longerTouch(spell:SpellEntry,cost:number,bonus:number):SpellEntry{
+ if(!bonus)return spell;
+ const source=reviewedSpell(spell),range=source?.rng?.trim().toLowerCase();
+ return range==='touch'||range==='varies'&&cost===1&&['heal','harm','heal animal'].includes(normalizeRulesName(spell.name))?{...spell,rangeFt:5+bonus}:spell;
+}
 /** Same range calculation for targeting preview and actual cast. A cone/line
  * length is not a range, nor is a self-centered emanation. Touch becomes
  * 30 feet; a ranged spell gains 30 feet. Reviewed Heal/Harm modes differ. */
-export function spellshapeRange(spell:SpellEntry,cost:number,reach=false):number{
+export function spellshapeRange(spell:SpellEntry,cost:number,reach=false,touchBonus=0):number{
+ if(touchBonus&&!reach)spell=longerTouch(spell,cost,touchBonus);
  const lower=normalizeRulesName(spell.name);
  const variable=['heal','harm','heal animal'].includes(lower);
- const base=variable?cost===1?5:30:spell.rangeFt>0?spell.rangeFt:30;
+ const base=variable?cost===1?5+touchBonus:30:spell.rangeFt>0?spell.rangeFt:30;
  if(!reach||['self','emanation','aoeCone','aoeLine'].includes(spell.targetType)||spell.isInnate&&spell.tradition==='ritual')return base;
  const source=reviewedSpell(spell);
  if(!source)return base;

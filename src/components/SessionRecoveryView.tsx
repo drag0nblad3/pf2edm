@@ -13,6 +13,7 @@ import {partyRecoveryToolkit,recoveryCandidates,repairPractitionerEligible,recov
 import {FamiliarFocusControl} from './FamiliarFocusControl';
 import {toolkitCheckModifier} from '../lib/equipmentToolkits';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
+import {REST_SURROUNDINGS,restSurroundingsFor,sunlightHealing,sunlightPatients,type RestSurroundings} from '../lib/campaigns/restHealing';
 import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import { ArrowRight, Clock, Moon, Package } from 'lucide-react';
 import { FATIGUE_WARNING_MINUTES, isFatiguedFromAwakeTime, hillockHealingBonus, treatWoundsCooldown, wardMedicCapacity, treatWoundsImmunityMinutes,unusualTreatmentAvailable } from '../lib/restTracking';
@@ -40,7 +41,7 @@ function RecoveryFrame({ onClose, children }: { onClose?: () => void; children: 
 }
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { handleLeshyFruit, party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleRestorative, restorative, restorativeIssue, handleSlotReplacement, handleStandbyReselection, handleAnimistRefocus,handleCommanderDrill } = context;
+  const { restSurroundings, toggleRestSurroundings, handleSunlightHealing, sunlightSpent, handleLeshyFruit, party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleRestorative, restorative, restorativeIssue, handleSlotReplacement, handleStandbyReselection, handleAnimistRefocus,handleCommanderDrill } = context;
   const eligible=liveParty.filter(canParticipate);
   const [armoredSleepIds,setArmoredSleepIds]=useState<string[]>([]);
   const sleepOptions=eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[{id:pc.id,pcName:pc.name,...option}]:[];});
@@ -89,6 +90,17 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                 className="px-3 py-2 min-h-[38px] rounded-md bg-[#62C38E]/20 border border-[#62C38E]/40 text-xs font-semibold text-[#62C38E] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
                 {p.name}: Sacred Ground (+{p.level} HP, 11 min)
               </button>)}
+              {eligible.flatMap(pc=>sunlightPatients(pc,party).map(patient=>{
+                const healing=sunlightHealing(pc)!,immune=sunlightSpent(patient);
+                return <button key={pc.id+patient.id} type="button" disabled={!shortRestCheck.allowed||immune||(partyHp[patient.id]??patient.currentHp)>=patient.maxHp} onClick={()=>handleSunlightHealing(pc.id,patient.id)}
+                  title={immune?patient.name+' has had Sunlight Healing in the last day':'Ten minutes of meditation in direct sunlight. Choose only if the party is in the sun.'}
+                  className="px-3 py-2 min-h-[38px] rounded-md bg-[#62C38E]/20 border border-[#62C38E]/40 text-xs font-semibold text-[#62C38E] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
+                  {pc.name}: Sunlight Healing{patient.id===pc.id?'':' on '+patient.name} ({healing.formula} HP)
+                </button>;}))}
+              {(Object.keys(REST_SURROUNDINGS) as RestSurroundings[]).filter(where=>eligible.some(pc=>restSurroundingsFor(pc).includes(where))).map(where=><label key={where} className="flex min-h-[38px] items-center gap-2 text-xs text-[#B4BAC6]">
+                <input type="checkbox" checked={restSurroundings.includes(where)} onChange={()=>toggleRestSurroundings(where)}/>
+                Resting {REST_SURROUNDINGS[where]} ({eligible.filter(pc=>restSurroundingsFor(pc).includes(where)).map(pc=>pc.name).join(', ')} heal{eligible.filter(pc=>restSurroundingsFor(pc).includes(where)).length===1?'s':''})
+              </label>)}
               {confirmDailyRest && dailyRestCheck.allowed ? (
                 <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-[#7C8CF0]/40 bg-[#7C8CF0]/10 px-2 py-1">
                   {sleepOptions.length>0&&<div className="basis-full space-y-1">

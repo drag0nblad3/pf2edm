@@ -7,7 +7,7 @@ import {acquiredClassChoiceRanks} from './sourceClassProgression';
 import { getClassWeaponRank, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import type { ImportedFeat, SkillKey, ProficiencyRank, WeaponAttack, WeaponGroup, Combatant, GridTile, DegreeOfSuccess, DamageComponent } from '../types/pf2e';
 import type { NumericModifier } from './rules/resolution/modifiers';
-import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { normalizeRulesName, listCompendiumFeats, listCompendiumSpells, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {publishedSubfeatureRank} from './rules/imports/ownedRankUpgrades';
@@ -229,8 +229,31 @@ export function ignoresAncestryTerrain(actor:AncestryActor&Partial<Pick<Combatan
   (forest&&cause==='foliage'&&owns('vanara','Jungle Runner','feats:NHlCta7B1Lmt3S7w',5))||
   ((cause==='foliage'||cause==='bog')&&owns('yaksha','Bamboo and Silt Repose','feats:6Qd7AA3Hp0KlALnF'))||
   (cause==='snow'&&owns('changeling','Snow May','feats:pP4pbFBg5GAgcOE9'))||
+  outruns(actor)&&grewDifficult(tile)||(tile.naturalTerrain==='swamp'||cause==='bog')&&waterDancer(actor)||
   (mode==='step'&&cause==='bog'&&hasSwimSpeed&&owns('lizardfolk','Marsh Runner','feats:itjTPh76mZfJCBxQ'));
 }
+const ownsNinthGround=(actor:AncestryActor,trait:string,feat:string,sourceId:string,min:number)=>actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+ matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=min;
+/** Skilled Swimmer, Fishblooded and Water Dancer: no difficult terrain in the water. Water Dancer names only the non-magical kind. */
+export function ignoresWaterTerrain(actor:AncestryActor,magical:boolean):boolean{
+ return ownsNinthGround(actor,'athamaru','Skilled Swimmer','feats:6UucEQumAx9sAEvF',5)||ownsNinthGround(actor,'merfolk','Fishblooded','feats:ZBm542xaWmneueq4',5)||!magical&&waterDancer(actor);
+}
+const waterDancer=(actor:AncestryActor)=>ownsNinthGround(actor,'azarketi','Water Dancer','feats:chM3Pya6H8QGnEGo',9);
+const outruns=(actor:AncestryActor)=>ownsNinthGround(actor,'nymph','Outrun','feats:GU4f3jigSZgvt6i4',9);
+/** Ground that nature made difficult: an authored natural square, or a cause that is not masonry. */
+const grewDifficult=(tile:GridTile)=>!!tile.naturalTerrain||['foliage','bog','snow'].includes(tile.ancestryTerrainCause??'')||['mud','quicksand','snow','underbrush'].includes(tile.movementTerrainCause??'');
+/** Traits that nymph heritages grant, and that spells also have. */
+const NYMPH_TRAITS:Readonly<Record<string,readonly string[]>>={'dryad nymph':['plant','wood'],'naiad nymph':['water'],'oceanid nymph':['water'],'lampad nymph':['earth']};
+let spellTraits:Map<string,readonly string[]>|undefined;
+/** Outrun: ground that a spell sharing a trait of the nymph's heritage made difficult. */
+export function outrunsMagic(actor:AncestryActor,spellId:string):boolean{
+ const own=NYMPH_TRAITS[ancestryIdentity(actor.playerHeritage??'')];
+ if(!own||!outruns(actor))return false;
+ spellTraits??=new Map(listCompendiumSpells().flatMap(s=>s.sourceId?[[s.sourceId,s.t] as const]:[]));
+ return !!spellTraits.get(spellId)?.some(t=>own.includes(t));
+}
+/** Briar Battler: cover in ground that the place itself makes difficult. */
+export const coversInBriars=(actor:AncestryActor,tile:GridTile|undefined):boolean=>(tile?.terrain==='difficult'||tile?.terrain==='greater_difficult')&&ownsNinthGround(actor,'kobold','Briar Battler','feats:xM8IWff5yfbQGk4s',9);
 export function burnItAlchemicalFireBonus(actor:AncestryActor,weapon:Pick<WeaponAttack,'damageType'|'traits'>,itemLevel?:number):number{
  if(!ownsAncestryFeat(actor,'goblin','Burn It!')||weapon.damageType.toLowerCase()!=='fire'||!weapon.traits.some(t=>normalizeRulesName(t)==='alchemical'))return 0;
  // Item level, not character level. The minimum is safe if an old import has

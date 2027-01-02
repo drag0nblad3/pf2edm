@@ -113,6 +113,7 @@ export function occupiedItemHands(actor:Pick<Combatant,'heldItemHands'>&Partial<
 /** Hands free for an Interact action only: nothing is wielded or grabbed with the shield's hand. */
 export const interactHands=(actor:HandState&Partial<Combatant>):number=>availableHands(actor)+(nimbleShieldHand(actor)&&!inShieldHand(actor)?1:0);
 export function availableHands(actor:HandState):number{
+ if(actor.conditions?.some(c=>c.weaponChange?.takesArm))return 0;
  if(!actor.heldWeaponHands)return actor.freeHands??2;
  return Math.max(0,2-(actor.combatGrabHands??0)-occupiedItemHands(actor)-lightHandCount(actor.conditions)-(everstandGrip(actor)?2:Number(actor.shieldHeld??false))-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
 }

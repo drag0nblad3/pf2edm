@@ -58,7 +58,6 @@ const roots={
  scavengersSearch:{feat:"Scavenger's Search",sourceId:'feats:zaGD9Og2p8Opa0oJ',trait:'tengu',minimumLevel:1},
  webWalker:{feat:'Web Walker',sourceId:'feats:KXUVAI6SDtxwjO7t',trait:'anadi',minimumLevel:1},
  pyrophilicRecovery:{feat:'Pyrophilic Recovery',sourceId:'feats:BF5B2kDrSruQpqgS',trait:'leshy',minimumLevel:1},
- vigorousHealth:{feat:'Vigorous Health',sourceId:'feats:D2tyUKQiDSq3JO1Z',trait:'hobgoblin',minimumLevel:1},
  serpentsTongue:{feat:"Serpent's Tongue",sourceId:'feats:roC6o0xJ8hDzHIWY',trait:'nagaji',minimumLevel:1},
  benefactorsStrike:{feat:"Benefactor's Strike",sourceId:'feats:9tO7Kovo3Ugy0175',trait:'kobold',minimumLevel:5},
  torchGoblin:{feat:'Torch Goblin',sourceId:'feats:U5FcfRvveTKtgebq',trait:'goblin',minimumLevel:5},
@@ -437,10 +436,6 @@ export function pyrophilicRecoveryAmount(actor:Owner,fireHpLost:number):number{
  const maxByLevel=Math.max(1,Math.floor((actor.level??1)/2));
  return Math.min(maxByLevel,Math.floor(fireHpLost/2));
 }
-/** Vigorous Health (feats:D2tyUKQiDSq3JO1Z): DC 17 flat check to avoid gaining Drained. */
-export function ownsVigorousHealth(actor:Owner):boolean{
- return owns(actor,roots.vigorousHealth);
-}
 /** Proximity Alert (feats:enRKfPyCLU5FMUOX): +2 circumstance bonus to Perception initiative rolls. */
 export function proximityAlertInitiativeModifiers(actor:Owner,statistic='perception'):NumericModifier[]{
  return statistic==='perception'&&owns(actor,roots.proximityAlert)?[modifier(roots.proximityAlert,2)]:[];
@@ -474,11 +469,12 @@ export function fiendWorshipperBonusDamage(attacker:Owner,target:Pick<Combatant,
 export function ownsAmbersoul(actor:Owner):boolean{
  return owns(actor,roots.ambersoul);
 }
-/** Ancestry modifiers to an attack roll (Ambersoul Sap, Avenge in Glory). */
+/** Ancestry modifiers to an attack roll (Ambersoul Sap, Avenge in Glory, Mutate Weapon). */
 export function ancestryWeaponAttackModifiers(attacker:Pick<Combatant,'conditions'|'tempHp'|'temporaryHpSource'>,weaponId:string):NumericModifier[]{
  const out:NumericModifier[]=[];
  if(attacker.conditions.some(c=>c.name==='Ambersoul Sap'&&(!c.vsId||c.vsId===weaponId)))
   out.push({source:'feats:4fK5Ydicz76coNkj',type:'circumstance',value:-1});
+ for(const c of attacker.conditions)if(c.name==='Altered Weapon'&&c.weaponId===weaponId&&c.weaponChange?.attackStatus)out.push({source:c.applicationId!,type:'status',value:c.weaponChange.attackStatus});
  return [...out,...avengeInGloryDamageModifiers(attacker),...celebrationModifiers(attacker)];
 }
 /** Avenge in Glory (feats:gKDRnsBPBdhJB0FI): +1 circumstance bonus to attack and damage rolls while its temporary Hit Points last. */
@@ -559,6 +555,15 @@ export function ancestryMagicsenseRange(actor:Owner):number|undefined{
  return owns(actor,roots.vestigialMagicsense)?30:undefined;
 }
 /** Vibrant Display (feats:txgCXcNMDe9kO7N8): 1/10min Feint vs all adjacent creatures' Perception DCs. */
+const LONG_TONGUE:Root={feat:'Long Tongue',sourceId:'feats:OK8X6QFRuRxpBMcZ',trait:'tripkee',minimumLevel:5};
+const TONGUE_TETHER:Root={feat:'Tongue Tether',sourceId:'feats:5j3nLvicUVmPqzA7',trait:'tripkee',minimumLevel:9};
+const GREATER_TRANSFORMATION:Root={feat:'Greater Transformation',sourceId:'feats:FBT84wCK2Dv3GRVO',trait:'hungerseed',minimumLevel:9};
+/** Greater Transformation: the oni form reaches 5 feet farther. */
+export const oniFormReachBonus=(actor:Owner&Partial<Pick<Combatant,'conditions'>>):number=>actor.conditions?.some(c=>c.name==='Oni Form')&&owns(actor,GREATER_TRANSFORMATION)?5:0;
+/** Long Tongue: how much farther a touch spell reaches. */
+export const touchSpellReachBonus=(actor:Owner):number=>owns(actor,LONG_TONGUE)?5:0;
+/** Tongue Tether: these need no free hand, and with Long Tongue they reach farther; undefined when the tongue cannot do it. */
+export const tongueManeuverReach=(actor:Owner,action:string):number|undefined=>['disarm','reposition','trip'].includes(action)&&owns(actor,TONGUE_TETHER)?touchSpellReachBonus(actor):undefined;
 export function ownsVibrantDisplay(actor:Owner):boolean{
  return owns(actor,roots.vibrantDisplay);
 }

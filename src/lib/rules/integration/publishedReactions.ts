@@ -120,6 +120,9 @@ export const markHostileAct=(state:readonly Combatant[],actorId:string,targetIds
 const actedAgainst=(actor:Combatant,targetId:string)=>hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId,sourceId:EMPATHETIC_PLEA_IMMUNITY,option:'hostile'});
 /** Its sickened condition cannot be shaken off beside whoever caused it (conditionRecoveryActions.ts). */
 export const GAPING_FLESH='Gaping Flesh';
+const SPRAY_INK='feats:6ZM8ZtLa4wwkrVJE',HALLUCINOGENIC_INK='feats:znRoE8wJCHGWpgTA';
+const inkable=(f:StrikeReactionFacts)=>!!f.weapon&&!f.weapon.isRanged&&!hasCondition(f.attacker,'Dazzled');
+const inked=(d:Combatant,applicationId:string):ConditionInstance=>({name:'Dazzled',sourceId:d.id,applicationId,interactRecovery:'self',note:'Spray Ink'});
 const rows:readonly PublishedReaction[]=[
  {id:'equipment:jYQy2jFxbQL5y36L',item:true,name:'Bite Back',window:'damage',traits:['concentrate','magical'],
   when:(d,f)=>meleeStrike(f)&&dealt(f)>0&&isNear(d,f.attacker,5),
@@ -155,9 +158,14 @@ const rows:readonly PublishedReaction[]=[
   after:d=>({...d,conditions:spendAcumen(d.conditions)})},
  {id:'feats:H95Gh2nKUp9NKFuR',name:'Shadow Blending',window:'targeting',traits:['fetchling','illusion','occult','shadow'],
   when:(_d,f)=>f.shadowed===true,flatDc:2},
- {id:'feats:6ZM8ZtLa4wwkrVJE',name:'Spray Ink',window:'damage',traits:['merfolk'],per:'hour',
-  when:(_d,f)=>!!f.weapon&&!f.weapon.isRanged&&!hasCondition(f.attacker,'Dazzled'),
-  marks:{label:'dazzles the attacker until it wipes the ink away',of:(d,applicationId)=>({name:'Dazzled',sourceId:d.id,applicationId,interactRecovery:'self',note:'Spray Ink'})}},
+ {id:SPRAY_INK,name:'Spray Ink',window:'damage',traits:['merfolk'],per:'hour',
+  when:(d,f)=>inkable(f)&&!ownsPublishedFeat(d,HALLUCINOGENIC_INK,['Ancestry']),
+  marks:{label:'dazzles the attacker until it wipes the ink away',of:(d,applicationId)=>inked(d,applicationId)}},
+ // The same spray, once its owner has Hallucinogenic Ink.
+ {id:HALLUCINOGENIC_INK,name:'Hallucinogenic Ink',window:'damage',traits:['merfolk'],per:'hour',
+  when:(d,f)=>inkable(f)&&ownsPublishedFeat(d,SPRAY_INK,['Ancestry']),
+  roll:{label:'Spray Ink dazzles the attacker until it wipes the ink away; Will save or it is frightened too',of:(d,a,natural)=>saveAgainst(a,'will',natural,classOrSpellDC(d),[]),
+   gives:(d,degree,applicationId)=>[inked(d,applicationId),...(failedCheck(degree)?[{name:'Frightened' as const,value:degree==='failure'?1:2,sourceId:d.id,applicationId}]:[])]}},
  {id:'feats:FHK4ZEl8SkGOpKdF',name:'Mirror-Risen',window:'hit',traits:['concentrate','illusion','occult','visual'],per:'day',
   when:(_d,f)=>!hasCondition(f.attacker,'Blinded')&&!explicitEffectTraitImmunities(f.attacker,['visual'],'limited').length,
   roll:{label:'Mirror-Trickery: on a failed DC 11 flat check, the attack does one degree worse',

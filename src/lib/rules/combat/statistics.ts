@@ -17,6 +17,7 @@ import {mountainMovementDefense} from './monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {kineticistSkillJunctionModifiers} from '../integration/kineticistSkillJunctions';
 import {metalAuraAttackModifiers} from '../integration/kineticistAuraJunctions';
+import {improvisedModifiers} from '../integration/skillSurge';
 import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../exploration/lowLevelSkillFeats';
 import {investigationCheckModifier,investigationSaveModifiers} from '../integration/investigatorLead';
 import {harshJudgementModifiers,creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
@@ -142,7 +143,7 @@ export function resolveCombatSkillCheck(
   ],[
     ...extra,
     ...ownedCheckModifiers(c,{kind:'skill',statistic:skill,action:actionScope??action,targetTraits:target?.traits,targetState:target?.state,distanceFt:target?.distanceFt,rank:projectCombatTemporarySkill(c,skill,c.skills[skill]??0)?.rank??c.skillRanks?.[skill]}),
-    ...(action?lowHpSkillModifiers(c,skill):[]),
+    ...(action?[...lowHpSkillModifiers(c,skill),...improvisedModifiers(c,skill)]:[]),
     ...(action?raisedShieldSkillCandidates(c,skill,actionScope??action):[]),
     ...(action||actionScope?ancestryConditionSkillModifiers(c,skill,c.conditions):[]),
     ...ancestrySkillActionModifiers(c,skill,actionScope??action),

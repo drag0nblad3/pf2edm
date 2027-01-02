@@ -19,7 +19,7 @@ import {skillGuidanceBonus,consumeSkillGuidance} from '../../playerRules';
 import {assuranceResult,performerTreatmentDegree} from '../exploration/medicineFeats';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {persistentAfflictionCondition} from './afflictionConditions';
-import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
+import {effectiveCombatSkillRank,untrainedIn} from './temporaryMutagenSkills';
 import {resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import type {StrikeGeometry} from './atomicStrike';
@@ -98,7 +98,7 @@ function resolve(state:readonly Combatant[],p:Plan,g:StrikeGeometry,roll:DieRoll
  const total=p.fixed??natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:skillGuidanceBonus(p.actor.conditions)}],'administer-first-aid',p.effectClock);
  const rawDegree=evaluateCheckDegree(natural,total,p.choice.dc);
  const degree=p.choice.mode==='remove-tooth'?rawDegree:performerTreatmentDegree(p.actor,rawDegree,effectiveCombatSkillRank(p.actor,'medicine')??0,effectiveCombatSkillRank(p.actor,'performance')??0,()=>({modifier:resolveCombatSkillCheck(p.actor,'performance',[],'rolled-skill','performer-treatment',{traits:p.target.traits},p.effectClock).total,dc:resolveCombatPerceptionDC(p.target,p.actor.id).dc}),roll);
- let next=state.map(c=>c.id===p.actor.id&&!p.assured?{...c,conditions:consumeSkillGuidance(c.conditions)}:c);
+ let next=state.map(c=>c.id===p.actor.id&&!p.assured?{...c,conditions:consumeSkillGuidance(c.conditions,untrainedIn(c,'medicine'))}:c);
  let recovery=false,damage=0;
  const success=degree==='success'||degree==='criticalSuccess';
  if(p.choice.mode==='stabilize'){

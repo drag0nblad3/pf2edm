@@ -37,6 +37,7 @@ const WHEN:Record<string,string>={
  'feats:KYTSvAEqK7KAyVwi':'an animal, beast, elemental, fey, fungus or plant attacks you', // Hunter's Defense
  'feats:H95Gh2nKUp9NKFuR':'an attack against you needs a flat check for dim light or darkness', // Shadow Blending
  'feats:6ZM8ZtLa4wwkrVJE':'a melee Strike hits you', // Spray Ink
+ 'feats:znRoE8wJCHGWpgTA':'a melee Strike hits you', // Hallucinogenic Ink
  'feats:FHK4ZEl8SkGOpKdF':'a Strike would hit you', // Mirror-Risen
  'feats:TtlbpGchHOoWc4HN':'a Strike critically hits you', // Collapse
  'feats:Bi79QIvSE9JxJGkp':'a creature within 30 feet attacks you while you stand in light', // Reflective Defense
@@ -88,8 +89,12 @@ const WHEN:Record<string,string>={
  'feats:DP5VVZHERQlYuYTa':'you attempt a save and Nanite Surge is ready', // Protective Subroutine
  'feats:TvVqZHp7qvkPakKf':'you attempt a save against a mental effect', // Mistaken Identity
  'feats:s1swBWSqtfrXTJHK':'you attempt a save', // Guided by the Stars
+ 'feats:l4ux6Mn2fklB2cXM':'you become doomed', // Evade Doom
+ 'feats:0R15gtdXoXbrD8As':'you become fascinated or stupefied', // Fortified Mind
+ 'feats:D2tyUKQiDSq3JO1Z':'you become drained', // Vigorous Health
  'feats:MFcsGkzPYaWxwW4d':'you become sickened', // Vomit Stomach
  'feats:TXWxuF8O44zNTUz8':'you Demoralize a creature', // Thousand-Year Grudge
+ 'feats:ILJBC1tFusaHVYQI':'you critically hit with a melee Strike', // Tikling Bird Twirl
  'feats:Rb3ndqSyDUa6KvOL':'you critically hit an enemy', // Hasty Celebration
  'feats:f3Aub1qXKPE5nV7o':'a creature critically hits you with a melee Strike', // Sickening Pollen
  'feats:GZrvQo5FcoP5qocX':'a creature damages you with a melee Strike', // Gaping Flesh

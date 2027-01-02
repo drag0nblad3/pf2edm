@@ -1,3 +1,4 @@
+import {agonizingRebuke} from './socialStyles';
 import {markUnrelentingTerror} from './unrelentingTerror';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {raisedSkillActivation} from './wornUses';
@@ -25,7 +26,7 @@ import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryR
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {accompanist,threatDisplay} from './familiarSupport';
 import {auraSaveModifiers} from './commanderBannerAura';
-import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
+import {effectiveCombatSkillRank,untrainedIn,temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
 import {bardSkillForAction,bestBamboozlingSkill} from './bardFeatures';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {tacticalSkillTrainingAllows} from '../exploration/skillTrainingFeats';
@@ -179,7 +180,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
  let next=state.map(c=>{
   if(c.id!==actor.id)return c;
   let conditions=c.conditions;
-  if(!fixed)conditions=consumeSkillGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,skill));
+  if(!fixed)conditions=consumeSkillGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,skill),untrainedIn(c,skill));
   if(plan.acumen)conditions=spendAcumen(conditions);
   if(bravado)conditions=panacheAfterBravado(conditions,degree,c.id);
   return {...c,conditions,
@@ -201,7 +202,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
   const frightened:ConditionInstance={name:'Frightened',value:degree==='criticalSuccess'?2:1};
   if(explicitConditionImmunity(target,frightened))return next;
   const grants=skillActionContributions(actor,{action:'demoralize',skill,physicalMenace:plan.physicalMenace,targetLevel:target.level,degree}).grants.map(k=>({...k,expiresOnId:target.id}));
-  next=settleCombatConditionGrants(next,target.id,[frightened,...grants],{sourceId:actor.id,applicationId});
+  next=settleCombatConditionGrants(next,target.id,[frightened,...grants,...agonizingRebuke(actor)],{sourceId:actor.id,applicationId});
   next=markDeed(applyAntagonize(next,actor.id,target.id),'demoralizes',actor.id,target.id).map(c=>c.id===actor.id?markUnrelentingTerror(c,target.id):c);
   return next.map(c=>c.id===actor.id?recordTerrifyingResistance(c,target,degree,nowSeconds):c);
  }

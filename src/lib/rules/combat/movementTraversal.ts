@@ -26,7 +26,7 @@ import {mapWallKind} from '../../../data/mapWalls';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {conditionTerrain} from '../effects/movement';
 import {ignoresRangerTerrain} from '../integration/rangerTerrain';
-import {easesAncestryTerrain,ignoresAncestryTerrain} from '../../ancestryFeatEffects';
+import {easesAncestryTerrain,ignoresAncestryTerrain,ignoresWaterTerrain,outrunsMagic} from '../../ancestryFeatEffects';
 import {hasReviewedRuggedTravel} from '../integration/ruggedTravel';
 import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import type {ReachableMovementMode} from './reachability';
@@ -54,12 +54,12 @@ export interface MovementTraversalProfile {
 export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode,state?:readonly Combatant[],encounter?:CombatEncounterData,tiles?:Map<string,GridTile>):MovementTraversalProfile{
  const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
- const baseDifficult=state&&encounter&&tiles?(flying?temporaryTerrainMovementKeys(state,encounter,tiles,true):mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
+ const baseDifficult=state&&encounter&&tiles?(flying?temporaryTerrainMovementKeys(state,encounter,tiles,true):mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles,false,grant=>outrunsMagic(actor,grant.sourceId))):undefined;
  const hampering=!flying&&state&&tiles?hamperingStanceDifficultKeys(actor,state,tiles):undefined;
  const lens=lensPassage(state,actor),slowed=[...(hampering??[]),...(!flying&&lens?lens.slow:[])];
  const temporaryDifficult=slowed.length?new Set([...(baseDifficult??[]),...slowed]):baseDifficult;
  const footprint=movingFootprint(actor,flying,mode==='climb'),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
- return {mode,flying,climbs:flying&&!isAirborne(actor),blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
+ return {mode,flying,...(mode==='stride'&&!flying&&actor.activityGrant?.onWater?{waterSprintSurface:true}:{}),climbs:flying&&!isAirborne(actor),blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
 /** How high a mound or a wall one can fly over fills its square. */
 const raisedFt=(t:GridTile|undefined)=>t?.mound?.heightFt??(t?.terrain==='wall'?mapWallKind(t.label).heightFt??0:0);
@@ -83,12 +83,12 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  // An 'Unimpeded' movement is unaffected by difficult and greater difficult terrain.
  const unimpeded=!blind&&hasCondition(actor,'Unimpeded')&&!tiles.some(t=>t?.terrain==='water');
  // Quick feet ignore difficult terrain, but not the greater kind.
- const quick=!blind&&(hasCondition(actor,'Quick Footed')||stridesUnimpeded(actor,mode));
+ const quick=!blind&&(hasCondition(actor,'Quick Footed')||stridesUnimpeded(actor,mode)||mode==='swim'&&ignoresWaterTerrain(actor,true));
  const difficultStep=unimpeded||mode==='step'&&!blind&&timedConsumableStepIntoDifficult(actor.conditions)&&!tiles.some(t=>t?.terrain==='water');
  const eased=(t:GridTile|undefined)=>!blind&&easesAncestryTerrain(actor,t),deep=(t:GridTile|undefined)=>t?.terrain==='greater_difficult'&&!eased(t);
  const featherStep=mode==='step'&&!blind&&ownsFeatherStep(actor)&&!tiles.some(t=>t?.terrain==='water'||deep(t));
  const paidDifficultStep=mode==='step'&&!blind&&smokeThroughBamboo(actor)&&!tiles.some(t=>t?.terrain==='water');
- const wades=()=>['stride','step','sneak','tumble','crawl'].includes(mode)&&!!ownedArchetypeGrant(actor,'viking');
+ const wades=()=>['stride','step','sneak','tumble','crawl'].includes(mode)&&(!!ownedArchetypeGrant(actor,'viking')||ignoresWaterTerrain(actor,false));
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
  const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||derivedSpeedFraction(actor,'climb')!==undefined);
  if(nativeClimb&&tiles.some(t=>t?.terrain==='water'))return;

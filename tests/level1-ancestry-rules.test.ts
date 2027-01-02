@@ -1214,12 +1214,6 @@ import {
   assert.equal(healedLeshy.currentHp, 23);
   assert.equal(healedLeshy.conditions.some((c) => c.name === 'Pyrophilic Recovery'), false);
 
-  const vigHob = makePc('vig-hob', 'Hobgoblin', 'Elfbane Hobgoblin', ['Vigorous Health']);
-  const avoidedDrained = applyCombatConditionGrants(vigHob, [{ name: 'Drained', value: 1 }], undefined, undefined, false, undefined, () => 17);
-  assert.equal(avoidedDrained.conditions.some((c) => c.name === 'Drained'), false);
-  const failedDrained = applyCombatConditionGrants(vigHob, [{ name: 'Drained', value: 1 }], undefined, undefined, false, undefined, () => 16);
-  assert.equal(failedDrained.conditions.some((c) => c.name === 'Drained'), true);
-
   // 4. Combat actions: Leech-Clip, Invigorating Melody, Plane-Stepping Dash
   const flail = makeWeapon({ id: 'flail', name: 'Flail', group: 'flail', attackBonus: 10, damageDice: 1, damageDie: 6, damageBonus: 3, damageType: 'bludgeoning' });
   const sword = makeWeapon({ id: 'sword', name: 'Longsword', group: 'sword', attackBonus: 10, damageDice: 1, damageDie: 8, damageBonus: 3, damageType: 'slashing' });
@@ -2395,6 +2389,17 @@ import {
     const bolts = click([nine('Automaton', 'Rain of Bolts'), bandit('Near', 4)], 'Rain of Bolts', { answers: [form] });
     assert.ok(bolts.aim, 'Rain of Bolts as a ' + form + ': ' + bolts.log.join('; '));
   }
+  // Feats that share a rule with others: longer reach, ground that slows, a choke, a daily surge.
+  const pal = { ...makePc('pal', 'Human', 'Skilled Human', []), x: 3 } as Combatant, gripped = (id: string) => bandit(id, 3, 2, { conditions: [{ name: 'Grabbed', sourceId: nine('Bugbear', 'Stranglehold').id, combatGrabHold: true }] });
+  assert.ok(use(nine('Jotunborn', 'Towering Presence'), []).me.conditions.length);
+  assert.ok(use(nine('Fleshwarp', 'Mutate Weapon', { weapons: [makeWeapon({ id: 'natural:feats:zi84Xt4dTsLeJ3uD', name: 'Claw', traits: ['unarmed'] })] }), [], { answers: ['Claw: reach of 10 feet'] }).me.conditions.length);
+  const bones = makeWeapon({ id: 'mace', name: 'Mace' });
+  assert.ok(use(nine('Skeleton', 'Well-Armed', { weapons: [bones], heldWeaponHands: { mace: 1 }, freeHands: 1 }), []).me.conditions.length);
+  assert.ok(use(nine('Oread', 'Treacherous Earth'), [], { answers: ['Northwest corner'] }).me.temporaryTerrain?.length);
+  assert.ok(use(nine('Faun', "Don't Stop Dancing"), [pal], { target: pal.id }).who(pal.id).conditions.length);
+  assert.ok(use(nine('Ardande', 'Flowering Path'), []).me.actionsRemaining === 1);
+  assert.ok(use(nine('Human', 'Incredible Improvisation', { skills: { arcana: 0 }, skillRanks: { arcana: 0 } as Combatant['skillRanks'] }), []).me.conditions.length);
+  assert.equal(use(nine('Bugbear', 'Stranglehold', { playerAttributes: { str: 4, dex: 0, con: 0, int: 0, wis: 0, cha: 0 } }), [gripped('Held')], { target: 'Held' }).who('Held').conditions.some((c) => c.name === 'Strangled'), true);
   const cheer = click([nine('Shoony', 'Loyal Empath'), { ...makePc('pal', 'Human', 'Skilled Human', []), x: 3 }], 'Loyal Empath', { target: 'pal' });
   assert.equal(cheer.sent, 1, 'Loyal Empath: ' + cheer.log.join('; '));
   assert.deepEqual([...FEAT_ACTION_OFFERS.map((r) => r.id)].filter((id) => !played.has(id)), [], 'every offered action is played here');

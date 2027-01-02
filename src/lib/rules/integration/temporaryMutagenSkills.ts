@@ -209,6 +209,9 @@ export function effectiveCombatSkillRank(actor:CombatRankOwner,skill:SkillKey){
  return projectCombatTemporarySkill({...actor,id:actor.id,level:actor.level!,conditions:actor.conditions??[],skills:actor.skills,playerAttributes:actor.playerAttributes,sourceCharacterId:actor.sourceCharacterId,skillRanks:actor.skillRanks},skill)?.rank??original;
 }
 
+/** One of the ordinary skills, in which this creature has no training. */
+export const untrainedIn=(actor:CombatRankOwner,skill:string)=>actor.skills?.[skill as SkillKey]!==undefined&&!effectiveCombatSkillRank(actor,skill as SkillKey);
+
 export function validTemporaryMutagenGrant(condition:ConditionInstance):boolean{
  return !!stagedChoiceEffect([condition]);
 }

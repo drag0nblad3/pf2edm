@@ -5,14 +5,14 @@ import { attackMisfortune, spendAttackMisfortune } from '../combat/attackMisfort
 import { TOME_ADEPT, ownsTomeAdept } from './implementAdept';
 import { ZEALOUS_RUSH, zealousRushStrideFt } from './vitalityRiders';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
-import { COMMUNITY_KNOWLEDGE, NANITE_SURGE, skillSurgeIssue, spendSkillSurge, type SkillSurgeId } from './skillSurge';
+import { COMMUNITY_KNOWLEDGE, INCREDIBLE_IMPROVISATION, NANITE_SURGE, surgeDetail, skillSurgeIssue, spendSkillSurge, type SkillSurgeId } from './skillSurge';
 import { KEEP_UP_APPEARANCES, foolObservers } from './keptAppearances';
 import { THEORETICAL_ACUMEN, spendAcumen } from './theoreticalAcumen';
 import { consumeSkillGuidance } from '../../playerRules';
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
-import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, INSCRIBED_BLAST, STRIX_VENGEANCE, FEED_ON_PAIN, MASK_OF_PAIN, PRIDE_IN_ARMS, VICTORIOUS_VIGOR, fedOn, maskDice, vigor, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
+import { EVADE_DOOM, FORTIFIED_MIND, VIGOROUS_HEALTH, shrugOff, AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, INSCRIBED_BLAST, STRIX_VENGEANCE, FEED_ON_PAIN, MASK_OF_PAIN, PRIDE_IN_ARMS, VICTORIOUS_VIGOR, fedOn, maskDice, vigor, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
 import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
 import { SAVE_AIDS, prepareSaveAid } from './preparedAid';
 import { ABLATION_ENERGY } from './spellshapes';
@@ -275,6 +275,17 @@ function respond(r: Run, trigger: string) {
   need(taken, trigger);
   return taken!;
 }
+/** A DC 17 flat check against a condition the owner is just gaining. */
+const resistCondition: Behaviour = {
+  modes: () => [{ key: 'use', label: 'Attempt the flat check' }, { key: 'skip', label: 'Accept it' }],
+  run(r) {
+    const { actor, mark } = respond(r, `${r.spec.name} answers gaining the condition`);
+    if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+    const flat = resolveFlatCheck(17, r.roll);
+    r.note({ detail: `Flat check ${flat.natural} vs DC 17: ${flat.success ? 'it does not take hold' : 'it takes hold'}` });
+    return patch(r.state, actor.id, () => (flat.success ? shrugOff(actor, mark) : actor));
+  },
+};
 const useOrSkip = (use: string) => () => [{ key: 'use', label: use }, { key: 'skip', label: 'Do not use it' }];
 /** Temporary Hit Points from the caster's own magic, until the end of their next turn. */
 /** Temporary Hit Points equal to this creature's Constitution modifier until the end of its next turn. */
@@ -292,12 +303,12 @@ const castMending: Behaviour = {
   },
 };
 const surgeClock = (r: Run) => ({ encounterId: r.g.encounter.id, round: r.g.round ?? 1, ...(r.g.nowSeconds !== undefined ? { nowSeconds: r.g.nowSeconds } : {}) });
-/** +2 to the owner's next skill check this turn. */
+/** A bonus to the owner's next skill check this turn. */
 const skillSurge = (id: SkillSurgeId): Behaviour => ({
   run(r) {
     const issue = r.g.turnOwnerId !== r.actor.id ? `${r.spec.name} is used on your own turn here` : skillSurgeIssue(r.actor, id, surgeClock(r));
     need(!issue, issue ?? '');
-    r.note({ detail: 'Your next skill check this turn gains a +2 status bonus' });
+    r.note({ detail: surgeDetail(id) });
     return patch(r.state, r.actor.id, (c) => spendSkillSurge(c, id, surgeClock(r)));
   },
 });
@@ -991,6 +1002,9 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(r.state, actor.id, () => ({ ...actor, conditions: [...spendAcumen(actor.conditions), { name: 'Theoretical Acumen' as const, vsId: given.targetId, value, sourceId: actor.id, ...(r.mode === 'defense' ? { note: 'defense' } : {}), durationRounds: r.g.turnOwnerId === actor.id ? 2 : 1, expiresOnId: actor.id, expiresAt: 'end' as const }] }));
     },
   },
+  [EVADE_DOOM]: resistCondition,
+  [FORTIFIED_MIND]: resistCondition,
+  [VIGOROUS_HEALTH]: resistCondition,
   [VOMIT_STOMACH]: {
     modes: useOrSkip('Use the reaction'),
     run(r) {
@@ -1087,6 +1101,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   },
   [NANITE_SURGE]: skillSurge(NANITE_SURGE),
   [COMMUNITY_KNOWLEDGE]: skillSurge(COMMUNITY_KNOWLEDGE),
+  [INCREDIBLE_IMPROVISATION]: skillSurge(INCREDIBLE_IMPROVISATION),
   [BOUNCE_BOOST]: {
     run(r) {
       const target = targetOf(r);
@@ -1619,14 +1634,14 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return check.success ? patch(healed.state, target!.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => k !== bleed))) : healed.state;
     },
   },
-  // Stretching Reach (L5 Minotaur stance): two-handed melee weapons without reach gain 10-foot reach.
-  'feats:1yXmi6vKae6J1A0L': {
+  // Stretching Reach (L5 minotaur) and Jotun's Battle Stance (L5 jotunborn): `meleeReachFt` reads the stance.
+  ...Object.fromEntries(['feats:1yXmi6vKae6J1A0L', 'feats:ein1K7P51cs3Qusw'].map((id): [string, Behaviour] => [id, {
     run(r) {
       owned(r, 'Ancestry');
       r.note({ detail: 'Two-handed melee weapons without reach gain a reach of 10 feet while in this stance' });
       return enterFeatStance(r);
     },
-  },
+  }])),
   // Energized Font (L5 Gnome, 1/day): regain 1 Focus Point up to focusPointsMax.
   'feats:NBDwiz1NDioc2eMP': {
     run(r) {
@@ -2290,7 +2305,8 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
       return v;
     };
     try {
-      const { rows } = execute(state, ctx.actorId, spec.id, inputs, g, roll);
+      const { rows, state: after } = execute(state, ctx.actorId, spec.id, inputs, g, roll);
+      const had = state.find((c) => c.id === ctx.actorId)?.temporaryTerrain ?? [], laid = after.find((c) => c.id === ctx.actorId)?.temporaryTerrain?.find((t) => !had.some((old) => old.id === t.id));
       const instance = ctx.instance!;
       return {
         status: 'continue' as const,
@@ -2300,7 +2316,7 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
             type: L4_CLASS_FEAT_EFFECT,
             source: i.action.definition.source,
             entityId: ctx.actorId,
-            data: { actionId: spec.id, ...(inputs.targetId ? { targetId: inputs.targetId } : {}), ...(inputs.mode ? { mode: inputs.mode } : {}), ...(answers.length ? { answers } : {}), ...(inputs.afterSlotRank === undefined ? {} : { afterSlotRank: inputs.afterSlotRank }), ...(inputs.lastStrike && FOLLOW_UPS.has(spec.id) ? { lastStrike: { ...inputs.lastStrike } } : {}), dice: rolled },
+            data: { actionId: spec.id, ...(inputs.targetId ? { targetId: inputs.targetId } : {}), ...(inputs.mode ? { mode: inputs.mode } : {}), ...(answers.length ? { answers } : {}), ...(inputs.afterSlotRank === undefined ? {} : { afterSlotRank: inputs.afterSlotRank }), ...(inputs.lastStrike && FOLLOW_UPS.has(spec.id) ? { lastStrike: { ...inputs.lastStrike } } : {}), ...(laid ? { laidGround: JSON.parse(JSON.stringify(laid)) as Json } : {}), dice: rolled },
           },
         ],
         events: rows.map((row, n): RuleEvent => ({

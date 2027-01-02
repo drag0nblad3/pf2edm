@@ -1,3 +1,5 @@
+import {touchSpellReachBonus} from '../../ancestryCombatPassives';
+import {longerTouch} from '../spellcasting/wizardSpellshape';
 import {shapeProvokes} from './spellshapes';
 import {recordSelfCast} from './vitalityRiders';
 import {planHostileTargetHistory,applyHostileTargetHistory,OBSERVED_TARGET_CHANGE} from './classFeatsL4NonCoreMartial';
@@ -116,8 +118,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  // the unshaped published spell remains the source being cast.
  const shapeRequested=request.choices?.spellshape!==undefined,shape=spellshapeKind(request.choices?.spellshape);
  const shapeActions=shape?spellshapeCost(request.choices?.spellshape):0;
- const shaped=spell&&shape&&selection?shapeSpell(spell,shape,selection.actionCost):undefined;
- const shapedProfile=rawProfile&&shaped&&shape?shapePrimitiveProfile(rawProfile,shaped,shape):rawProfile;
+ const touched=spell&&owner&&selection?longerTouch(spell,selection.actionCost,touchSpellReachBonus(owner)):spell;
+ const shaped=touched&&shape&&selection?shapeSpell(touched,shape,selection.actionCost):touched!==spell?touched:undefined;
+ const touchProfile=rawProfile&&touched&&touched!==spell?shapePrimitiveProfile(rawProfile,touched,'reach'):rawProfile;
+ const shapedProfile=touchProfile&&shaped&&shape?shapePrimitiveProfile(touchProfile,shaped,shape):touchProfile;
  // Divine Castigation: the cleric adds their holy/unholy trait to Heal/Harm.
  const castigation=request.choices?.castigation===true&&owner&&shapedProfile?.vitality?castigationKind(owner):undefined;
  const castigated=shapedProfile&&castigation?withCastigation(shapedProfile,castigation):shapedProfile;

@@ -34,6 +34,7 @@ import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
 
 import type {PartyCompiledEffects} from '../rules/integration/portableCompiledEffects';
+import {restHealing,sunlightHealing,sunlightPatients,sunlightImmune,noteSunlight,type RestSurroundings} from './restHealing';
 import {createDailyRecoveryActions} from './dailyRecoveryActions';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -68,19 +69,13 @@ export interface SessionRecoveryContext {
   setRecoveryLog: Setter<string[]>;
   setConfirmDailyRest: Setter<boolean>;
   setDailyPrep: Setter<{ summary: string[] } | null>;
+  /** Surroundings the players declared for this rest. */
+  restSurroundings?:readonly RestSurroundings[];
   onUpdateCharacter?: (pc: CharacterSheet) => void;
 }
 
-/** Vivacious Conduit (L9 Gnome, feats:7vUOlVqjheZV0Nmc): resting 10 minutes regains Con mod * floor(level / 2) HP. */
-export const VIVACIOUS_CONDUIT_ID = 'feats:7vUOlVqjheZV0Nmc';
-export function vivaciousConduitRestHealing(pc: Pick<CharacterSheet, 'level' | 'attributes' | 'feats'>): number {
-  const owns = pc.feats?.some((f) => f.publishedFeatSourceId === VIVACIOUS_CONDUIT_ID || f.name.trim().toLowerCase() === 'vivacious conduit');
-  if (!owns) return 0;
-  return Math.max(0, (pc.attributes?.con ?? 0) * Math.floor(pc.level / 2));
-}
-
 /** Session-scoped recovery actions; state remains owned by the session controller. */
-export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp,partyShieldPatches,setPartyShieldPatches, partyCasters, partyCompanionHp, campaignNowSeconds, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions,setPartyCompiledEffects, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
+export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp,partyShieldPatches,setPartyShieldPatches, partyCasters, partyCompanionHp, campaignNowSeconds, restSurroundings, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions,setPartyCompiledEffects, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
   const liveParty=projectSessionParty(party,partyHp,partyConditions);
   const eligible=liveParty.filter(canParticipate);
   const currentRestRules = resolveNodeRestRules(currentNode);
@@ -103,6 +98,17 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     clockCursor=advanceMinutes(before,minutes,note);
     setRestClock(previous=>advanceMinutes(previous,minutes,note));
     applyAwakeFatigue(before,clockCursor);
+  };
+
+  const healSession=(pc:CharacterSheet,amount:number)=>{
+    const before=sessionVitality(pc,partyHp[pc.id]??pc.currentHp,partyConditions[pc.id]??[]);
+    if(!amount||before.dead||before.hp>=before.maxHp)return;
+    const after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(pc)});
+    return {pc,after,gained:after.hp-before.hp};
+  };
+  const applyHealing=(healed:readonly {pc:CharacterSheet;after:ReturnType<typeof settleSessionHealing>;gained:number}[])=>{
+    setPartyHp(prev=>({...prev,...Object.fromEntries(healed.map(h=>[h.pc.id,h.after.hp]))}));
+    setPartyConditions(prev=>({...prev,...Object.fromEntries(healed.map(h=>[h.pc.id,projectSessionVitality(prev[h.pc.id]??[],h.after)]))}));
   };
 
   /** Parallel PF2e 10-minute exploration recovery for party members not busy with Medicine/Crafting. */
@@ -163,17 +169,15 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       });
       notes.push(`${cursed.map((p) => p.name).join(', ')} ease${cursed.length === 1 ? 's' : ''} their curse (cursebound −1)`);
     }
-    const vivacious = eligible.filter((p) => p.id !== busyPcId && vivaciousConduitRestHealing(p) > 0 && (partyHp[p.id] ?? p.currentHp) > 0 && (partyHp[p.id] ?? p.currentHp) < p.maxHp);
-    if (vivacious.length) {
-      setPartyHp((prev) => {
-        const next = { ...prev };
-        for (const p of vivacious) {
-          const cur = prev[p.id] ?? p.currentHp;
-          next[p.id] = Math.min(p.maxHp, cur + vivaciousConduitRestHealing(p));
-        }
-        return next;
-      });
-      notes.push(`${vivacious.map((p) => `${p.name} (+${vivaciousConduitRestHealing(p)} HP)`).join(', ')} via Vivacious Conduit`);
+    const mending=eligible.flatMap(p=>{
+      const rest=p.id===busyPcId?undefined:restHealing(p,restSurroundings);
+      const healed=rest?.amount?healSession(p,rest.amount):undefined;
+      return healed?[{...healed,...rest!}]:[];
+    });
+    if(mending.length){
+      // Treat Wounds may have settled first, so add to what it left. A waking hero's conditions don't change.
+      setPartyHp(prev=>({...prev,...Object.fromEntries(mending.flatMap(m=>{const now=prev[m.pc.id]??m.pc.currentHp;return now>0?[[m.pc.id,Math.min(m.after.maxHp,now+m.amount)]]:[];}))}));
+      notes.push(mending.map(m=>`${m.pc.name} +${m.gained} HP (${m.sources.join(', ')})`).join(', '));
     }
     const healed = party.filter(
       (p) =>
@@ -370,14 +374,22 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const handleSacredGround=(pcId:string)=>{
     const cleric=eligible.find(p=>p.id===pcId);
     if(!shortRestCheck.allowed||!cleric)return;
-    const healed=party.flatMap(pc=>{
-      const amount=sacredGroundHealing(cleric,pc),before=sessionVitality(pc,partyHp[pc.id]??pc.currentHp,partyConditions[pc.id]??[]);
-      if(!amount||before.dead||before.hp>=before.maxHp)return [];
-      return [{pc,before,after:settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(pc)})}];
-    });
-    setPartyHp(prev=>({...prev,...Object.fromEntries(healed.map(h=>[h.pc.id,h.after.hp]))}));
-    setPartyConditions(prev=>({...prev,...Object.fromEntries(healed.map(h=>[h.pc.id,projectSessionVitality(prev[h.pc.id]??[],h.after)]))}));
-    performShortRest(cleric.name+' prays for Sacred Ground (1 min)'+(healed.length?': '+healed.map(h=>h.pc.name+' +'+(h.after.hp-h.before.hp)+' HP').join(', '):''),undefined,1);
+    const healed=party.flatMap(pc=>healSession(pc,sacredGroundHealing(cleric,pc))??[]);
+    applyHealing(healed);
+    performShortRest(cleric.name+' prays for Sacred Ground (1 min)'+(healed.length?': '+healed.map(h=>h.pc.name+' +'+h.gained+' HP').join(', '):''),undefined,1);
+  };
+
+  const sunlightSpent=(patient:CharacterSheet)=>sunlightImmune(partyDaily[patient.id]??patient.daily,campaignNowSeconds);
+  /** Sunlight Healing takes the conrasu's whole ten minutes; whoever it mends is then immune for a day. */
+  const handleSunlightHealing=(pcId:string,patientId=pcId)=>{
+    const pc=eligible.find(p=>p.id===pcId),healing=pc&&sunlightHealing(pc);
+    const patient=pc&&sunlightPatients(pc,party).find(p=>p.id===patientId);
+    if(!shortRestCheck.allowed||!healing||!patient||sunlightSpent(patient))return;
+    const healed=healSession(patient,rollFormula(healing.formula).total);
+    if(!healed)return;
+    applyHealing([healed]);
+    if(!healing.lasting)setPartyDaily(prev=>({...prev,[patient.id]:noteSunlight(prev[patient.id]??patient.daily,campaignNowSeconds)}));
+    performShortRest(`${pc.name} uses Sunlight Healing: ${patient.name} +${healed.gained} HP`,pc.id);
   };
 
   /** Refocus permits selecting a different already attuned primary even at
@@ -434,5 +446,5 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const {handleRestorativeFamiliar,handleFamiliarFocus,handleLeshyFruit}=createFamiliarRecoveryActions({eligible,partyCompanionHp,partyDaily,partyFocus,restClock,setPartyHp,setPartyDaily,setPartyFocus,setRecoveryLog,setRestClock});
 
   const {handleDailyRest,handleSaveDailyPrep,handleRestorative,restorative,restorativeIssue}=createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompiledEffects,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck,currentNode,shortRestsAtNode,setShortRestsAtNode,campaignNowSeconds,advanceClock:advanceClockWithFatigue});
-  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleLeshyFruit, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleRestorative, restorative, restorativeIssue, handleSlotReplacement, handleStandbyReselection, handleAnimistRefocus, handleCommanderDrill };
+  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleSunlightHealing, sunlightSpent, handleRestorativeFamiliar, handleLeshyFruit, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleRestorative, restorative, restorativeIssue, handleSlotReplacement, handleStandbyReselection, handleAnimistRefocus, handleCommanderDrill };
 }

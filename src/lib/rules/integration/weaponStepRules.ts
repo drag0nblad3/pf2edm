@@ -5,7 +5,7 @@ import {GRASPING_REACH_SOURCE,TITAN_SLINGER_SOURCE,collectWeaponAdjustmentRows,t
 import {ownsAncestryModeSource,graspingReachActive} from './ancestryEquipmentModes';
 
 export {TITAN_SLINGER_SOURCE} from './equipmentModeDefinitions';
-type Owner=Parameters<typeof ownsAncestryModeSource>[0]&Partial<Pick<Combatant,'className'|'deificWeaponIds'>>;
+type Owner=Parameters<typeof ownsAncestryModeSource>[0]&Partial<Pick<Combatant,'className'|'deificWeaponIds'|'conditions'>>;
 type Weapon=Partial<Pick<WeaponAttack,'group'|'id'|'isRanged'|'handsRequired'|'damageDie'|'reachFt'|'traits'|'weaponCategory'>>;
 function activeWeaponModeOptions(actor:Owner,weapon:Weapon):string[]{
  // The stored option alone is not evidence of active mode eligibility.
@@ -27,6 +27,7 @@ export function collectOwnedWeaponSteps(actor:Owner,target:Pick<Combatant,'size'
  const adjustments:WeaponDiceOverride[]=collectOwnedWeaponAdjustments(actor,weapon,target).flatMap(row=>row.dieStep?
   [{id:row.sourceId+'/weapon-die-step',priority:0,mode:row.dieStep}]:[]);
  if(actor.side==='pc'&&!actor.masterCombatantId&&actor.className==='Champion'&&(actor.level??0)>=1&&weapon.id&&actor.deificWeaponIds?.includes(weapon.id))adjustments.push({id:'class-features:FeBsYn2mHfMVDZvw/weapon-die-step',priority:0,mode:'upgrade'});
+ for(const c of actor.conditions??[])if(c.name==='Altered Weapon'&&c.weaponId===weapon.id&&c.weaponChange?.dieStep)adjustments.push({id:c.applicationId+'/weapon-die-step',priority:0,mode:'upgrade'});
  return adjustments;
 }
 /** Reach extensions are a floor on the weapon's reach, not additive bonuses.

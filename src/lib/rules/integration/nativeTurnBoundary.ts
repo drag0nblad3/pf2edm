@@ -1,3 +1,4 @@
+import {rebukesAt} from './socialStyles';
 import {weaponTurnId} from './weaponHistory';
 import {weaponHeld} from '../../playerEquipmentRules';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -279,6 +280,9 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
      if((fh.value??0)>0)damage(id,{targetId:id,rawDamage:fh.value!,damageType:fh.damageType??'force',extra:{attackerId:fh.sourceId,magical:true}},'Foretell Harm',nextId,nowSeconds);
     }
    }
+   const rebuked=rebukesAt(working,id);
+   working=rebuked.state;
+   for(const {sourceId,formula} of rebuked.ticks)damage(id,{targetId:id,rawDamage:rollReviewedFormula(formula,roll),damageType:'mental',extra:{attackerId:sourceId,criticalAttack:false}},'Agonizing Rebuke',nextId,nowSeconds);
    terrain(id,'turn-start',nextId,nowSeconds);
    auras(id,'start',nextId,nowSeconds===encounterRoundSeconds(g.encounterStartSeconds,g.round)?g.round:g.round+1,nowSeconds);
   }

@@ -12,7 +12,8 @@ import {familiarAid} from '../integration/familiarAid';
 import {classFeatRecallModifiers} from './classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {archetypeRecallDegreeAdjustments,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
-import {combatTemporaryLores,projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
+import {improvisedModifiers} from '../integration/skillSurge';
+import {untrainedIn,combatTemporaryLores,projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
 import {spellsenseDetects} from './visibility';
 import {creatureDistanceFt} from './gridGeometry';
@@ -100,7 +101,7 @@ export function identifiedByRecall(target:Combatant|undefined,actorId:string):bo
 }
 export function applyRecallResult(state:Combatant[],actorId:string,target:Combatant,result:RecallResolutionResult){
  const updated=updateCombatantsWithEnemyIntel(state,target.id,result.applyToIntel);
- const spent=result.guidanceUsed?updated.map(a=>a.id===actorId?{...a,conditions:consumeSkillGuidance(a.conditions)}:a):updated;
+ const spent=result.guidanceUsed?updated.map(a=>a.id===actorId?{...a,conditions:consumeSkillGuidance(a.conditions,result.untrained===true)}:a):updated;
  if(!['success','criticalSuccess'].includes(result.settledDegree??''))return spent;
  const next=result.skillModifier===undefined?spent:spent.map(a=>a.id===actorId?markRecall(a,target.id,result.skillModifier!):a);
  // Any successful Recall Knowledge identifies the creature (and its kind).
@@ -292,6 +293,7 @@ export interface RecallResolutionResult {
   skillModifier?: number;
   /** An actual rolled check used the armed Guidance effect. */
   guidanceUsed?:boolean;
+  untrained?:boolean;
 }
 
 /** Optional deterministic ports for encounter-start exploration replay. */
@@ -312,9 +314,9 @@ export function resolveOrganizedPlayRecallKnowledge(
   skillOption: RecallSkillOption,
   fortune=false, random?:RecallRandomPorts,training=false
 ): RecallResolutionResult {
-  const gm: { detail?: string; degree?: DegreeOfSuccess; guidanceUsed?:boolean; modifier?:number } = {};
+  const gm: { detail?: string; degree?: DegreeOfSuccess; guidanceUsed?:boolean; untrained?:boolean; modifier?:number } = {};
   const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm,fortune,random,training);
-  return { ...res, gmDetail: gm.detail, settledDegree: gm.degree,...(gm.modifier!==undefined?{skillModifier:gm.modifier}:{}),...(gm.guidanceUsed?{guidanceUsed:true}:{}) };
+  return { ...res, gmDetail: gm.detail, settledDegree: gm.degree,...(gm.modifier!==undefined?{skillModifier:gm.modifier}:{}),...(gm.guidanceUsed?{guidanceUsed:true}:{}),...(gm.untrained?{untrained:true}:{}) };
 }
 
 function resolveRecallKnowledgeInner(
@@ -323,7 +325,7 @@ function resolveRecallKnowledgeInner(
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
-  gm: { detail?: string; degree?: DegreeOfSuccess; guidanceUsed?:boolean; modifier?:number },
+  gm: { detail?: string; degree?: DegreeOfSuccess; guidanceUsed?:boolean; untrained?:boolean; modifier?:number },
   fortune:boolean,random?:RecallRandomPorts,training=false
 ): RecallResolutionResult {
   const currentIntel = getEnemyKnowledge(target);
@@ -358,7 +360,8 @@ function resolveRecallKnowledgeInner(
   if(current.allowedQuestions&&!current.allowedQuestions.includes(primaryQuestion)){gm.detail='No roll: question is outside the selected Lore scope.';return {logText:'Select a question permitted by this Lore.',entriesAdded:[],visiblyFailed:true,applyToIntel:intel=>intel};}
   const effectiveDC = baseDC + esc.adjustment + current.dcAdjustment;
   const fixed=current.fixedTotal;
-  gm.guidanceUsed=fixed===undefined&&skillGuidanceBonus(actor.conditions)>0;
+  gm.untrained=fixed===undefined&&untrainedIn(actor,current.id.replace(/^assurance:/,''));
+  gm.guidanceUsed=fixed===undefined&&(skillGuidanceBonus(actor.conditions)>0||gm.untrained&&improvisedModifiers(actor,current.id).length>0);
   const secretRoll=fixed===undefined?rollSecretCheck(skillOption.modifier,effectiveDC,fortune,random?.roll):undefined;
   const initialDegree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,effectiveDC);
   const selectedId=current.id.replace(/^assurance:/,'');

@@ -340,6 +340,8 @@ export function advanceCombatTerrain(state:Combatant[],board:Board,events:readon
  });
 }
 
+/** Feats that lay difficult ground, and the change that records it: Flowering Path and Treacherous Earth. */
+const FEAT_GROUND:Readonly<Record<string,string>>={'feats:V6b42u8dNn7K6FwJ':'movement.river-bed','feats:VQmKNh0QPHzYMmee':'class.l4-feat-action'};
 const laidGrounds=(v:unknown):TemporaryTerrainGrant[]=>Array.isArray(v)?v.flatMap(laidGrounds):isRecord(v)?Object.entries(v).flatMap(([k,x])=>k==='laidGround'?[x as TemporaryTerrainGrant]:laidGrounds(x)):[];
 /** Checkpoint authority: committed cast receipts introduce fixed applications;
  * turn receipts may only retain, decrement or expire those applications.
@@ -359,8 +361,8 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
      grant.difficult||grant.darkness||grant.balance||grant.contact||grant.concealment||grant.sustain||grant.saveDC!==undefined||grant.duration.actorId!==grant.originId||grant.duration.remaining!==trail.rounds)throw Error('Invalid trail history');
     active=[...active,grant];validateRoster(active,board);continue;
    }
-   const shot=compiledAmmunition(grant.sourceId)?.area?.difficult,river=change.type==='movement.river-bed'&&grant.sourceId===RIVER,rule=shot||river?{difficult:true,darkness:undefined}:compiledSnare(grant.sourceId)?.ground;
-   if(!rule||grant.difficult!==!!rule.difficult||(grant.darkness===true)!==!!rule.darkness||grant.damage||grant.balance||grant.contact||grant.concealment||grant.sustain||grant.saveDC!==undefined||grant.duration.actorId!==grant.originId||grant.duration.remaining>(river?1:shot?600:10))throw Error('Invalid snare ground history');
+   const shot=compiledAmmunition(grant.sourceId)?.area?.difficult,river=change.type==='movement.river-bed'&&grant.sourceId===RIVER,feat=change.source.id===grant.sourceId&&FEAT_GROUND[grant.sourceId]===change.type,rule=shot||river||feat?{difficult:true,darkness:undefined}:compiledSnare(grant.sourceId)?.ground;
+   if(!rule||grant.difficult!==!!rule.difficult||(grant.darkness===true)!==!!rule.darkness||grant.damage||grant.balance||grant.contact||grant.concealment||grant.sustain||grant.saveDC!==undefined||grant.duration.actorId!==grant.originId||grant.duration.remaining>(river?1:shot||feat?600:10))throw Error('Invalid snare ground history');
    active=[...active,grant];validateRoster(active,board);
   }
   if(change.type==='primitive.native-terrain'){
@@ -461,8 +463,8 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
 /** Shared search/live traversal projection. No authored terrain is overwritten;
  * greater difficult terrain still wins and natural-terrain exemptions cannot
  * accidentally waive magical difficult terrain. */
-export function temporaryTerrainMovementKeys(state:readonly Combatant[],board:Board,tiles:Map<string,GridTile>,flying=false):ReadonlySet<string>|undefined{
- const slows=(g:TemporaryTerrainGrant)=>flying?(g.difficult&&g.barriers?.fliers===true||!!(g.contact&&boundSpellArea(g.contact)?.data.difficultForFliers)):g.difficult;
+export function temporaryTerrainMovementKeys(state:readonly Combatant[],board:Board,tiles:Map<string,GridTile>,flying=false,ignores?:(grant:TemporaryTerrainGrant)=>boolean):ReadonlySet<string>|undefined{
+ const slows=(g:TemporaryTerrainGrant)=>ignores?.(g)?false:flying?(g.difficult&&g.barriers?.fliers===true||!!(g.contact&&boundSpellArea(g.contact)?.data.difficultForFliers)):g.difficult;
  if(!state.some(a=>a.temporaryTerrain?.some(slows)||hasStanceTerrain(a)&&stanceTerrain(a,board.id).some(slows)))return;
  return new Set(temporaryDifficultTerrainCells(combatTerrainRoster(state,board).filter(slows).map(g=>flying?{...g,difficult:true}:g),board,tiles).map(c=>tileKey(c.x,c.y)));
 }

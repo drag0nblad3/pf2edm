@@ -12,9 +12,11 @@ import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutag
 import {assuranceResult} from '../rules/exploration/medicineFeats';
 import {wardMedicCapacity} from '../restTracking';
 import {repairAssurance,repairMinutes} from '../rules/exploration/repairFeats';
+import {REST_SURROUNDINGS,restSurroundingsFor,sunlightHealing,sunlightImmune,sunlightPatients,type RestSurroundings} from '../campaigns/restHealing';
 import type {TavernState} from './referee';
 
-export type RecoveryChoice={kind:'treat'|'repair';actor:string;target:string;additional?:string[];assured?:boolean};
+/** 'sun' and 'water' are a shared rest in those surroundings, which only the players can vouch for. */
+export type RecoveryChoice={kind:'treat'|'repair'|'sunlight'|RestSurroundings;actor:string;target:string;additional?:string[];assured?:boolean};
 export const recoveryClock=(s:TavernState)=>s.restClock??newRestClock();
 export const liveSeconds=effectSeconds;
 
@@ -63,6 +65,13 @@ export function recoveryOptions(s:TavernState){
       choices.push({choice:{kind:'repair',...ids},label:actor.name+' · Repair '+target.name+'’s shield · '+repairMinutes(actor,!!repair)+' min'});
     }
   }
+  const awake=s.party.filter(canParticipate);
+  for(const where of Object.keys(REST_SURROUNDINGS) as RestSurroundings[]){
+    const healed=awake.filter(p=>p.currentHp<p.maxHp&&restSurroundingsFor(p).includes(where));
+    if(healed.length)choices.push({choice:{kind:where,actor:healed[0].id,target:healed[0].id},label:'Rest '+REST_SURROUNDINGS[where]+' ('+healed.map(p=>p.name).join(', ')+') · 10 min'});
+  }
+  for(const actor of awake)for(const target of sunlightPatients(actor,s.party))if(target.currentHp<target.maxHp&&!sunlightImmune(target.daily,liveSeconds(s)))
+    choices.push({choice:{kind:'sunlight',actor:actor.id,target:target.id},label:actor.name+' · Sunlight Healing'+(target===actor?'':' on '+target.name)+' ('+sunlightHealing(actor)!.formula+' HP), in direct sunlight · 10 min'});
   return choices;
 }
 
@@ -70,7 +79,7 @@ export function recoveryDetails(s:TavernState,choice:RecoveryChoice,options=reco
   const actor=s.party.find(p=>p.id===choice.actor);
   if(!actor||!options.some(({choice:c})=>c.kind===choice.kind&&c.actor===choice.actor&&c.target===choice.target))return;
   const medicine=choice.kind==='treat';
-  const fixed=medicine?assuranceResult(actor,'medicine',actor.level,effectiveExplorationSkillRank(actor,'medicine')??0):repairAssurance(actor);
+  const fixed=choice.kind!=='treat'&&choice.kind!=='repair'?undefined:medicine?assuranceResult(actor,'medicine',actor.level,effectiveExplorationSkillRank(actor,'medicine')??0):repairAssurance(actor);
   const capacity=medicine?wardMedicCapacity(actor):1;
   const others=capacity>1?s.party.filter(p=>p.id!==choice.target&&options.some(({choice:c})=>
     c.actor===actor.id&&c.kind==='treat'&&c.target===p.id)):[];
@@ -96,6 +105,7 @@ export function recoverLive<S extends TavernState>(state:S,choice?:RecoveryChoic
   const shields=byHero(p=>p.shield?.currentHp??0),patches=byHero(p=>!!p.shield?.temporaryPatch);
   const companions=cell(companionVitality(party)),casters=byHero(p=>p.spellcasters);
   const actions=createSessionRecoveryActions({
+    restSurroundings:choice?.kind==='sun'||choice?.kind==='water'?[choice.kind]:[],
     party:checkParty(state),currentNode:{id:'live',type:'exploration',title:'Recovery',location:'',narration:'',hotspots:[],nextNodeId:'',restAvailability:'short_only'},
     restClock:clock.read(),setRestClock:clock.set,campaignNowSeconds:liveSeconds(state),
     partyHp:hp.read(),setPartyHp:hp.set,partyFocus:focus.read(),setPartyFocus:focus.set,
@@ -104,10 +114,11 @@ export function recoverLive<S extends TavernState>(state:S,choice?:RecoveryChoic
     partyCompanionHp:companions.read(),setPartyCompanionHp:companions.set,partyCasters:casters.read(),setPartyCasters:casters.set,
     setRecoveryLog:log.set,shortRestsAtNode:{},setShortRestsAtNode:()=>{},setBattleMedicineImmunity:()=>{},setConfirmDailyRest:()=>{},setDailyPrep:()=>{},
   });
-  if(!choice)actions.handleShortRest();
+  if(!choice||choice.kind==='sun'||choice.kind==='water')actions.handleShortRest();
   else{
     const actor=party.find(p=>p.id===choice.actor)!,target=party.find(p=>p.id===choice.target)!;
-    if(choice.kind==='treat')actions.handleTreatWounds(actor,target,extra.map(id=>party.find(p=>p.id===id)!),choice.assured?'assurance':'normal');
+    if(choice.kind==='sunlight')actions.handleSunlightHealing(actor.id,target.id);
+    else if(choice.kind==='treat')actions.handleTreatWounds(actor,target,extra.map(id=>party.find(p=>p.id===id)!),choice.assured?'assurance':'normal');
     else actions.handleRepairShield(actor,target,choice.assured);
   }
   const text=log.read()[0];

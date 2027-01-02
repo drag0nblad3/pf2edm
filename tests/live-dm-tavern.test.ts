@@ -250,6 +250,26 @@ test('multi-patient treatment validates the whole group and applies one Assuranc
   expect(recoverLive(treated,{...pair,target:c.id})).toBe(treated);
   expect(treatWoundsCooldown(recoveryClock(treated),c.id)).toBe(0);
 });
+test('a rest heals heroes whose surroundings suit them, on top of treatment, and sunlight heals a conrasu once a day',()=>{
+  const s=start(),kyra=hero(s,'Kyra'),val=hero(s,'Valeros'),ez=hero(s,'Ezren');
+  for(const p of [val,ez]){p.level=9;p.attributes={...p.attributes,con:3};p.maxHp=100;p.currentHp=10;}
+  val.feats.push(classifyImportedFeat('Nodal Healing','Ancestry',9),classifyImportedFeat('Solar Rejuvenation','Ancestry',9));
+  ez.ancestry='Conrasu';ez.heritage='Rite of Passage';
+  const sun=recoveryOptions(s).find(o=>o.choice.kind==='sun')!,light=recoveryOptions(s).find(o=>o.choice.kind==='sunlight')!;
+  expect(sun.label).toContain('Valeros');expect(light.label).toContain('5d8');
+  expect(recoveryOptions(s).some(o=>o.choice.kind==='water')).toBe(false);
+  expect(hero(recoverLive(s),'Valeros').currentHp).toBe(22);
+  expect(hero(recoverLive(s,sun.choice),'Valeros').currentHp).toBe(34);
+  const mended=recoverLive(s,light.choice);
+  expect(hero(mended,'Ezren').currentHp).toBeGreaterThanOrEqual(15);expect(liveSeconds(mended)).toBe(600);
+  expect(recoverLive(mended,light.choice)).toBe(mended);
+  kyra.level=6;kyra.skills.medicine={...kyra.skills.medicine,profRank:4};
+  kyra.feats.push(classifyImportedFeat('Assurance (Medicine)','Skill',1));
+  val.persistentConditions=[{name:'Wounded',value:1}];
+  const treated=recoverLive(s,{kind:'treat',actor:kyra.id,target:val.id,assured:true});
+  expect(hero(treated,'Valeros').currentHp).toBeGreaterThan(33);
+  expect(hero(treated,'Valeros').persistentConditions).toEqual([]);
+});
 test('repair Assurance requires the correct owned skill and cannot add patients',()=>{
   const s=start(),v=hero(s,'Valeros');
   v.shield!.currentHp=1;v.level=6;
