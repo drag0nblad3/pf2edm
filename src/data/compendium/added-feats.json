@@ -1,0 +1,14 @@
+{
+  "invigorating mercy": {
+    "sourceId": "feats:added-invigorating-mercy",
+    "n": "Invigorating Mercy",
+    "l": 6,
+    "c": "class",
+    "a": "p",
+    "t": ["champion"],
+    "pre": "Mercy",
+    "d": "Your divine touch rejuvenates the weak and tired. When you use Mercy, you can instead attempt a counteract check to remove the clumsy or enfeebled conditions, using the source of that condition to determine the counteract level and DC. If the condition was caused by an ongoing effect and you don't remove that effect, the condition returns at the end of your next turn.",
+    "src": "Pathfinder Advanced Player's Guide",
+    "rm": 0
+  }
+}
