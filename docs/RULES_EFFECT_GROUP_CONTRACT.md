@@ -1,5 +1,4 @@
 # Grouped effect lifecycle contract
-
 A group is one activated effect occurrence, not a spell definition. Use a unique durable group ID, caster/owner ID and reviewed source ID. The group has one shared duration and a list of exact member references, each keyed by subsystem kind, affected entity and occurrence ID. No component can belong to two groups.
 
 - Register the group and its actual applied members atomically in the action transaction.

@@ -1,5 +1,4 @@
 # Enemy data audit
-
 This developer-only audit distinguishes missing or inconsistent data from known manual adjudication and unverified combat automation. It never downloads or rewrites the committed compendium.
 
 Run a snapshot inventory locally:
