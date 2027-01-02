@@ -355,6 +355,10 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
     return !!before&&before.currentHp>0&&after.currentHp===0;
   });
   if(remDmg>0)updatedList=invokeVengeanceOaths(updatedList,target,source);
+  if(dmg>0&&source&&source.id!==targetId){
+    updatedList=updatedList.map(c=>c.id===source.id&&c.conditions.some(k=>k.name==='Frightened'&&k.preserveIfDamagedOrigin&&k.sourceId===targetId&&!k.preservedThisTurn)
+      ?{...c,conditions:c.conditions.map(k=>k.name==='Frightened'&&k.preserveIfDamagedOrigin&&k.sourceId===targetId?{...k,preservedThisTurn:true as const}:k)}:c);
+  }
   if(fellToZero.length){
     const SURGING_FOCUS_ID='feats:MRxQDZFNPpUKC0CL';
     updatedList=updatedList.map(c=>{

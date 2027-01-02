@@ -100,7 +100,9 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
     .flatMap(r=>!bypasses(r.type)?[r]:r.value>bypass!.value?[{...r,value:r.value-bypass!.value}]:[]);
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...filteredRes,{type:'all',value:phase}]}:{...reacted,resistances:phase>0?[...filteredRes,{type:'all',value:phase}]:filteredRes};
   const interception=timberInterception(prev,target,input);
-  const packets=interception?.overflow ?? extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
+  const basePackets=interception?.overflow ?? extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
+  const strikeBonus=extra?.strike===true?target.conditions.flatMap(c=>c.strikeBonusDamage?[{amount:c.strikeBonusDamage.value,type:c.strikeBonusDamage.damageType}]:[]):[];
+  const packets=strikeBonus.length?[...basePackets,...strikeBonus]:basePackets;
   const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage',{nowSeconds:extra?.nowSeconds})?packets.map(p=>({...p,amount:0,precision:0})):packets;
   // Persistent damage from a rune that ignores resistance keeps ignoring it.
   const ignoring=(extra?.persistentRecovery??[]).filter(c=>c.ignoresResistance).map(c=>({sourceId:'persistent-damage',defenseType:canonicalDamageType(c.damageType??'bleed')}));
