@@ -1,0 +1,97 @@
+{
+  "id": "masking-hall",
+  "arc": "first-term",
+  "title": "First Masking Ceremony",
+  "place": "Magaambya Campus · Octagonal Auditorium",
+  "tags": [
+    "masking",
+    "ceremony",
+    "beetles",
+    "ambush",
+    "oyambe",
+    "tunde"
+  ],
+  "opening": "Incense curls toward the timber dome of the Octagonal Auditorium. Initiates stand in a circle holding their newly carved Spirit Masks as High Sun-Warden Oyambe steps forward to pronounce the vows—when the floor tiles near the eastern dais buckle and a towering goliath beetle heaves up amid flashing smaller beetles and centipedes!",
+  "setting": "The First Masking Ceremony is interrupted by a coordinated subterranean insect ambush driven up from the caverns. Remind players they can craft and customize their Spirit Masks in Home → Campus Hub.",
+  "goal": "Protect the auditorium during the First Masking Ceremony and earn authorization to clear the Under-Library Caverns.",
+  "people": [
+    "oyambe",
+    "tunde",
+    "koride"
+  ],
+  "clues": [
+    {
+      "id": "masking-survived",
+      "topic": "What High Sun-Warden Oyambe decides after the Masking Ceremony ambush.",
+      "ease": "easy",
+      "teller": "oyambe",
+      "truth": "The beetles bear fresh harness scars from gremlin prods. Oyambe formally masks the cohort and authorizes you to descend beneath the Tree-Stump Library and end the threat at its root.",
+      "known": "You survived the First Masking ambush; Oyambe authorized your descent into the Under-Library Caverns."
+    }
+  ],
+  "loot": [
+    {
+      "id": "goliath-carapace",
+      "where": "The iridescent carapace and amber gland harvested after the ambush",
+      "gold": 25,
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-auditorium",
+  "foes": {
+    "goliathBeetle": {
+      "creature": "strength-of-thousands-bestiary:TQyF26t10xdoqPWp",
+      "name": "Giant Goliath Beetle"
+    },
+    "flashBeetle": {
+      "creature": "pathfinder-monster-core:E2XL2egIA3QaSDBM",
+      "name": "Flash Beetle"
+    },
+    "giantCentipede": {
+      "creature": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+      "name": "Giant Centipede"
+    }
+  },
+  "encounters": [
+    {
+      "id": "masking-ambush",
+      "title": "First Masking Ceremony Ambush",
+      "when": "The goliath beetle, flash beetles, and centipedes burst into the auditorium.",
+      "authoredEncounterId": "sunbough-b1-masking-hall",
+      "dangerous": true,
+      "foes": [
+        {
+          "kind": "goliathBeetle",
+          "count": 1
+        },
+        {
+          "kind": "flashBeetle",
+          "count": 2
+        },
+        {
+          "kind": "giantCentipede",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "defeat": "Faculty wards seal the breach and repel the surviving insects; Oyambe tends the cohort and still commissions you for the cavern descent.",
+  "defeatClues": [
+    "masking-survived"
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "return to Spire Dormitory",
+      "travelMinutes": 10
+    },
+    {
+      "to": "cavern-spring",
+      "label": "descend into the Under-Library Caverns",
+      "needs": [
+        "masking-survived"
+      ],
+      "travelMinutes": 15
+    }
+  ]
+}

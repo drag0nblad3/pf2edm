@@ -75,6 +75,8 @@ export interface FoePick {
 }
 export interface AuthoredEncounter {
   id:string;title:string;when:string;
+  /** Optional printed AP encounter id compiled via a LiveCampaignExtension (preserves maps, terrain, objectives, and allies). */
+  authoredEncounterId?:string;
   foes:{kind:string;name?:string;count?:number;npcId?:string}[];
   dangerous?:boolean;climax?:boolean;toTheDeath?:boolean;
   goal?:'hold'|'reach';prize?:string;skills?:string[];

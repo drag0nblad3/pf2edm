@@ -1,0 +1,74 @@
+{
+  "id": "honeyed-hollow",
+  "arc": "under-caverns",
+  "title": "The Honeyed Hollow",
+  "place": "Under-Library Caverns · Eastern Hive Gallery",
+  "tags": [
+    "hive",
+    "bees",
+    "honeycomb",
+    "caverns"
+  ],
+  "opening": "Sweet, waxy air fills a domed grotto ribbed with blue-tinted honeycomb. Three giant mining bees hover near the nectar cells, vibrating in unison as your lantern light touches the wax.",
+  "setting": "Eastern cavern chamber occupied by three giant mining bees protecting their blue honeycomb. A narrow passage beyond leads to the Beast-Driver’s Den.",
+  "goal": "Get past the mining bee hive to reach the eastern flank of the gremlin complex.",
+  "people": [],
+  "clues": [
+    {
+      "id": "hive-passage",
+      "topic": "What lies beyond the eastern hive gallery.",
+      "ease": "easy",
+      "skills": [
+        "nature",
+        "perception"
+      ],
+      "truth": "The buzz of giant flies and the crack of a leather whip echo from a beast-handler’s den just ahead.",
+      "known": "A beast-handler’s den lies just beyond the Honeyed Hollow."
+    }
+  ],
+  "loot": [
+    {
+      "id": "blue-honeycomb",
+      "where": "Capped blue honeycomb along the grotto wall",
+      "gold": 12,
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-infested-caverns",
+  "foes": {
+    "miningBee": {
+      "creature": "strength-of-thousands-bestiary:U6LMDSZqlzAap72K",
+      "name": "Giant Mining Bee"
+    }
+  },
+  "encounters": [
+    {
+      "id": "cavern-hive-bees",
+      "title": "The Honeyed Hollow",
+      "when": "The three giant mining bees swarm out to defend their blue honeycomb.",
+      "authoredEncounterId": "sunbough-b1-cavern-hive",
+      "foes": [
+        {
+          "kind": "miningBee",
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "defeat": "Smoke and retreat carry you back to the spring chamber before the bees give up pursuit.",
+  "defeatClues": [
+    "hive-passage"
+  ],
+  "exits": [
+    {
+      "to": "cavern-spring",
+      "label": "back to the Luminous Spring",
+      "travelMinutes": 10
+    },
+    {
+      "to": "beastmaster-den",
+      "label": "forward to the Beast-Driver’s Den",
+      "travelMinutes": 5
+    }
+  ]
+}

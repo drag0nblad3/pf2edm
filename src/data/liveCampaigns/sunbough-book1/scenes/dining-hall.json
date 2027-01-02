@@ -1,0 +1,88 @@
+{
+  "id": "dining-hall",
+  "arc": "first-term",
+  "title": "Dining Hall Kitchen Infestation",
+  "place": "Magaambya Campus · Dining Hall Kitchens",
+  "tags": [
+    "kitchen",
+    "centipedes",
+    "swarm",
+    "koride",
+    "pests"
+  ],
+  "opening": "Copper pots lie overturned beside a cracked hearthstone, and kitchen hands stand on prep tables clutching ladles. From a fresh gap beneath the pantry floorboards pours a chittering carpet of red-backed centipedes.",
+  "setting": "A centipede swarm has burst up through a burrow beneath the Dining Hall pantry. Instructor Koride arrives shortly after to examine the breach if called.",
+  "goal": "Clear the centipede swarm from the kitchens and inspect where they burrowed in.",
+  "people": [
+    "koride"
+  ],
+  "clues": [
+    {
+      "id": "kitchen-burrow",
+      "topic": "Where the centipede swarm burrowed up from.",
+      "ease": "easy",
+      "skills": [
+        "survival",
+        "nature",
+        "perception"
+      ],
+      "teller": "koride",
+      "truth": "The narrow burrow slopes directly north-east toward the massive roots under the Tree-Stump Library.",
+      "known": "The kitchen burrow leads straight toward the roots beneath the Tree-Stump Library."
+    }
+  ],
+  "loot": [
+    {
+      "id": "kitchen-remedies",
+      "where": "The head cook’s thank-you parcel of alchemical remedies from the pantry",
+      "items": [
+        {
+          "equipment": "equipment:WQhnfj1LbrEzvh8z",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:bQPRKEpnLakJBAAh",
+          "quantity": 2
+        }
+      ],
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-kitchen",
+  "foes": {
+    "centipedeSwarm": {
+      "creature": "pathfinder-monster-core:sldauWtSyK4JEiRl",
+      "name": "Centipede Swarm"
+    }
+  },
+  "encounters": [
+    {
+      "id": "kitchen-pests",
+      "title": "Dining Hall Kitchen Infestation",
+      "when": "The centipede swarm surges out from beneath the pantry flagstones.",
+      "authoredEncounterId": "sunbough-b1-kitchen-pests",
+      "foes": [
+        {
+          "kind": "centipedeSwarm",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "defeat": "The cooks douse the floor with boiling stock to scatter the swarm, leaving the burrow exposed for inspection.",
+  "defeatClues": [
+    "kitchen-burrow"
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "back to Spire Dormitory",
+      "travelMinutes": 5
+    },
+    {
+      "to": "tree-stump-library",
+      "label": "follow the trail to the Tree-Stump Library",
+      "travelMinutes": 10
+    }
+  ]
+}
