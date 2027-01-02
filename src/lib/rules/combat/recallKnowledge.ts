@@ -1,3 +1,4 @@
+import {ancestryRecallKnowledgeDegree} from '../../ancestryCombatPassives';
 import {checkDegreeFor} from './unhurriedCheck';
 import {lanternAdeptActive} from '../integration/implementAdept';
 import {serpentineAdvice} from '../integration/sustainedGifts';
@@ -379,7 +380,8 @@ function resolveRecallKnowledgeInner(
   const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'
     ?[{source:trainingId,from:'failure' as const,to:'success' as const}]:[];
   const tapAdjustment=tapIntoBloodArcane?[{source:'feats:nA1yG3NJFK6pFE0a',from:'criticalFailure' as const,to:'failure' as const}]:[];
-  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...tapAdjustment,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits),...(actor.combatAssessmentOffer?.certain&&actor.combatAssessmentOffer.targetId===target.id?CERTAIN:[])]).degree;
+  const ownKin=ancestryRecallKnowledgeDegree(actor,'criticalFailure',target.traits)==='failure'?[{source:'feats:o4LycqplO14zn6It',from:'criticalFailure' as const,to:'failure' as const}]:[];
+  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...tapAdjustment,...ownKin,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits),...(actor.combatAssessmentOffer?.certain&&actor.combatAssessmentOffer.targetId===target.id?CERTAIN:[])]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''

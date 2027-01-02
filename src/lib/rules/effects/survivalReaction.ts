@@ -40,12 +40,16 @@ function survivalTalisman(actor:Combatant){
  return dose&&survive&&canActivateAffixed(actor)?{...survive,source:dose.talisman.source,stock:dose.stock}:undefined;
 }
 
+/** Whether this much damage kills rather than knocks out: massive damage, or a dying value at the limit. */
+export function killsOutright(actor:Combatant,damage:number,critical:boolean,nonlethal:boolean):boolean{
+ const drained=Math.max(0,...actor.conditions.filter(c=>c.name==='Drained').map(c=>c.value??1));
+ return isMassiveDamage(damage,effectiveMaxHp(actor.maxHp,drained,actor.level??1))||!nonlethal&&dyingAfterDamage(actor,critical).dead;
+}
 /** Damage must already include resistances and weaknesses; temporary Hit
  * Points absorb it first. Death from massive damage or Dying never offers it. */
 function available(actor:Combatant,damage:number,critical:boolean,nonlethal:boolean):{reaction?:SurvivalReaction;talisman?:NonNullable<ReturnType<typeof survivalTalisman>>}{
  if(actor.side!=='pc'||actor.currentHp<=0||!Number.isSafeInteger(damage))return {};
- const drained=Math.max(0,...actor.conditions.filter(c=>c.name==='Drained').map(c=>c.value??1));
- const survivable=!isMassiveDamage(damage,effectiveMaxHp(actor.maxHp,drained,actor.level??1))&&(nonlethal||!dyingAfterDamage(actor,critical).dead);
+ const survivable=!killsOutright(actor,damage,critical,nonlethal);
  const options=[o.targetsSelf,...(damage>=actor.currentHp+actor.tempHp?[o.toZero]:[]),...(survivable?[o.survivable]:[])];
  const triggered=(source:RuleSource,actionId:string,predicate:Predicate|undefined)=>matchesPredicate(predicate,{source,actionId,actorId:actor.id,targetIds:[actor.id],traits:{},options,facts:{}});
  const talisman=survivalTalisman(actor);

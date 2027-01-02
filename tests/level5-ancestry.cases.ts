@@ -26,6 +26,7 @@ import {canNativeEnemyRetch} from '../src/lib/rules/integration/enemyRetch';
 import {ancestryWeaponAttackModifiers} from '../src/lib/ancestryCombatPassives';
 import {borrowedMartialTraining} from '../src/lib/rules/combat/borrowedTraining';
 import {maneuverDefenseDC,resolveCombatSkillCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {applyAlarmingDisappearance} from '../src/lib/rules/integration/combatHide';
 import {applyNobleBloom,applyVictoriousVigor,nobleBloomEligible,victoriousVigorEligible} from '../src/lib/rules/integration/ancestryDamageReactions';
 import {applySpellSurvivor,elvenPersistenceReady,elvenPersistenceTotal,maskOfRejectionReady,payElvenPersistence,payMaskOfRejection,spellSurvivorResistance} from '../src/lib/ancestryReactions';
@@ -252,6 +253,9 @@ export const CRIT=[d20(20),.5];
   assert.deepEqual([spellSurvivorResistance(5),spellSurvivorResistance(9),spellSurvivorResistance(13),spellSurvivorResistance(17)],[1,2,3,4]);
   const survived=applySpellSurvivor(orc,brute.id);
   assert.equal(survived.conditions.find(c=>c.name==='Spell Survivor')?.value,1,'Spell Survivor grants resistance 1 at L5');
+  const lostTo=(target:Combatant,dealer:string)=>{const before=target.currentHp;return before-applyCombatDamage([target,brute,{...brute,id:'other'}],{targetId:target.id,rawDamage:10,damageType:'fire',isCrit:false,extra:{attackerId:dealer}},brute.id,()=>1).state.find(c=>c.id===target.id)!.currentHp;};
+  assert.deepEqual([lostTo(orc,brute.id),lostTo(survived,brute.id),lostTo(survived,'other'),lostTo(applySpellSurvivor({...orc,level:9},brute.id),brute.id)],[10,9,10,8],'only against that caster');
+  assert.deepEqual([undefined,'other',brute.id].map(turn=>applySpellSurvivor(orc,brute.id,turn).conditions.at(-1)!.durationRounds),[1,1,2],'to the end of the caster\'s next turn, not of this one');
 
   assert.ok(victoriousVigorEligible(orc,true)&&!victoriousVigorEligible(orc,false));
   const vigorous=applyVictoriousVigor(orc);

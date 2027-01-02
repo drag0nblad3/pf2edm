@@ -1,3 +1,4 @@
+import {spellSurvivorAgainst} from '../../ancestryReactions';
 import {lingeringAbeyance} from './implementAdept';
 import {vesselResistance} from './emptyVessel';
 import {spellTradition,weaknessTradition} from '../spellcasting/spellWeakness';
@@ -48,7 +49,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // defenses before IWR rather than reducing raw damage and stacking twice.
   const effectTraits=extra?.damageSource?.directEffectTraits;
   const direct=!extra?.falling&&!extra?.persistentRecovery?.length&&(!extra?.persistentOrigin||effectTraits!==undefined);
-  const ongoing=source&&direct?ongoingSelfishnessResistance(target,source.id):0;
+  const ongoing=source&&direct?Math.max(ongoingSelfishnessResistance(target,source.id),spellSurvivorAgainst(target,source.id)):0;
   // Oath of the Defender covers any damage the sworn creature deals, once per hit, as resistance to all of it.
   const reactionResistance=Math.max(extra?.reactionResistance??0,ongoing,direct?oathOfTheDefenderResistance(prev,target,source):0);
   // Cobra Stance: poison resistance equal to half level.

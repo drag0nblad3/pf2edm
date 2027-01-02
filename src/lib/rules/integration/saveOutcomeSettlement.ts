@@ -1,3 +1,4 @@
+import type {DamageSacrifice} from './protectorsSacrifice';
 import {shatterMirrors} from './vesselDefenses';
 import {clearedByArea} from './attachedYoung';
 import {mayCastReactionSpell,type ReactionSpellOffer} from './reactionSpells';
@@ -75,7 +76,7 @@ export interface SaveOutcomeSettlementContext {
  /** The effect deals damage, though this recipient may take none. */
  dealsDamage?:boolean;
  /** The owning transaction may suspend immediately before actual damage. */
- protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller,mitigatedAmount?:number,lethality?:import('../effects/survivalReaction').Lethality,spells?:ReactionSpellOffer)=>{reactionResistances?:readonly ReactionResistance[];state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:{casterId:string;amount:number}};
+ protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller,mitigatedAmount?:number,lethality?:import('../effects/survivalReaction').Lethality,spells?:ReactionSpellOffer)=>{reactionResistances?:readonly ReactionResistance[];state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:DamageSacrifice};
  /** Authoritative geometry for damage-triggered creature reactions. */
  tileMap?:Map<string,GridTile>;
  auraTileMap?:Map<string,GridTile>;

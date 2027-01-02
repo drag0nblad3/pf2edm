@@ -31,7 +31,7 @@ export const strikeDamageLeft=(state:readonly Combatant[],plan:PendingStrikeDama
 /** Protector's Sacrifice comes after the target's own defences and before it would drop. It is offered once for each hit. */
 export function sacrificeWindow(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,changes:readonly StateChange[]=[],events:readonly RuleEvent[]=[]):PhaseResult|undefined{
  if(!geometry.defensiveWindows||plan.sacrificeOffered||plan.lifelinkOwnerId||plan.orcFerocity||plan.splashFollowup||input.targetId!==plan.targetId||!mayRedirectDamage(state,plan.targetId))return;
- const trigger=event(input,'damage.before',{window:'protectors-sacrifice',responsePolicy:'first-accepted',amount:strikeDamageLeft(state,plan,geometry)});
+ const trigger=event(input,'damage.before',{window:'protectors-sacrifice',responsePolicy:'first-accepted',amount:strikeDamageLeft(state,plan,geometry),critical:plan.critical,nonlethal:plan.nonlethal===true});
  return defensiveCandidates(state,trigger,geometry).length?{status:'window',event:trigger,continuation:json({kind:'protectors-sacrifice',input,plan:{...plan,sacrificeOffered:true}}),changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]}:undefined;
 }
 export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[]):PhaseResult{

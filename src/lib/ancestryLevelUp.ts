@@ -15,7 +15,7 @@ import {additionalLoreRank,projectNamedLoreRankFloor} from './rules/exploration/
 import {CONSULT_THE_STARS_SKILLS,DWARF_CLAN_LORE_TABLE,HOLD_MARK_EMBLEMS,WARMASK_SOURCES,NATURAL_MUTAGENS,chosenAncestrySkillGrant,iruxiClawUpgrade,mergeAncestryLores,naturalAttackChoices,ownedFixedAncestryLore,resolveFreeHeartBackground} from './ancestryAcquisition';
 import {ancestryFeatBonusGrants,ancestryTrainingPlan} from './ancestryFeatEffects';
 import {ancestryFeatWeapons} from './ancestryFeatWeapons';
-import {earlierInnateTraditions,ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,adaptiveAdeptSpell,withAdaptedCantrip,ancestryMagicFeats,rankedAncestryGrants,type AncestryMagicFeat} from './ancestryFeatMagic';
+import {wellspringMagic,earlierInnateTraditions,ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,adaptiveAdeptSpell,withAdaptedCantrip,ancestryMagicFeats,rankedAncestryGrants,type AncestryMagicFeat} from './ancestryFeatMagic';
 import {fixedHeritageFeats,heritageInnateCaster,heritageNaturalWeapons} from './ancestryHeritageRules';
 import {CULTURAL_FEATS,GOBLIN_HERITAGES,DRACONIC_EXEMPLARS,VERSATILE_ATTACKS,allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,type VersatileChoices} from './versatileHeritageChoices';
 
@@ -140,8 +140,7 @@ function resolve(pc:CharacterSheet,feat:CompendiumFeat,answers:readonly string[]
  }
  const magic=cantripFeat(feat.n);
  if(magic){
-  // A Wellspring Gnome's chosen tradition is not kept on the sheet.
-  const options=ancestryIdentity(pc.heritage)==='wellspring gnome'?[]:ancestryFeatCantripOptions(magic,pc.ancestry,pc.heritage,undefined,earlierInnateTraditions(pc,magic)).map(s=>s.n);
+  const options=ancestryIdentity(pc.heritage)==='wellspring gnome'&&!wellspringMagic(pc.spellcasters)?[]:ancestryFeatCantripOptions(magic,pc.ancestry,pc.heritage,wellspringMagic(pc.spellcasters),earlierInnateTraditions(pc,magic)).map(s=>s.n);
   const pick=take(options);
   if(pick===undefined)return out.next?out:undefined;
   out.cantrip=pick;
@@ -270,7 +269,7 @@ export function applyAncestryLevelUp(pc:CharacterSheet,feat:CompendiumFeat,recor
  // Innate cantrips. Daily innate spells have their own acquisition step.
  if(!rankedAncestryGrants.some(r=>r.feat===record.name)){
   const shared=Math.max(2,next.level>=12?4:2,...next.spellcasters.map(s=>s.proficiencyRank??0)) as ProficiencyRank;
-  const casters=ancestryFeatInnateCasters([record],next.ancestry,next.heritage,plan.cantrip?{[record.name]:plan.cantrip}:undefined,undefined,next.level,next.attributes.cha,shared,versatile)
+  const casters=ancestryFeatInnateCasters([record],next.ancestry,next.heritage,plan.cantrip?{[record.name]:plan.cantrip}:undefined,wellspringMagic(next.spellcasters),next.level,next.attributes.cha,shared,versatile)
    .filter(c=>c.name===record.name+' (Innate)'&&!next.spellcasters.some(s=>s.name===c.name));
   if(casters.length)next={...next,spellcasters:[...next.spellcasters,...casters]};
  }

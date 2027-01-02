@@ -2,6 +2,13 @@
 
 Entries moved unchanged from the [tracker](../ENGINE_CONSOLIDATION_TRACKER.md), newest first. Relative links in them are written from `docs/`.
 
+**Tracker checkpoint: ancestry and archetype entries checked (2027-01-02, Tyler: "Start filling in the trackers").** No unchecked entries are left for Human, Gnome, Leshy, Minotaur, Orc, Dromaar and Aiuvarin, or for archetypes 1 to 10. Feats that grant fixed innate spells are recorded for every ancestry. Read them with the query scripts.
+
+- **How:** printed text against the code and tests, plus probes that build a character with and without the option. Not played on the board screen. A clause nobody confirmed is partial, "not checked".
+- **Cheapest to fix:** rules that exist but only tests call, recorded as missing with that note (Noble Bloom, Elven Persistence, Cat Nap and others); Spell Survivor, whose mark nothing reads; Friendly Nudge, which has no button; the terrain feats that Deep Orc, Roaming Minotaur and Stalker Minotaur never get.
+- **When checking more:** a name in the code proves little. Look for a caller outside the tests, and for something that reads the condition a feat sets.
+- **Next:** Elf, Dwarf, Goblin and Halfling; then Rogue, Medic and Bard. Most classes have no findings yet.
+
 **4.4 Archetype checkpoint: the top ten through level 8 (2027-01-02, at the user's request).** Marshal, Beastmaster, Chronoskimmer, Bellflower Tiller, Champion, Archer, Psychic, Cavalier, Bastion and Blessed One, in the order of `docs/ARCHETYPE_PRIORITY.md`. What each feat does and leaves out is in `scripts/archetype-findings.json`; read it with `node scripts/query-archetypes.mjs`. Cases: `tests/marshal-engine-hooks.test.ts` and the `*.cases.ts` files it imports.
 
 - **Shared pieces to reuse:** auras on skill checks (`combat/skillAuras.ts`); one active companion among several (`activeCompanion.ts`); choices before initiative (`initiativeFreeActions.ts`); "roll twice" on the next attack or skill check (`nextRollFortune` in `attackMisfortune.ts`); a whole reaction Strike or Shove before a foe's attack is rolled (`cropProtection.ts`, `driveBack.ts`); class feats an archetype lists at its own level (`additionalArchetypeFeats`: one row, which the shared ownership checks accept); a diversion that hides others (`observerGrant` recipients); the champion's blessing for any class (`ownsDevotedBlessing`); orders that give a mount Strides (rows in `mountedActions.ts`, played by `ridingOrders.ts`); amps for an archetype's psi cantrips (`ampsPsiCantrips`); ranked and signature spells for casting archetypes made in the builder (`createdArchetypeSpells.ts`).

@@ -1,3 +1,4 @@
+import {terrainStalkerSneak} from '../src/lib/rules/combat/terrainStalker';
 import "./mounted-ground-hazards.cases";
 import {isAirborne,contactsGroundDuringMove} from '../src/lib/rules/combat/groundContact';
 import assert from 'node:assert/strict';
@@ -504,6 +505,11 @@ import {planTemporaryTerrainDamage as planTimedTerrainDamage} from '../src/lib/r
  assert.ok(success.receipts[0].events.some(e=>e.data.automatic===true&&e.data.label==='Terrain Stalker'));
  const normal=move({...actor,feats:[]},foe,()=>0);
  assert.ok(normal.receipts[0].events.some(e=>e.data.kind==='movement-secret'&&e.data.natural===1));
+ // A Stalker Minotaur goes 10 feet: two squares, of which one may be diagonal.
+ const ground=buildTileMap([0,1,2].flatMap(x=>[0,1,2].map(y=>({x,y,terrain:'difficult' as const,movementTerrainCause:'rubble' as const}))));
+ const short=(heritage:string,...way:[number,number][])=>{const a={...actor,id:'comb-pc-m',sourceCharacterId:'m',playerAncestry:'Minotaur',playerHeritage:heritage,x:way.at(-1)![0],y:way.at(-1)![1]} as Combatant;
+  return terrainStalkerSneak(a,[foe],[a,foe],{points:way.map(([x,y])=>({x,y,zFt:0}))} as unknown as Parameters<typeof terrainStalkerSneak>[3],encounter,ground);};
+ assert.deepEqual([short('Stalker Minotaur',[0,0],[1,0]),short('Stalker Minotaur',[0,0],[1,0],[2,0]),short('Stalker Minotaur',[0,0],[1,0],[2,1]),short('Stalker Minotaur',[0,0],[1,1],[2,2]),short('Roaming Minotaur',[0,0],[1,0],[2,0]),short('Roaming Minotaur',[0,0],[1,0])],[true,true,true,false,false,true]);
  const close=move(actor,{...foe,x:3},()=>0);
  assert.ok(close.receipts[0].events.some(e=>e.data.kind==='movement-secret'&&e.data.natural===1));
 }

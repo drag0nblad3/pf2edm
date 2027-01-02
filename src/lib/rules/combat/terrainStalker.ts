@@ -1,5 +1,6 @@
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {terrainStalkerChoice} from '../exploration/skillTrainingFeats';
+import {hasActorHeritage} from '../../ancestryHeritageRules';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey} from './gridGeometry';
@@ -26,15 +27,18 @@ export function selectedTerrainShelter(actor:Combatant,state:readonly Combatant[
   ownsLowLevelSource(actor,'feats:tP9Hs6hHkeeCJctS',7,'Skill')&&contactsGroundDuringMove(actor,'sneak')&&
   !actor.mountedOnId&&!actor.mountedRiderId&&occupiesSelectedTerrain(actor,[actor],state,board,tiles);
 }
+/** A Stalker Minotaur may go 10 feet instead of 5. */
+const stalker=(actor:Combatant)=>hasActorHeritage(actor,'Minotaur','Stalker Minotaur');
 /** A short Sneak in explicitly selected terrain bypasses only the secret
  * check. The normal movement path still pays terrain cost/action and handles
  * reactions and entry consequences. No free detection reset. */
 export function terrainStalkerSneak(actor:Combatant,foes:readonly Combatant[],state:readonly Combatant[],path:MovementPath,board:Parameters<typeof combatTerrainRoster>[1],tiles:Map<string,GridTile>):boolean{
- if(actor.side!=='pc'||(effectiveCombatSkillRank(actor,'stealth')??0)<2||!contactsGroundDuringMove(actor,'sneak')||path.points.length!==2||actor.mountedOnId||actor.mountedRiderId||
+ if(actor.side!=='pc'||(effectiveCombatSkillRank(actor,'stealth')??0)<2||!contactsGroundDuringMove(actor,'sneak')||path.points.length<2||path.points.length>(stalker(actor)?3:2)||actor.mountedOnId||actor.mountedRiderId||
   !foes.length||foes.some(foe=>detectionFor(actor.conditions,foe.id)!=='undetected'))return false;
- const [start,end]=path.points;
- if(end.x!==actor.x||end.y!==actor.y||end.zFt!==actor.zFt||start.zFt!==end.zFt||Math.max(Math.abs(start.x-end.x),Math.abs(start.y-end.y))!==1)return false;
- const positions=[{...actor,...start},{...actor,...end}];
+ const {points}=path,end=points[points.length-1],steps=points.slice(1).map((p,i)=>({x:Math.abs(p.x-points[i].x),y:Math.abs(p.y-points[i].y)}));
+ // Two diagonal squares are 15 feet.
+ if(end.x!==actor.x||end.y!==actor.y||end.zFt!==actor.zFt||points.some(p=>p.zFt!==end.zFt)||steps.some(s=>Math.max(s.x,s.y)!==1)||steps.filter(s=>s.x&&s.y).length>1)return false;
+ const positions=points.map(p=>({...actor,...p}));
  if(foes.some(foe=>positions.some(p=>creatureDistanceFt(p,foe)<=10)))return false;
  return occupiesSelectedTerrain(actor,positions,state,board,tiles);
 }

@@ -1,3 +1,6 @@
+import {createDamageWindows,NativeDamageWindow} from '../src/lib/rules/integration/nativeDamageWindows';
+import {createBoardCheckActions} from '../src/lib/rules/integration/boardCheckActions';
+import type {PendingHeroReroll} from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import './level5-ancestry.cases';
 import './level9-ancestry.cases';
@@ -285,6 +288,26 @@ const dying=(c:Combatant)=>c.conditions.find(k=>k.name==='Dying')?.value??0;
  const offers=(f:Combatant,v=victim)=>brawl([v,killer,f],undefined).offered.some(l=>l.startsWith('Willing'));
  assert.deepEqual([offers({...r.at('friend'),reactionAvailable:true}),offers({...friend,x:7,y:7}),offers(friend,{...victim,currentHp:100})],[false,false,false],'once a day, within 30 feet, only a blow that drops you');
 }
+// Noble Bloom: the ally stays at 1 Hit Point and nobody takes the rest; both are Wounded.
+{
+ const killer=(damageBonus:number,o:Partial<Combatant>={})=>({...foe,weapons:[{...sword,attackBonus:30,damageDie:4,damageBonus}],...o}) as Combatant,victim={...pc,currentHp:10,maxHp:60,tempHp:3} as Combatant;
+ const leshy={...kinOf('Noble Bloom','Leshy','Chrysanthemum Leshy',{level:5,x:2,currentHp:40,maxHp:40} as Partial<Combatant>),id:'comb-pc-sheet',name:'Mum'} as Combatant;
+ const wounded=(c:Combatant)=>c.conditions.find(k=>k.name==='Wounded')?.value??0;
+ const r=brawl([victim,killer(20),leshy],'Noble Bloom'),mum=r.at(leshy.id);
+ assert.ok(r.offered.some(l=>l.startsWith('Noble Bloom')),r.offered.join());
+ assert.deepEqual([r.pc.currentHp,r.pc.tempHp,dying(r.pc),wounded(r.pc)],[1,0,0,1]);
+ assert.deepEqual([mum.currentHp,wounded(mum),mum.reactionAvailable],[40,1,false]);
+ const offers=(l:Combatant,v=victim,k=killer(20))=>brawl([v,k,l],undefined).offered.some(x=>x.startsWith('Noble'));
+ assert.deepEqual([offers({...mum,reactionAvailable:true}),offers({...leshy,x:7,y:7}),offers(leshy,{...victim,currentHp:100,maxHp:100})],[false,false,false],'once a day, within 30 feet, only a blow that drops them');
+ assert.deepEqual([offers(leshy,{...victim,conditions:[{name:'Wounded',value:3}]}),offers(leshy,victim,killer(200))],[false,false],'not when the blow kills outright');
+ // The same offer when a spell or a breath deals the damage; never against a death effect.
+ const request={id:'breath',actionId:'breath',actorId:'foe',targetIds:['pc']},blast=(death:boolean,answers:{windowId:string;choiceId:string|null}[]=[])=>createDamageWindows(request,answers).protect([victim,killer(0),leshy],'pc',false,[{type:'fire',amount:30}],'Breath',()=>1,30,{death});
+ let window:NativeDamageWindow|undefined;
+ try{blast(false);}catch(e){if(!(e instanceof NativeDamageWindow))throw e;window=e;}
+ assert.equal(window?.choice.actionId,'feats:B7VfoCspflTNfmde');
+ assert.deepEqual(blast(false,[{windowId:window!.event.id,choiceId:window!.choice.id}]).sacrifice,{casterId:leshy.id,amount:18,prevented:true},'13 to 1');
+ assert.equal(blast(true).sacrifice,undefined);
+}
 // Deliberate Death: Strike the attacker, then fall.
 {
  const killer={...foe,ac:10,weapons:[{...sword,attackBonus:30,damageBonus:30}]} as Combatant,doomed=kinOf('Deliberate Death','Human','Duskwalker',{currentHp:10});
@@ -417,6 +440,23 @@ const dying=(c:Combatant)=>c.conditions.find(k=>k.name==='Dying')?.value??0;
  assert.deepEqual([again.degree!=='failure'&&again.degree!=='criticalFailure',again.pc.reactionAvailable,again.pc.daily?.ancestryUses],[true,false,["Let's Try That Again"]]);
  assert.deepEqual(second({...again.pc,reactionAvailable:true,demoralizedTargetIds:[],actionsRemaining:3},'demoralize',[2]).labels,[],'once per day');
  assert.deepEqual(second({...reborn,reactionAvailable:false},'demoralize',[2]).labels,[]);
+
+ // Elven Persistence: 12 + proficiency in place of a failed roll, without a reroll, once a day.
+ const grim={...weak,saves:{...weak.saves,will:18}} as Combatant,prof=reborn.level+2;
+ const elf=kin('Elven Persistence','Elf',{sourceCharacterId:'pc-sheet',id:'pc',skills:{intimidation:prof+1},skillRanks:{intimidation:2}}),persist=(a:Combatant,rolls:number[],will=prof+2)=>second(a,'demoralize',rolls,'Elven',{...grim,saves:{...grim.saves,will}});
+ const stood=persist(elf,[8]);
+ assert.deepEqual([stood.labels,stood.degree,stood.pc.daily?.ancestryUses],[['Elven Persistence (once per day) — 12 + your proficiency instead of the roll'],'success',['Elven Persistence']]);
+ assert.equal(persist(elf,[8],prof+3).degree,'failure','one short: the skill bonus above proficiency does not count');
+ assert.deepEqual([persist({...stood.pc,demoralizedTargetIds:[],actionsRemaining:3},[8]).labels,persist({...elf,skillRanks:{intimidation:0}},[8]).labels,persist(elf,[1]).labels],[[],[],[]],'once a day, trained, and not after a critical failure');
+ // The board's own checks offer it too, and a Hero Point does not rule it out.
+ {
+  let asked:PendingHeroReroll|null=null,state=[elf];const settled:number[]=[];
+  const {runChecksWithHeroPoints}=createBoardCheckActions({combatants:state,setCombatants:u=>{state=typeof u==='function'?u(state):u;},pushLog:()=>{},setPendingHeroReroll:p=>{asked=p as PendingHeroReroll|null;}});
+  runChecksWithHeroPoints([{pc:elf,luckContext:{kind:'skill',skill:'intimidation'},label:'Check',dc:prof+12,nat:4,totalOf:n=>n+prof+1,degreeOf:n=>n+prof+1>=prof+12?'success':'failure',fortune:true,apply:n=>{settled.push(n);}}]);
+  const options=(asked as PendingHeroReroll|null)?.luckOptions??[];
+  assert.deepEqual(options.map(o=>o.name),['Elven Persistence']);options[0].onUse();
+  assert.deepEqual([settled,state[0].daily?.ancestryUses],[[11],['Elven Persistence']],'a result of 12 + proficiency');
+ }
 
  // Squawk!: a critically failed Feint only fails; the witness is wise to it for a day.
  const bird=kin('Squawk!','Tengu',{sourceCharacterId:'pc-sheet',skills:{deception:0},skillRanks:{deception:2}}),flap=second(bird,'feint',[2],'Squawk',sharp,1000),fell=second(bird,'feint',[2],undefined,sharp,1000);

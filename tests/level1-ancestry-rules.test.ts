@@ -1765,6 +1765,14 @@ import {
 
   const darkSprite = makePc('dark-sp', 'Sprite', 'Draxie', ['Darklands Light']);
   assert.deepEqual(ancestryNaturalLightRadii(darkSprite), { brightRadiusFt: 20, dimRadiusFt: 40 });
+  {
+    const { carriedIlluminationLights } = await import('../src/lib/rules/integration/illumination');
+    const shed = (c: Combatant) => carriedIlluminationLights([c]).map((l) => [l.x, l.y, l.brightRadiusFt, l.dimRadiusFt, l.attachedToCombatantId]);
+    assert.deepEqual(shed(darkSprite), [[darkSprite.x, darkSprite.y, 20, 40, darkSprite.id]], 'the glow lights the map');
+    assert.equal(shed({ ...darkSprite, feats: [], playerHeritage: 'Firefly Sprite' }).length, 1);
+    assert.deepEqual([shed({ ...darkSprite, feats: [] }), shed({ ...darkSprite, defeated: true })], [[], []]);
+    assert.equal(shed({ ...darkSprite, feats: [], conditions: [{ name: 'Radiant Light', value: 10 }] }).length, 1, 'so does a lit Radiant Circuitry');
+  }
 
   const unbowedPc = makePc('unb-a', 'Human', 'Ardande', ['Unbowed, Unbroken'], { level: 3 });
   assert.deepEqual(ancestryMagicSaveReactions(unbowedPc, ['poison']), ['Unwavering Resilience'], 'poison need not be magical');
@@ -2400,6 +2408,10 @@ import {
   assert.ok(use(nine('Ardande', 'Flowering Path'), []).me.actionsRemaining === 1);
   assert.ok(use(nine('Human', 'Incredible Improvisation', { skills: { arcana: 0 }, skillRanks: { arcana: 0 } as Combatant['skillRanks'] }), []).me.conditions.length);
   assert.equal(use(nine('Bugbear', 'Stranglehold', { playerAttributes: { str: 4, dex: 0, con: 0, int: 0, wis: 0, cha: 0 } }), [gripped('Held')], { target: 'Held' }).who('Held').conditions.some((c) => c.name === 'Strangled'), true);
+  // Friendly Nudge: straight away, 5 feet, or 10 on a critical success; a failure still moves a willing ally.
+  const herder = makePc('herder', 'Minotaur', 'Stalker Minotaur', ['Friendly Nudge'], { skills: { athletics: 4 }, skillRanks: { athletics: 2 } as Combatant['skillRanks'], freeHands: 0 });
+  for (const [natural, x] of [[2, 3], [8, 4], [14, 5]] as const) assert.equal(use(herder, [pal], { target: pal.id, rolls: [d20Roll(natural)] }).who(pal.id).x, x, 'Friendly Nudge with a ' + natural);
+  refused(click([herder, { ...pal, x: 6 } as Combatant], 'Friendly Nudge'), /adjacent|legal/i);
   const cheer = click([nine('Shoony', 'Loyal Empath'), { ...makePc('pal', 'Human', 'Skilled Human', []), x: 3 }], 'Loyal Empath', { target: 'pal' });
   assert.equal(cheer.sent, 1, 'Loyal Empath: ' + cheer.log.join('; '));
   assert.deepEqual([...FEAT_ACTION_OFFERS.map((r) => r.id)].filter((id) => !played.has(id)), [], 'every offered action is played here');

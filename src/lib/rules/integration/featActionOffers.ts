@@ -2,7 +2,7 @@ import type {Combatant,ImportedFeat} from '../../../types/pf2e';
 import type {ActionRequest,Json} from '../core/contracts';
 import {CEREMONY_OF_PROTECTION,CRYSTAL_LUMINESCENCE,DANCE_OF_THE_MOUSEDEER,DECOMPOSE,ELEMENTAL_ASSAULT,EMIT_DEFENSIVE_ODOR,HOWLING_ASPECT,HYDRAULIC_DEFLECTION,INVIGORATING_MELODY,
  RADIANT_CIRCUITRY,SUDDEN_TERROR,TERRIFYING_CROAK,WARPED_REFLECTION,WATCHFUL_GAZE,goblinSongMaxTargets} from './ancestryActions';
-import {INVENTIVE_OFFENSIVE,INVENTIVE_OFFENSIVE_TRAITS,SAOC_ASTROLOGY} from './ancestryActionsBatch';
+import {FRIENDLY_NUDGE,INVENTIVE_OFFENSIVE,INVENTIVE_OFFENSIVE_TRAITS,SAOC_ASTROLOGY} from './ancestryActionsBatch';
 import {checkPrograms} from '../imports/checkPrograms';
 import {weaponReady} from '../../playerEquipmentRules';
 import {initialCombatantSnapshot,previewBasicAction} from './basicCombatActions';
@@ -36,6 +36,7 @@ export const FEAT_ACTION_OFFERS:readonly FeatActionOffer[]=[
  {id:EMIT_DEFENSIVE_ODOR,target:'creature'},
  {id:SUDDEN_TERROR,target:'creature'},
  {id:TERRIFYING_CROAK,target:'creature'},
+ {id:FRIENDLY_NUDGE,target:'creature'},
  {id:DANCE_OF_THE_MOUSEDEER,target:'creatures',most:goblinSongMaxTargets},
  {id:SAOC_ASTROLOGY,target:'self'},
  // At legendary Crafting it may add two traits; the board adds one.

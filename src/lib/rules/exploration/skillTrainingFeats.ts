@@ -14,7 +14,7 @@ import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 import {isDniFeat} from '../../compendium/contentDni';
 import featLinks from '../../../data/compendium/feats-source-links.json';
-import {CRAFT_SPECIALTIES} from '../../../data/characterBuilder/craftSpecialties';
+import {CRAFT_SPECIALTIES,TERRAIN_SPECIALTIES} from '../../../data/characterBuilder/craftSpecialties';
 import {canAttemptSkillAction,type SkillActionOwner} from './skillActionAccess';
 
 export const skillTrainingFeatNames={"additionalLore":"Additional Lore","specialtyCrafting":"specialty crafting","terrainExpertise":"terrain expertise","automaticKnowledge":"automatic knowledge","skillTraining":"skill training"} as const;
@@ -36,7 +36,7 @@ export function terrainStalkerChoice(name:string,extra?:string){
  const selected=choice(name,'terrain stalker',extra);
  return TERRAIN_STALKER_TYPES.find(t=>t===selected);
 }
-export const TERRAIN_SPECIALTIES=['aquatic','arctic','desert','forest','mountain','plains','sky','swamp','underground'] as const;
+export {TERRAIN_SPECIALTIES};
 export type TerrainSpecialty=typeof TERRAIN_SPECIALTIES[number];
 export function terrainExpertiseChoice(name:string,extra?:string){
  const selected=choice(name,skillTrainingFeatNames.terrainExpertise,extra);

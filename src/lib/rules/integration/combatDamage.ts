@@ -486,7 +486,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
    remDmg=paid.hpDamage;
    initiativeShift=paid.initiativeShift;
  }
- if(sacrifice){
+ if(sacrifice&&!sacrifice.prevented){
    const transfer=applyCombatDamage(updatedList,{targetId:sacrifice.casterId,rawDamage:sacrifice.amount,damageType:'untyped'},turnOwnerId,roll,undefined,true);
    updatedList=transfer.state;
    if(transfer.initiativeShift)initiativeShift=transfer.initiativeShift;

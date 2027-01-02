@@ -2,6 +2,7 @@ import {ancestryIdentity,heritageSourceFacts} from './characterSourceFacts';
 import {listCompendiumFeats,normalizeRulesName} from './pf2eRulesCompendium';
 import {isDniFeat} from './compendium/contentDni';
 import sourceFacts from '../data/compendium/character-source-facts.json';
+import {TERRAIN_SPECIALTIES} from '../data/characterBuilder/craftSpecialties';
 import type {SkillKey} from '../types/pf2e';
 
 export interface HeritageOption {value:string;label:string}
@@ -15,6 +16,7 @@ const answers:Readonly<Record<string,{prompt:string;options:readonly HeritageOpt
  'heritages:nlhVoQDfLKYM3j1l':{prompt:'Swimming Animal — way of life',options:[{value:'aquatic',label:'Aquatic (breathes water, swim Speed 30 feet)'},{value:'water-dwelling',label:'Water-dwelling (swim and land Speed 20 feet)'}]},
  'heritages:wB8xiQB4RDbzOOvR':{prompt:'Monstrous Skeleton — unarmed attack',options:[{value:'claw',label:'Claw (1d6 slashing)'},{value:'horn',label:'Horn (1d6 piercing)'},{value:'tail',label:'Tail (1d6 bludgeoning)'},{value:'wing',label:'Wing (1d6 bludgeoning)'}]},
  'heritages:3aKeX3q9hRdxgP1J':{prompt:'Mottle-Coat Centaur — home terrain',options:[{value:'arctic',label:'Arctic'},{value:'desert',label:'Desert'},{value:'forest',label:'Forest'},{value:'mountain',label:'Mountain'},{value:'plain',label:'Plains'},{value:'swamp',label:'Swamp'}]},
+ 'heritages:HAo0S8ysFipf6S2B':{prompt:'Roaming Minotaur — Terrain Expertise',options:TERRAIN_SPECIALTIES.map(value=>({value,label:value[0].toUpperCase()+value.slice(1)}))},
  'heritages:0Iv6LfT3UEt8taj5':{prompt:'Warden Human — benefit',options:[{value:'hp',label:'4 more maximum Hit Points'},{value:'fortitude',label:'Expert in Fortitude saves'},{value:'armor',label:'Trained in medium armor'}]},
 };
 /** Heritages that give one feat of the player's choice. */
@@ -44,8 +46,9 @@ export function heritageAnswer(ancestry:string|undefined,heritage:string,saved:s
  return heritageChoice(ancestry,heritage)?.options.find(o=>o.value===saved)?.value;
 }
 /** The feat that answer gives, and the category it is owned under. */
-export function chosenHeritageFeat(ancestry:string,heritage:string,saved:string|undefined):{name:string;category:'Ancestry'|'Feature'}|undefined{
+export function chosenHeritageFeat(ancestry:string,heritage:string,saved:string|undefined):{name:string;category:'Ancestry'|'Feature'|'Skill'}|undefined{
  const id=heritageId(ancestry,heritage),answer=heritageAnswer(ancestry,heritage,saved);
+ if(id==='heritages:HAo0S8ysFipf6S2B')return answer?{name:'Terrain Expertise ('+answer+')',category:'Skill'}:undefined;
  if(id===kijimuna)return answer==='climb'?{name:'Combat Climber',category:'Feature'}:undefined;
  return answer&&featOptions(id).includes(answer)?{name:answer,category:id===oldBlood?'Feature':'Ancestry'}:undefined;
 }
@@ -71,11 +74,16 @@ export function wardenBenefit(ancestry:string,heritage:string,saved:string|undef
  return saved&&heritageId(ancestry,heritage)==='heritages:0Iv6LfT3UEt8taj5'?heritageAnswer(ancestry,heritage,saved) as 'hp'|'fortitude'|'armor'|undefined:undefined;
 }
 /** Feats that a heritage gives at 1st level and keep their own category: Fleet and one more for an
- * Ambitious Human of the four printed classes. */
+ * Ambitious Human of the four printed classes, and a skill feat whose terrain is printed. */
+const TERRAIN_GIFTS:Readonly<Record<string,string>>={
+ 'heritages:wn4EbYk1QN3tyFhh':'Terrain Expertise (underground)', // Deep Orc
+ 'heritages:tYrb9KOv1etjE5wK':'Terrain Stalker (rubble)', // Stalker Minotaur
+};
 const AMBITIONS:Readonly<Record<string,{name:string;category:'Class'|'General'}>>={
  Barbarian:{name:'Raging Intimidation',category:'Class'},Bard:{name:'Well-Versed',category:'Class'},Monk:{name:'Toughness',category:'General'},Sorcerer:{name:'Cantrip Expansion',category:'Class'},
 };
-export function heritageStartingFeats(ancestry:string,heritage:string,className:string):{name:string;category:'Class'|'General'}[]{
+export function heritageStartingFeats(ancestry:string,heritage:string,className:string):{name:string;category:'Class'|'General'|'Skill'}[]{
  const id=heritageId(ancestry,heritage);
+ if(TERRAIN_GIFTS[id])return [{name:TERRAIN_GIFTS[id],category:'Skill'}];
  return id==='heritages:qiYOFL32pzWFJcDG'?[{name:'Fleet',category:'General'},...(AMBITIONS[className]?[AMBITIONS[className]]:[])]:[];
 }

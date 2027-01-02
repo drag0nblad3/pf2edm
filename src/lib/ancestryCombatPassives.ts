@@ -525,6 +525,12 @@ export function ancestryDowntimeModifiers(pc:Pick<CharacterSheet,'id'|'ancestry'
  return owns(sheetOwner(pc),roots.unassumingDedication)?[modifier(roots.unassumingDedication,1)]:[];
 }
 const sheetOwner=(pc:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'|'feats'>):Owner=>({side:'pc',sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats});
+/** Whether this hero's wounds can be Treated without a healer's toolkit, and what a failed treatment becomes: one step better, once a day. */
+export const treatedWithoutToolkit=(pc:Parameters<typeof sheetOwner>[0]):boolean=>!!ownsTreatWoundsCohesion(sheetOwner(pc));
+export function cohesionTreatment(pc:Parameters<typeof sheetOwner>[0],daily:Combatant['daily'],degree:DegreeOfSuccess):{degree:DegreeOfSuccess;spent?:'Aeonbound'|'Internal Cohesion'}{
+ const actor={...sheetOwner(pc),daily};
+ return treatWoundsCohesionUpgradeEligible(actor,degree)?{degree:applyTreatWoundsCohesionUpgrade(actor,degree).degree,spent:ownsTreatWoundsCohesion(actor)}:{degree};
+}
 /** Know Your Own (feats:o4LycqplO14zn6It): Recall Knowledge critical failure about elves becomes failure. */
 export function ancestryRecallKnowledgeDegree(actor:Owner,degree:DegreeOfSuccess,topicTraits?:readonly string[]):DegreeOfSuccess{
  return degree==='criticalFailure'&&topicTraits?.some(t=>t.trim().toLowerCase()==='elf')&&owns(actor,roots.knowYourOwn)?'failure':degree;
@@ -579,12 +585,12 @@ export function activateFisheye<T extends Owner&Pick<Combatant,'daily'|'conditio
   conditions:[...actor.conditions.filter(c=>c.name!=='Fisheye'),{name:'Fisheye',expiresAtSeconds:nowSeconds+3600,persistsAcrossEncounters:true}],
  };
 }
-/** Darklands Light (feats:PBpItpKrQzk75yzl) & toggled Radiant Light (Radiant Circuitry / Crystal Luminescence):
+/** Firefly Sprite (heritages:LU4i3qXtyzeTGWZQ), Darklands Light (feats:PBpItpKrQzk75yzl) & toggled Radiant Light (Radiant Circuitry / Crystal Luminescence):
  * 20-foot bright light and 40-foot dim light. */
 export function ancestryNaturalLightRadii(actor:Owner&Partial<Pick<Combatant,'conditions'>>):{brightRadiusFt:number;dimRadiusFt:number}|undefined{
  const radiant=actor.conditions?.find(c=>c.name==='Radiant Light');
  if(radiant){const bright=radiant.value===40?40:20;return {brightRadiusFt:bright,dimRadiusFt:bright*2};}
- if(owns(actor,roots.darklandsLight))return {brightRadiusFt:20,dimRadiusFt:40};
+ if(owns(actor,roots.darklandsLight)||actor.side==='pc'&&!!actor.playerAncestry&&!!actor.playerHeritage&&heritageSourceFacts(actor.playerAncestry,actor.playerHeritage)?.id==='heritages:LU4i3qXtyzeTGWZQ')return {brightRadiusFt:20,dimRadiusFt:40};
  return undefined;
 }
 /** Pheromonal Message (feats:baVAW4IDiCyKN8Q1): 60 ft (120 ft in water) brief ally-only olfactory message. */

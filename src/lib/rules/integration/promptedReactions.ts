@@ -95,6 +95,7 @@ const WHEN:Record<string,string>={
  'feats:MXkklchuimVSHZyd':'you identify a creature with Recall Knowledge', // Theoretical Acumen
  'feats:CCmiEmS7ZgyQUfhn':'you critically fail a Feint or Bon Mot, or a Demoralize with bravado', // Squawk!
  'feats:XKAPPvPpS4b8rSFp':'you fail a skill check in combat', // Let's Try That Again
+ 'feats:B7VfoCspflTNfmde':'damage would drop an ally within 30 feet', // Noble Bloom
  'feats:tP8pws78OOmobWjB':'damage would drop an ally within 30 feet', // Willing Death
  'feats:30e9SdbmI3t5OJQE':'a Strike from a creature in your reach would drop you', // Deliberate Death
  'feats:StsFnks3lQU9YYpB':'you attempt a save against a mental effect', // Clone-Risen

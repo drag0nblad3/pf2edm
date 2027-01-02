@@ -1,3 +1,4 @@
+import {treatedWithoutToolkit} from '../lib/ancestryCombatPassives';
 import {roughDuration} from '../lib/campaigns/shownTime';
 import {ownsImprovisedRepair} from '../lib/rules/integration/combatRepair';
 import {SessionRecoveryClock} from './SessionRecoveryClock';
@@ -161,7 +162,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               const restorativeDice=live?restorativeFamiliarDice(live,partyDaily[pc.id]):0;
               const medicDice=live?familiarMedicDice(live,partyDaily[pc.id]):0;
               if(partyConditions[pc.id]?.some(c=>c.name==='Dead'))return <div key={pc.id} className="text-xs text-red-400">{pc.name} — Dead</div>;
-              const {bestMedic,assuranceMedic,natureMedic,natureAssuranceMedic,surgeryMedic,continualMedic,wardMedic,bestCrafter,quickCrafter,assuranceCrafter}=recoveryCandidates(medics,crafters,hp,healingKit,repairKit);
+              const {bestMedic,assuranceMedic,natureMedic,natureAssuranceMedic,surgeryMedic,continualMedic,wardMedic,bestCrafter,quickCrafter,assuranceCrafter}=recoveryCandidates(treatedWithoutToolkit(pc)?eligible:medics,crafters,hp,healingKit,repairKit);
               const wardOthers = wardMedic ? party.filter(p=>!(partyConditions[p.id]??[]).some(c=>c.name==='Dead')&&p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
                 ((partyHp[p.id]??p.maxHp)<p.maxHp||(partyConditions[p.id]??[]).some(c=>c.name==='Wounded')))
                 .slice(0,wardMedicCapacity(wardMedic)-1) : [];
