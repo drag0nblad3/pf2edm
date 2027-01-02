@@ -86,7 +86,7 @@ import { packSeekDefinition } from './packAnimalSeek';
 import {burrowDefinition} from './burrowMovement';
 import {containmentActionDefinitions} from './internalContainmentActions';
 import {enemyEscapeDefinition} from './enemyEscape';
-import {enemyRetchDefinition} from './enemyRetch';
+import {enemyRetchDefinition,enemyRetortDefinition} from './enemyRetch';
 import { morayJawsDefinition } from './morayJaws';
 import { bloodDrainDefinition, wolfWorryDefinition } from './monsterConstrict';
 import { monsterGrabDefinition, improvedGrabDefinition } from './monsterGrab';
@@ -370,6 +370,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  for(const d of containmentActionDefinitions)registry.registerAction(d);
  registry.registerAction(burrowDefinition);
  registry.registerAction(enemyRetchDefinition);
+ registry.registerAction(enemyRetortDefinition);
  registry.registerAction(wispFeedDefinition);
  registry.registerAction(wispGoDarkDefinition);
  registry.registerAction(goblinSongDefinition);

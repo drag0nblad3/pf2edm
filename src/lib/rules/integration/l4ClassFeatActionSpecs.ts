@@ -194,6 +194,8 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:ZKNQfZkJAKTrrbnp:drink', feat: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },
   { id: 'feats:uR62fVC9FyQAMCO1', name: 'Trick Magic Item', target: 'self', traits: ['general', 'manipulate', 'skill'] },
   { id: 'actions:TMBXArwICQRJdwT6', name: "Fey's Fortune", target: 'self', traits: ['concentrate', 'fortune'], cost: 0 },
+  { id: 'feats:mZttsiWl1ql5NvrH', name: 'Scare to Death', target: 'creature', traits: ['emotion', 'fear', 'general', 'incapacitation', 'skill'] },
+  { id: 'feats:ePObIpaJDgDb9CQj', name: 'Battle Cry', target: 'self', traits: ['concentrate', 'emotion', 'fear', 'general', 'mental', 'skill'], cost: 0, triggered: true },
   { id: 'feats:P9dVBWB8nYZt4AFA', name: 'Sanctify Water', target: 'self', traits: ['general', 'skill'] },
   { id: 'feats:S4emcZI9KsvCjSvF', name: 'Comical Recovery', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },
   { id: 'feats:bJ4tF95Byy7wCS65', name: 'Rolling Landing', target: 'self', traits: ['general', 'skill'], cost: 0, triggered: true },

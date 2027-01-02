@@ -23,7 +23,7 @@ import {exploitsFrightened} from '../imports/enemyEphemeralOffGuard';
 import {REASSURING_PRESENCE} from './socialSkillSourceIds';
 import {nearMagic,ownsLivingNexus} from './livingNexus';
 import {CLAW_SNAG,DISARMING_BLOCK,DISARMING_INTERCEPT,ESCAPE_ANSWER,FIGHT_OR_FLIGHT,GRABBED_ANSWER,TALON_SWEEP,TIKLING_TWIRL} from './ancestryActionIds';
-import {ABSORB_MAGIC,COMFORTING_PRESENCE,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
+import {ABSORB_MAGIC,BATTLE_CRY_CRIT,COMFORTING_PRESENCE,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
 import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
 import {isUnarmedAttack} from '../combat/borrowedTraining';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
@@ -299,6 +299,9 @@ const RESPONSES:readonly ConditionResponse[]=[
  {id:HASTY_CELEBRATION,name:'Hasty Celebration',on:'crits',traits:['emotion','tanuki','visual'],per:'hour',owns:ancestryFeat(HASTY_CELEBRATION),
   offer:(a,s)=>celebrants(a,s).length>0,
   text:(_a,m,s)=>'You critically hit '+named(s,m.targetId)+'. Give allies within 60 feet +2 to attack and damage rolls until the end of your next turn, and be off-guard as long?'},
+ {id:BATTLE_CRY_CRIT,name:'Battle Cry',on:'crits',traits:['general','skill'],owns:a=>ownsLowLevelSource(a,BATTLE_CRY_CRIT,7,'Skill')&&(effectiveCombatSkillRank(a,'intimidation')??0)>=8,
+  offer:(a,s)=>{const foe=s.find(c=>c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,BATTLE_CRY_CRIT)?.targetId);return !!foe&&!foe.defeated&&!a.demoralizedTargetIds?.includes(foe.id);},
+  text:(_a,m,s)=>'You critically hit '+named(s,m.targetId)+'. Use the reaction to Demoralize it?'},
  {id:TIKLING_TWIRL,name:'Tikling Bird Twirl',on:'crits',melee:true,traits:['sarangay'],squares:true,owns:ancestryFeat(TIKLING_TWIRL),
   text:(a,m,s)=>a.name+' critically hit '+named(s,m.targetId)+'. Use the reaction to Step or Stride?'},
  {id:COMICAL_RECOVERY,name:'Comical Recovery',on:'toppled',traits:['general','manipulate','skill'],owns:a=>ownsLowLevelSource(a,COMICAL_RECOVERY,1,'Skill'),

@@ -2,6 +2,9 @@
 export const CHROMOTHERAPY='feats:RlFZ648UR0Q0YECL';
 export const COMICAL_RECOVERY='feats:S4emcZI9KsvCjSvF';
 export const ROLLING_LANDING='feats:bJ4tF95Byy7wCS65';
+export const SCARE_TO_DEATH='feats:mZttsiWl1ql5NvrH';
+/** The reaction a legendary owner has; the initiative shout is an initiative free action. */
+export const BATTLE_CRY_CRIT='feats:ePObIpaJDgDb9CQj';
 export const SANCTIFY_WATER='feats:P9dVBWB8nYZt4AFA';
 export const SPIT_TAKE='feats:ZKNQfZkJAKTrrbnp';
 export const TRICK_MAGIC_ITEM='feats:uR62fVC9FyQAMCO1';

@@ -66,7 +66,7 @@ import {directlyBehind} from './pairedActivities';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
 import {pairedActivityRequest,duelingParryRequest,twinParryRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,pointBlankStanceRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
-import {disturbingKnowledgeRequest,bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
+import {disturbingKnowledgeRequest,bonMotRequest,fascinatingPerformanceRequest,fascinatingPerformanceTargets,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
 import {graspingReachWeaponEligible,graspingReachSelection} from '../../ancestryFeatEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
@@ -389,7 +389,8 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       return;
     }
     if(key==='fascinating_performance'){
-      if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(fascinatingPerformanceRequest('board:fascinating-performance:'+(++pilotSequence.current),activeCombatant.id,[target.id]),boardStrikeGeometry());
+      const g=boardStrikeGeometry();
+      if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(fascinatingPerformanceRequest('board:fascinating-performance:'+(++pilotSequence.current),activeCombatant.id,g.strike?fascinatingPerformanceTargets(combatants,activeCombatant,target.id,g.strike):[target.id]),g);
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Fascinating Performance',detail:'Select an observing enemy.'});
       return;
     }

@@ -102,7 +102,7 @@ import { applyPackSeekChange } from './packAnimalSeek';
 import {BURROW,applyBurrowChange} from './burrowMovement';
 import {applyContainmentAction,SWALLOW_WHOLE,CUT_FREE} from './internalContainmentActions';
 import {applyEnemyEscapeChange} from './enemyEscape';
-import {applyEnemyRetchChange} from './enemyRetch';
+import {applyEnemyRetchChange,applyEnemyRetortChange} from './enemyRetch';
 import type {StrikeGeometry as RetchGeometry} from './atomicStrike';
 import {HELD_TARGET_DAMAGE} from './heldDamageDefinitions';
 import {applyHeldTargetDamage} from './monsterConstrict';
@@ -262,6 +262,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===BURROW)return applyBurrowChange(state,change,geometry&&{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
   if(change.type===SWALLOW_WHOLE||change.type===CUT_FREE)return applyContainmentAction(state,change,geometry);
   if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change,geometry?.nowSeconds,geometry);
+  if(change.type==='enemy.retort')return applyEnemyRetortChange(state,change);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===TORCH_CONTACT)return applyTorchContact(state,change);

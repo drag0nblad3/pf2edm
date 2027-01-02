@@ -4,7 +4,7 @@ import type {Combatant,DegreeOfSuccess,ConsumableItem,ConditionName,ConditionIns
 import type {StrikeGeometry} from './atomicStrike';
 import {publishedBombItem} from '../../alchemistClass';
 import {lookupEquipment} from '../../equipmentCompendium';
-import {evaluateCheckDegree} from '../resolution/checks';
+import {applyDegreeAdjustments,evaluateCheckDegree} from '../resolution/checks';
 import {withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine,computeSquareLightLevel} from '../combat/visibility';
 import {getEffectiveSave,resolveCombatSkillCheck,resolveTargetedCombatSkillCheck} from '../combat/statistics';
@@ -20,7 +20,7 @@ import {clericDeityBenefits} from './clericDomains';
 import {computeReachableCells} from '../combat/reachability';
 import {jumpLandSpeed} from '../combat/jumping';
 import {absorbMagic} from './livingNexus';
-import {FEYS_FORTUNE,ABSORB_MAGIC,ASSISTED_RECOVERY,COMFORTING_PRESENCE,VOICE_COLD_AS_DEATH,SNAP_OUT_OF_IT_AGENT,CHROMOTHERAPY,COMICAL_RECOVERY,ROLLING_LANDING,SANCTIFY_WATER,SPIT_TAKE,SPIT_TAKE_DRINK,TRICK_MAGIC_ITEM} from './skillFeatIds';
+import {FEYS_FORTUNE,ABSORB_MAGIC,ASSISTED_RECOVERY,COMFORTING_PRESENCE,VOICE_COLD_AS_DEATH,SNAP_OUT_OF_IT_AGENT,CHROMOTHERAPY,COMICAL_RECOVERY,ROLLING_LANDING,SANCTIFY_WATER,SCARE_TO_DEATH,BATTLE_CRY_CRIT,SPIT_TAKE,SPIT_TAKE_DRINK,TRICK_MAGIC_ITEM} from './skillFeatIds';
 import {trickedItem} from '../spellcasting/itemActivators';
 import {scrollCastOptions,wandCastOptions,wandUseKey} from '../spellcasting/scrollCasting';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
@@ -29,6 +29,10 @@ import {adjacentConditionAllies,spitTargets,takeConditionResponse} from './condi
 import {projectGroundMove} from './groundMovement';
 import {safeDelegatedMove,strideAnswered} from './delegatedTacticMovement';
 import {getConditionValue,hasCondition,reduceLiveCondition,removeCondition} from '../combat/conditionState';
+import {planSocialCheck,settleSocialCheck,socialDegree,socialTotal} from './nativeSocialChecks';
+import {shareCreatureLanguage} from '../combat/creatureContextClassFeats';
+import {unseenStateFor} from '../combat/conditionState';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {ordinaryDemoralizeTarget,settleDemoralize,type DemoralizePolicy} from './combatDemoralize';
 import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
 import {validCounteractTarget} from '../effects/counteract';
@@ -276,6 +280,42 @@ export function conditionTransfer(id:string,names:readonly ConditionName[]):Skil
   return settleCombatConditionGrants(next,taken.actor.id,grants);
  },
 };}
+// ---- Battle Cry (skill 7): the legendary reaction
+const battleCry:SkillFeatAction={modes:useOrSkip,run(r){
+ const taken=respond(r,BATTLE_CRY_CRIT);
+ if(!taken)return 'Battle Cry answers your own critical hit';
+ const state=patch(r.state,r.actor.id,()=>taken.actor),foe=state.find(c=>c.id===taken.mark.targetId);
+ if(r.mode==='skip')return state;
+ const plan=foe&&ordinaryDemoralizeTarget(taken.actor,foe,r.g.tileMap)?planSocialCheck(state,taken.actor,foe,'demoralize',{},r.g):undefined;
+ if(!foe||!plan)return 'That foe cannot be Demoralized now';
+ const natural=rollSkillDie(taken.actor,r.roll),degree=socialDegree(plan,natural);
+ r.note({detail:'Demoralize '+socialTotal(plan,natural)+' vs Will DC '+plan.dc,degree,targetId:foe.id});
+ return settleSocialCheck(state,plan,degree,[BATTLE_CRY_CRIT,r.actor.id,foe.id,r.g.round??1].join(':'),undefined,r.g.nowSeconds,r.g.turnOwnerId);
+}};
+// ---- Scare to Death (skill 15)
+const LIFELESS=['construct','undead'];
+const scareToDeath:SkillFeatAction={run(r){
+ const a=r.actor,t=r.target!,is=(trait:string)=>!!t.traits?.some(x=>x.trim().toLowerCase()===trait);
+ if(!ownsLowLevelSource(a,SCARE_TO_DEATH,15,'Skill')||(effectiveCombatSkillRank(a,'intimidation')??0)<8)return 'Requires Scare to Death and legendary Intimidation';
+ if(LIFELESS.some(is))return t.name+' is not a living creature';
+ if(creatureDistanceFt(a,t)>30||checkCreatureLine(a,t,r.g.tileMap,30).blocked||unseenStateFor(t,a)==='undetected'||unseenStateFor(a,t)==='undetected')return 'Choose a creature within 30 feet that you can sense and that can sense you';
+ if(hasScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:t.id,sourceId:SCARE_TO_DEATH,option:'immune'})&&!a.sourceScopedEffects!.some(e=>e.sourceId===SCARE_TO_DEATH&&e.targetId===t.id&&e.duration.kind==='elapsed'&&r.g.nowSeconds!==undefined&&r.g.nowSeconds>=e.duration.expiresAtSeconds))return t.name+' is immune for 1 minute';
+ if(explicitEffectTraitImmunities(t,['emotion','fear'],'limited',a).length)return t.name+' is immune to fear';
+ const unheard=hasCondition(t,'Deafened')||!shareCreatureLanguage({...a,languages:a.languages??['Common']},t)?-4:0;
+ const natural=rollSkillDie(a,r.roll),total=natural+resolveTargetedCombatSkillCheck(a,'intimidation',t,'scare-to-death',[{source:'Cannot hear or understand',type:'circumstance',value:unheard}]).total,dc=10+getEffectiveSave(t,'will');
+ const tough=t.level>a.level,shifted=(degree:DegreeOfSuccess,shift:1|-1)=>tough?applyDegreeAdjustments(degree,[{source:'trait:incapacitation',shift}]).degree:degree;
+ const degree=shifted(checkDegreeFor(a,natural,total,dc),-1);
+ r.note({detail:'Intimidation '+total+' vs Will DC '+dc,degree,targetId:t.id});
+ const lasts:EffectDuration=r.g.nowSeconds===undefined?{kind:'encounter',encounterId:r.g.encounter.id}:{kind:'elapsed',expiresAtSeconds:r.g.nowSeconds+60};
+ const state=patch(r.state,a.id,c=>({...spendCheckMisfortune(c),sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:a.id,targetId:t.id,sourceId:SCARE_TO_DEATH,option:'immune'},lasts)}));
+ const frighten=(value:number,flees=false)=>settleCombatConditionGrants(state,t.id,[{name:'Frightened',value,sourceId:a.id},...(flees?[{name:'Fleeing' as const,sourceId:a.id,durationRounds:1,expiresOnId:t.id,expiresAt:'end' as const}]:[])],{sourceId:a.id,applicationId:[SCARE_TO_DEATH,a.id,t.id,r.g.round??1].join(':')});
+ if(degree==='criticalFailure')return state;
+ if(degree!=='criticalSuccess')return frighten(degree==='success'?2:1);
+ const saveDc=10+resolveCombatSkillCheck(a,'intimidation').total,die=r.roll(20),saved=die+getEffectiveSave(t,'fortitude'),save=shifted(evaluateCheckDegree(die,saved,saveDc),1);
+ const dies=save==='criticalFailure'&&!explicitEffectTraitImmunities(t,['death'],'limited',a).length;
+ r.note({detail:'Fortitude '+saved+' vs DC '+saveDc+(dies?': '+t.name+' dies of fright':''),degree:save,targetId:t.id});
+ return dies?patch(state,t.id,c=>({...c,currentHp:0,tempHp:0,defeated:true,actionsRemaining:0,quickenedAction:false,reactionAvailable:false})):frighten(2,true);
+}};
 const audibleThreat:DemoralizePolicy={audible:true,ignoreLanguage:true};
 function vocalThreat(id:string,dedication:string):SkillFeatAction{return {run(r){
  const a=r.actor,t=r.target;
@@ -331,5 +371,5 @@ export const SKILL_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [COMFORTING_PRESENCE]:conditionTransfer(COMFORTING_PRESENCE,['Frightened','Stupefied']),
  [VOICE_COLD_AS_DEATH]:vocalThreat(VOICE_COLD_AS_DEATH,'feats:H86VNC6cNWhBI8Ed'),
  [SNAP_OUT_OF_IT_AGENT]:conditionRemedy(SNAP_OUT_OF_IT_AGENT,'feats:QnB5ArlO4wlRXQ2E',['Fascinated','Frightened','Stunned','Stupefied']),
- [CHROMOTHERAPY]:chromotherapy,[SPIT_TAKE]:spitTake,[SPIT_TAKE_DRINK]:spitDrink,[SANCTIFY_WATER]:sanctifyWater,[TRICK_MAGIC_ITEM]:trickMagicItem,[COMICAL_RECOVERY]:comicalRecovery,[ROLLING_LANDING]:rollingLanding,[ABSORB_MAGIC]:absorb,[FEYS_FORTUNE]:feysFortune,
+ [CHROMOTHERAPY]:chromotherapy,[SPIT_TAKE]:spitTake,[SPIT_TAKE_DRINK]:spitDrink,[SANCTIFY_WATER]:sanctifyWater,[SCARE_TO_DEATH]:scareToDeath,[BATTLE_CRY_CRIT]:battleCry,[TRICK_MAGIC_ITEM]:trickMagicItem,[COMICAL_RECOVERY]:comicalRecovery,[ROLLING_LANDING]:rollingLanding,[ABSORB_MAGIC]:absorb,[FEYS_FORTUNE]:feysFortune,
 };

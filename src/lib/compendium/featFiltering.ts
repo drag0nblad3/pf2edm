@@ -10,6 +10,7 @@ import { matchesAncestrySelection } from '../ancestryFeatSlots';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../../types/pf2e';
 import { type CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../pf2eRulesCompendium';
 import { sorcererBloodline } from '../rules/spellcasting/sorcererAcquisition';
+import { recordedFaith } from '../rules/imports/deityWeapons';
 import { memoizeText } from '../textKeys';
 import { CLASS_NAMES, actionCostKey, matchesSource, tokenizeSearch, searchScore, type ActionCostKey, type SourceFilter } from './searchVocabulary';
 import { classSourceFacts, classProficiencyFloor, heritageSourceFacts } from '../characterSourceFacts';
@@ -91,6 +92,8 @@ export interface CharacterFilterContext {
   /** The tradition of a sorcerer's own bloodline. */
   bloodlineTradition?: string;
   hasClassSpellcasting?: boolean;
+  /** The deity the sheet records. Null when the character has none. */
+  faith?: { sanctification: readonly string[] } | null;
 }
 
 const RECALL_SKILLS: readonly SkillKey[] = ['arcana', 'crafting', 'medicine', 'nature', 'occultism', 'religion', 'society'];
@@ -176,6 +179,7 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
     return ancestries.map((a) => ({ ancestry: a.trim().toLowerCase(), tradition: sc.tradition }));
   });
   return {
+    faith: recordedFaith(pc) ?? null,
     size: pc.size,
     hasVersatileHeritage: heritageSourceFacts(pc.ancestry ?? '', pc.heritage ?? '')?.ancestry === null,
     unarmedAttacks: (pc.weapons ?? []).filter((w) => w.weaponCategory === 'unarmed' && !w.requiresStance && !w.requiresBeastkinHybrid).map((w) => w.name.trim().toLowerCase()),
@@ -290,6 +294,15 @@ export function prereqClauseStatus(clause: string, ctx: CharacterFilterContext):
   const c = clause.trim();
   const lower = c.toLowerCase();
 
+  // Anyone may keep a faith, unless they have sworn off deities.
+  if (ctx.faith !== undefined) {
+    const godless = ctx.owned.has('godless healing');
+    if (lower === "can't have a patron deity" || lower === 'you follow the laws of mortality') return { met: !ctx.faith && !['cleric', 'champion'].includes(ctx.className.trim().toLowerCase()), label: c };
+    if (/^follower of a specific religion(?: or philosophy)?$/.test(lower)) return { met: !godless, label: c };
+    if (lower === 'you follow a deity') return { met: ctx.faith ? true : godless ? false : null, label: c };
+    if (/^must worship a deity that lists .holy. or .unholy. in their sanctification$/.test(lower))
+      return { met: ctx.faith ? ctx.faith.sanctification.some((s) => /holy/i.test(s)) : godless ? false : null, label: c };
+  }
   if (lower === 'member of the pathfinder society') {
     return { met: ctx.owned.has('pathfinder agent dedication') ? true : null, label: c };
   }

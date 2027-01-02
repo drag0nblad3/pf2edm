@@ -9,7 +9,7 @@ import { swashbucklerStyleSkill } from '../generalFeatSlots';
 import { acquiredClassFeatureEdges, passiveClassEdgeFeat } from '../compendium/classFeatureIdentity';
 import { classLiteralFeatGrantRecords } from '../compendium/directClassFeatureGrants';
 import {withFeatTotals} from '../characterStatistics';
-import { advancementLanguageOptions } from '../ancestryFeatSlots';
+import { advancementLanguageOptions, multilingualOptions, multilingualRankLanguages } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
 import { mandatoryClassChoiceOptions, resolveClassAdvancementChoices, type ClassAdvancementChoice } from './classAdvancementChoices';
 import {literalClassSkillGrant,literalClassActionChildren} from '../compendium/classLiteralGrants';
@@ -49,6 +49,8 @@ export interface LevelAdvancementDraft {
   featChoices:AdvancementFeatPick[];
   intelligenceTraining?:SkillAdvancementChoice;
   intelligenceLanguage?:string;
+  /** Learned by each Multilingual already owned when Society becomes master or legendary. */
+  societyLanguages?:string[];
   classChoices?:ClassAdvancementChoice[];
   repertoireChoices?:RepertoireAdvanceChoices;
   preparedBookChoices?:PreparedBookChoices;
@@ -110,6 +112,18 @@ export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvanc
   };
 }
 
+/** How many languages Multilingual adds with the Society increases chosen so far. */
+export function societyLanguageCount(pc:CharacterSheet,draft:LevelAdvancementDraft):number{
+  const from=pc.skills.society.profRank,raised=classSkillBase(pc,draft).skills.society.profRank+2*draft.skillChoices.filter(c=>c.kind==='skill'&&c.skill==='society').length;
+  return multilingualRankLanguages(pc.feats,pc.level,from,Math.min(8,raised) as typeof from);
+}
+function withSocietyLanguages<T extends {ok:true;skills:CharacterSheet['skills']}>(pc:CharacterSheet,draft:LevelAdvancementDraft,settled:T,known:readonly string[]){
+  const count=multilingualRankLanguages(pc.feats,pc.level,pc.skills.society.profRank,settled.skills.society.profRank),picks=draft.societyLanguages??[],open=multilingualOptions(known);
+  if(picks.length!==Math.min(count,open.length)||new Set(picks).size!==picks.length||picks.some(l=>!open.includes(l)))
+    return {ok:false as const,reason:count?'Choose '+Math.min(count,open.length)+' new '+(count===1?'language':'languages')+' for Multilingual':'No language from Multilingual at this level'};
+  return {...settled,languages:[...known,...picks]};
+}
+
 /** Phase one: validate boost selections and the skill/Lore transaction. The
  * existing mandatory-stat caller still applies the actual attribute boosts,
  * class ranks, and mandatory grants. Deltas are computed from its projection,
@@ -132,7 +146,7 @@ export function stageLevelSkillChoices(
   if(delta.int===0){
     if(draft.intelligenceTraining||draft.intelligenceLanguage)return {ok:false as const,reason:'No full Intelligence increase at this level'};
     const settled=advanceCharacterSkillChoices(pc,draft.toLevel,delta,draft.skillChoices);
-    return settled.ok?{...settled,languages:[...pc.languages]}:settled;
+    return settled.ok?withSocietyLanguages(pc,draft,settled,pc.languages):settled;
   }
   if(!draft.intelligenceTraining||typeof draft.intelligenceLanguage!=='string')
     return {ok:false as const,reason:'Choose an additional trained skill or Lore and language for Intelligence'};
@@ -142,7 +156,7 @@ export function stageLevelSkillChoices(
   if(!training.ok)return training;
   const settled=advanceCharacterSkillChoices(training.character,draft.toLevel,delta,draft.skillChoices);
   if(!settled.ok)return settled;
-  return {...settled,increases:[training.trained,...settled.increases],languages:[...pc.languages,language]};
+  return withSocietyLanguages(pc,draft,{...settled,increases:[training.trained,...settled.increases]},[...pc.languages,language]);
 }
 
 /** Phase two: settle the source-bound feats on a mandatory target-level

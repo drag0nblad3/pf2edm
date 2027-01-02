@@ -79,7 +79,7 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
   if(feat.sourceId==='feats:v7Bt6hjmzYnLFLeG')return false;
   const rules=feat.sourceId?lookupArchivedFeatMechanics(feat.sourceId)?.system.rules:undefined;
   if(Array.isArray(rules)&&rules.some(rule=>rule&&typeof rule==='object'&&rule.key==='ChoiceSet'))return true;
-  return /^(assurance|additional lore|skill training|adopted ancestry)$/i.test(feat.n)||
+  return /^(assurance|additional lore|skill training|adopted ancestry|multilingual)$/i.test(feat.n)||
     /\b(?:choose|select|pick) (?:one|a|an|two|three|four|five|up to) (?:skill|spell|cantrip|feat|language|ancestry|weapon group|archetype|heritage|familiar ability|alchemical item|formula|lesson|deity|domain)\b/i.test(feat.d);
 }
 

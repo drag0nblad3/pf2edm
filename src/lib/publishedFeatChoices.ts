@@ -1,6 +1,7 @@
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SaveKey,SkillKey} from '../types/pf2e';
 import inventory from '../data/compendium/owned-rule-inventory.json';
 import {COMMON_LANGUAGES,languageIdentity} from '../data/characterBuilder/languages';
+import {MULTILINGUAL_ID,multilingualEach,multilingualOptions} from './ancestryFeatSlots';
 import {ALL_SKILLS} from './pf2eRules';
 import {listCompendiumFeats,normalizeRulesName,type CompendiumFeat} from './pf2eRulesCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
@@ -66,6 +67,18 @@ const admissions:Readonly<Record<string,Admission>>={
 /** Choices the character builder already plays, offered here from its lists. */
 type Walk=(state:CharacterSheet,take:(options:readonly string[])=>string|undefined,record:ImportedFeat,nested:NestedFeats)=>CharacterSheet|undefined;
 const specials:Readonly<Record<string,{times?:number;walk:Walk}>>={
+ // Multilingual: any common or uncommon language. A later Society rank adds one more, chosen with that increase.
+ [MULTILINGUAL_ID]:{times:20,walk:(pc,take)=>{
+  let state=pc;
+  for(let left=multilingualEach(pc.feats,pc.skills.society?.profRank??0,pc.level,pc.heritage);left>0;left--){
+   const open=multilingualOptions(state.languages);
+   if(!open.length)return state===pc?undefined:state;
+   const pick=take(open);
+   if(pick===undefined)return undefined;
+   state={...state,languages:[...state.languages,pick]};
+  }
+  return state;
+ }},
  // Incredible Companion (Druid): the one mature animal companion still to specialize.
  'feats:qgW8uHJXJGl3DKBS':{walk:(pc,take)=>{
   const grown=(pc.companions??[]).filter(c=>c.kind==='animal_companion'&&!c.purchasedMount&&c.isMature&&!c.animalAdvancement),pick=take(pc.level>=8&&grown.length===1?['Nimble','Savage']:[]);

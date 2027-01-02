@@ -90,6 +90,7 @@ export type EnemyThirdActionKind =
   | 'disarm'
   | 'recall-knowledge'
   | 'battle-medicine'
+  | 'retort'
   | 'custom';
 
 export type EnemyThirdActionSequenceRole =
