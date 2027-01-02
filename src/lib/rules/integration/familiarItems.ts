@@ -17,7 +17,7 @@ import {ADMINISTER,SURGE,VALET,TAKE} from './familiarItemIds';
 
 export function surgeChoices(owner:Combatant){
  if(owner.daily?.innateSurgeUsed||!owner.daily?.innateUsed)return [];
- const grants=rankedAncestryInnateCasters(owner.feats??[],owner.level,0,2);
+ const grants=rankedAncestryInnateCasters(owner.feats??[],owner.level,0,2,undefined,owner.versatileChoices?.warmask);
  return (owner.spellcasters??[]).flatMap((pool,index)=>{
   if(pool.castingType!=='innate')return [];
   return pool.spells.flatMap(spell=>{

@@ -1,3 +1,4 @@
+import {checkDegreeFor} from '../combat/unhurriedCheck';
 import {untrainedIn} from './temporaryMutagenSkills';
 import type {SkillKey} from '../../../types/pf2e';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
@@ -25,7 +26,7 @@ import type {EffectInvocation} from '../core/effectRegistry';
 import type {MovementPath,MovementPoint} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {movementMode} from './basicCombatRegistry';
-import {applyDegreeAdjustments,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
+import {applyDegreeAdjustments,dieRollerFromRandom} from '../resolution/checks';
 import {resolveCombatSkillCheck,tumbleThroughDC,resolveStealthPerceptionDC} from '../combat/statistics';
 import {footprintsOverlap,canTransitCreature} from '../combat/gridGeometry';
 import {skillGuidanceBonus,consumeSkillGuidance,stylishBonus,panacheAfterBravado} from '../../playerRules';
@@ -83,7 +84,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const selected=climb&&!fixed?bestCommanderWarfareCheck(actor,'climb',normal,extras):normal;
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+selected.total;
- const rolled=fixed?.degree??evaluateCheckDegree(natural,total,dc);
+ const rolled=fixed?.degree??checkDegreeFor(actor,natural,total,dc);
  const native=climb?applyDegreeAdjustments(heritageAthleticsDegree(actor,'climb',rolled),ropeRunnerDegreeAdjustments(actor,action,selected.skill)).degree:rolled;
  const degree=fixed?native:ownedSkillDegree(actor,selected.skill as SkillKey,action,rolled,native,foe);
  const id='step-check:'+index;
@@ -114,7 +115,7 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const selected=fixed?{skill:'athletics',total:0}:bestCombatSkillStatistic(actor,'long-jump','athletics',skill=>
    resolveCombatSkillCheck(actor,skill,[{source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)},...(skill==='athletics'?staffAcrobatJumpModifiers(actor):[]),{source:BOUNCE_BOOST,type:'circumstance',value:bounceBoost(actor)}],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total);
  const total=fixed?.total??natural+selected.total;
- const degree=fixed?.degree??evaluateCheckDegree(natural,total,dc);
+ const degree=fixed?.degree??checkDegreeFor(actor,natural,total,dc);
  const now=geometry.strike?.nowSeconds??geometry.nowSeconds,requested=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,now).get(tileKey(to.x,to.y));
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,now,movementPenaltyFt);
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree,now,movementPenaltyFt)):undefined;
@@ -152,7 +153,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
    const stealthExtra=[...extra,...(ownedArchetypeGrant(actor,'petalStep')?[{source:'Petal Step',type:'circumstance' as const,value:1}]:[])];
    const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak',{traits:foe.traits},combatEffectClock(state,geometry.strike!)).total},extra):{skill:'stealth',total:0};
    const total=fixed??natural+selected.total;
-   const rolled=evaluateCheckDegree(natural,total,dc),degree=fixed===undefined?ownedSkillDegree(actor,'stealth','sneak',rolled,rolled,foe):rolled;
+   const rolled=checkDegreeFor(actor,natural,total,dc),degree=fixed===undefined?ownedSkillDegree(actor,'stealth','sneak',rolled,rolled,foe):rolled;
    return {observerId:foe.id,next:forced?sneakOutcome('hidden',degree,true):sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
  });
  return result([mutation(i,'sneak','movement.sneak',{rows,observerIds:foes.map(c=>c.id),assured})],[checkEvent(i,'sneak:event',{kind:'movement-secret',label:'Sneak',rows,...(assured?{assured:true}:{natural})})]);

@@ -1,3 +1,4 @@
+import {checkDegreeFor} from '../combat/unhurriedCheck';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {battleMedicineToolkit,combatToolkitCheck} from './combatToolkits';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -36,7 +37,7 @@ export function planBattleMedicine(actor:Combatant,target:Combatant,tileMap:Map<
  const fixed=assured?assuranceResult(actor,'medicine',actor.level,preview.rank):undefined;
  if(assured&&fixed===undefined)return blocked('Medicine Assurance is not owned.');
  const mod=assured?0:combatToolkitCheck(actor,'medicine',preview.kit,[{source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)}],'battle-medicine',{nowSeconds});
- const check=treatWoundsDegree(assured?'assurance':'normal',mod,dc,assured?undefined:checkedDie(roll,20),fixed);
+ const check=treatWoundsDegree(assured?'assurance':'normal',mod,dc,assured?undefined:checkedDie(roll,20),fixed,(natural,total,at)=>checkDegreeFor(actor,natural,total,at));
  const degree=check.degree,baseDice=degree==='criticalSuccess'?4:degree==='success'?2:0;
  const base=baseDice?Array.from({length:baseDice},()=>checkedDie(roll,8)).reduce((a,b)=>a+b,0)+tier.bonus:0;
  const bonus=medicineHealingBonus(target,degree,medicHealingBonus(actor,dc));

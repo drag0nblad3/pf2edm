@@ -1,3 +1,4 @@
+import {checkDegreeFor} from '../combat/unhurriedCheck';
 import {TOME_ADEPT,tomeInsight} from './implementAdept';
 import {acumenForCheck,spendAcumen} from './theoreticalAcumen';
 import {failed} from './ampedGuidance';
@@ -18,7 +19,7 @@ import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, Rec
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
 import { getEnemyKnowledge, getRecallEscalationInfo, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, type RecallSkillOption, automaticRecallOptions,automaticRecallOption,spendAutomaticRecall } from '../../enemyIntel';
 import { cannotAct, getEffectiveSkill, checkLineAndCover } from '../../combatEngine';
-import { formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
+import { formatSecretRollText, rollD20 } from '../../pf2eRules';
 import {invisibleState,invisibleUnseenFor,settleInvisibleSeek} from './wispVisibility';
 import {canConcentrateWhileRaging,consumeGuidance} from '../../playerRules';
 import {resolveCombatPerceptionCheck,resolveSeekPerception,resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
@@ -265,7 +266,7 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
         const clue=seekLead&&foe.id===seekLead.id?seekClue:0;
         const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise,clue,encounterClock,bonus).total,total=natural+modifier;
         const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth',encounterClock):5);
-        const degree=ownedCheckDegree(activeCombatant,{kind:'perception',statistic:'perception',action:'seek',targetTraits:foe.traits,targetLevel:foe.level},evaluateDegreeOfSuccess(natural,total,dc)).degree;
+        const degree=ownedCheckDegree(activeCombatant,{kind:'perception',statistic:'perception',action:'seek',targetTraits:foe.traits,targetLevel:foe.level},checkDegreeFor(activeCombatant,natural,total,dc)).degree;
         return {onlyImprecise,clue,modifier,total,dc,degree};
       };
       offerGuidance(activeCombatant,{label:'Seek',secret:true},bonus=>hiddenFoes.some(foe=>{const plain=look(foe);return !!plain&&failed(plain.degree)&&look(foe,bonus)?.degree!==plain.degree;}),bonus=>{

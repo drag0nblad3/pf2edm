@@ -81,6 +81,14 @@ export const HOLD_MARK_EMBLEMS:Readonly<Record<'burning-sun'|'deaths-head'|'defi
  'defiled-corpse':{skill:'religion',tradition:'divine'},
  'empty-hand':{skill:'intimidation',tradition:'occult'},
 };
+/** Orc Warmask: the source of the mask's power sets its skill and its tradition. */
+export const WARMASK_SOURCES:Readonly<Record<'the-gods'|'the-land'|'magic'|'the-unknown',{skill:SkillKey;tradition:'arcane'|'primal'|'divine'|'occult'}>>={
+ 'the-gods':{skill:'religion',tradition:'divine'},
+ 'the-land':{skill:'nature',tradition:'primal'},
+ magic:{skill:'arcana',tradition:'arcane'},
+ 'the-unknown':{skill:'occultism',tradition:'occult'},
+};
+export const ORC_WARMASK={feat:'Orc Warmask',sourceId:'feats:1HsH8hE79MDsi8kK'};
 export const DWARF_CLAN_LORE_TABLE={
   aringeld:{name:'Clan Aringeld',skills:['diplomacy','society'] as readonly [SkillKey,SkillKey],lore:'Mercantile Lore'},
   breakiron:{name:'Clan Breakiron',skills:['crafting','survival'] as readonly [SkillKey,SkillKey],lore:'Alchemy Lore'},

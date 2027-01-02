@@ -1,3 +1,4 @@
+import {checkDegreeFor} from '../combat/unhurriedCheck';
 import { combatImmunityClock } from './combatSourceImmunity';
 import { SQUAWK, SQUAWK_REACTION, settleSquawk } from './squawk';
 import { ampedGuidanceBonus, ampedGuidanceCasters, guidedChoices, payAmpedGuidance } from './ampedGuidance';
@@ -508,7 +509,7 @@ export function applyOrdinaryTacticalChange(
       const best = bestKnowledgeSkillForActor(actor);
       if (!best) throw Error('Missing Recall Knowledge skill');
       const dc = 14 + Math.max(0, target.level);
-      const degree = evaluateCheckDegree(natural, natural + best.modifier, dc);
+      const degree = checkDegreeFor(actor, natural, natural + best.modifier, dc);
       if (degree !== data.degree || dc !== data.dc) {
         throw Error('Recall Knowledge replay mismatch');
       }
@@ -802,7 +803,7 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
       const natural = checkedDie(roll, 20);
       const dc = 14 + Math.max(0, target.level);
       const total = natural + best.modifier;
-      const degree = evaluateCheckDegree(natural, total, dc);
+      const degree = checkDegreeFor(actor, natural, total, dc);
       const reveal = deriveRecallReveal(target, degree);
       const event: RuleEvent = {
         id: i.occurrenceId + ':recall',

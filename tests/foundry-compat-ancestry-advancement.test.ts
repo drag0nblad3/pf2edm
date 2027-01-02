@@ -50,12 +50,13 @@ import {advanceCharacterSpellcasting} from '../src/lib/campaigns/characterSpellA
 import {getClassProgressionProfile} from '../src/lib/pf2eClassProgression';
 import type {CharacterSheet} from '../src/types/pf2e';
 import {buildCastOptions,innateResourceKey} from '../src/lib/rules/spellcasting/castOptions';
+const mask={...classifyImportedFeat("Orc Warmask","Ancestry",1),slot:"Ancestry Feat 1"};
 for(const row of rankedAncestryGrants){
  const level=lookupCompendiumFeat(row.feat)!.l,root={...classifyImportedFeat(row.feat,'Ancestry',level),slot:'Ancestry Feat '+level};
  assert.equal(root.publishedFeatSourceId,row.sourceId,row.feat);
- const [pool]=rankedAncestryInnateCasters([root],level,2,2);
+ const [pool]=rankedAncestryInnateCasters(row.tradition==="warmask"?[mask,root]:[root],level,2,2,undefined,"the-land");
  assert.ok(pool,row.feat);
- assert.equal(pool.tradition,row.tradition);
+ assert.equal(pool.tradition,row.tradition==="warmask"?"primal":row.tradition);
  assert.equal(pool.spellDC,14+level);
  // A spell on the do-not-implement list is never granted; alternatives share one use, and the rest have their own.
  const rows=[row,...row.or??[],...row.and??[]].filter(o=>!isDniCompendiumSpell(lookupCompendiumSpell(o.spell)!)),ranked=pool.spells.filter(s=>!s.isCantrip);

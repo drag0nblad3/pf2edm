@@ -1,3 +1,5 @@
+import { settleActionStart } from './combatActionDebit';
+import { checkDegreeFor, takeTime } from '../combat/unhurriedCheck';
 import { ridingFeat } from './mountedCombat';
 import { QUICK_HARVEST, inCrop, ownsTillerFeat } from './bellflowerCrop';
 import { CHRONOSKIMMER_ID as CHRONOSKIMMER } from './initiativeFreeActions';
@@ -17,6 +19,7 @@ import { consumeSkillGuidance } from '../../playerRules';
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
+import { DEFENSIVE_NEEDLES, DEFIANCE_UNTO_DEATH, DEMONBLOOD_FRENZY, SHAME_THE_SIN, grabber, lostWill, needleDamage, shameFormula, sinVulnerability } from './conditionResponses';
 import { EVADE_DOOM, FORTIFIED_MIND, VIGOROUS_HEALTH, shrugOff, AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, INSCRIBED_BLAST, STRIX_VENGEANCE, FEED_ON_PAIN, MASK_OF_PAIN, PRIDE_IN_ARMS, VICTORIOUS_VIGOR, fedOn, maskDice, vigor, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
 import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
 import { SAVE_AIDS, prepareSaveAid } from './preparedAid';
@@ -272,7 +275,7 @@ function requireSight(r: Run, target: Combatant, rangeFt: number, needObserved =
 function rollSkill(r: Run, target: Combatant, skill: SkillKey, dc: number, kind: string, bonus = 0, secret?: true) {
   const natural = r.roll(20);
   const total = natural + resolveTargetedCombatSkillCheck(r.actor, skill, target, kind, bonus ? [{ source: r.spec.name, type: 'circumstance', value: bonus }] : []).total;
-  const degree = evaluateCheckDegree(natural, total, dc);
+  const degree = checkDegreeFor(r.actor, natural, total, dc);
   r.note({ detail: `${skill[0].toUpperCase()}${skill.slice(1)} ${total} vs DC ${dc} (${target.name})`, degree, targetId: target.id, ...(secret ? { secret } : {}) });
   return { natural, total, degree };
 }
@@ -314,6 +317,7 @@ const castMending: Behaviour = {
 };
 const surgeClock = (r: Run) => ({ encounterId: r.g.encounter.id, round: r.g.round ?? 1, ...(r.g.nowSeconds !== undefined ? { nowSeconds: r.g.nowSeconds } : {}) });
 /** A bonus to the owner's next skill check this turn. */
+const AGELESS_PATIENCE = 'feats:k8nWKHLYvAKMuwLd';
 const skillSurge = (id: SkillSurgeId): Behaviour => ({
   run(r) {
     const issue = r.g.turnOwnerId !== r.actor.id ? `${r.spec.name} is used on your own turn here` : skillSurgeIssue(r.actor, id, surgeClock(r));
@@ -1045,6 +1049,62 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const calm = patch(state, foe!.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => k !== fear)));
       r.note({ detail: `${foe!.name} is sickened ${value} instead of frightened`, targetId: foe!.id });
       return settleCombatConditionGrants(calm, foe!.id, [{ name: 'Sickened', value, spellDC: 10 + getEffectiveSkill(actor, 'intimidation'), sourceId: actor.id, applicationId: THOUSAND_YEAR_GRUDGE }]);
+    },
+  },
+  [SHAME_THE_SIN]: {
+    modes: useOrSkip('Spend 1 action'),
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Shame the Sin follows your own critical hit, and costs 1 action');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      const foe = r.state.find((c) => c.id === given.targetId);
+      need(r.g.turnOwnerId === actor.id, 'Shame the Sin is used on your own turn');
+      need(foe && !foe.defeated, 'The demon is gone');
+      const own = sinVulnerability(foe!), formula = shameFormula(actor, foe!), amount = rollFormula(formula, r.roll).total;
+      r.note({ detail: `${own ? own.name + ': ' : ''}${formula} mental damage: ${amount}`, targetId: foe!.id });
+      const paid = patch(r.state, actor.id, () => ({ ...settleActionStart(actor, true, false, actor.actionsRemaining - 1), actionsRemaining: actor.actionsRemaining - 1 }));
+      return applyCombatDamage(paid, { targetId: foe!.id, rawDamage: amount, damageType: 'mental', isCrit: false, extra: { attackerId: actor.id, damageSource: { magical: false } } }, actor.id, r.roll).state;
+    },
+  },
+  [DEMONBLOOD_FRENZY]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor } = respond(r, 'Demonblood Frenzy answers your own tusks Strike against a fiend');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      r.note({ detail: 'Quickened until the end of your next turn: a tusks Strike, Stride or Step' });
+      return settleCombatConditionGrants(patch(r.state, actor.id, () => actor), actor.id, [{ name: 'Quickened', value: 1, extraActions: ['strike', 'stride', 'step'], durationRounds: r.g.turnOwnerId === actor.id ? 2 : 1, expiresOnId: actor.id, expiresAt: 'end', sourceId: actor.id, applicationId: DEMONBLOOD_FRENZY }]);
+    },
+  },
+  [DEFENSIVE_NEEDLES]: {
+    modes: useOrSkip('Thrash'),
+    run(r) {
+      const { actor } = respond(r, 'Defensive Needles answers being grabbed');
+      const state = patch(r.state, actor.id, () => actor), foe = grabber(actor, state);
+      if (r.mode === 'skip') return state;
+      need(foe, 'Nothing is holding you');
+      const amount = needleDamage(actor);
+      r.note({ detail: `${amount} piercing damage`, targetId: foe!.id });
+      return applyCombatDamage(state, { targetId: foe!.id, rawDamage: amount, damageType: 'piercing', isCrit: false, extra: { attackerId: actor.id, damageSource: { magical: false } } }, r.g.turnOwnerId ?? actor.id, r.roll).state;
+    },
+  },
+  [DEFIANCE_UNTO_DEATH]: {
+    modes: useOrSkip('Attempt the Will save'),
+    run(r) {
+      const { actor } = respond(r, 'Defiance Unto Death is only possible as your turn begins');
+      const state = patch(r.state, actor.id, () => actor);
+      if (r.mode === 'skip') return state;
+      const held = lostWill(actor)!, origin = held.effectSave!;
+      const save = resolveRolledEffectSave(actor, 'will', r.roll(20), origin.dc, origin.traits);
+      const defied = succeeded(save.degree);
+      r.note({ detail: `Will ${save.rollTotal} vs DC ${save.dc}: ${defied ? 'paralyzed until your next turn' : 'still ' + held.name.toLowerCase()}`, degree: save.degree });
+      return defied ? settleCombatConditionGrants(state, actor.id, [{ name: 'Paralyzed', durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start', sourceId: actor.id, applicationId: DEFIANCE_UNTO_DEATH }]) : state;
+    },
+  },
+  [AGELESS_PATIENCE]: {
+    run(r) {
+      need(r.g.turnOwnerId === r.actor.id, 'Take your time on your own turn');
+      need(r.actor.actionsRemaining >= (r.started ? 1 : 2), 'This needs 2 actions: one more than the check itself');
+      r.note({ detail: 'The next action, if it is a single action, gets +2 to its skill or Perception check, and a natural 1 is no worse than its total' });
+      return patch(r.state, r.actor.id, (c) => takeTime(c, AGELESS_PATIENCE));
     },
   },
   [MASK_OF_PAIN]: {
