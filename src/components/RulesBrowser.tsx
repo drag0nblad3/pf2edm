@@ -1,3 +1,4 @@
+import { retakenGeneralFeat } from '../lib/generalFeatSlots';
 import {useContext} from 'react';
 import {DmInterpretedChoiceContext} from './DmInterpretedChoiceContext';
 import {isRepeatableCreatedCasterGrant} from '../lib/archetypeClassFeatSources';
@@ -524,7 +525,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
           const f = r.feat;
           const key = f.n;
           const open = expanded === key;
-          const picked = pickedSet.has(normalizeRulesName(f.n))&&!isRepeatableCreatedCasterGrant(f);
+          const picked = pickedSet.has(normalizeRulesName(f.n))&&!isRepeatableCreatedCasterGrant(f)&&!retakenGeneralFeat(f.n);
           const st = r.eligibility?.status;
           return (
             <div

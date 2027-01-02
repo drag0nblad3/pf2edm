@@ -36,7 +36,7 @@ import {withSpellshape,withBloodMagic} from '../lib/rules/integration/compiledSp
 import {communalHealingOptions,castigationKind} from '../lib/rules/integration/vitalityRiders';
 import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
 import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,picksRecipientWeapon} from '../lib/compendium/primitiveSpellDisplay';
-import {devotionFeatsFor,mercyConditions,securityAllies,crueltyConditions,type DevotionFeatChoice} from '../lib/rules/integration/devotionFeats';
+import {devotionFeatsFor,layOnHandsConditions,securityAllies,crueltyConditions,type DevotionFeatChoice} from '../lib/rules/integration/devotionFeats';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {directedChannelAvailable,wideHarmAvailable,withDirectedChannel,WIDE_HARM,type ChannelShape} from '../lib/rules/integration/primitiveSpellRecipients';
 import {compiledAllySpellRequest,compiledEmanationSpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,spellBonusTypeOptions,withBonusType} from '../lib/rules/integration/atomicSpellEffect';
@@ -454,7 +454,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       // Cruelty/Mercy: the champion chooses a 2-action devotion cast on a living target.
       const devotionKinds=castigated&&cost===1&&primitiveTarget&&isLiving(primitiveTarget)?devotionFeatsFor(activeCombatant,spell.publishedSpellSourceId):[];
       if(devotionKinds.length&&picks.devotionFeat===undefined){
-       const mercy=devotionKinds.includes('mercy')?mercyConditions(activeCombatant).filter(c=>primitiveTarget!.conditions.some(x=>x.name===c)):[];
+       const mercy=devotionKinds.includes('mercy')?layOnHandsConditions(activeCombatant).filter(c=>primitiveTarget!.conditions.some(x=>x.name===c)):[];
        const options=[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...(devotionKinds.includes('cruelty')?crueltyConditions(activeCombatant).map(condition=>({label:'Cruelty (2 actions): '+condition+' on a failed save',value:{kind:'cruelty' as const,condition}})):[]),...mercy.map(condition=>({label:'Mercy (2 actions): also counteract '+condition,value:{kind:'mercy' as const,condition}}))];
        if(options.length>1){ask(spell.name,options,devotionFeat=>({devotionFeat}));return;}
       }

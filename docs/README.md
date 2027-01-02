@@ -1,97 +1,20 @@
 # Documentation index
-
-Load only the page your task needs. Finished handoffs, audits and batch records are in [archive](archive/); they describe the past and are not instructions.
+Load only the page your task needs. `archive/` = finished handoffs, audits, batch records; history, not instructions. Style rules for `.md`: AGENTS.md. Described only where the name does not say enough.
 
 ## Start here
-
-- [Engine consolidation tracker](ENGINE_CONSOLIDATION_TRACKER.md)
-- [Spell completion tracker (partial & manual-followup spells)](SPELL_COMPLETION_TRACKER.md)
-- [Primary offline Foundry compiler](FOUNDRY_UNIFIED_COMPILER.md)
-- [Composable Mechanics — Quick Reference](COMPOSITION_QUICK_REF.md)
-- [Where the Foundry mechanics live (2026-12-08)](FOUNDRY_DATA_MAP.md)
-- [Token-efficient repository work](TOKEN_EFFICIENT_WORK.md)
-- [PF2EDM Architecture & Policy Decision Log](DECISIONS.md)
-- [CI execution policy](CI_EXECUTION_POLICY.md)
+ENGINE_CONSOLIDATION_TRACKER.md; SPELL_COMPLETION_TRACKER.md (partial + manual-followup spells); SPELL_PRIORITY.md (which spells matter, from player guides); FOUNDRY_UNIFIED_COMPILER.md (primary offline compiler); COMPOSITION_QUICK_REF.md; FOUNDRY_DATA_MAP.md (where Foundry mechanics live); TOKEN_EFFICIENT_WORK.md (query CLIs); DECISIONS.md; CI_EXECUTION_POLICY.md
 
 ## Campaigns
-
-- [Campaign adventurer's kit](ADVENTURERS_KIT.md)
-- [Beyond the Frontier — campaign design bible](BEYOND_THE_FRONTIER.md)
-- [Fightin' 'Round the World — campaign design](FIGHTIN_ROUND_THE_WORLD.md)
-- [Fightin' 'Round the World — Outside-of-Bout Mechanics Guide](FIGHTIN_ROUND_THE_WORLD_BETWEEN_BOUT_GUIDE.md)
-- [The World Beneath — campaign design](THE_WORLD_BENEATH_DESIGN.md)
-- [Ashes of the Whispering Tyrant — campaign design bible](ASHES_OF_THE_WHISPERING_TYRANT.md)
-- [Bells of the Seven-Fold Seal — campaign design bible](BELLS_OF_THE_SEVEN_FOLD_SEAL.md)
-- [Chains of the Ashen Crown — campaign design bible](CHAINS_OF_THE_ASHEN_CROWN.md)
-- [Shared sandbox integration contract](SANDBOX_CAMPAIGN_CONTRACT.md)
-- [Side Campaigns UI Architecture & Visual Systems Plan](SIDE_CAMPAIGNS_UI_ARCHITECTURE.md)
-- [Campaign packs and modular rules](campaign-packs-and-modules.md)
-- [Act I balance and variety](act-one-variety-balance.md)
-- [Starstone custom creature balance](custom-creature-balance.md)
-- [Optional puzzle variety](optional-puzzle-variety.md)
-- [Rotating merchant stock](MERCHANT_STOCK.md)
-- [Exploration and storyline game-time policy](EXPLORATION_TIME_POLICY.md)
+- Design bibles: BEYOND_THE_FRONTIER.md, FIGHTIN_ROUND_THE_WORLD.md (+ FIGHTIN_ROUND_THE_WORLD_BETWEEN_BOUT_GUIDE.md, mechanics outside bouts), THE_WORLD_BENEATH_DESIGN.md, ASHES_OF_THE_WHISPERING_TYRANT.md, BELLS_OF_THE_SEVEN_FOLD_SEAL.md, CHAINS_OF_THE_ASHEN_CROWN.md
+- Live DM: LIVE_DM_CAMPAIGNS.md (authoring + how it works), LIVE_DM_PLAN.md (backlog)
+- SANDBOX_CAMPAIGN_CONTRACT.md, SIDE_CAMPAIGNS_UI_ARCHITECTURE.md, campaign-packs-and-modules.md, ADVENTURE_PATH_FRAMEWORK.md, ADVENTURERS_KIT.md, act-one-variety-balance.md, custom-creature-balance.md (Starstone), optional-puzzle-variety.md, MERCHANT_STOCK.md, EXPLORATION_TIME_POLICY.md
 
 ## Engine contracts
-
-- [Atomic spellcasting: first direct-save pilot](RULES_ATOMIC_SPELL_SAVE_CONTRACT.md)
-- [Atomic save target planning](RULES_ATOMIC_SPELL_TARGET_PLAN.md)
-- [Automatic action composition — shared native execution contract](RULES_AUTOMATIC_ACTION_COMPOSITION.md)
-- [Agent A — Wave 1 core contract handoff](RULES_CORE_CONTRACT.md)
-- [Grouped effect lifecycle contract](RULES_EFFECT_GROUP_CONTRACT.md)
-- [PF2EDM — Tag-driven rules engine overhaul](RULES_ENGINE_OVERHAUL.md)
-- [Rules engine verification](RULES_ENGINE_VERIFICATION.md)
-- [Live compiled effect state bridge](RULES_LIVE_COMPILED_EFFECTS.md)
-- [Monster spell targeting parity](RULES_MONSTER_SPELL_TARGETING_CONTRACT.md)
-- [Shared persistent damage runtime](RULES_PERSISTENT_DAMAGE.md)
-- [Spell cast resource planning](RULES_SPELL_CAST_RESOURCE_CONTRACT.md)
-- [Explicit spell casting variants](RULES_SPELL_CAST_VARIANTS_CONTRACT.md)
-- [Shared spell checks and damage packets](RULES_SPELL_CHECK_CONTRACT.md)
-- [Spell casting disruption and sensory immunity](RULES_SPELL_DISRUPTION_CONTRACT.md)
-- [Temporary immunity contract](RULES_SPELL_IMMUNITY_CONTRACT.md)
-- [Spell projectile allocation](RULES_SPELL_PROJECTILE_CONTRACT.md)
-- [Reviewed spell rank profiles](RULES_SPELL_RANK_PROFILE_CONTRACT.md)
-- [Explicit saving-throw outcome tables](RULES_SPELL_SAVE_OUTCOMES_CONTRACT.md)
-- [Shared spell targeting](RULES_SPELL_TARGETING_CONTRACT.md)
-- [Explicit spell target counts](RULES_SPELL_TARGET_COUNT_CONTRACT.md)
-- [Sustained effect lifecycle contract](RULES_SUSTAINED_EFFECT_CONTRACT.md)
-- [Rules wiring pipeline: compile → bind → probe → promote](RULES_WIRING_PIPELINE.md)
+- General: RULES_CORE_CONTRACT.md, RULES_ENGINE_OVERHAUL.md (tag-driven engine), RULES_AUTOMATIC_ACTION_COMPOSITION.md (shared native execution), RULES_ENGINE_VERIFICATION.md, RULES_WIRING_PIPELINE.md (compile → bind → probe → promote), RULES_EFFECT_GROUP_CONTRACT.md, RULES_SUSTAINED_EFFECT_CONTRACT.md, RULES_LIVE_COMPILED_EFFECTS.md, RULES_PERSISTENT_DAMAGE.md
+- Spells: RULES_ATOMIC_SPELL_SAVE_CONTRACT.md, RULES_ATOMIC_SPELL_TARGET_PLAN.md, RULES_MONSTER_SPELL_TARGETING_CONTRACT.md, and RULES_SPELL_*: CAST_RESOURCE_CONTRACT, CAST_VARIANTS_CONTRACT, CHECK_CONTRACT (checks, damage packets), DISRUPTION_CONTRACT (+ sensory immunity), IMMUNITY_CONTRACT (temporary), PROJECTILE_CONTRACT, RANK_PROFILE_CONTRACT, SAVE_OUTCOMES_CONTRACT, TARGETING_CONTRACT, TARGET_COUNT_CONTRACT
 
 ## Everything else
-
-- [Ancestry priority list](ANCESTRY_PRIORITY.md)
-- [Ancestry roster expansion](ANCESTRY_ROSTER_EXPANSION.md)
-- [Archetype priority list](ARCHETYPE_PRIORITY.md)
-- [PF2EDM — Automatic content engineering roadmap](AUTOMATIC_CONTENT_ENGINEERING_ROADMAP.md)
-- [Automatic integration verification](AUTOMATIC_INTEGRATION_VERIFICATION.md)
-- [Battle Map Drawables & Sprite-Sheet Bundling Plan](BATTLE_MAP_SPRITE_SHEETS.md)
-- [Campaign census (initial generator)](CAMPAIGN_CENSUS.md)
-- [Campaign-first RAW completion plan — 2026-12-04](CAMPAIGN_FIRST_RAW_COMPLETION.md)
-- [Campaign relevance DNI pass (2026-12-19)](CAMPAIGN_RELEVANCE_DNI.md)
-- [Whole-campaign simulation (manual only)](CAMPAIGN_SIMULATION.md)
-- [Character advancement coverage — all published classes](CHARACTER_ADVANCEMENT_COVERAGE.md)
-- [Content import fidelity](CONTENT_IMPORT_FIDELITY.md)
-- [Core Book Low-Level Equipment Census & Remaining Work (Levels 0–4)](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md)
-- [Universal mechanical concept inventory](CORE_MECHANICAL_CONCEPTS.md)
-- [Coverage plan: campaign to green, then level ≤ 8](COVERAGE_PLAN.md)
-- [Creature footprints](CREATURE_FOOTPRINTS.md)
-- [External art and Pathbuilder workflow](EXTERNAL_ART_AND_PATHBUILDER.md)
-- [Feat and feature audit (level ≤ 8)](FEAT_AUDIT_LEVEL_8.md)
-- [Foundry PF2e compatibility: execution plan and worker launch prompts](FOUNDRY_COMPATIBILITY_EXECUTION_PLAN.md)
-- [Foundry content automation tool](FOUNDRY_CONTENT_AUTOMATION.md)
-- [Foundry effect compiler](FOUNDRY_EFFECT_COMPILER.md)
-- [Foundry structured spell compiler](FOUNDRY_SPELL_COMPILER.md)
-- [Integrability scan](INTEGRABILITY_SCAN.md)
-- [Low-level Barbarian implementation handoff](LOW_LEVEL_BARBARIAN_HANDOFF.md)
-- [Player automation report](PLAYER_AUTOMATION.md)
-- [Primary ancestry issues](PRIMARY_ANCESTRY_ISSUES.md)
-- [Catalog-wide translated content wiring](PRIMITIVE_CATALOG_WIRING.md)
-- [Primitive composition compiler — first generic contract](PRIMITIVE_COMPOSITION_COMPILER.md)
-- [Spell and ability primitive database](PRIMITIVE_CONTENT_DATABASE.md)
-- [Primitive engine: native subsystem reuse](PRIMITIVE_ENGINE_NATIVE_REUSE.md)
-- [Installing Wayfinder Chronicle](PWA.md)
-- [Campaign enemy completion](SESSION_ENEMY_COMPLETION.md)
-- [Standalone Wayfinder Chronicle](STANDALONE_PWA.md)
-- [Tactical action planning](TACTICAL_ACTION_PLANNING.md)
-- [Rules wiring worker playbook](WORKER_PLAYBOOK.md)
-- [Enemy data audit](enemy-data-audit.md)
+- Content progress: ANCESTRY_PRIORITY.md, ANCESTRY_ROSTER_EXPANSION.md, PRIMARY_ANCESTRY_ISSUES.md, ARCHETYPE_PRIORITY.md, FEAT_AUDIT_LEVEL_8.md, LOW_LEVEL_BARBARIAN_HANDOFF.md, CHARACTER_ADVANCEMENT_COVERAGE.md, CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md (levels 0–4), SESSION_ENEMY_COMPLETION.md, enemy-data-audit.md, CAMPAIGN_RELEVANCE_DNI.md, INTEGRABILITY_SCAN.md, PLAYER_AUTOMATION.md
+- Census, plans: CAMPAIGN_CENSUS.md, CAMPAIGN_FIRST_RAW_COMPLETION.md, CAMPAIGN_SIMULATION.md (manual only), COVERAGE_PLAN.md, AUTOMATIC_CONTENT_ENGINEERING_ROADMAP.md, FOUNDRY_COMPATIBILITY_EXECUTION_PLAN.md, WORKER_PLAYBOOK.md (scheduled worker)
+- Compilers, primitives: FOUNDRY_CONTENT_AUTOMATION.md, FOUNDRY_EFFECT_COMPILER.md, FOUNDRY_SPELL_COMPILER.md, CONTENT_IMPORT_FIDELITY.md, CORE_MECHANICAL_CONCEPTS.md, PRIMITIVE_CATALOG_WIRING.md, PRIMITIVE_COMPOSITION_COMPILER.md, PRIMITIVE_CONTENT_DATABASE.md, PRIMITIVE_ENGINE_NATIVE_REUSE.md, AUTOMATIC_INTEGRATION_VERIFICATION.md
+- Map, AI, app: BATTLE_MAP_SPRITE_SHEETS.md, CREATURE_FOOTPRINTS.md, TACTICAL_ACTION_PLANNING.md, EXTERNAL_ART_AND_PATHBUILDER.md, playability/README.md, PWA.md (install), STANDALONE_PWA.md

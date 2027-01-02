@@ -120,3 +120,12 @@ const summary=others();
 assert.ok(['General feats','Skill feats','Backgrounds','Weapons','Familiar abilities'].every(name=>summary.some(line=>line.startsWith(name+': '))));
 assert.equal(others('--name','Weapons','--only','done','--limit','1').length,2,'one row, and how many more');
 assert.deepEqual(others('--name','Backgrounds','--only','unchecked').map(line=>JSON.parse(line).option.split(': ')[0]).filter(kind=>kind!=='Background'),[]);
+
+// Creatures and NPCs: each one asked about is put in a fight and its Strikes, abilities and spells are played.
+const creature=(name:string)=>execFileSync('node',['scripts/query-creatures.mjs','--name',name],{encoding:'utf8'}).trim().split('\n').map(line=>JSON.parse(line));
+const guard=creature('Skeleton Guard');
+assert.deepEqual([guard[0].status,guard[0].turns,guard.find(row=>row.strike==='Scimitar')?.status],['done','plays its turns','done']);
+const serpentfolk=creature('Aapoph Serpentfolk'),part=(name:string)=>serpentfolk.find(row=>row.ability===name)?.status;
+assert.deepEqual([part('+2 Status to Will Saves vs. Mental'),part('Serpentfolk Venom'),part('Telepathy 100 feet')],['done','done','partial'],'a bonus that is only its name, a probed ability and one with a clause left');
+assert.equal(creature('Lodge Training Automaton')[0].source,'Chronicles of the Starstone Echoes','a foe a campaign writes for itself');
+assert.throws(()=>execFileSync('node',['scripts/query-creatures.mjs','--set','Pixie: No Such Ability','--status','done'],{stdio:'pipe'}));

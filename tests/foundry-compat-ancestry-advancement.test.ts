@@ -406,7 +406,7 @@ if(past.ok){
 }
 
 import {ancestralParagonSource,adoptedAncestrySource,adoptedFeatAccess} from '../src/lib/generalAncestryAccess';
-import {paragonOptions} from '../src/lib/generalAncestryFeats';
+const paragonOptions=(pc:Parameters<typeof advancementParameterOptions>[0])=>advancementParameterOptions(pc,lookupCompendiumFeat('Ancestral Paragon')!)?.options??[];
 import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 const goblinParagon={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Goblin',heritageName:'Razortooth Goblin',selectedFeats:[],attachCompanion:false}),level:3};

@@ -1,11 +1,13 @@
-import type {Combatant,SpellEntry} from '../../../types/pf2e';
-import type {Json} from '../core/contracts';
+import type {Combatant,DegreeOfSuccess,SpellEntry} from '../../../types/pf2e';
+import type {Json,RandomSource,ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
+import type {Countercast} from './preparedCounteractReaction';
+import {equalJson} from '../core/predicates';
 import {buildCastOptions} from '../spellcasting/castOptions';
 import {planCastResources} from './spellCastResources';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {combatConditionCandidates} from './combatConditionModifiers';
 import {stackModifiers} from '../resolution/modifiers';
-import {checkedDie,evaluateCheckDegree,type DieRoller} from '../resolution/checks';
+import {checkedDie,dieRollerFromRandom,evaluateCheckDegree,type DieRoller} from '../resolution/checks';
 import {counteract} from '../effects/counteract';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {getTargetVisibilityState} from '../combat/visibility';
@@ -22,7 +24,7 @@ export type CounteredSpell=Pick<SpellEntry,'name'|'rank'>&Partial<Pick<SpellEntr
 export const COUNTER_THOUGHT_REACTION='reaction:counter-thought';
 export const COUNTERSPELL='feats:EpBG4CFMNSZQx7vI';
 export const COUNTERSPELL_REACTION='reaction:counterspell';
-export const COUNTERSPELL_CHANGE='spell.counterspell';
+export const COUNTERSPELL_CHANGE='strike.counterspell';
 export const COUNTERSPELL_SOURCE={kind:'feat' as const,id:COUNTERSPELL,name:'Counterspell'};
 const norm=(s:string)=>s.trim().toLowerCase();
 const spontaneous=(a:Combatant)=>acquiredClassFeat(a,'sorcerer','counterspell (spontaneous)',1)||acquiredClassFeat(a,'sorcerer','counterspell',1);
@@ -50,7 +52,7 @@ function counterOption(a:Combatant,spell:CounteredSpell){
 /** Reactors who could counter this casting, in board order. */
 export function counterspellOptions(state:readonly Combatant[],casterId:string,spell:CounteredSpell,g:Pick<StrikeGeometry,'encounter'|'tileMap'|'lightSources'|'darknessZones'>):CounterspellOption[]{
  const caster=state.find(c=>c.id===casterId);
- if(!caster)return [];
+ if(!caster||caster.defeated)return [];
  return state.flatMap(a=>{
   if(a.id===casterId||a.side==='enemy'===(caster.side==='enemy')||a.defeated||a.masterCombatantId||!owns(a)&&!counterThought(a,spell)||!combatReactionEligible(a))return [];
   if(getTargetVisibilityState(a,caster,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return [];
@@ -58,7 +60,7 @@ export function counterspellOptions(state:readonly Combatant[],casterId:string,s
   return slot?[{reactorId:a.id,...slot}]:[];
  });
 }
-export interface CounterspellOutcome {reactorId:string;optionKey:string;rank:number;natural:number;total:number;degree:string;counteracted:boolean}
+export interface CounterspellOutcome {reactorId:string;optionKey:string;rank:number;natural:number;total:number;degree:DegreeOfSuccess;counteracted:boolean}
 export const ELABORATE_FLOURISH_PENALTY=-2;
 /** Circumstance penalty to Recall Knowledge identification or Counterspell checks against an Elaborate Flourish cast. */
 export const elaborateFlourishPenalty=(active:boolean):number=>active?ELABORATE_FLOURISH_PENALTY:0;
@@ -79,4 +81,34 @@ export function settleCounterspell(state:readonly Combatant[],option:Counterspel
  const paid=spendCombatReaction({...a,spellcasters:plan.resources.spellcasters});
  return {state:state.map(c=>c.id===a.id?paid:c),outcome:{...option,natural,total,degree,counteracted:result.counteracted}};
 }
-export function counterspellJson(o:CounterspellOutcome):Json{return JSON.parse(JSON.stringify(o));}
+const DEGREES:Record<DegreeOfSuccess,string>={criticalSuccess:'critical success',success:'success',failure:'failure',criticalFailure:'critical failure'};
+const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
+/** What a hero may answer a creature's casting with, in the window every cast opens once it is paid for. */
+export function counterspellChoices(state:readonly Combatant[],event:RuleEvent,cast:Countercast,g:StrikeGeometry):ReactionChoice[]{
+ if(!cast.spell||g.defensiveWindows!==true||state.find(c=>c.id===event.actorId)?.side!=='enemy')return [];
+ return counterspellOptions(state,event.actorId,cast.spell,g).map(({reactorId,rank})=>{
+  const actionId=counterReaction(state.find(c=>c.id===reactorId));
+  return {id:JSON.stringify([event.id,reactorId,actionId,rank]),eventId:event.id,reactorId,actionId};
+ });
+}
+/** How it went, for the combat log. A good check may still fall short of the spell's rank. */
+export const counterspellSummary=(spell:CounteredSpell,o:CounterspellOutcome)=>spell.name+': rolled '+o.total+', '+DEGREES[o.degree]+(o.counteracted?'. The spell is lost.':o.degree==='success'||o.degree==='criticalSuccess'?', but a rank '+o.rank+' slot is too weak to stop it.':'. The spell goes ahead.');
+export const isCounterspell=(actionId:string)=>actionId===COUNTERSPELL_REACTION||actionId===COUNTER_THOUGHT_REACTION;
+/** A casting nobody can be asked about would take the reaction away unseen. */
+export const counterspellUnasked=(state:readonly Combatant[],casterId:string,spell:CounteredSpell,g:StrikeGeometry)=>g.defensiveWindows!==true&&counterspellOptions(state,casterId,spell,g).length>0;
+export function beginCounterspell(state:readonly Combatant[],choice:ReactionChoice,event:RuleEvent,cast:Countercast,g:StrikeGeometry,random:RandomSource){
+ const option=counterspellOptions(state,event.actorId,cast.spell!,g).find(o=>o.reactorId===choice.reactorId);
+ if(!option||!counterspellChoices(state,event,cast,g).some(o=>o.id===choice.id))throw Error('Unbound Counterspell choice');
+ const {outcome}=settleCounterspell(state,option,cast.spell!,cast.dc,dieRollerFromRandom(random)),{natural,total,degree,counteracted}=outcome;
+ const change:StateChange={id:event.transactionId+':counterspell:'+choice.reactorId,entityId:choice.reactorId,type:COUNTERSPELL_CHANGE,source:COUNTERSPELL_SOURCE,data:{spell:json(cast.spell),dc:cast.dc,outcome:json(outcome)}};
+ const check:RuleEvent={id:change.id+':check',type:'check.after',transactionId:event.transactionId,actorId:choice.reactorId,actionId:choice.actionId,targetIds:[event.actorId],parentEventId:event.id,data:{kind:'counteract',natural,total,dc:cast.dc,degree,counteracted,summary:counterspellSummary(cast.spell!,outcome)}};
+ return {status:'finished' as const,changes:[change],events:[check],trace:[],disruptsTrigger:counteracted};
+}
+/** Settle a recorded Counterspell: the slot, the reaction and the check are worked out again from its die. */
+export function applyCounterspellChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const spell=change.data.spell as unknown as CounteredSpell,dc=change.data.dc,o=change.data.outcome as unknown as CounterspellOutcome;
+ if(change.type!==COUNTERSPELL_CHANGE||change.source.id!==COUNTERSPELL_SOURCE.id||!spell||typeof dc!=='number'||!o||o.reactorId!==change.entityId||typeof o.natural!=='number')throw Error('Invalid counterspell receipt');
+ const replay=settleCounterspell(state,{reactorId:o.reactorId,optionKey:o.optionKey,rank:o.rank},spell,dc,()=>o.natural);
+ if(!equalJson(json(replay.outcome),change.data.outcome!))throw Error('Counterspell evidence mismatch');
+ return replay.state;
+}

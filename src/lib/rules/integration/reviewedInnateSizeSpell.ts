@@ -51,7 +51,7 @@ export function innateSizeStock(actor:Combatant,g:StrikeGeometry):InnateCastStoc
 export function innateSizeCast(state:readonly Combatant[],action:PreparedAction,g:StrikeGeometry):InnateCastBinding|undefined{
  const c=action.context,a=state.find(p=>p.id===c.actorId),stock=a&&innateSizeStock(a,g);
  if(c.actionId!==INNATE_SELF_SIZE||!stock)return;
- return {spell,stock,ready:(working,prepared)=>!!plan(working,prepared.context.actorId,g)};
+ return {spell,stock,cast:{name:'Enlarge',rank:2,dc:ownedInnateSelfSize(a,g.encounter)!.dc},ready:(working,prepared)=>!!plan(working,prepared.context.actorId,g)};
 }
 export function chooseInnateSelfSize(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry){
  return actor.actionsRemaining>=2&&!!plan(state,actor.id,g);

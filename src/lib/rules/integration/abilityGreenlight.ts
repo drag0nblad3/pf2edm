@@ -586,7 +586,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     if(!request)return ['Native weapon delivery has no legal spell candidate'];
     const result=routePublishedMonsterSave(snap,request,geo,{next:()=>.5});
     if(result.kind!=='native'||result.result.status!=='completed'||result.result.snapshot.state[0].actionsRemaining!==0||result.result.snapshot.state[0].attacksThisTurn!==2||result.result.snapshot.state[1].currentHp>=t.currentHp||!result.result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='ability.save-outcome'))return ['Native weapon delivery probe failed'];
-    return ['Native single-target save spell delivery verified; area, spell-attack and pre-Strike Counterspell remain partial'];
+    return ['Native single-target save spell delivery verified; area and spell-attack delivery remain partial'];
    }catch(e){return ['Weapon delivery probe failed: '+String(e).slice(0,120)];}
   }
  }
@@ -600,7 +600,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     const request=publishedPreparedCandidates(initial,a.id,'prepared-cast-probe',geo,ability.name).next().value;
     if(request){
      const routed=routeNativeDamageRequest(initial,request,geo,midRandom)?.route;
-     if(routed?.kind==='native'&&routed.result.status==='completed')return ['Native ordinary compiled cast verified; matching prepared Counterspell window remains partial'];
+     if(routed?.kind==='native'&&routed.result.status==='completed')return [];
      return ['Native compiled cast did not complete: '+ability.name+' ('+(!routed?'unbound':routed.kind==='native'?routed.result.status+(routed.result.status==='rejected'?': '+routed.result.issues[0]?.message:''):routed.reason)+')'];
     }
    }catch(e){return ['Compiled cast probe failed: '+String(e).slice(0,120)];}

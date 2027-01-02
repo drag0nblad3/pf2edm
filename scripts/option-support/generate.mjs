@@ -5,36 +5,20 @@ import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {build} from 'esbuild';
+import {bundleApp} from './bundle-app.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const cache = path.join(root, 'node_modules/.cache/option-support');
-const common = {
-  absWorkingDir: root,
-  bundle: true,
-  write: false,
-  outdir: path.join(cache, 'out'),
-  format: 'esm',
-  treeShaking: true,
-  logLevel: 'error',
-  external: ['virtual:*'],
-  define: {'import.meta.env.BASE_URL': '"/"'},
-  loader: Object.fromEntries(['.png', '.webp', '.svg', '.jpg', '.css', '.mp3'].map((kind) => [kind, 'empty'])),
-};
-const [app, runner] = await Promise.all([
-  build({...common, entryPoints: ['src/main.tsx'], splitting: true, jsx: 'automatic'}),
-  build({...common, entryPoints: ['scripts/option-support/run.ts'], platform: 'node'}),
-]);
-const bundles = app.outputFiles.filter((file) => file.path.endsWith('.js')).map((file) => file.text);
+const {bundles, runner} = await bundleApp('scripts/option-support/run.ts', cache);
 const hash = createHash('sha256');
-for (const text of [...bundles, runner.outputFiles[0].text, readFileSync(path.join(root, 'scripts/player-automation-evidence.json'))]) hash.update(text);
+for (const text of [...bundles, runner, readFileSync(path.join(root, 'scripts/player-automation-evidence.json'))]) hash.update(text);
 const answer = path.join(cache, hash.digest('hex').slice(0, 20) + '.json'), classes = answer.replace('.json', '-classes.json');
 
 if (!existsSync(answer)) {
   mkdirSync(cache, {recursive: true});
   for (const old of readdirSync(cache)) rmSync(path.join(cache, old), {recursive: true, force: true});
   const script = path.join(cache, `run-${process.pid}.mjs`);
-  writeFileSync(script, runner.outputFiles[0].text);
+  writeFileSync(script, runner);
   const {optionSupport, classOptions} = await import(pathToFileURL(script).href);
   writeFileSync(classes, JSON.stringify(classOptions()));
   writeFileSync(answer, JSON.stringify(optionSupport(root, bundles)));

@@ -15,16 +15,24 @@ export function cannyAcumenChoice(name:string,extra?:string):CannyStatistic|unde
  if(named&&chosen&&named!==chosen)return;
  return cannyStatistics.find(k=>k===(named||chosen));
 }
+/** The advanced weapon a Weapon Proficiency trains, for someone who already had every martial weapon. */
+export function weaponProficiencyChoice(name:string,extra?:string):string|undefined{
+ const m=/^weapon proficiency\s*(?:\((.+)\))?$/i.exec(name.trim());
+ return m?m[1]?.trim()||extra?.trim()||undefined:undefined;
+}
 export function ownsGeneralRankFeat(f:ImportedFeat,level:number,source:string){
  return f.category==='General'&&!!f.slot&&f.level>=1&&f.level<=level&&!isDniFeat(f.name,source)&&
  (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===source&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===source):f.publishedFeatSourceId===source||f.id===source);
 }
 /** First martial training is an acquired subfeature; subsequent rank upgrades
- * follow the pinned rule. The elective advanced-weapon branch remains separate. */
+ * follow the pinned rule. A feat that names an advanced weapon trains only that. */
 export function generalMartialRankFloor(feats:readonly ImportedFeat[],level:number):ProficiencyRank{
- if(!feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon)))return 0;
+ if(!feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon)&&!weaponProficiencyChoice(f.name,f.extra)))return 0;
  return publishedTrainingWithUpgrade(generalRankSources.weapon,'system.proficiencies.attacks.martial.rank',level)??0;
 }
+/** The advanced weapons these feats train, at the same ranks as the martial training. */
+export const chosenAdvancedWeapons=(feats:readonly ImportedFeat[],level:number)=>feats.flatMap(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon)?weaponProficiencyChoice(f.name,f.extra)??[]:[]);
+export const advancedWeaponRank=(level:number):ProficiencyRank=>publishedTrainingWithUpgrade(generalRankSources.weapon,'system.proficiencies.attacks.martial.rank',level)??0;
 /** Perfection's Path raises one chosen expert save to master. */
 const perfectionsPath='feats:1ZbLYY5m2YALrrgA';
 function ownsPerfectionsPath(f:ImportedFeat,level:number){

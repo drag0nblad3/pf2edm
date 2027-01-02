@@ -1,5 +1,4 @@
 # Spell casting disruption and sensory immunity
-
 The existing condition engine supplies one flat check for a common disruption consequence: Grabbed plus manipulate (DC 5), Deafened plus auditory (DC 5), and Stupefied when casting a spell (DC 5 + value). The shared spell adapter uses the highest applicable DC and consumes only one roll, after action and resource debit and before spell effects. Explicit spell traits are normalized; missing traits retain the existing PC/monster compatibility policies. The cast's attack trait is derived from explicit spell attack data.
 
 Both normal PC and monster spellcasting routes now use this adapter. The generic spell target effect resolver skips definite mental immunity, auditory effects against Deafened and visual effects against Blinded. Sonic damage does not imply auditory and light does not imply visual. Damage immunity and temporary source-specific immunity retain independent handling. Generic direct player saving-throw spells now check concealment/hidden targeting through the existing visibility adapter, while areas do not roll per-creature visibility checks.

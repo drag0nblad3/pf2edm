@@ -153,6 +153,9 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
    if(target)return base+' — '+target.name;
   }catch{}
  }
+ if(choice.actionId==='reaction:counterspell'||choice.actionId==='reaction:counter-thought'){
+  try{const rank=(JSON.parse(choice.id) as unknown[])[3];if(typeof rank==='number')return base.replace('a slot','a rank '+rank+' slot');}catch{}
+ }
  if(choice.actionId==='reaction:ring-bell'){
   try{const name=(JSON.parse(choice.id) as unknown[])[3];if(typeof name==='string')return base+' — '+name.toLowerCase()+' 1 on a failed Will save (2 on a critical failure)';}catch{}
   return base+' — stupefied 1 on a failed Fortitude save, which also weakens this spell';

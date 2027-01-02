@@ -11,7 +11,7 @@ const token = (schedule, reactorId) => JSON.stringify([schedule.transactionId, t
 const empty = () => ({changes: [], events: [], trace: []});
 
 /**
- * Required ports: candidates(state, action, event), beginReaction(state, action,
+ * Required ports: candidates(state, action, event, disrupted), beginReaction(state, action,
  * choice, event, random), resumeReaction(state, action, choice, continuation,
  * nestedOutcome, random), mutate(state, change).
  *
@@ -47,7 +47,7 @@ export function createReactionDriver(ports) {
       output.trace.push(...structuredClone(result.trace ?? []));
     }
     function candidates() {
-      return ports.candidates(working, action, top(schedule).event);
+      return ports.candidates(working, action, top(schedule).event, top(schedule).disrupted);
     }
     function applyReaction(choice, result) {
       requireThat(result && ['finished','window'].includes(result.status), 'Invalid reaction result');

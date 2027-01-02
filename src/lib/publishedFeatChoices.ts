@@ -41,6 +41,8 @@ interface Admission {
  /** Slot label that a chosen child feat is stored under. */
  slot?:string;
  language?:true;
+ /** How many answers to try when listing them all, for a feat whose own feats ask for long lists in turn. */
+ listed?:number;
  /** Values that no live reader plays. */
  without?:readonly string[];
 }
@@ -52,6 +54,7 @@ const admissions:Readonly<Record<string,Admission>>={
  'feats:D3SuA5MaKucO1flE':{times:20,slot:'General Training grant'}, // General Training
  'feats:Ht6b8H9DpA9lWzAg':{times:20}, // Advanced General Training
  'feats:PodajLVxqYSAqVox':{slot:'Natural Ambition'}, // Natural Ambition
+ [ancestralParagonSource]:{slot:'Ancestral Paragon grant',listed:30}, // Ancestral Paragon
  'feats:wtTye8OrC9cuK7YP':{}, // Beast Trainer
  'feats:oM5TORDkpchJF0R2':{}, // Scion of Many Planes
  'feats:2UhnxV2RWMmmgKja':{times:3}, // Precious Alloys
@@ -128,6 +131,7 @@ export interface NestedFeats {
 export const publishedChoiceFeat=(feat:CompendiumFeat)=>!!feat.sourceId&&(Object.hasOwn(admissions,feat.sourceId)&&records.get(feat.sourceId)?.name===feat.n||Object.hasOwn(specials,feat.sourceId))&&!isDniCompendiumFeat(feat);
 /** The prerequisites left to check when the options themselves prove the rest. */
 export const publishedChoicePrerequisite=(feat:CompendiumFeat)=>publishedChoiceFeat(feat)?admissions[feat.sourceId!]?.prerequisite:undefined;
+export const publishedChoicesListed=(feat:CompendiumFeat)=>admissions[feat.sourceId??'']?.listed??160;
 export const publishedChoiceTimes=(feat:CompendiumFeat)=>admissions[feat.sourceId??'']?.times??specials[feat.sourceId??'']?.times??1;
 
 const ownsName=(pc:CharacterSheet,name:string)=>pc.feats.some(f=>canonicalFeatName(f.name)===canonicalFeatName(name));
@@ -172,6 +176,8 @@ function sheetJudge(pc:CharacterSheet,p:unknown,taken:ReadonlyMap<string,Readonl
 function featFits(feat:CompendiumFeat,filter:unknown,pc:CharacterSheet):Truth{
  const number=(v:unknown)=>typeof v==='number'?v:v==='item:level'?feat.l:v==='self:level'?pc.level:undefined;
  return judge(filter,option=>{
+  // Whose ancestry feat it may be is a prerequisite, which grantable() judges.
+  if(/^item:(?:tag:universal|trait:(?:ancestry|\{actor\|system\.details\.(?:ancestry|heritage)\..+\}))$/.test(option))return feat.c==='ancestry';
   const [,kind,value]=/^item:(level|category|trait|type):(.+)$/.exec(option.replace('{actor|system.details.class.trait}',pc.className.trim().toLowerCase()))??[];
   if(kind==='level')return feat.l===Number(value);
   if(kind==='category')return feat.c===value;
@@ -190,6 +196,8 @@ function grantable(pc:CharacterSheet,feat:CompendiumFeat,nested:NestedFeats):boo
   const owned=knownKineticElements([pc.subclass??'',...pc.specials]),needs=Object.keys(blastElements).filter(e=>feat.t.includes(e));
   if(!owned.length||needs.some(e=>!owned.includes(e as typeof owned[number])))return false;
  }
+ // A jinxed halfling cannot learn Halfling Luck.
+ if(feat.sourceId==='feats:ZbRVqf14RTJJIZXG'&&normalizeRulesName(pc.heritage)==='jinxed halfling')return false;
  return checkFeatEligibility(feat,contextOf(pc),{slotLevel:pc.level}).status==='ok'&&nested.next(pc,feat,[])?.length!==0;
 }
 const categoryOf=(feat:CompendiumFeat):ImportedFeat['category']=>feat.c==='ancestry'?'Ancestry':feat.t.includes('skill')||feat.c==='skill'?'Skill':feat.c==='general'?'General':'Class';

@@ -6,6 +6,7 @@ import {TAIL_TOXIN_READY} from './ancestryActionIds';
 import {DELIVERY_DEBIT,DELIVERY_SAVE,applyDeliveredSpellDebit,applyWeaponDeliveredSave} from './weaponDeliveredSave';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {CAPTURE_MAGIC,amplifyCapturedMagic} from './magusFollowups';
+import {COUNTERSPELL_CHANGE,applyCounterspellChange} from './counterspell';
 import {COUNTER_ELEMENT_CHANGE,applyCounterElement} from './classFeatsL4Kineticist';
 import {IMPLEMENT_SWAP_CHANGE,RING_BELL_CHANGE,applyImplementSwap,applyRingBell} from './implementAdept';
 import {projectAdjacentSwap} from './delegatedTacticMovement';
@@ -236,6 +237,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
  if(change.type===ATTACK_WARD_SAVE)return applyAttackWardSave(state,change);
+ if(change.type===COUNTERSPELL_CHANGE)return applyCounterspellChange(state,change);
  if(change.type===COUNTER_ELEMENT_CHANGE)return applyCounterElement(state,change);
  if(change.type===IMPLEMENT_SWAP_CHANGE)return applyImplementSwap(state,change);
  if(change.type===RING_BELL_CHANGE)return applyRingBell(state,change);

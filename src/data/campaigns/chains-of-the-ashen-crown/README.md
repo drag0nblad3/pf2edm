@@ -1,8 +1,7 @@
 # Chains of the Ashen Crown (Revolutionary Infernal Noir)
-
 ## Campaign Status
-**Playable Side-Campaign Module (`CHAINS_AP_MODULE`) — Isolated in Side Campaigns Studio.**
-This campaign is surfaced interactively inside `SideCampaignsStudio.tsx` with 5-slot persistence (`SideCampaignSaveBar`), live **Safehouse Heat (0–6) & Active Cover Identities**, **Infernal Loopholes Dossier (0–6)**, **Unbound Oath-Relics (Purify vs. Subvert)** forging, three campaign-spanning **Interactive Mysteries**, and five compiled **Session 0 & Act I** tactical encounters wired to bundled WebP battlemaps. It remains isolated from `src/data/campaigns/registerBuiltInAdventurePaths.ts`.
+Playable Side-Campaign Module (`CHAINS_AP_MODULE`) — Isolated in Side Campaigns Studio.
+This campaign is surfaced interactively inside `SideCampaignsStudio.tsx` with 5-slot persistence (`SideCampaignSaveBar`), live Safehouse Heat (0–6) & Active Cover Identities, Infernal Loopholes Dossier (0–6), Unbound Oath-Relics (Purify vs. Subvert) forging, three campaign-spanning Interactive Mysteries, and five compiled Session 0 & Act I tactical encounters wired to bundled WebP battlemaps. It remains isolated from `src/data/campaigns/registerBuiltInAdventurePaths.ts`.
 
 ## Runtime Modules
 - `types.ts` — `ChainsApState`, Heat tiers, Cover Identity status, Loophole IDs, Oath-Relic records, and mystery IDs.

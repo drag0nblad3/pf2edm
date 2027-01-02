@@ -1,5 +1,4 @@
 # Atomic spellcasting: first direct-save pilot
-
 The combined spell debit planner checks current actor/option identity, rank and action mode, voluntary action restrictions and the shared action economy before producing one private state transition. Both spell resources and actions must be available against the same state. This reuses the existing spell resource planner and combat action debit. MAP remains separate from declaration.
 
 The guarded direct-save resolver uses the existing ActionResolver, RuleRegistry, state changes, injected random source, revision check and receipts. A successful supported cast commits action/slot payment, disruption check, saving throw, typed damage settlement, conditions and temporary immunity together. A disrupted casting attempt commits its paid costs but no spell effects. Failed preflight commits nothing and consumes no dice. Duplicate requests replay their original receipt rather than spending resources or rolling again; changed input under a reused ID is rejected.

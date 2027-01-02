@@ -1,5 +1,4 @@
 # Archetype priority list
-
 Work from the top. For what is and isn't done, run `node scripts/query-archetypes.mjs` instead of reading feats; see [token-efficient work](TOKEN_EFFICIENT_WORK.md).
 
 1. Marshal

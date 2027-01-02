@@ -9,14 +9,13 @@ import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {ancestryIdentity} from './characterSourceFacts';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ownedFixedAncestrySource,chosenAncestrySkillGrant,ancestrySkillGrantOptions} from './ancestryAcquisition';
-import {adoptedChoice,adoptedAncestrySource,ancestralParagonSource,adoptedCulturalFeats,ownedAncestryGeneralRoot} from './generalAncestryAccess';
-import {acquireParagonChild,paragonOptions} from './generalAncestryFeats';
-import {cannyAcumenChoice,cannyStatistics,cannyRecordedRank,applyCannyAcumen,generalRankSources} from './generalProficiencyFeats';
+import {adoptedChoice,adoptedAncestrySource,adoptedCulturalFeats,ownedAncestryGeneralRoot} from './generalAncestryAccess';
+import {weaponProficiencyChoice,cannyAcumenChoice,cannyStatistics,cannyRecordedRank,applyCannyAcumen,generalRankSources} from './generalProficiencyFeats';
 import {classifyImportedFeat} from './pf2eCompendium';
 import {isDniFeat} from './compendium/contentDni';
 import {pirateTrainingId,pirateTrainingChildOptions,projectPirateTrainingChoice} from './pirateTraining';
 import {chosenAncestryResistanceSource,ancestryResistanceOptions} from './ancestryCombatPassives';
-import {mountAdvancementOptions,advanceOwnedMount,isMarshalChoice,marshalSkillOptions,isAnimalDedicationChoice,animalDedicationOptions,applyAnimalDedicationAcquisition,isSpiritCompanionChoice,spiritCompanionOptions,applySpiritCompanionAcquisition} from './archetypeAdvancement';
+import {advancedWeaponChoices,canAcquireGeneralMartialTraining,mountAdvancementOptions,advanceOwnedMount,isMarshalChoice,marshalSkillOptions,isAnimalDedicationChoice,animalDedicationOptions,applyAnimalDedicationAcquisition,isSpiritCompanionChoice,spiritCompanionOptions,applySpiritCompanionAcquisition} from './archetypeAdvancement';
 import {isHybridFocusChoice,hybridFocusOptions} from './rules/spellcasting/archetypeChosenFocus';
 import {reviewedCastingDedication,castingDedicationOptions,acquireCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
 import {reviewedMartialDedication,martialDedicationOptions,acquireMartialDedication} from './archetypeMartialDedications';
@@ -39,7 +38,7 @@ import {listCompendiumSpells,type CompendiumFeat} from './pf2eRulesCompendium';
 import {isWardenFeatChoice,wardenFeatOptions,acquireWardenFeatChoice} from './rules/spellcasting/classFeatFocusGrants';
 import {domainFeat,domainFeatOptions,acquireDomainFeat} from './rules/spellcasting/domainFeats';
 import {sorcererBloodline} from './rules/spellcasting/sorcererAcquisition';
-import {publishedChoiceFeat,publishedChoicePrerequisite,publishedChoiceTimes,walkPublishedChoice,type NestedFeats} from './publishedFeatChoices';
+import {publishedChoiceFeat,publishedChoicePrerequisite,publishedChoiceTimes,publishedChoicesListed,walkPublishedChoice,type NestedFeats} from './publishedFeatChoices';
 import {ancestryChoicesKnown,ancestryFeatTaken,ancestryLevelUpFeat,ancestryLevelUpNext,applyAncestryLevelUp} from './ancestryLevelUp';
 import {adoptedFeatAccess} from './generalAncestryAccess';
 import {checkFeatEligibility,contextFromCharacter} from './rulesFilter';
@@ -163,11 +162,11 @@ function gladiatorExtraLore(pc:CharacterSheet,extra:string){
  const id=additionalLoreChoice('Additional Lore',extra);
  return id&&gladiatorHasLore(pc)&&!['gladiatorial','loremaster','gossip','bardic','esoteric','wild mimic'].includes(id)&&!pc.lores.some(l=>loreIdentity(l.name)===id)&&!pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===id)?id:undefined;
 }
-type ParameterKind='mount-advancement'|'published-choice'|'class-feat-option'|'warden-spell'|'domain-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'expanded-followup'|'basic-class-feat'|'domain-innate-archetype'|'level4-archetype-followup'|'combat-utility-batch'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'terrain-stalker'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
+type ParameterKind='mount-advancement'|'published-choice'|'class-feat-option'|'warden-spell'|'domain-spell'|'evolution-skill'|'past-life'|'weapon-proficiency'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'expanded-followup'|'basic-class-feat'|'domain-innate-archetype'|'level4-archetype-followup'|'combat-utility-batch'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'terrain-stalker'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
- [ancestralParagonSource]:'ancestral-paragon',
+ [generalRankSources.weapon]:'weapon-proficiency',
  [adoptedAncestrySource]:'adopted-ancestry',
  [generalRankSources.canny]:'canny-acumen',
  'feats:W6Gl9ePmItfDHji0':'assurance',
@@ -377,7 +376,7 @@ function publishedOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]|undefi
  const view=staged(pc,feat),first=publishedNext(pc,feat,[],view);
  if(!first)return undefined;
  const out:string[]=[];
- let steps=160;
+ let steps=publishedChoicesListed(feat);
  const visit=(answers:readonly string[],options:readonly string[])=>{
   for(const o of options){
    if(steps--<=0)return;
@@ -424,6 +423,7 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
    return chosen?('skill' in chosen?'skill:'+chosen.skill:'lore:'+chosen.lore):undefined;
  }
  if(kind==='canny-acumen')return cannyAcumenChoice(name,extra);
+ if(kind==='weapon-proficiency')return weaponProficiencyChoice(name,extra);
  if(kind==='virtuosic-performer')return performanceChoice({name,extra});
  if(kind==='know-the-beat')return knowTheBeatChoice(name,extra);
  if(kind==='specialty-crafting')return specialtyCraftingChoice(name,extra);
@@ -447,7 +447,8 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  }
  if(kind==='past-life')return {options:[],allowNewLore:pastLifeSkills(pc).length>0};
  if(kind==='settlement-scholastics')return {options:[],allowNewLore:settlementEligible(pc)&&settlementLanguages(pc).length>0};
- if(kind==='ancestral-paragon')return {options:paragonOptions(pc),allowNewLore:false};
+ // The first one trains every martial weapon and asks nothing.
+ if(kind==='weapon-proficiency')return canAcquireGeneralMartialTraining(pc)?undefined:{options:advancedWeaponChoices(pc),allowNewLore:false};
  if(kind==='adopted-ancestry')return {options:pc.source==='builder'&&!ownedAncestryGeneralRoot(pc.feats,pc.level,adoptedAncestrySource)?Object.keys(adoptedCulturalFeats).filter(a=>a!==ancestryIdentity(pc.ancestry)).map(a=>a[0].toUpperCase()+a.slice(1)):[],allowNewLore:false};
  if(kind==='canny-acumen')return {options:pc.source==='builder'&&!pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||!!cannyAcumenChoice(f.name,f.extra))?cannyStatistics.filter(k=>{const rank=cannyRecordedRank(pc,k);return rank!==undefined&&rank<(pc.level>=17?6:4);}):[],allowNewLore:false};
  if(kind==='pirate-training')return {options:pirateTrainingOptions(pc,feat),allowNewLore:false};
@@ -508,7 +509,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
   const choice=settlementSelection(pc,extra);
   return choice?{ok:true,extra:choice.extra,identity:settlementSource+':'+choice.lore}:{ok:false,reason:'Choose a new settlement and an unlearned language prevalent there (settlement | language)'};
  }
- if(kind==='ancestral-paragon'||kind==='adopted-ancestry'){
+ if(kind==='adopted-ancestry'){
   const option=advancementParameterOptions(pc,feat)?.options.find(o=>o.toLowerCase()===extra.toLowerCase());
   return option?{ok:true,extra:option,identity:feat.sourceId!}:{ok:false,reason:'Choose an eligible ancestry or ancestry feat'};
  }
@@ -588,7 +589,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
   const key=cannyAcumenChoice(record.name,record.extra);
   return key&&record.publishedFeatSourceId===generalRankSources.canny?applyCannyAcumen(pc,key):undefined;
  }
- if(kind==='ancestral-paragon')return acquireParagonChild(pc,record);
+ if(kind==='weapon-proficiency')return record.publishedFeatSourceId===feat.sourceId&&!!record.slot?pc:undefined; // The attacks are settled with other weapon training.
  if(kind==='adopted-ancestry'){
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
   return record.publishedFeatSourceId===adoptedAncestrySource&&!!record.slot&&adoptedChoice(record.name,record.extra)&&validateAdvancementParameter(before,feat,record.extra).ok?pc:undefined;
