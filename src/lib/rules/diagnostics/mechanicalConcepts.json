@@ -6016,6 +6016,9 @@
       "path": "src/lib/rules/integration/openingStride.ts",
       "symbol": "settleOpeningStride"
     },
-    "testCandidate": "tests/shared-ancestry-rules.cases.ts"
+    "testCandidate": "tests/shared-ancestry-rules.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterInitialization.ts: whoever chose Scurry! moves into cover once everyone is placed, before anyone acts"
+    ]
   }
 ]
