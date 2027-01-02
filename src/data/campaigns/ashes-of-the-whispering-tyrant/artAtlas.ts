@@ -1,4 +1,4 @@
-import sheetTokensAct1 from '../../../assets/images/ashes_token_sheet_1798314465319.jpg';
+import sheetTokensAct1 from '../../../assets/images/ashes_token_sheet_1798314465319.webp';
 import sheetTokensAct2 from '../../../assets/images/ashes_tokens_act2_ustalav_1798334499679.webp';
 import sheetTokensAct3 from '../../../assets/images/ashes_tokens_act3_gravelands_1798334501975.webp';
 import sheetTokensAct4to5 from '../../../assets/images/ashes_tokens_act4_to_5_1798334504295.webp';
@@ -8,11 +8,11 @@ import sheetTokensUndeadMid1 from '../../../assets/images/ashes_tokens_undead_mi
 import sheetTokensUndeadMid2 from '../../../assets/images/ashes_tokens_undead_mid2_1798391253790.webp';
 import sheetTokensUndeadHigh from '../../../assets/images/ashes_tokens_undead_high_1798391258242.webp';
 import sheetTokensUndeadEndgame from '../../../assets/images/ashes_tokens_undead_endgame_1798391257940.webp';
-import sheetPortraitsCore from '../../../assets/images/seed_campaign_portraits_1798314458469.jpg';
+import sheetPortraitsCore from '../../../assets/images/seed_campaign_portraits_1798314458469.webp';
 import sheetPortraitsAct2to7 from '../../../assets/images/ashes_portraits_cast_act2_to_7_1798334510453.webp';
-import sheetBackdropsAct1 from '../../../assets/images/seed_campaign_backdrops_1798314454934.jpg';
+import sheetBackdropsAct1 from '../../../assets/images/seed_campaign_backdrops_1798314454934.webp';
 import sheetBackdropsAct2to7 from '../../../assets/images/ashes_backdrops_act2_to_7_1798334511613.webp';
-import sheetRelics from '../../../assets/images/seed_campaign_relics_1798314460545.jpg';
+import sheetRelics from '../../../assets/images/seed_campaign_relics_1798314460545.webp';
 import { removeBackdropToTransparentPng } from '../../../lib/portraitRenderer';
 import {
   ASHES_SHEET_METADATA,

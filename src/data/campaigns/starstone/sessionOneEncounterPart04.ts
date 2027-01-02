@@ -2,7 +2,7 @@ import {
   CombatEncounterData,
 } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
-import azlantiSanctumMap from '../../../assets/images/azlanti_sanctum_battlemap_1796123077619.jpg';
+import azlantiSanctumMap from '../../../assets/images/azlanti_sanctum_battlemap_1796123077619.webp';
 import { FULLBODY_TOKEN_ASSETS } from '../../tokenAssets';
 import { buildSanctumFlipMatTiles } from './sessionOneEncounterPart03';
 

@@ -71,24 +71,24 @@ import tokenAbyssalKrakenFullbody from '../assets/images/token_abyssal_kraken_17
 import tokenRadiantWardenFullbody from '../assets/images/token_radiant_warden_1796728553767.webp';
 import tokenOkenevemArchonFullbody from '../assets/images/token_okenevem_archon_1796728554165.webp';
 import tokenAnimatedColossusFullbody from '../assets/images/token_animated_colossus_1796728553816.webp';
-import tokenAbrikandiluDemonFullbody from '../assets/images/token_abrikandilu_demon_1796818267948.jpg';
-import tokenSargassumHeapFullbody from '../assets/images/token_sargassum_heap_1796818268548.jpg';
-import tokenPukwudgieFeyFullbody from '../assets/images/token_pukwudgie_fey_1796818269921.jpg';
-import tokenStygiraFeyFullbody from '../assets/images/token_stygira_fey_1796818275131.jpg';
-import tokenAnimatedFurnaceFullbody from '../assets/images/token_animated_furnace_1796818274107.jpg';
-import tokenIfritGenieFullbody from '../assets/images/token_ifrit_genie_1796818274462.jpg';
-import tokenDraxieFeyFullbody from '../assets/images/token_draxie_fey_1796819946251.jpg';
-import tokenAqudelAberrationFullbody from '../assets/images/token_aqudel_aberration_1796819948364.jpg';
-import tokenLivingTarFullbody from '../assets/images/token_living_tar_1796819947192.jpg';
-import tokenTheletosAeonFullbody from '../assets/images/token_theletos_aeon_1796819950075.jpg';
-import tokenVigiliaAeonFullbody from '../assets/images/token_vigilia_aeon_1796819951101.jpg';
-import tokenSacristanVelstracFullbody from '../assets/images/token_sacristan_velstrac_1796819951948.jpg';
-import tokenMelodyWindFullbody from '../assets/images/token_melody_wind_1796821350035.jpg';
-import tokenPhistophilusDevilFullbody from '../assets/images/token_phistophilus_devil_1796821353361.jpg';
-import tokenIrlgauntAberrationFullbody from '../assets/images/token_irlgaunt_aberration_1796821352937.jpg';
-import tokenViperVineFullbody from '../assets/images/token_viper_vine_1796821354601.jpg';
-import tokenThanadaemonFiendFullbody from '../assets/images/token_thanadaemon_fiend_1796821356596.jpg';
-import tokenKroothBeastFullbody from '../assets/images/token_krooth_beast_1796821357730.jpg';
+import tokenAbrikandiluDemonFullbody from '../assets/images/token_abrikandilu_demon_1796818267948.webp';
+import tokenSargassumHeapFullbody from '../assets/images/token_sargassum_heap_1796818268548.webp';
+import tokenPukwudgieFeyFullbody from '../assets/images/token_pukwudgie_fey_1796818269921.webp';
+import tokenStygiraFeyFullbody from '../assets/images/token_stygira_fey_1796818275131.webp';
+import tokenAnimatedFurnaceFullbody from '../assets/images/token_animated_furnace_1796818274107.webp';
+import tokenIfritGenieFullbody from '../assets/images/token_ifrit_genie_1796818274462.webp';
+import tokenDraxieFeyFullbody from '../assets/images/token_draxie_fey_1796819946251.webp';
+import tokenAqudelAberrationFullbody from '../assets/images/token_aqudel_aberration_1796819948364.webp';
+import tokenLivingTarFullbody from '../assets/images/token_living_tar_1796819947192.webp';
+import tokenTheletosAeonFullbody from '../assets/images/token_theletos_aeon_1796819950075.webp';
+import tokenVigiliaAeonFullbody from '../assets/images/token_vigilia_aeon_1796819951101.webp';
+import tokenSacristanVelstracFullbody from '../assets/images/token_sacristan_velstrac_1796819951948.webp';
+import tokenMelodyWindFullbody from '../assets/images/token_melody_wind_1796821350035.webp';
+import tokenPhistophilusDevilFullbody from '../assets/images/token_phistophilus_devil_1796821353361.webp';
+import tokenIrlgauntAberrationFullbody from '../assets/images/token_irlgaunt_aberration_1796821352937.webp';
+import tokenViperVineFullbody from '../assets/images/token_viper_vine_1796821354601.webp';
+import tokenThanadaemonFiendFullbody from '../assets/images/token_thanadaemon_fiend_1796821356596.webp';
+import tokenKroothBeastFullbody from '../assets/images/token_krooth_beast_1796821357730.webp';
 
 export const TOKEN_ASSET_CATALOG_EXPANSION = {
   greaterHerexen: tokenGreaterHerexenFullbody,

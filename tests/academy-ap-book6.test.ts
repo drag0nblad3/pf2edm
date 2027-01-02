@@ -73,7 +73,7 @@ function runBook6Tests() {
   let customLiveCount = 0;
   for (const map of ALL_SUNBOUGH_BOOK6_MAPS) {
     assert.ok(
-      map.url.startsWith('/assets/aistudio/b6_') && map.url.endsWith('.jpg'),
+      map.url.startsWith('/assets/aistudio/b6_') && map.url.endsWith('.webp'),
       `Expected dedicated Book 6 custom map URL for ${map.id}, got ${map.url}`,
     );
     const diskPath = path.join(process.cwd(), 'public', map.url.replace(/^\//, ''));

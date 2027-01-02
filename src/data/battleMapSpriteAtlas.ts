@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import sheetTrapsHazards from '../assets/images/sprite_traps_hazards_1796815769181.jpg';
-import sheetTerrainPatches from '../assets/images/sprite_terrain_patches_1796815772754.jpg';
-import sheetBarriersProps from '../assets/images/sprite_barriers_props_1796815775225.jpg';
-import sheetObjectivesLoot from '../assets/images/sprite_objectives_loot_1796815777594.jpg';
-import sheetMagicVfx from '../assets/images/sprite_magic_vfx_1796815779059.jpg';
-import sheetClassTacticalEntities from '../assets/images/sprite_class_tactical_entities_1796999269505.jpg';
+import sheetTrapsHazards from '../assets/images/sprite_traps_hazards_1796815769181.webp';
+import sheetTerrainPatches from '../assets/images/sprite_terrain_patches_1796815772754.webp';
+import sheetBarriersProps from '../assets/images/sprite_barriers_props_1796815775225.webp';
+import sheetObjectivesLoot from '../assets/images/sprite_objectives_loot_1796815777594.webp';
+import sheetMagicVfx from '../assets/images/sprite_magic_vfx_1796815779059.webp';
+import sheetClassTacticalEntities from '../assets/images/sprite_class_tactical_entities_1796999269505.webp';
 import { removeBackdropToTransparentPng } from '../lib/portraitRenderer';
 
 import { BATTLE_MAP_SHEET_METADATA, BATTLE_MAP_SPRITES, getSpriteBlendMode, getSpriteLayer, isBattleMapSpriteId, type BattleMapSheetId, type BattleMapSpriteId, type BattleMapSpriteRef, type SpriteBlendMode, type SpriteLayer, type BattleMapSheetDef as SheetMetadata } from './battleMapSpriteMetadata';

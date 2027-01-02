@@ -29,10 +29,10 @@ import { INITIAL_SESSION_TWENTY_THREE } from './sessionTwentyThree';
 import { INITIAL_SESSION_TWENTY_FOUR } from './sessionTwentyFour';
 import { INITIAL_SESSION_TWENTY_FIVE } from './sessionTwentyFive';
 import { INITIAL_SESSION_TWENTY_SIX } from './sessionTwentySix';
-import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574844.jpg';
-import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
-import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
-import npcKreightonShaine from '../../../assets/images/npc_kreighton_shaine_1796062577526.jpg';
+import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574844.webp';
+import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.webp';
+import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.webp';
+import npcKreightonShaine from '../../../assets/images/npc_kreighton_shaine_1796062577526.webp';
 
 export function createInitialCampaignState(): CampaignState {
   const roster = createStarterRoster(1);

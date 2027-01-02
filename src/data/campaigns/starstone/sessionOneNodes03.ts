@@ -1,10 +1,10 @@
 import type { SessionNode } from '../../../types/pf2e';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.jpg';
-import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
-import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
-import npcKreightonShaine from '../../../assets/images/npc_kreighton_shaine_1796062577526.jpg';
-import npcDalenKorr from '../../../assets/images/npc_dalen_korr_1796209803344.jpg';
+import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.webp';
+import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.webp';
+import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.webp';
+import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.webp';
+import npcKreightonShaine from '../../../assets/images/npc_kreighton_shaine_1796062577526.webp';
+import npcDalenKorr from '../../../assets/images/npc_dalen_korr_1796209803344.webp';
 
 export const nodes: Record<string, SessionNode> = {
     'node-masters-influence': {

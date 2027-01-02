@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import sheetIronScrapyard from '../assets/images/rivals_iron_scrapyard_1797017007820.jpg';
-import sheetRedtideLonghunt from '../assets/images/rivals_redtide_longhunt_1797017012758.jpg';
-import sheetCorsairsAssembly from '../assets/images/rivals_corsairs_assembly_1797017016123.jpg';
-import sheetDawnUnseen from '../assets/images/rivals_dawn_unseen_1797017017814.jpg';
-import sheetClockworkCataclysm from '../assets/images/rivals_clockwork_cataclysm_1797017021908.jpg';
-import sheetFourfoldSovereigns from '../assets/images/rivals_fourfold_sovereigns_1797017023943.jpg';
+import sheetIronScrapyard from '../assets/images/rivals_iron_scrapyard_1797017007820.webp';
+import sheetRedtideLonghunt from '../assets/images/rivals_redtide_longhunt_1797017012758.webp';
+import sheetCorsairsAssembly from '../assets/images/rivals_corsairs_assembly_1797017016123.webp';
+import sheetDawnUnseen from '../assets/images/rivals_dawn_unseen_1797017017814.webp';
+import sheetClockworkCataclysm from '../assets/images/rivals_clockwork_cataclysm_1797017021908.webp';
+import sheetFourfoldSovereigns from '../assets/images/rivals_fourfold_sovereigns_1797017023943.webp';
 import { removeBackdropToTransparentPng } from '../lib/portraitRenderer';
 import {
   TOURNAMENT_RIVAL_SHEET_METADATA,

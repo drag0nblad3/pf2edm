@@ -1,5 +1,5 @@
 import type { SessionNode } from '../../../types/pf2e';
-import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.jpg';
+import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.webp';
 
 export const nodes: Record<string, SessionNode> = {
     'node-s2-venn-counting-house': {
