@@ -70,7 +70,7 @@ export function handleSharedFeatAction(feat:Pick<ImportedFeat,'name'|'publishedF
 /** Feats that make an ordinary Feint or Demoralize another way: ask for the
  * weapon and, where the feat allows it, who gets the opening. */
 function handleSocialStyle(feat:ImportedFeat,actor:Combatant,{boardStrikeGeometry,selectedTarget,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice}:Ports):boolean{
-    const name=feat.name.trim().toLowerCase(),style=SOCIAL_STYLES.find(s=>feat.publishedFeatSourceId?s.id===feat.publishedFeatSourceId:s.name.toLowerCase()===name);
+    const name=feat.name.trim().toLowerCase(),style=SOCIAL_STYLES.find(s=>!s.many&&(feat.publishedFeatSourceId?s.id===feat.publishedFeatSourceId:s.name.toLowerCase()===name));
     if(!style)return false;
     const geometry=boardStrikeGeometry(),refuse=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:feat.name,detail});
     const target=selectedTarget&&state.find(c=>c.id===selectedTarget.id&&c.side==='enemy');

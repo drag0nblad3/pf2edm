@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { act, creature, encounter, endTurn, geometry, hero } from './support/castingBoard';
+import { act, cast, creature, encounter, endTurn, geometry, hero } from './support/castingBoard';
 import type { Combatant, WeaponAttack } from '../src/types/pf2e';
 import { strikeVariantRequest } from '../src/lib/rules/integration/strikeVariants';
 import { strikeIntoManeuverRequest } from '../src/lib/rules/integration/strikeIntoManeuver';
@@ -16,6 +16,19 @@ import { RAGE } from '../src/lib/rules/integration/rage';
 import { getEnemyKnowledge } from '../src/lib/rules/combat/enemyDeduction';
 import { resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
 import { reactiveStrikeCandidates } from '../src/lib/rules/integration/legacyReactiveStrike';
+import { buildCastOptions } from '../src/lib/spellcasting';
+import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
+import { executeDirectSaveSpell, shapedSaveSpellRequest } from '../src/lib/rules/integration/atomicSpellSave';
+import { payForSpellshape, shapeSpell } from '../src/lib/rules/integration/spellshapes';
+import { initialCombatantSnapshot } from '../src/lib/rules/integration/basicCombatActions';
+import { battleFormChoices } from '../src/lib/rules/integration/battleFormState';
+import { terrainConcealmentZones } from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import { grantRecallCombatRewards, monsterHunterCandidates, nextSaveModifiers, spendNextSave } from '../src/lib/rules/integration/monsterHunter';
+import { monsterDamageRevision } from '../src/lib/monsterRules';
+import { resolveSpellSave } from '../src/lib/rules/integration/spellChecks';
+import { raise } from './support/levelClimb';
+import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
+import type { CharacterSheet } from '../src/types/pf2e';
 
 // Fighter, rogue and barbarian feats of levels 6 and 8.
 const arm = (o: Partial<WeaponAttack> = {}) => ({ id: 'w', name: 'Longsword', attackBonus: 18, damageDice: 2, damageDie: 8, damageBonus: 4, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: [], propertyRunes: [], weaponCategory: 'martial', group: 'sword', handsRequired: 1, ...o }) as unknown as WeaponAttack;
@@ -262,4 +275,113 @@ const ally = (o: Partial<Combatant> = {}) => ({ ...hero('Cleric', 8), id: 'ally'
   assert.ok(typeof breath !== 'string', String(breath));
   assert.deepEqual([breath.damage, breath.dc, breath.save], [[{ formula: '8d6', type: 'fire' }], dragon.classDC, 'reflex']);
   assert.match(String(ancestryBreath({ ...dragon, conditions: [] }, 'feats:3uavnVbCsqTvzpgt', clock)), /raging/);
+}
+{
+  // Knockback Spell and Current Spell.
+  const shaper = (className: string, name: string, over: Partial<Combatant> = {}) => ({ ...hero(className, 8, { selectedFeats: [name] }), reactionAvailable: false, ...over });
+  const area = (me: Combatant, state: Combatant[], name: string, kind: 'knockback' | 'current', aim: { x: number; y: number }, d20: number) => {
+    const option = buildCastOptions(me).find((o) => o.spell.name === name && !o.bondedRecall)!, g = geometry('hero').strike!, rank = option.defaultRank ?? option.spell.rank;
+    const request = shapedSaveSpellRequest('shape' + ++n, { actorId: 'hero', optionKey: option.key, rank, actionCost: 2 }, kind, { aim, state, spell: option.spell, g })!;
+    const done = executeDirectSaveSpell(initialCombatantSnapshot(state), request, 0, g, { next: () => (d20 - 0.5) / 20 });
+    assert.equal(done.status, 'completed', JSON.stringify((done as { issues?: unknown }).issues));
+    return (id: string) => done.snapshot.state.find((c) => c.id === id)!;
+  };
+  const wizard = { ...shaper('Wizard', 'Knockback Spell'), spellcasters: [{ ...hero('Wizard', 8).spellcasters![0], preparedSlots: { 3: [{ spellName: 'Fireball', expended: false }], 1: [{ spellName: 'Breathe Fire', expended: false }] }, slotsMax: { 1: 1, 3: 1 }, slotsUsed: {}, spells: ['Fireball', 'Breathe Fire'].map((s) => resolveSpellEntry(s, s === 'Fireball' ? 3 : 1, 'arcane', 8)) }] } as Combatant;
+  const near = foe({ x: 7, y: 5, saves: { fortitude: 0, reflex: 0, will: 0 } });
+  const cone = area(wizard, [wizard, near], 'Breathe Fire', 'knockback', { x: 7, y: 5 }, 2);
+  assert.deepEqual([cone('foe').x, cone('foe').y, cone('hero').actionsRemaining], [9, 5, 0]);
+  assert.equal(area(wizard, [wizard, foe({ x: 7, y: 5, saves: { fortitude: 0, reflex: 40, will: 0 } })], 'Breathe Fire', 'knockback', { x: 7, y: 5 }, 10)('foe').x, 7);
+  // A burst pushes away from its middle, so a creature on the near side comes closer.
+  const between = area(wizard, [wizard, foe({ x: 10, y: 5, maxHp: 200, saves: { fortitude: 0, reflex: 0, will: 0 } })], 'Fireball', 'knockback', { x: 12, y: 5 }, 2);
+  assert.deepEqual([between('foe').x, between('foe').y], [8, 6]);
+  assert.equal(shapeSpell(resolveSpellEntry('Force Barrage', 1, 'arcane', 8), 'knockback', 2), undefined);
+  const druid = shaper('Druid', 'Current Spell', { spellcasters: undefined });
+  const wet = resolveSpellEntry('Gust of Wind', 1, 'primal', 8), paid = payForSpellshape([druid], 'hero', 'current', wet, 1)[0], ac = (c: Combatant, ranged: boolean) => getEffectiveAC(c, null, [c], geometry('hero').tileMap, { ranged }).ac;
+  assert.deepEqual([ac(paid, false) - ac(druid, false), ac(paid, true) - ac(druid, true), paid.actionsRemaining], [1, 2, 2]);
+  const save = (c: Combatant, traits: string[]) => resolveRolledEffectSave(c, 'reflex', 10, 20, traits).rollTotal;
+  assert.deepEqual([save(paid, ['air']) - save(druid, ['air']), save(paid, ['fire']) - save(druid, ['fire'])], [1, 0]);
+  assert.equal(endTurn(endTurn([paid, foe()], 'hero'), 'foe').find((c) => c.id === 'hero')!.conditions.length, druid.conditions.length);
+  assert.equal(shapeSpell(resolveSpellEntry('Fireball', 3, 'primal', 8), 'current', 2), undefined);
+}
+const druid = (feats: string[], over: Partial<Combatant> = {}, draft: Record<string, unknown> = {}) => with1('Druid', feats, {}, { currentHp: 60, maxHp: 90, ac: 18, ...over }, draft);
+{
+  // Deimatic Display: one roll, better against beasts, and nobody is startled twice in a minute.
+  const id = 'feats:UFVw57jWNC4UCfyN', me = druid(['Deimatic Display'], { skillRanks: { intimidation: 2 } as never, skills: { intimidation: 10 } });
+  const wolf = foe({ id: 'wolf', traits: ['animal'] }), troll = foe({ id: 'troll', x: 8, traits: ['giant'] }), far = foe({ id: 'far', x: 15 });
+  // Will DC 16: 4 + 10 + 2 succeeds, 4 + 10 - 2 does not.
+  const done = feat([me, wolf, troll, far], id, undefined, { d20: 4 });
+  assert.deepEqual(['wolf', 'troll', 'far'].map((t) => value(done.at(t), 'Frightened')), [1, undefined, undefined]);
+  assert.throws(() => feat(done.state, id), /startled/);
+  assert.equal(value(feat(done.state, id, undefined, { d20: 20, round: 12 }).at('troll'), 'Frightened'), 2);
+}
+{
+  // Spellbinding Speech.
+  const id = 'feats:bWW2q4HUtWeX0SA2', me = with1('Wizard', ['Spellbinding Speech']), said = feat([me, foe()], id, undefined, { d20: 15 }, ['foe']);
+  assert.ok(has(said.at('foe'), 'No Reactions'));
+  assert.throws(() => feat(said.state, id, undefined, {}, ['foe']), /immune/);
+  assert.ok(!has(endTurn(endTurn(said.state, 'hero'), 'foe').find((c) => c.id === 'foe')!, 'No Reactions'));
+  assert.ok(!has(feat([me, foe()], id, undefined, { d20: 1 }, ['foe']).at('foe'), 'No Reactions'));
+}
+{
+  // Floral Restoration: 4d8 at level 8 and a Focus Point, once a day.
+  const id = 'feats:ffLzfZIq7LoNXqWO', me = druid(['Floral Restoration'], { focusPointsCurrent: 0, focusPointsMax: 2 }, { subclassName: 'Leaf Order' });
+  const done = feat([me, foe()], id, 'plants', { d20: 20 });
+  assert.deepEqual([done.me.currentHp, done.me.focusPointsCurrent], [92 > 90 ? 90 : 92, 1]);
+  assert.throws(() => feat(done.state, id, 'plants'), /already used/);
+}
+{
+  // Fiery Retort and Storm Retribution answer a melee hit from beside you.
+  const retort = 'feats:6biVVoaqqUdQmQ37', burn = druid(['Fiery Retort'], {}, { subclassName: 'Flame Order' }), struck = hit([burn, foe({ weapons: [axe] })], 'foe', 'hero', 'fw', 10);
+  assert.deepEqual(board(struck.state), ['Fiery Retort']);
+  const burnt = feat(struck.state, retort, 'use', { turnOwnerId: 'foe' });
+  assert.deepEqual([burnt.lost('foe'), burnt.me.reactionAvailable, board(burnt.state)], [8, false, []]);
+  const storm = 'feats:F1DVDJRARfdb1Kjz', caller = druid(['Storm Retribution'], { focusPointsCurrent: 1, focusPointsMax: 1, actionsRemaining: 0 }, { subclassName: 'Storm Order' });
+  const plain = hit([caller, foe({ weapons: [axe] })], 'foe', 'hero', 'fw', 10), crit = hit([caller, foe({ weapons: [axe] })], 'foe', 'hero', 'fw', 20);
+  assert.deepEqual([board(plain.state), board(crit.state)], [[], ['Storm Retribution']]);
+  const surged = feat(crit.state, storm, 'use', { turnOwnerId: 'foe', d20: [2] });
+  assert.ok(surged.lost('foe') > 0);
+  assert.deepEqual([surged.at('foe').x, surged.me.focusPointsCurrent, surged.me.reactionAvailable, surged.me.actionsRemaining, board(surged.state)], [8, 0, false, 0, []]);
+  assert.deepEqual(board(hit([{ ...caller, focusPointsCurrent: 0 }, foe({ weapons: [axe] })], 'foe', 'hero', 'fw', 20).state), []);
+}
+{
+  // Toppling Transformation and Misty Transformation answer a battle form.
+  const base = druid(['Toppling Transformation', 'Misty Transformation'], { heroPoints: 0 }), me = { ...base, spellcasters: base.spellcasters!.map((s, i) => (i ? s : { ...s, castingType: 'spontaneous' as const, slotsMax: { 4: 3 }, slotsUsed: {}, spells: [resolveSpellEntry('Dinosaur Form', 4, 'primal', 8)] })) } as Combatant;
+  const turned = cast([me, foe({ x: 7 })], 'Dinosaur Form', ['hero'], { choice: battleFormChoices(resolveSpellEntry('Dinosaur Form', 4, 'primal', 8))![0].key }).state as Combatant[];
+  assert.equal(turned.find((c) => c.id === 'hero')!.size, 'Large');
+  assert.deepEqual(board(turned), ['Toppling Transformation', 'Misty Transformation']);
+  const shoved = feat(turned, 'feats:2hwNGs7WQnO6yv0Q', 'trip:foe', { d20: 20 });
+  assert.ok(has(shoved.at('foe'), 'Prone') && !shoved.me.reactionAvailable && shoved.me.attacksThisTurn === 0);
+  const misty = feat(turned, 'feats:EOYxsteDMSSZovfV', 'space'), zones = terrainConcealmentZones(misty.state);
+  assert.ok(zones.length >= 1 && !misty.me.reactionAvailable, JSON.stringify([zones, misty.me.reactionAvailable]));
+  assert.equal(terrainConcealmentZones(endTurn(endTurn(misty.state, 'hero'), 'foe')).length, 0);
+}
+{
+  // Incredible Companion: the player picks nimble or savage, in the builder and on levelling up.
+  const draft = { attachCompanion: true, companionKind: 'animal_companion' as const, selectedFeats: ['Mature Animal Companion (Druid)'] };
+  const pet = (pc: CharacterSheet) => pc.companions!.find((c) => c.kind === 'animal_companion')!;
+  const built = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Druid', 8), ...draft, selectedFeats: [...draft.selectedFeats, 'Incredible Companion (Druid)'], companionAdvancement: 'Savage' });
+  assert.deepEqual([pet(built).isMature, pet(built).animalAdvancement], [true, 'Savage']);
+  const seven = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Druid', 7), ...draft });
+  const nimble = raise(seven, ['Incredible Companion (Druid)|Nimble']);
+  assert.equal(pet(nimble).animalAdvancement, 'Nimble');
+  assert.ok(pet(nimble).ac > pet(seven).ac + 1, `${pet(seven).ac} → ${pet(nimble).ac}`);
+}
+{
+  // Knowledge is Power (Wizard): the creature is worse off once in defense and once in attack, for everyone told.
+  const me = with1('Wizard', ['Knowledge is Power (Wizard)']), friend = ally({ languages: me.languages }), known = grantRecallCombatRewards([me, friend, foe()], 'hero', 'foe', 'criticalSuccess', ['ally']);
+  const at = (state: Combatant[], id: string) => state.find((c) => c.id === id)!, ac = (state: Combatant[], who: string) => getEffectiveAC(at(state, 'foe'), at(state, who), state, geometry('hero').tileMap, { ranged: false }).ac;
+  assert.deepEqual([ac(known, 'hero'), ac(known, 'ally'), nextSaveModifiers(at(known, 'foe'), 'hero')[0].value], [19, 19, -1]);
+  const swung = hit(known, 'hero', 'foe', 'w', 10).state;
+  assert.deepEqual([ac(swung, 'hero'), ac(swung, 'ally'), nextSaveModifiers(at(swung, 'foe'), 'hero').length], [20, 19, 0]);
+  const saved = known.map((c) => (c.id === 'foe' ? spendNextSave(c, 'hero') : c));
+  assert.deepEqual([ac(saved, 'hero'), ac(saved, 'ally')], [20, 19]);
+  assert.equal(monsterHunterCandidates(at(known, 'hero'), 'Monster Warden', 'foe')[0].value, 1);
+  assert.equal(nextSaveModifiers(spendNextSave(at(known, 'hero'), 'foe'), 'foe').length + monsterHunterCandidates(spendNextSave(at(known, 'hero'), 'foe'), 'Monster Warden', 'foe').length, 0);
+}
+{
+  // Irresistible Magic: a gnokesh's +1 status against magic is worth nothing against this wizard.
+  const gnokesh = foe({ sourceEnemyId: 'gnokesh', monsterSaveRoot: { actorId: 'foe', placementId: 'gnokesh', parentId: 'pathfinder-monster-core-2:28lDGjmeiGmbRilm', revision: monsterDamageRevision } });
+  const total = (c: Combatant, target: Combatant) => resolveSpellSave(c, target, resolveSpellEntry('Fireball', 3, 'arcane', 8), 'reflex', 10, 24).rollTotal;
+  const plain = with1('Wizard', []), me = with1('Wizard', ['Irresistible Magic']);
+  assert.deepEqual([total(plain, gnokesh), total(me, gnokesh), total(me, foe())], [17, 16, 16]);
 }

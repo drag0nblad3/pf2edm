@@ -274,6 +274,8 @@ function classifyFeatDisplay(
     'tender ministrations': { actions: 1, summary: 'Spellshape: your next non-cantrip spell on a single creature also lowers its frightened value by 1.', combatActionKey: 'tender_ministrations' },
     'in tune': { actions: 1, summary: 'Spellshape: the emanation of your next composition spreads from a willing ally within 60 feet instead of you.', combatActionKey: 'in_tune' },
     'elemental defense': { actions: 1, summary: 'Spellshape: your next spell with an element trait gives you resistance to that element equal to twice its rank until your next turn starts.', combatActionKey: 'elemental_defense' },
+    'current spell': { actions: 1, summary: 'Spellshape: if your next spell has the air or water trait, +1 circumstance to AC (+2 against ranged attacks) and to saves against that element until your next turn starts.', combatActionKey: 'current_spell' },
+    'knockback spell': { actions: 1, summary: 'Spellshape: your next area spell with no duration also pushes whoever fails its Reflex or Fortitude save 5 feet, or 10 feet on a critical failure.', combatActionKey: 'knockback_spell' },
     'safeguard spell': { actions: 1, summary: 'Spellshape: if your next spell has an area, it leaves you alone even when you are inside.', combatActionKey: 'safeguard_spell' },
     'split shot': { actions: 1, summary: 'Spellshape: your next ranged spell attack against one creature also attacks a second creature in range for half damage.', combatActionKey: 'split_shot' },
     'elaborate flourish': { actions: 1, summary: 'Spellshape: creatures take a -2 circumstance penalty to identify or counter your next spell.', combatActionKey: 'elaborate_flourish' },

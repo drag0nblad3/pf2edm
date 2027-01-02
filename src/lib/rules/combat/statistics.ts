@@ -297,6 +297,12 @@ export function getEffectivePerception(c: Combatant): number {
 }
 
 type SaveCheckFacts={traits?:readonly string[];originTraits?:readonly string[];inflictedConditions?:readonly string[];magical?:boolean;spell?:boolean;damaging?:boolean};
+/** What this creature adds to a save only because the effect is magic. */
+export function bonusesAgainstMagic(c:Combatant,save:'fortitude'|'reflex'|'will',traits:readonly string[]|undefined):string[]{
+ const plain=new Set(ownedCheckModifiers(c,saveCheck(save,{traits:traits?.filter(t=>!MAGIC.has(t.trim().toLowerCase()))})).map(m=>m.source));
+ return [...new Set(ownedCheckModifiers(c,saveCheck(save,{traits,magical:true,spell:true})).filter(m=>m.type==='status'&&m.value>0&&!plain.has(m.source)).map(m=>m.source))];
+}
+const MAGIC=new Set(['magical','arcane','divine','occult','primal']);
 const saveCheck=(save:'fortitude'|'reflex'|'will',f:SaveCheckFacts={})=>({kind:'save' as const,statistic:save,effectTraits:f.traits,originTraits:f.originTraits,
  inflicts:f.inflictedConditions,magical:f.magical,spell:f.spell,damaging:f.damaging});
 /** Bravery upgrades successful Will saves against fear. */

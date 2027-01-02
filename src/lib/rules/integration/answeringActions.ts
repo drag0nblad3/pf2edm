@@ -132,7 +132,7 @@ const disarming=(id:string,trigger:string):SkillFeatAction=>({
 });
 
 const CLEAVE='feats:GE96a0UGPYM74qjI',SCOURING_RAGE='feats:VqVgcqmG6xmYuDbK',DUELING_RIPOSTE='feats:mf2cdCRV8uowOMOm',KNIGHTS_RETALIATION='feats:jZy91ekcS9ZqmdEH',ROCK_THE_BOAT='feats:hrmQgRygMTHlMyKL',
- OPPORTUNE_BACKSTAB='feats:PuyvasWeofGMrhpu',SIDESTEP='feats:5d4AyZ0Y6Ht1OwIa',SHOVE_DOWN='feats:z5fUX9jeqfAViOd8';
+ OPPORTUNE_BACKSTAB='feats:PuyvasWeofGMrhpu',SIDESTEP='feats:5d4AyZ0Y6Ht1OwIa',SHOVE_DOWN='feats:z5fUX9jeqfAViOd8',TOPPLING='feats:2hwNGs7WQnO6yv0Q';
 /** One Strike chosen from a list, as the answer to what just happened. */
 const striking=(id:string,needs:string,foes:(r:Before)=>readonly Combatant[],fits:(w:WeaponAttack)=>boolean=w=>!w.isRanged,also:readonly ('disarm'|'shove'|'trip')[]=[]):SkillFeatAction=>{
  const blows=(r:Before)=>foes(r).flatMap(foe=>r.actor.weapons.filter(w=>fits(w)&&!canStrike(r.state,r.actor.id,foe,w,r.g).length).map(weapon=>({key:'strike:'+foe.id+':'+weapon.id,label:'Strike '+foe.name+' with '+weapon.name,foe,weapon})));
@@ -225,6 +225,7 @@ export const ANSWERING_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [OPPORTUNE_BACKSTAB]:striking(OPPORTUNE_BACKSTAB,'Opportune Backstab answers an ally’s melee hit on a creature in your reach',marker(OPPORTUNE_BACKSTAB)),
  [DUELING_RIPOSTE]:striking(DUELING_RIPOSTE,'Dueling Riposte answers a critically failed Strike against you',marker(DUELING_RIPOSTE),undefined,['disarm']),
  [KNIGHTS_RETALIATION]:striking(KNIGHTS_RETALIATION,'Knight’s Retaliation answers an undead creature’s critically failed Strike against you',marker(KNIGHTS_RETALIATION),NO_WEAPON,['disarm','shove','trip']),
+ [TOPPLING]:striking(TOPPLING,'Toppling Transformation answers a polymorph effect that makes you larger',r=>r.state.filter(c=>c.side!==r.actor.side&&!c.defeated&&isNear(r.actor,c,5)),NO_WEAPON,['shove','trip']),
  [SCOURING_RAGE]:scouringRage,
  [ROCK_THE_BOAT]:rockTheBoat,
  [SIDESTEP]:sidestep,

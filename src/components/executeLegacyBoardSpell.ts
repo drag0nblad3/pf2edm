@@ -2,7 +2,7 @@ import {touchSpellReachBonus} from '../lib/ancestryCombatPassives';
 import {innateSpellIssue} from '../lib/ancestryFeatMagic';
 import {CAST_WAITS} from '../lib/rules/integration/beginCast';
 import {recordSelfCast} from '../lib/rules/integration/vitalityRiders';
-import {markMagic} from '../lib/rules/integration/conditionResponses';
+import {markMagic,markTransformed} from '../lib/rules/integration/conditionResponses';
 import {spellTraditionModifiers} from '../lib/rules/spellcasting/spellWeakness';
 import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
 import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
@@ -596,7 +596,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     }
     if(sizePlan?.ok){
       const plan=sizePlan;
-      setCombatants(prev=>applySizeSpellPlan(prev,plan));
+      setCombatants(prev=>[...plan.changes.keys()].reduce((now,id)=>markTransformed(prev,now,id),applySizeSpellPlan(prev,plan)));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:plan.changes.size?Array.from(plan.changes.entries()).map(([id,c])=>(combatants.find(t=>t.id===id)?.name??id)+' becomes '+c.size).join('; ')+' for 5 minutes.':'No effect on the selected size(s).'});
       return;
     }

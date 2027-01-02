@@ -130,6 +130,7 @@ import { ANCESTRY_FEAT_ACTIONS, CHAMELEON, chameleonGrant, ownsChameleon } from 
 import { TIMED_ANCESTRY_ACTIONS } from './ancestryTimedActions';
 import { ANSWERING_ACTIONS } from './answeringActions';
 import { RAGE_AND_STUDY_ACTIONS } from './martialFeatActions';
+import { CASTER_FEAT_ACTIONS } from './casterFeatActions';
 import { loneMeleeWeapon } from '../combat/levelSixClassFeats';
 import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
 import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
@@ -447,7 +448,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return timed(r, r.state, r.actor.id, [{ kind: 'speed', movement: 'fly', feet: Math.max(30, r.actor.speedFt) }], 100);
     },
   },
-  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS, ...ANSWERING_ACTIONS, ...RAGE_AND_STUDY_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
+  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS, ...ANSWERING_ACTIONS, ...RAGE_AND_STUDY_ACTIONS, ...CASTER_FEAT_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
     ...(action.modes ? { modes: action.modes, nothing: action.nothing } : {}),
     run(r) {
       const settled = action.run(r);

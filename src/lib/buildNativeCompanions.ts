@@ -4,7 +4,7 @@ import {createPrototypeConstruct,selectedConstructChoice,acquiredConstructStage,
 import { applyBuilderCompanionArt } from './builderCompanionArt';
 import { CompanionProfile, ImportedFeat } from '../types/pf2e';
 import { witchPatron } from './rules/integration/witchPatrons';
-import { FAITHFUL_STEED_SOURCE, ownsFaithfulSteed, COMMANDERS_COMPANION_SOURCE, ownsCommandersCompanion, ancestryFamiliarGrant, createAncestryFamiliar, createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat, ownsClassFamiliarGrant, projectClassFamiliarProfile } from './pf2eCompanions';
+import { FAITHFUL_STEED_SOURCE, ownsFaithfulSteed, COMMANDERS_COMPANION_SOURCE, ownsCommandersCompanion, ancestryFamiliarGrant, createAncestryFamiliar, createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat, ownsIncredibleCompanion, ownsClassFamiliarGrant, projectClassFamiliarProfile } from './pf2eCompanions';
 import { druidOrder, druidExploration } from './classFeatSlots';
 import { type DedicationResult } from './archetypeDedications';
 import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
@@ -68,6 +68,7 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
           name: draft.companionName,
           isMature: matureCompanion,
           isMount: draft.companionMount,
+          animalAdvancement: ownsIncredibleCompanion(feats, lvl) ? draft.companionAdvancement : undefined,
         })
       );
     }

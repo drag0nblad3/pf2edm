@@ -1,3 +1,4 @@
+import { ownsIncredibleCompanion } from '../lib/pf2eCompanions';
 import {isRepeatableCreatedCasterGrant} from '../lib/archetypeClassFeatSources';
 import {createdCasterClassFeatChoices} from '../lib/archetypeBasicClassFeats';
 import {TACTICAL_EXPANSION,expandedCommanderTacticNames} from '../lib/commanderTactics';
@@ -497,6 +498,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       need(![...slotAudit.assigned.values()].some((slot) => slot.restriction === 'palatine'), 'feats', 'Take Palatine Detective Dedication as your 2nd-level class feat.', 'archetype');
       need(slotAudit.unmatched.length, 'feats', 'No investigator class feat slot for: ' + slotAudit.unmatched.join(', '), 'class');
     }
+    need(ownsIncredibleCompanion(livePreview.feats, draft.level) && !draft.companionAdvancement, 'details', 'Choose whether your animal companion becomes nimble or savage.');
     // New clerics only: saved and imported characters never pass through here.
     need(draft.className === 'Cleric' && onCreateRestricted && !restrictedPick && restrictedSpellSelectionOptions(draft).length, 'class', 'Choose a deity and Divine Font. Every cleric needs one.');
     const innovation = innovationConstructionIssue(livePreview);

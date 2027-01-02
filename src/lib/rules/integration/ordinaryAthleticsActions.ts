@@ -131,6 +131,8 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  // Dueling Riposte and Knight's Retaliation, off your own turn.
  'feats:mf2cdCRV8uowOMOm':{actions:['basic:disarm'],part:true},
  'feats:jZy91ekcS9ZqmdEH':{actions:['basic:disarm','basic:shove','basic:trip'],part:true},
+ // Toppling Transformation: the growing body does it, so no hand need be free.
+ 'feats:2hwNGs7WQnO6yv0Q':{actions:['basic:shove','basic:trip'],part:'handless'},
  // Shove Down reaches a creature that was pushed away.
  'feats:z5fUX9jeqfAViOd8':{actions:['basic:trip'],part:'pushed'},
  // Sly Disarm.

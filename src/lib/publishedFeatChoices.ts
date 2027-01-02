@@ -18,6 +18,7 @@ import {getClassWeaponRank,getWeaponSpecializationBonus} from './pf2eClassProgre
 import {WITCH_ARMAMENTS,witchArmamentAttack} from './rules/integration/witchPatrons';
 import {eidolonCantripOptions} from './eidolonMagic';
 import {nativeEidolonPreset} from './eidolonPresets';
+import {rescaleCompanionToLevel} from './pf2eCompanions';
 import {DRUID_ORDERS,subclassFeatGrants} from './classFeatSlots';
 import {applyAncestryLevelUp,withSkillRank} from './ancestryLevelUp';
 
@@ -62,6 +63,11 @@ const admissions:Readonly<Record<string,Admission>>={
 /** Choices the character builder already plays, offered here from its lists. */
 type Walk=(state:CharacterSheet,take:(options:readonly string[])=>string|undefined,record:ImportedFeat,nested:NestedFeats)=>CharacterSheet|undefined;
 const specials:Readonly<Record<string,{times?:number;walk:Walk}>>={
+ // Incredible Companion (Druid): the one mature animal companion still to specialize.
+ 'feats:qgW8uHJXJGl3DKBS':{walk:(pc,take)=>{
+  const grown=(pc.companions??[]).filter(c=>c.kind==='animal_companion'&&!c.purchasedMount&&c.isMature&&!c.animalAdvancement),pick=take(pc.level>=8&&grown.length===1?['Nimble','Savage']:[]);
+  return pick==='Nimble'||pick==='Savage'?{...pc,companions:pc.companions!.map(c=>c===grown[0]?rescaleCompanionToLevel({...c,animalAdvancement:pick},pc.level,pc.maxHp,pc.ac):c)}:undefined;
+ }},
  // Elemental Evolution: Rage reads the saved damage type.
  'feats:XjoKCfvaSVaRHIV1':{walk:(pc,take)=>take(elementalEvolutionOptions(pc.subclass??''))===undefined?undefined:pc},
  // Witch's Armaments

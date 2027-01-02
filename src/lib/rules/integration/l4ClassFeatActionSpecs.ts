@@ -62,6 +62,14 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:PuyvasWeofGMrhpu', name: 'Opportune Backstab', target: 'self', traits: ['rogue'], cost: 0, triggered: true },
   { id: 'feats:5d4AyZ0Y6Ht1OwIa', name: 'Sidestep', target: 'self', traits: ['rogue'], cost: 0, triggered: true },
   { id: 'feats:z5fUX9jeqfAViOd8', name: 'Shove Down', target: 'self', traits: ['rogue'], cost: 0, triggered: true },
+  // Druid and wizard levels 6 and 8 (casterFeatActions.ts)
+  { id: 'feats:UFVw57jWNC4UCfyN', name: 'Deimatic Display', target: 'self', traits: ['concentrate', 'druid', 'emotion', 'fear', 'mental', 'visual'] },
+  { id: 'feats:bWW2q4HUtWeX0SA2', name: 'Spellbinding Speech', target: 'creature', traits: ['auditory', 'concentrate', 'linguistic', 'mental', 'wizard'] },
+  { id: 'feats:ffLzfZIq7LoNXqWO', name: 'Floral Restoration', target: 'self', traits: ['druid', 'healing', 'vitality'] },
+  { id: 'feats:6biVVoaqqUdQmQ37', name: 'Fiery Retort', target: 'self', traits: ['druid', 'fire'], cost: 0, triggered: true },
+  { id: 'feats:F1DVDJRARfdb1Kjz', name: 'Storm Retribution', target: 'self', traits: ['druid'], cost: 0, triggered: true },
+  { id: 'feats:2hwNGs7WQnO6yv0Q', name: 'Toppling Transformation', target: 'self', traits: ['druid'], cost: 0, triggered: true },
+  { id: 'feats:EOYxsteDMSSZovfV', name: 'Misty Transformation', target: 'self', traits: ['druid', 'primal'], cost: 0, triggered: true },
   // Fighter, barbarian and rogue levels 6 and 8 (martialFeatActions.ts)
   { id: 'feats:1p5ErCp33nGOzEsk', name: 'Disarming Stance', target: 'self', traits: ['fighter', 'stance'] },
   { id: 'feats:rByA8NDI6ZtNgBeT', name: 'Mobile Shot Stance', target: 'self', traits: ['fighter', 'stance'] },

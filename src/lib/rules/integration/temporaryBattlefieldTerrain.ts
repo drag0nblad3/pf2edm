@@ -295,7 +295,7 @@ export function hasMovementTerrain(state:readonly Combatant[]){
  return state.some(c=>c.temporaryTerrain?.some(g=>g.difficult||!!g.damage||!!g.balance||!!g.contact||!!g.lens?.fixed)||hasStanceTerrain(c));
 }
 /** Smoke, and not the mist of a spell or the sand of a storm. */
-const isSmoke=(g:TemporaryTerrainGrant)=>g.contact?boundSpellArea(g.contact)?.data.smoke===true:!findCompiledEntry(g.sourceId)?.actions.some(a=>a.traits.action?.some(t=>t.id==='earth'||t.id==='air'));
+const isSmoke=(g:TemporaryTerrainGrant)=>g.sourceId==='feats:EOYxsteDMSSZovfV'?false:g.contact?boundSpellArea(g.contact)?.data.smoke===true:!findCompiledEntry(g.sourceId)?.actions.some(a=>a.traits.action?.some(t=>t.id==='earth'||t.id==='air'));
 const isDust=(g:TemporaryTerrainGrant)=>!!findCompiledEntry(g.sourceId)?.actions.some(a=>a.traits.action?.some(t=>t.id==='earth'));
 /** Concealing clouds as derived visibility zones (never stored with map darkness). */
 export function terrainConcealmentZones(state:readonly Combatant[]):DarknessZone[]{

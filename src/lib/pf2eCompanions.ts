@@ -267,6 +267,9 @@ export const MATURE_COMPANION_FEATS: ReadonlySet<string> = new Set([
   'mature beastmaster companion', 'mature dragon companion', 'mature trained companion', 'mature megafauna companion',
   'impressive mount', 'impressive unicorn', 'loyal warhorse', 'battle-tested companion',
 ]);
+/** A druid's mature companion becomes nimble or savage, as its master chooses. */
+export const INCREDIBLE_COMPANION='feats:qgW8uHJXJGl3DKBS';
+export const ownsIncredibleCompanion=(feats:readonly {publishedFeatSourceId?:string}[]|undefined,masterLevel:number):boolean=>masterLevel>=8&&!!feats?.some(f=>f.publishedFeatSourceId===INCREDIBLE_COMPANION);
 export function hasMatureCompanionFeat(feats: readonly { name: string; level?: number }[] | undefined, masterLevel: number): boolean {
   return !!feats?.some((f) => MATURE_COMPANION_FEATS.has(f.name.trim().toLowerCase()) && (f.level ?? 0) <= masterLevel);
 }

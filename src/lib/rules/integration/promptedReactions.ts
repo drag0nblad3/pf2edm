@@ -59,6 +59,10 @@ const WHEN:Record<string,string>={
  'feats:hrmQgRygMTHlMyKL':'a creature in reach knocks you prone', // Rock The Boat
  'feats:PuyvasWeofGMrhpu':'an ally hits a creature in your reach with a melee attack', // Opportune Backstab
  'feats:5d4AyZ0Y6Ht1OwIa':'a Strike misses you while another creature is beside you', // Sidestep
+ 'feats:6biVVoaqqUdQmQ37':'an adjacent opponent hits you with a melee attack, once a minute', // Fiery Retort
+ 'feats:F1DVDJRARfdb1Kjz':'an adjacent opponent critically hits you with a melee attack while you have a Focus Point', // Storm Retribution
+ 'feats:2hwNGs7WQnO6yv0Q':'a polymorph effect makes you larger beside an enemy', // Toppling Transformation
+ 'feats:EOYxsteDMSSZovfV':'you transform through a polymorph effect, once a minute', // Misty Transformation
  'feats:z5fUX9jeqfAViOd8':'you Shove a creature', // Shove Down
  'feats:JdCRxwgtdQkJ1Ha6':'an attack hits an ally in your reach and +2 to AC would turn it aside', // Guardian's Deflection (Fighter)
  'feats:7qBuzHY8kEG8SdEP':'you fail a Reflex save and can still reroll it today', // Cat's Luck

@@ -220,7 +220,7 @@ export function settleRadialForcedMovement(
  if(permission.status!=='allowed')return unchanged(permission.status,permission.reason);
  const start=footprintCenter(target),from=options.center??footprintCenter(origin);
  const centered=movement.center===true;
- if(centered!==!!options.center||centered&&movement.direction!=='toward')return unchanged('manual','The center of the area is unknown');
+ if(centered!==!!options.center)return unchanged('manual','The center of the area is unknown');
  const v=options.vector;
  if(v&&(movement.direction!=='away'||![-1,0,1].includes(v[0])||![-1,0,1].includes(v[1])||!v[0]&&!v[1]))return unchanged('manual','Unsupported displacement direction');
  const dx=v?v[0]:start.x-from.x,dy=v?v[1]:start.y-from.y,dominant=Math.max(Math.abs(dx),Math.abs(dy));

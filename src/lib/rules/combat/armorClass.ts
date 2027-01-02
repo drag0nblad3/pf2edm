@@ -1,3 +1,4 @@
+import {nextAttackAcPenalty} from './nextAttack';
 import {animalSkinAC} from './levelSixClassFeats';
 import {fixedAreaACModifiers} from './classFeatPassives';
 import {runningSpellRank} from '../imports/liveEffectRules';
@@ -83,6 +84,8 @@ export function getEffectiveAC(
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock).filter(m=>m.type!=='item'||!!known),
     ...(opts?.ranged&&!opts.spell&&!opts.area?guardAgainstRanged(target,opts.strikeWeapon):[]),
+    ...(attacker&&!opts?.area?nextAttackAcPenalty(target,attacker,allCombatants,opts?.ranged===false,opts?.strikeWeapon):[]),
+    {source:'Current Spell',type:'circumstance',value:opts?.ranged&&!opts.area&&target.conditions.some(c=>c.applicationId==='feats:ajesR7y0jWzqjAgc')?2:0},
     // Lesser cover against ranged attacks, spells among them.
     {source:'River Carving Mountains (lesser cover)',type:'circumstance',value:opts?.ranged&&!opts.area&&!opts.ignoreLesserCover&&runningSpellRank(target,RIVER)!==undefined?1:0},
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),

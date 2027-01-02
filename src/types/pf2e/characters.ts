@@ -150,6 +150,8 @@ export interface ImportedFeat {
     | 'elemental_defense'
     | 'vampiric_spell'
     | 'safeguard_spell'
+    | 'current_spell'
+    | 'knockback_spell'
     | 'split_shot'
     | 'elaborate_flourish'
     | 'widen_spell' | 'grasping_spirits_spell'
