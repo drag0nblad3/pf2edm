@@ -1,7 +1,7 @@
 import {SPELL_RETALIATION,spellRetaliationReady,spellRetaliationOwnerReady,CAPTURE_MAGIC,captureMagicOwnerReady,captureMagicAmplificationReady,amplifyCapturedMagic} from './magusFollowups';
 import {PUT_OFF_CHOICE,type PutOffEffect} from '../combat/suppressedEffects';
 import {AMPED_GUIDANCE,ampedGuidanceBonus,ampedGuidanceCasters,payAmpedGuidance} from './ampedGuidance';
-import {SAVE_AID,paySaveAid,planSkillAid,saveAiders} from './preparedAid';
+import {SAVE_AID,paySaveAid,planSkillAid,saveAidSkill,saveAiders} from './preparedAid';
 import {spendNextSave} from './monsterHunter';
 import {openVessel} from './emptyVessel';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
@@ -25,10 +25,11 @@ import {evaluateCheckDegree,type DieRoller} from '../resolution/checks';
 import {counteract} from '../effects/counteract';
 import {ownsReactionItem} from './reactionItems';
 import {applyCombatDamage} from './combatDamage';
-import {resolveRolledEffectSave} from '../combat/statistics';
+import {classOrSpellDC,resolveRolledEffectSave} from '../combat/statistics';
 import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,applySpellSurvivor,hasSpentAncestryDailyUse,ownsAncestryAbility,bolsterUnwaveringResilience,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 import {bloodRisingChoices,settleBloodRising} from './sorcererBloodMagic';
+import {formationTraining} from '../../ancestryCombatPassives';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {isNear} from '../combat/gridGeometry';
 import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
@@ -212,9 +213,9 @@ export function putOffSave(a:Combatant,effect:PutOffEffect):Combatant{
   conditions:[...paid.conditions,{name:'Suppressed Effect',putOff:{...effect},suppressed:[],note:PUT_OFF_SAVE.name,sourceId:a.id,applicationId:'put-off:'+effect.castId,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]};
 }
 /** What an item does to the source of an effect once its owner's save is settled. */
-interface SaveAnswer {id:string;name:string;text:string;traits:readonly string[];rangeFt:number;dc:number;save:SaveKey;per?:'day'|'source-hour';
+interface SaveAnswer {id:string;name:string;text:string;traits:readonly string[];rangeFt:number;dc:number|((owner:Combatant)=>number);save:SaveKey;per?:'day'|'hour'|'source-hour';/** An ancestry feat rather than an item. */feat?:true;
  when(c:SaveResponseContext,degree:DegreeOfSuccess):boolean;
- basic?:{count:number;die:number;type:string};
+ basic?:{count:number|((owner:Combatant)=>number);die:number;type:string};
  gives?(owner:Combatant,degree:DegreeOfSuccess):ConditionInstance[]}
 export const SAVE_ANSWERS:readonly SaveAnswer[]=[
  {id:'equipment:KFWi1lxXJi46VDmz',name:'Mirror Goggles',text:'the creature makes a DC 30 Fortitude save or is sickened',traits:['manipulate'],rangeFt:60,dc:30,save:'fortitude',per:'source-hour',
@@ -222,25 +223,30 @@ export const SAVE_ANSWERS:readonly SaveAnswer[]=[
   gives:(a,degree)=>degree==='failure'||degree==='criticalFailure'?[{name:'Sickened',value:degree==='failure'?1:2,spellDC:30,sourceId:a.id}]:[]},
  {id:'equipment:f13q3i96zu2AfjJ8',name:'Crackling Arc',text:'4d12 electricity to the source of the effect, DC 28 basic Reflex (once per day)',traits:['concentrate','electricity','manipulate'],rangeFt:120,dc:28,save:'reflex',per:'day',
   when:(c,degree)=>c.save==='reflex'&&(c.magical||c.spell===true)&&(degree==='success'||degree==='criticalSuccess'),basic:{count:4,die:12,type:'electricity'}},
+ {id:'feats:rdvwYaVN1Cnlm52A',feat:true,name:'Ferocious Will',text:'mental damage to the source of the effect, 1d6 for every two levels (basic Will save; slowed 1 on a critical failure)',traits:['dragonet'],rangeFt:10000,dc:a=>classOrSpellDC(a),save:'will',per:'hour',
+  when:(c,degree)=>(c.magical||c.spell===true)&&c.traits.some(t=>t.trim().toLowerCase()==='mental')&&(degree==='success'||degree==='criticalSuccess'),basic:{count:a=>Math.ceil(a.level/2),die:6,type:'mental'},
+  gives:(a,degree)=>degree==='criticalFailure'?[{name:'Slowed',value:1,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]:[]},
 ];
+const ownsAnswer=(a:Combatant,r:SaveAnswer)=>r.feat?ownsPublishedFeat(a,r.id,['Ancestry']):ownsReactionItem(a,r.id);
+const answerDice=(a:Combatant,r:SaveAnswer)=>!r.basic?0:typeof r.basic.count==='number'?r.basic.count:r.basic.count(a);
 const ANSWER='reaction:save-answer:';
 export const saveAnswer=(actionId:string)=>SAVE_ANSWERS.find(r=>ANSWER+r.id===actionId);
 function saveAnswers(state:readonly Combatant[],ownerId:string,c:SaveResponseContext,degree:DegreeOfSuccess):SaveAnswer[]{
  const a=state.find(x=>x.id===ownerId),foe=state.find(x=>x.id===c.originId);
- return !a||!foe||a.defeated||a.currentHp<=0||foe.defeated||foe.side===a.side?[]:SAVE_ANSWERS.filter(r=>r.when(c,degree)&&ownsReactionItem(a,r.id)&&isNear(a,foe,r.rangeFt)&&
+ return !a||!foe||a.defeated||a.currentHp<=0||foe.defeated||foe.side===a.side?[]:SAVE_ANSWERS.filter(r=>r.when(c,degree)&&ownsAnswer(a,r)&&isNear(a,foe,r.rangeFt)&&
   combatReactionEligible(a,{id:r.id,traits:[...r.traits],reaction:true})&&canConcentrateWhileRaging(a,r.traits,r.id)&&!(r.per==='day'&&a.daily?.classFeatureDailyUses?.includes(r.id))&&
-  !(r.per==='source-hour'&&hasScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:foe.id,sourceId:r.id,option:'immune'})));
+  !(r.per!==undefined&&r.per!=='day'&&hasScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:r.per==='hour'?a.id:foe.id,sourceId:r.id,option:'immune'})));
 }
 const basicShare={criticalSuccess:0,success:.5,failure:1,criticalFailure:2} as const;
 function settleSaveAnswer(state:readonly Combatant[],ownerId:string,c:SaveResponseContext,degree:DegreeOfSuccess,answer:NonNullable<SaveResponseReceipt['saveAnswer']>):Combatant[]{
  const r=saveAnswers(state,ownerId,c,degree).find(x=>x.id===answer.item),owner=state.find(a=>a.id===ownerId),foe=state.find(a=>a.id===c.originId);
- if(!r||!owner||!foe||!Number.isSafeInteger(answer.natural)||answer.natural<1||answer.natural>20||!Array.isArray(answer.dice)||answer.dice.length!==(r.basic?.count??0)||!answer.dice.every(n=>Number.isSafeInteger(n)&&n>=1&&n<=r.basic!.die))throw Error('Invalid save answer receipt');
- const result=resolveRolledEffectSave(foe,r.save,answer.natural,r.dc,[...r.traits,'magical'],[],undefined,r.basic?{damaging:true,magical:true}:{magical:true}).degree;
+ if(!r||!owner||!foe||!Number.isSafeInteger(answer.natural)||answer.natural<1||answer.natural>20||!Array.isArray(answer.dice)||answer.dice.length!==answerDice(owner,r)||!answer.dice.every(n=>Number.isSafeInteger(n)&&n>=1&&n<=r.basic!.die))throw Error('Invalid save answer receipt');
+ const result=resolveRolledEffectSave(foe,r.save,answer.natural,typeof r.dc==='number'?r.dc:r.dc(owner),[...r.traits,'magical'],[],undefined,r.basic?{damaging:true,magical:true}:{magical:true}).degree;
  const paid=state.map(a=>{
   if(a.id!==ownerId)return a;
   const spent=spendCombatReaction(a,{id:r.id,traits:[...r.traits],reaction:true});
   return {...spent,...(r.per==='day'?{daily:{...spent.daily,classFeatureDailyUses:[...spent.daily?.classFeatureDailyUses??[],r.id]}}:{}),
-   ...(r.per==='source-hour'?{sourceScopedEffects:refreshScopedEffect(spent.sourceScopedEffects??[],{ownerId:a.id,targetId:foe.id,sourceId:r.id,option:'immune'},{kind:'turns',actorId:foe.id,boundary:'start',remaining:600})}:{})};
+   ...(r.per==='source-hour'||r.per==='hour'?{sourceScopedEffects:refreshScopedEffect(spent.sourceScopedEffects??[],{ownerId:a.id,targetId:r.per==='hour'?a.id:foe.id,sourceId:r.id,option:'immune'},{kind:'turns',actorId:r.per==='hour'?a.id:foe.id,boundary:'start',remaining:600})}:{})};
  });
  const given=r.gives?.(owner,result)??[],marked=given.length?settleCombatConditionGrants(paid,foe.id,given,undefined,false,c.nowSeconds):paid;
  const amount=Math.floor(answer.dice.reduce((n,x)=>n+x,0)*basicShare[result]);
@@ -251,7 +257,7 @@ function counteracts({rank,modifier}:{rank:number;modifier:number},natural:numbe
  return counteract(rank,{kind:'spell',rank:Math.min(10,Math.max(1,Math.ceil((origin?.level??20)/2))),dc},evaluateCheckDegree(natural,natural+modifier,dc)).counteracted;
 }
 export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
- return c.spell===true&&typeof c.originId==='string'&&c.originId!==a.id&&(c.harmful||!!c.inflicts?.length)&&captureMagicOwnerReady(a)||c.spell===true&&typeof c.originId==='string'&&c.originId!==a.id&&spellRetaliationOwnerReady(a)||SAVE_ANSWERS.some(r=>ownsReactionItem(a,r.id)&&(r.when(c,'success')||r.when(c,'failure'))&&combatReactionEligible(a,{id:r.id,traits:[...r.traits],reaction:true}))||SAVE_REROLLS.some(r=>r.item&&ownsReactionItem(a,r.id))||!!c.putOff&&canPutOffSave(a,c.traits)||preparations(a,c).length>0||compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canRecognizeSpell(a,c.recognition)||canCharm(a,c)||canAegis(a,c)||canInspiring(a,c)||risingOptions(a,c).length>0||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
+ return c.spell===true&&typeof c.originId==='string'&&c.originId!==a.id&&(c.harmful||!!c.inflicts?.length)&&captureMagicOwnerReady(a)||c.spell===true&&typeof c.originId==='string'&&c.originId!==a.id&&spellRetaliationOwnerReady(a)||SAVE_ANSWERS.some(r=>ownsAnswer(a,r)&&(r.when(c,'success')||r.when(c,'failure'))&&combatReactionEligible(a,{id:r.id,traits:[...r.traits],reaction:true}))||SAVE_REROLLS.some(r=>r.item&&ownsReactionItem(a,r.id))||!!c.putOff&&canPutOffSave(a,c.traits)||preparations(a,c).length>0||compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canRecognizeSpell(a,c.recognition)||canCharm(a,c)||canAegis(a,c)||canInspiring(a,c)||risingOptions(a,c).length>0||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
 }
 /** One native pre-check reaction window and one mutually exclusive fortune
  * window. The original save owner still computes modifiers, degree changes,
@@ -267,12 +273,12 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
   const current=applyNativeSaveResponses(around.map(a=>a.id===target.id?target:a),target.id,context,saveResponseData(result),enabled),reactor=current.find(a=>a.id===target.id),origin=current.find(a=>a.id===context.originId);
   if(reactor&&captureMagicAmplificationReady(reactor,origin)&&windows.chooseSaveFreeAction(reactor,result,CAPTURE_MAGIC))result={...result,captureMagicDegree:result.degree};
  }
- if(!enabled||!windows||!SAVE_ANSWERS.some(r=>ownsReactionItem(target,r.id)))return result;
+ if(!enabled||!windows||!SAVE_ANSWERS.some(r=>ownsAnswer(target,r)))return result;
  // Whatever answered the save first has already spent the reaction.
  const now=applyNativeSaveResponses(around.map(a=>a.id===target.id?target:a),target.id,context,saveResponseData(result),enabled);
  for(const r of saveAnswers(now,target.id,context,result.degree))if(windows.chooseSaveReroll(target,target,result,ANSWER+r.id)){
   const natural=roll(20);
-  return {...result,saveAnswer:{item:r.id,natural,dice:Array.from({length:r.basic?.count??0},()=>roll(r.basic!.die))}};
+  return {...result,saveAnswer:{item:r.id,natural,dice:Array.from({length:answerDice(target,r)},()=>roll(r.basic!.die))}};
  }
  return result;
 }
@@ -284,10 +290,10 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
  /** Walls between them; without a board no ally's spell is offered. */
  tileMap?:ReadonlyMap<string,GridTile>):C&SaveResponseReceipt{
  let actor=target,twice=false,borrowed:NumericModifier|undefined;
- const extra:NumericModifier[]=[],receipt:SaveResponseReceipt={heroPointSpent:false};
+ const extra:NumericModifier[]=formationTraining(actor,around),receipt:SaveResponseReceipt={heroPointSpent:false};
  if(enabled&&windows&&target.side==='pc')for(const aider of saveAiders(around,target,context.save)){
   if(windows.chooseSaveBeforeRoll(target,[SAVE_AID],aider)!==SAVE_AID)continue;
-  const {value}=planSkillAid(around,aider,target,'acrobatics',()=>roll(20));
+  const {value}=planSkillAid(around,aider,target,saveAidSkill(aider,target,context.save),()=>roll(20));
   extra.push({source:'Aid',type:'circumstance',value});receipt.saveAid={aiderId:aider.id,value};
   break;
  }

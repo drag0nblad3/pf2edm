@@ -81,7 +81,7 @@ export function ancestrySwimSpeed(actor:SwimOwner):number|undefined{
  }
  if(matchesAncestryFeat(['dragonblood'],actor.playerAncestry,actor.playerHeritage)&&owns('Aqueous Dragonblood','feats:P4qFFAjB4UnecVNH')){
   const intrinsic=Math.max(base,heritage?heritageSwim[heritage]??0:0);
-  speeds.push(intrinsic>0?intrinsic+5:15);
+  speeds.push((intrinsic>0?intrinsic+5:15)+(owns('Home in the Deep','feats:pYASxr38SiFDna45',9)?15:0));
  }
  if(matchesAncestryFeat(['nephilim'],actor.playerAncestry,actor.playerHeritage)&&actor.versatileChoices?.sublimeMobility==='swim'&&owns('Sublime Mobility','feats:95DHxSO4TOP8W7qM'))speeds.push(10);
  const speed=Math.max(...speeds);

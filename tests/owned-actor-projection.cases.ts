@@ -82,8 +82,9 @@ import {ownedGangUp} from '../src/lib/rules/imports/ownedActorValues';
 import {isFlankedBy} from '../src/lib/rules/combat/defensiveGeometry';
 const gangUpId='feats:XRahcvEPEAEdGUn8';
 assert.deepEqual(defaultOwnedRuleDisposition(gangUpId),[]);
-// Narrower partner lists (Pack Tactics: 2, Side by Side: animal companion) have no consumer yet.
-for(const name of ['Pack Tactics','Side by Side (Ranger)']){
+// Pack Tactics' two allies are read by flanking (ownedPackTactics). Side by Side's animal companion has no consumer yet.
+assert.deepEqual(defaultOwnedRuleDisposition((inventory.records as unknown as SourceRecord[]).find(r=>r.name==='Pack Tactics')!.id),[]);
+for(const name of ['Side by Side (Ranger)']){
  const rec=(inventory.records as unknown as SourceRecord[]).find(r=>r.name===name)!;
  assert.ok(defaultOwnedRuleDisposition(rec.id)!.some(i=>i.code==='unbound-actor-value'),name);
 }
@@ -107,7 +108,8 @@ const reg2=new RuleRegistry();
 const gangCtx:RuleContext={...context,roll:{id:'g',kind:'other',selector:'flanking-gang-up',subjectId:'a'}};
 const gangEl:RuleElement={id:'g1',type:'ActiveEffectLike',source:{id:gangUpId,name:'Gang Up',kind:'feat'},data:{selector:'flanking-gang-up',mode:'add',value:1}};
 assert.equal(reg2.collect([gangEl],gangCtx).actorValues.length,1);
-assert.equal(reg2.collect([{...gangEl,data:{...gangEl.data,value:2}}],gangCtx).actorValues.length,0);
+// 2 is Pack Tactics; nothing prints another number.
+assert.deepEqual([2,3].map(value=>reg2.collect([{...gangEl,data:{...gangEl.data,value}}],gangCtx).actorValues.length),[1,0]);
 assert.equal(reg2.collect([gangEl],{...gangCtx,targetIds:['x']}).actorValues.length,0);
 console.log('Gang Up: default-on ActiveEffectLike binding, flanking consumer, narrower partner lists blocked');
 // Allies benefit only when flanking with the Gang Up owner, not each other.

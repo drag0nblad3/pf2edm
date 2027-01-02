@@ -161,10 +161,10 @@ export function unexpectedShiftEligible(actor:Combatant,damage:number):boolean{
 export function applyUnexpectedShift(actor:Combatant,damage:number,flatRoll:number):{actor:Combatant;succeeded:boolean;resistanceAll:number;saveBonus:number}{
  if(!unexpectedShiftEligible(actor,damage))throw Error('Unexpected Shift reaction is not eligible');
  const spent=spendCombatReaction(actor);
- const succeeded=flatRoll>=16;
+ const practiced=ownsReactionFeat(actor,'gnome','Fortuitous Shift','feats:Twhkz2FfzaZezVnG'),succeeded=flatRoll>=(practiced?11:16);
  if(!succeeded)return {actor:spent,succeeded:false,resistanceAll:0,saveBonus:0};
  return {
-  actor:{...spent,conditions:[...spent.conditions.filter(c=>c.name!=='Dazzled'),{name:'Dazzled',durationRounds:1,expiresOnId:actor.id,expiresAt:'start'}]},
+  actor:practiced?spent:{...spent,conditions:[...spent.conditions.filter(c=>c.name!=='Dazzled'),{name:'Dazzled',durationRounds:1,expiresOnId:actor.id,expiresAt:'start'}]},
   succeeded:true,
   resistanceAll:Math.max(1,actor.level),
   saveBonus:2,

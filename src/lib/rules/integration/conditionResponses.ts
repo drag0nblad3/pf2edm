@@ -46,16 +46,22 @@ export const VOMIT_STOMACH='feats:MFcsGkzPYaWxwW4d';
 export const THOUSAND_YEAR_GRUDGE='feats:TXWxuF8O44zNTUz8';
 export const HASTY_CELEBRATION='feats:Rb3ndqSyDUa6KvOL';
 export const VOLCANIC_ESCAPE='feats:7zFdE4RHd9QJTWig';
+export const VICTORIOUS_VIGOR='feats:YeVDITJplindA27l';
+export const PRIDE_IN_ARMS='feats:CCY6VsGjp5fdmM6K';
+export const FEED_ON_PAIN='feats:48crF8lpg78fRdhJ';
+export const INSCRIBED_BLAST='feats:2NWPxJ23ncTmqP6A';
+export const STRIX_VENGEANCE='feats:wjhhlh82MABhfxCO';
+export const MASK_OF_PAIN='feats:ByqxxJkJiNFtjghh';
 type Mark=Pick<SourceScopedEffect,'targetId'|'option'>;
 interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
  /** The feat that gives it, when the action has an id of its own. */
  feat?:string;
- on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'escapes'|'foe-escapes'|'missed'|'blocks'|'intercepts';
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'fells'|'ally-fells'|'hurts-mind'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'critted'|'escapes'|'foe-escapes'|'missed'|'blocks'|'intercepts';
  conditions?:readonly ConditionName[];
  /** A reaction to becoming afflicted, rather than increasing an existing value. */
  newOnly?:true;
- free?:true;per?:'minute'|'hour'|'day';
+ free?:true;per?:'minute'|'ten-minutes'|'hour'|'day';
  owns(actor:Combatant):boolean;
  requires?(actor:Combatant,mark?:Mark):boolean;
  /** Whether what was given counts, beyond being new or worse. */
@@ -91,6 +97,10 @@ export const savoredHp=(actor:Pick<Combatant,'level'>)=>Math.max(1,Math.ceil(act
 /** Temporary Hit Points from an innate or occult cast. */
 export const castHp=(actor:Pick<Combatant,'level'>)=>Math.max(1,Math.floor(actor.level/2));
 export const brokenAt=(s:NonNullable<Combatant['shield']>)=>s.brokenThreshold??Math.floor(s.maxHp/2);
+/** Temporary Hit Points equal to the Constitution modifier. */
+export const vigor=(actor:Pick<Combatant,'playerAttributes'>)=>Math.max(0,actor.playerAttributes?.con??0);
+export const fedOn=(mark:Pick<Mark,'option'>)=>Math.floor(Number(mark.option)/2);
+export const maskDice=(actor:Combatant)=>(effectiveCombatSkillRank(actor,'intimidation')??0)>=8?4:2;
 /** An innate spell that a heritage or ancestry feat with this trait gave; its caster carries that name. */
 function innateFrom(actor:Combatant,trait:string,caster:SpellcasterProfile|undefined):boolean{
  if(caster?.castingType!=='innate'||!caster.name.endsWith(' (Innate)'))return false;
@@ -175,6 +185,17 @@ const RESPONSES:readonly ConditionResponse[]=[
   text:a=>a.name+' became sickened '+getConditionValue(a,'Sickened')+'. Reduce it by 2? You are off-guard for 1 round.'},
  {id:THOUSAND_YEAR_GRUDGE,name:'Thousand-Year Grudge',on:'demoralizes',traits:['occult','samsaran'],per:'day',owns:ancestryFeat(THOUSAND_YEAR_GRUDGE),
   text:(_a,m,s)=>named(s,m.targetId)+' is demoralized. Make it sickened instead of frightened, with the same value?'},
+ {id:MASK_OF_PAIN,name:'Mask of Pain',on:'demoralizes',traits:['orc'],immunity:true,
+  owns:a=>ownsPublishedFeat(a,MASK_OF_PAIN,['Ancestry'])&&ownsPublishedFeat(a,'feats:1HsH8hE79MDsi8kK',['Ancestry']), // Orc Warmask
+  text:(a,m,s)=>'You demoralized '+named(s,m.targetId)+'. Release your pain through your warmask for '+maskDice(a)+'d6 mental damage?'},
+ {id:VICTORIOUS_VIGOR,name:'Victorious Vigor',on:'fells',traits:['orc'],owns:ancestryFeat(VICTORIOUS_VIGOR),
+  requires:a=>vigor(a)>a.tempHp,
+  text:(a,m,s)=>a.name+' brought down '+named(s,m.targetId)+'. Gain '+vigor(a)+' temporary Hit Points until the end of your next turn?'},
+ {id:PRIDE_IN_ARMS,name:'Pride in Arms',on:'ally-fells',traits:['auditory','hobgoblin'],within:30,owns:ancestryFeat(PRIDE_IN_ARMS),
+  text:(_a,m,s)=>{const ally=s.find(c=>c.id===m.targetId);return named(s,m.targetId)+' brought down an enemy. Give them '+(ally?vigor(ally):0)+' temporary Hit Points until the end of their next turn?';}},
+ {id:FEED_ON_PAIN,name:'Feed on Pain',on:'hurts-mind',traits:['dhampir'],per:'hour',owns:ancestryFeat(FEED_ON_PAIN),
+  requires:(a,m)=>!m||fedOn(m)>a.tempHp,
+  text:(a,m,s)=>a.name+' dealt '+m.option+' mental damage to '+named(s,m.targetId)+'. Gain '+fedOn(m)+' temporary Hit Points for 1 minute?'},
  {id:HASTY_CELEBRATION,name:'Hasty Celebration',on:'crits',traits:['emotion','tanuki','visual'],per:'hour',owns:ancestryFeat(HASTY_CELEBRATION),
   offer:(a,s)=>celebrants(a,s).length>0,
   text:(_a,m,s)=>'You critically hit '+named(s,m.targetId)+'. Give allies within 60 feet +2 to attack and damage rolls until the end of your next turn, and be off-guard as long?'},
@@ -191,6 +212,10 @@ const RESPONSES:readonly ConditionResponse[]=[
  {id:MIRROR_ADEPT_ID,name:'Shatter your mirror self',on:'hurt',traits:[],free:true,owns:ownsMirrorAdept,hurtBy:(a,foe)=>mirrorSelvesBeside(a,foe).length>0,requires:a=>!!mirrorSpace(a),
   text:(a,m,s)=>named(s,m.targetId)+' hurt '+a.name+'. Shatter a mirror self beside it? '+mirrorShatterDamage(a.level,Number(m.option))+' slashing damage to every other creature within 5 feet of it, and the other one is really you.',
   uses:(a,s,m)=>{const foe=s.find(c=>c.id===m.targetId);return foe?mirrorSelvesBeside(a,foe).map(mode=>({label:mode==='self'?'Shatter where you stand':'Shatter the reflection',mode})):[];}},
+ {id:INSCRIBED_BLAST,name:'Inscribed Blast',on:'hurt',traits:['automaton','concentrate'],per:'day',owns:ancestryFeat(INSCRIBED_BLAST),hurtBy:(a,foe)=>isNear(a,foe,5),
+  text:(a,m,s)=>named(s,m.targetId)+' hurt '+a.name+'. Spend today’s runes to deal it '+(1+Math.floor(a.level/5))+'d4 force damage?'},
+ {id:STRIX_VENGEANCE,name:'Strix Vengeance',on:'critted',traits:['emotion','mental','strix'],per:'ten-minutes',owns:ancestryFeat(STRIX_VENGEANCE),
+  text:(a,m,s)=>named(s,m.targetId)+' landed a critical hit on a strix. Swear vengeance? '+a.name+'’s Strikes against it deal extra precision damage until the end of their next turn.'},
  {id:VOLCANIC_ESCAPE,name:'Volcanic Escape',on:'hurt',traits:['fire','impulse','kineticist','overflow','primal'],squares:true,owns:a=>ownsKineticistL8Feat(a,'volcanicEscape'),
   requires:a=>reactionImpulseReady(a,'volcanicEscape'),hurtBy:(a,foe)=>isNear(a,foe,kineticAuraRadiusFt(a)),
   offer:(a,_s,clock)=>!clock||!roundUseIssue(a,OVERFLOW_USE,clock),
@@ -204,7 +229,7 @@ export const celebrants=(actor:Combatant,state:readonly Combatant[])=>state.filt
 /** A foe with an ability in play that needs a frightened target. */
 const preysOnFear=(foe:Combatant)=>ownsFeed(foe)||exploitsFrightened(foe);
 export const appearanceObservers=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&c.currentHp>0&&sees(c,actor));
-const PERIOD={minute:60,hour:3600} as const;
+const PERIOD={minute:60,'ten-minutes':600,hour:3600} as const;
 /** Whether its frequency allows another use. Without a clock, timed limits are left to the action itself. */
 const frequencyReady=(actor:Combatant,r:ConditionResponse,clock?:AbilityClock)=>!r.per||
  (r.per==='day'?!actor.daily?.classFeatureDailyUses?.includes(r.id):!clock||timedActionReady(actor,r.id,clock,PERIOD[r.per]));
@@ -301,6 +326,17 @@ export function markFallenAllies<S extends readonly Combatant[]>(before:readonly
   return fallen&&{targetId:fallen.id,option:'fallen'};
  });
 }
+/** Marks whoever just brought an enemy to 0 Hit Points, and their allies who can cheer it. */
+export function markFells<S extends readonly Combatant[]>(before:readonly Combatant[],after:S,attackerId:string|undefined):S|Combatant[]{
+ const victor=after.find(c=>c.id===attackerId),fallen=victor&&after.find(c=>c.side!==victor.side&&c.currentHp<=0&&(before.find(o=>o.id===c.id)?.currentHp??0)>0);
+ if(!victor||!fallen)return after;
+ return answerers(answerers(after,'fells',owner=>owner.id===victor.id?{targetId:fallen.id,option:'felled'}:undefined),'ally-fells',(owner,r)=>
+  owner.id!==victor.id&&owner.side===victor.side&&near(owner,victor,r)&&!hasCondition(victor,'Deafened')&&vigor(victor)>victor.tempHp?{targetId:victor.id,option:'felled'}:undefined);
+}
+/** Marks whoever just did mental damage. One effect on many counts the creature hurt most. */
+export function markMindHurt<S extends readonly Combatant[]>(state:S,targetId:string,attackerId:string|undefined,mental:number):S|Combatant[]{
+ return mental<=0||attackerId===targetId?state:answerers(state,'hurts-mind',(owner,r)=>owner.id===attackerId&&Number(markOf(owner,r)?.option??0)<mental?{targetId,option:String(mental)}:undefined);
+}
 function answerers<S extends readonly Combatant[]>(state:S,on:ConditionResponse['on'],find:(owner:Combatant,r:ConditionResponse)=>Mark|undefined):S|Combatant[]{
  if(!state.some(mayAnswer))return state;
  const next=state.map(c=>!mayAnswer(c)?c:RESPONSES.reduce((owner,r)=>{
@@ -309,6 +345,11 @@ function answerers<S extends readonly Combatant[]>(state:S,on:ConditionResponse[
  },c));
  return next.some((c,i)=>c!==state[i])?next:state;
 }
+/** Marks a strix who was hurt by an enemy's critical hit, or saw it happen to a strix ally. */
+export const markCritted=<S extends readonly Combatant[]>(state:S,targetId:string,attackerId:string|undefined):S|Combatant[]=>{
+ const t=state.find(c=>c.id===targetId),foe=state.find(c=>c.id===attackerId),strix=t?.traits?.some(x=>x.trim().toLowerCase()==='strix');
+ return !t||!foe||foe.side===t.side?state:answerers(state,'critted',owner=>owner.id===t.id||strix&&owner.side===t.side&&sees(owner,t)?{targetId:foe.id,option:'critical'}:undefined);
+};
 /** Marks whoever can answer the enemy who just damaged them. */
 export function markHurt(state:Combatant[],targetId:string,attackerId:string|undefined,damage:number):Combatant[]{
  const t=state.find(c=>c.id===targetId),foe=damage>0?state.find(c=>c.id===attackerId):undefined;

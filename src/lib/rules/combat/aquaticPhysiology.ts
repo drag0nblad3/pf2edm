@@ -27,7 +27,7 @@ export function characterAquaticPhysiology(pc:AquaticOwner,liveTraits:readonly s
  if(!ancestry)return traitBreathing(liveTraits);
  const explicit=traitBreathing([...ancestry.traits,...(heritage?.traits??[]),...liveTraits]);
  if(explicit==='none')return explicit;
- if(waterweave(pc))return 'amphibious';
+ if(waterweave(pc)||pc.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.publishedFeatSourceId==='feats:pYASxr38SiFDna45'))return 'amphibious';
  if(explicit)return explicit;
  // Seaweed Leshy has a literal breathing grant, not an amphibious trait.
  if(ancestry.id==='ancestries:cdhgByGG1WtuaK73'&&heritage?.id==='heritages:hTl3uc6y1kTuo9ac')return 'amphibious';

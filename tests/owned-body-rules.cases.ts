@@ -41,7 +41,8 @@ assert.deepEqual([['unholy'],['holy'],[]].map(traits=>taken(pc(['feats:JaBDNtNYY
 }
 // Hit Points stack with Toughness, and the recovery DC is the printed one.
 assert.deepEqual([[],['feats:COP89tjrNhEucuRW'],['feats:COP89tjrNhEucuRW','feats:AmP0qu7c5dlBSath']].map(ids=>[ownedMaximumHpBonus(pc(ids)),ownedRecoveryDcReduction(pc(ids))]),[[0,0],[20,1],[40,4]]);
-assert.equal(ownedMaximumHpBonus(pc(['feats:jc7FwozKhGJsp8Fp'])),0);
+// Gremlin Hide: its weakness to cold iron comes with it (ancestryWeaknesses).
+assert.deepEqual([ownedMaximumHpBonus(pc(['feats:jc7FwozKhGJsp8Fp'])),ownedRecoveryDcReduction(pc(['feats:jc7FwozKhGJsp8Fp']))],[20,1]);
 // status bonuses to Speed: best one only, by armor, and never on top of an imported total.
 {
  const speed=(ids:string[],over={})=>{const c=pc(ids,over);return movementAllowanceFt(c,[c],'stride');};

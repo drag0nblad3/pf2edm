@@ -52,6 +52,8 @@ const WHEN:Record<string,string>={
  'feats:gVx6ZbeNBhxdGECB':'a creature flanking you attempts to Strike you', // Talon Sweep
  'feats:SVcaYXIj8rmvg096':'a creature frightens you', // Fight or Flight
  'feats:7qBuzHY8kEG8SdEP':'you fail a Reflex save and can still reroll it today', // Cat's Luck
+ 'feats:2NWPxJ23ncTmqP6A':'a creature next to you damages you, once a day', // Inscribed Blast
+ 'feats:wjhhlh82MABhfxCO':'an enemy’s critical hit damages you or a strix ally you can see', // Strix Vengeance
  'feats:ZbRVqf14RTJJIZXG':'you fail a skill check or a saving throw and can still reroll it today', // Halfling Luck
  'feats:3kH0fGOIoYvPNQsq':'combat begins, before initiative is rolled', // After You
  'feats:NHheDmNB7L4REmlr':'combat begins, before initiative is rolled', // Swaggering Initiative
@@ -100,6 +102,15 @@ const WHEN:Record<string,string>={
  'feats:qT68NpouO667sUMA':'you succeed at a save against something that would dazzle or fascinate you', // Sudden Mindfulness
  'feats:TZQUhuEjSPSVe0oS':'you attempt a save against poison, disease or a mental effect', // Unbowed, Unbroken
  'feats:D5beAl2SwNcT3brp':'you attempt a save against magic', // Faultspawn
+ 'feats:JDH1AIUF0XpmXpYt':'you take bludgeoning damage', // Pollinate
+ 'feats:NEl8G3SlwxOR9Zx1':'you would take bludgeoning, piercing or slashing damage', // Preemptive Reconfiguration
+ 'feats:3Y1k2eAMqCdcCGmK':'a physical attack critically hits you', // Stone Bones
+ 'feats:lu9ehnCfjYMIi1pV':'a physical attack critically hits you', // Iivlar's Deflection
+ 'feats:ByqxxJkJiNFtjghh':'you Demoralize a creature', // Mask of Pain
+ 'feats:YeVDITJplindA27l':'you bring a foe to 0 Hit Points', // Victorious Vigor
+ 'feats:CCY6VsGjp5fdmM6K':'an ally within 30 feet brings an enemy to 0 Hit Points', // Pride in Arms
+ 'feats:48crF8lpg78fRdhJ':'you deal mental damage', // Feed on Pain
+ 'feats:rdvwYaVN1Cnlm52A':'you succeed at a save against a magical mental effect', // Ferocious Will
  'feats:S4emcZI9KsvCjSvF':'a skill check, yours or an enemy\'s, knocks you prone', // Comical Recovery
  'feats:bJ4tF95Byy7wCS65':'you land unhurt from a fall of more than 5 feet', // Rolling Landing
 };

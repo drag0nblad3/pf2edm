@@ -39,22 +39,22 @@ import type {ActionRequest} from '../src/lib/rules/core/contracts';
 /** Level 5 ancestry feats that answer a Strike, a spell or a save, played through the encounter's own abilities. */
 const outcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
 const burst=(name:string,saveType:'reflex'|'will',damageType:string,traits:string[])=>({name,actions:2,description:name,type:'aoe',areaShape:'burst',rangeFt:60,areaRadiusFt:20,saveType,dc:30,damageFormula:'6d6',damageType,traits,saveOutcomes:outcomes});
-const maul:WeaponAttack={id:'maul',name:'Maul',attackBonus:30,damageDice:2,damageDie:6,damageBonus:6,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:[]} as unknown as WeaponAttack;
-const field={id:'field',title:'',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:3,y:3}],ambientLight:'bright',
+export const maul:WeaponAttack={id:'maul',name:'Maul',attackBonus:30,damageDice:2,damageDie:6,damageBonus:6,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:[]} as unknown as WeaponAttack;
+export const field={id:'field',title:'',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:3,y:3}],ambientLight:'bright',
  enemies:[{id:'brute',name:'Brute',level:4,role:'Brute',maxHp:300,ac:12,perception:8,speedFt:25,saves:{fortitude:8,reflex:4,will:4},traits:['humanoid'],abilities:[burst('Firebomb','reflex','fire',['fire']),burst('Nightmare','will','mental',['mental'])],
   recallKnowledgeDC:15,recallKnowledgeSkills:['society'],weapons:[maul],tactics:'brute',spawnX:4,spawnY:3,spawnElevationFt:0,tokenColor:'#000'}]} as unknown as CombatEncounterData;
-const brute={...initializeCombatants([],field,[]).find(c=>c.side==='enemy')!,x:4,y:3,actionsRemaining:3} as Combatant;
-const geo=(turnOwnerId=brute.id,nowSeconds=1000,round=1)=>({encounter:field,tileMap:new Map(),strike:{encounter:field,tileMap:new Map(),lightSources:[],darknessZones:[],round,turnOwnerId,nowSeconds,defensiveWindows:true,outcomeWindows:true}});
-const of=(s:readonly Combatant[],id:string)=>s.find(c=>c.id===id)!;
-const hero=(ancestry:string,heritage:string,feats:readonly string[],patch:Partial<Combatant>={}):Combatant=>({id:'comb-pc-a',sourceCharacterId:'a',name:'Ada',side:'pc',className:'Fighter',level:5,playerAncestry:ancestry,playerHeritage:heritage,x:3,y:3,zFt:0,currentHp:200,maxHp:200,tempHp:0,ac:20,speedFt:25,speed:25,
+export const brute={...initializeCombatants([],field,[]).find(c=>c.side==='enemy')!,x:4,y:3,actionsRemaining:3} as Combatant;
+export const geo=(turnOwnerId=brute.id,nowSeconds=1000,round=1)=>({encounter:field,tileMap:new Map(),strike:{encounter:field,tileMap:new Map(),lightSources:[],darknessZones:[],round,turnOwnerId,nowSeconds,defensiveWindows:true,outcomeWindows:true}});
+export const of=(s:readonly Combatant[],id:string)=>s.find(c=>c.id===id)!;
+export const hero=(ancestry:string,heritage:string,feats:readonly string[],patch:Partial<Combatant>={}):Combatant=>({id:'comb-pc-a',sourceCharacterId:'a',name:'Ada',side:'pc',className:'Fighter',level:5,playerAncestry:ancestry,playerHeritage:heritage,x:3,y:3,zFt:0,currentHp:200,maxHp:200,tempHp:0,ac:20,speedFt:25,speed:25,
  saves:{fortitude:10,reflex:10,will:10},classDC:22,perception:8,conditions:[],weapons:[{...maul,id:'own',name:'Club',attackBonus:15}],heldWeaponHands:{own:1},freeHands:1,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true,defeated:false,heroPoints:0,vision:'normal',traits:['humanoid'],
  skills:{intimidation:12},skillRanks:{intimidation:4},playerAttributes:{str:4,dex:2,con:2,int:0,wis:1,cha:2},sourceScopedEffects:[],
  feats:feats.map(name=>({...classifyImportedFeat(name,'Ancestry',lookupCompendiumFeat(name)!.l),slot:'Ancestry'})),...patch}) as unknown as Combatant;
-const dice=(v:readonly number[])=>{let i=0;return {next:()=>v[Math.min(i++,v.length-1)]};},d20=(n:number)=>(n-.5)/20;
-type Run={offered:string[];state:readonly Combatant[];pc:Combatant;foe:Combatant};
+export const dice=(v:readonly number[])=>{let i=0;return {next:()=>v[Math.min(i++,v.length-1)]};},d20=(n:number)=>(n-.5)/20;
+export type Run={offered:string[];state:readonly Combatant[];pc:Combatant;foe:Combatant};
 const wrap=(offered:string[],state:readonly Combatant[]):Run=>({offered,state,pc:of(state,'comb-pc-a'),foe:of(state,brute.id)});
 /** The brute's Strike; the hero answers with `pick`. */
-function strike(party:readonly Combatant[],pick:string|undefined,rolls:readonly number[]=[.7],o:{foe?:Partial<Combatant>;now?:number;round?:number}={}):Run{
+export function strike(party:readonly Combatant[],pick:string|undefined,rolls:readonly number[]=[.7],o:{foe?:Partial<Combatant>;now?:number;round?:number}={}):Run{
  const g=geo(brute.id,o.now,o.round),random=dice(rolls),offered:string[]=[];
  let run=dispatchCombatAction(initialCombatantSnapshot([...party,{...brute,...o.foe}]),strikeRequest('s',brute.id,party[0].id,'maul'),0,g,random);
  while(run.snapshot.pending){
@@ -66,7 +66,7 @@ function strike(party:readonly Combatant[],pick:string|undefined,rolls:readonly 
  return wrap(offered,run.snapshot.state);
 }
 /** One of the brute's two bursts, from 25 feet away. `die` is every roll, as a fraction. */
-function blast(which:0|1,party:readonly Combatant[],pick:string|undefined,die:readonly number[],now=1000,round=1):Run{
+export function blast(which:0|1,party:readonly Combatant[],pick:string|undefined,die:readonly number[],now=1000,round=1):Run{
  const g=geo(brute.id,now,round).strike,foe={...brute,x:8},snapshot=initialCombatantSnapshot([...party,foe]),offered:string[]=[],random=dice(die);
  const id=authoredMonsterSaveId('brute',which),request=[...publishedMonsterSaveCandidates(snapshot,foe.id,id,g)].find(r=>r.actionId===id)!;
  let run=routePublishedMonsterSave(snapshot,request,g,random);
@@ -79,9 +79,9 @@ function blast(which:0|1,party:readonly Combatant[],pick:string|undefined,die:re
   run=routePublishedMonsterSave(at,request,g,random,combatPromptDecision(prompt,choice?.id??null));
  }
 }
-const offers=(r:Run,name:string)=>r.offered.some(l=>l.startsWith(name));
-const lost=(r:Run)=>200-r.pc.currentHp;
-const CRIT=[d20(20),.5];
+export const offers=(r:Run,name:string)=>r.offered.some(l=>l.startsWith(name));
+export const lost=(r:Run)=>200-r.pc.currentHp;
+export const CRIT=[d20(20),.5];
 
 // Wounds that sicken or befuddle whoever made them.
 {

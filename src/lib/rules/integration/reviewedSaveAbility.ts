@@ -81,6 +81,7 @@ export type SaveAbilityGeometry=StrikeGeometry&{actorTurnIndex?:number};
 const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.id,round:g.round,actorTurnIndex:g.actorTurnIndex,nowSeconds:g.nowSeconds});
 
 export {reviewedSaveAbilityIssue,type ReviewedSaveAbility,type OwnedSaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
+import {spendTimedAction} from './timedActionCooldown';
 import {reviewedSaveAbilityIssue,isOwnedSaveAbility,isEnemySaveSpell,saveAbilityKey,saveAbilityMayMove,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 
@@ -179,7 +180,7 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
   return state.filter(t=>!t.defeated&&!t.mergedFamiliar&&t.zFt===z&&occupiedSquareKeys(t).some(k=>cells.has(k))).map(t=>({id:t.id,coverBonus:0}));
  }
  const reaches=(t:Combatant)=>(!d.excludeSourceRoot||ownedEnemyPlacement(t,g.encounter)?.compendiumId!==d.excludeSourceRoot)&&(!d.hostileOnly||t.side!==actor.side)&&(!d.excludeRecipientTrait||!t.traits?.includes(d.excludeRecipientTrait))&&
-  living(t)&&drowns(t)&&(!d.groundedOnly||!isAirborne(t))&&(!d.requiresVisualOrigin||visualOriginVisible(t,actor,state,g));
+  !(isOwnedSaveAbility(d)&&d.sparesTraits?.some(k=>t.traits?.some(has=>has.trim().toLowerCase()===k)))&&living(t)&&drowns(t)&&(!d.groundedOnly||!isAirborne(t))&&(!d.requiresVisualOrigin||visualOriginVisible(t,actor,state,g));
  if(d.sharesSpace){
   if(Object.keys(r.choices??{}).length)return;
   return state.filter(t=>t.id!==actor.id&&!t.defeated&&!t.mergedFamiliar&&(t.zFt??0)===(actor.zFt??0)&&footprintsOverlap(actor,t)&&reaches(t)).map(t=>({id:t.id,coverBonus:0}));
@@ -509,6 +510,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       if(!next||change.entityId!==r.actorId||change.source.id!==d.source.id||!equalJson(json(change.data),json(use)))throw Error('Unbound item use');
       return state.map(a=>a.id===actor.id?next:a);
     }
+    if(change.type==='ability.spend-feat'){
+      const actor=state.find(a=>a.id===r.actorId),use=isOwnedSaveAbility(d)?d.spendFeat:undefined;
+      if(!use||!actor||change.entityId!==r.actorId||change.source.id!==d.source.id||!equalJson(json(change.data),json(use)))throw Error('Unbound feat use');
+      return state.map(a=>a.id===actor.id?spendTimedAction(actor,use.key,clockFor(g),use.seconds):a);
+    }
     if(change.type==='ability.authored-use'){
       if(isOwnedSaveAbility(d)||d.authoredIndex===undefined)throw Error('Unbound authored ability use');
       const actor=state.find(a=>a.id===r.actorId)!;
@@ -555,6 +561,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(!isOwnedSaveAbility(d))return expiry;
     if(d.consumeItem)return [...expiry,{id:r.id+':consume-item',entityId:r.actorId,type:'ability.consume-item',source:d.source,data:{...d.consumeItem}}];
     if(d.spendUse)return [...expiry,{id:r.id+':spend-use',entityId:r.actorId,type:'ability.spend-use',source:d.source,data:{...d.spendUse}}];
+    if(d.spendFeat)return [...expiry,{id:r.id+':spend-feat',entityId:r.actorId,type:'ability.spend-feat',source:d.source,data:{...d.spendFeat}}];
     if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')||d.id==='kineticist:winters-clutch'||d.traits.includes('air'))){
       const grant=impulseTerrainGrant(state,d,r,g),changes:StateChange[]=[...expiry];
       if(grant)changes.push({id:r.id+':impulse-terrain',entityId:r.actorId,type:'ability.impulse-terrain',source:d.source,data:{terrainGrant:json(grant)}});

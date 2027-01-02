@@ -18,6 +18,8 @@ export type ConditionName =
   | 'Briny Beverage'
   | 'Eclectic Obsession'
   | 'Tail Toxin'
+  /** Extra persistent damage waiting on one weapon for its next hit. */
+  | 'Weapon Venom'
   | 'Gamtu Hat'
   | 'Intuitive Illusions Sustained'
   | 'Broken Construct Armor'

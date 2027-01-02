@@ -15,7 +15,7 @@ import {overdriveRequest} from './inventorOverdriveAction';
 import {L4_CLASS_FEAT_ACTION_SPECS,l4ActionFeatId,type L4ActionSpec} from './l4ClassFeatActionSpecs';
 import {l4ActionIssue,l4ActionModes,l4ActionNeedsSquare,l4ActionTargets,l4ClassFeatRequest} from './l4ClassFeatActions';
 import {SOCIAL_STYLES,openingAllies,socialStyleWeapons} from './socialStyles';
-import {ancestryBreath,ancestryBreathIds} from './dragonbloodBreath';
+import {ancestryBreath,ancestryBreathIds,ancestryBreathModes} from './dragonbloodBreath';
 import {featActionIssue,featActionOffer,featActionRequest} from './featActionOffers';
 import type {Json} from '../core/contracts';
 import type {SocialChoice} from './nativeSocialChecks';
@@ -94,10 +94,16 @@ function handleSocialStyle(feat:ImportedFeat,actor:Combatant,{boardStrikeGeometr
 function handleFeatActionOffer(feat:ImportedFeat,actor:Combatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,round,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice,startAreaAim}:Ports):boolean{
     const refuse=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:feat.name,detail}),sourceId=feat.publishedFeatSourceId;
     if(sourceId&&ancestryBreathIds.includes(sourceId)){
-      const breath=ancestryBreath(actor,sourceId,{encounterId:encounter.id,round},tileMap);
-      if(typeof breath==='string')refuse(breath);
-      else if(actor.actionsRemaining<breath.actions)refuse('Not enough actions.');
-      else startAreaAim({kind:'ancestry-breath',sourceId});
+      const nowSeconds=boardStrikeGeometry().strike?.nowSeconds,clock={encounterId:encounter.id,round,...(nowSeconds===undefined?{}:{nowSeconds})};
+      const aim=(mode?:string)=>{
+        const breath=ancestryBreath(actor,sourceId,clock,tileMap,mode);
+        if(typeof breath==='string')refuse(breath);
+        else if(actor.actionsRemaining<breath.actions)refuse('Not enough actions.');
+        else startAreaAim({kind:'ancestry-breath',sourceId,...(mode?{mode}:{})});
+      },modes=ancestryBreathModes(actor,sourceId),blocked=modes&&ancestryBreath(actor,sourceId,clock,tileMap,modes[0].key);
+      if(!modes)aim();
+      else if(typeof blocked==='string')refuse(blocked);
+      else chooser(setBoardChoice)(feat.name,modes.map(m=>m.label),i=>aim(modes[i].key));
       return true;
     }
     const offer=featActionOffer(feat);

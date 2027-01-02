@@ -404,6 +404,26 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   assert.deepEqual([done.hero.x, done.hero.actionsRemaining, done.hero.conditions.length], [7, 1, 0]);
   tileMap.clear(); for (const [k, v] of saved) tileMap.set(k, v);
 }
+// Ancestry moves of levels 5 and 9: two Steps, a Step into a Grapple, and a Stride nobody can answer.
+{
+  const kin = (name: string, o: Partial<Combatant> = {}) => { const made = hero('Fighter', name, { level: 9, ...o }); return { ...made, feats: [{ ...made.feats![0], category: 'Ancestry', level: row(name).level } as ImportedFeat] }; };
+  for (const name of ['Elf Step', 'Wing Step']) {
+    const state = [kin(name), foe({ x: 11, y: 0 })];
+    assert.ok(!moveActivityRoutes(state, 'hero', 'two-steps', g).some((r) => r.path.at(-1) === '4,2'));
+    const done = play(state, { actorId: 'hero', actionId: row(name).id, move: 'two-steps', path: route(state, 'two-steps', '3,2') }).hero;
+    assert.deepEqual([done.x, done.actionsRemaining], [3, 2], name);
+  }
+  const grasp = [kin("Jotun's Grasp", { weapons: [fist], freeHands: 2 }), foe({ x: 3, y: 2 })], held = play(grasp, { actorId: 'hero', actionId: row("Jotun's Grasp").id, move: 'step', path: route(grasp, 'step', '2,2'), at: 1, maneuver: { targetId: 'foe', actionId: 'basic:grapple' } });
+  assert.ok(held.foe.conditions.some((c) => c.name === 'Grabbed' || c.name === 'Restrained'));
+  assert.deepEqual([held.hero.x, held.hero.actionsRemaining, held.hero.attacksThisTurn], [2, 2, 1]);
+  const guard = foe({ id: 'guard', x: 2, y: 1, weapons: [weapon({ id: 'axe', attackBonus: 30 })], reactionAvailable: true, feats: [{ id: 'rs', name: 'Reactive Strike', category: 'Class', level: 1, summary: '', combatActionKey: 'reactive_strike' } as ImportedFeat] }), viper = [kin('Viper Strike'), foe({ x: 6, y: 2 }), guard];
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: row('Viper Strike').id, move: 'stride', path: ['1,2', '2,2', '3,2', '4,2', '5,2'], strike: { targetId: 'foe', weaponId: 'sword' } };
+  const struck = play(viper, s);
+  assert.ok(struck.foe.currentHp < 40);
+  assert.deepEqual([struck.hero.x, struck.hero.actionsRemaining, struck.hero.currentHp, struck.hero.unprovokedIds], [5, 1, 40, undefined]);
+  const again = struck.state.map((c) => c.id === 'hero' ? { ...c, x: 1, actionsRemaining: 3 } : c);
+  denied(again, s);
+}
 // Swan Dive: off a ledge into the water 20 feet below without a scratch, then a Swim of up to your Speed.
 {
   const id = row('Swan Dive').id, sw = hero('Swashbuckler', 'Swan Dive', { level: 2, feats: [{ ...hero('Swashbuckler', 'Swan Dive').feats![0], level: 2 } as ImportedFeat] }), state = [sw, foe({ x: 11, y: 0 })], saved = new Map(tileMap);

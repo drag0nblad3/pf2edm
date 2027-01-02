@@ -25,6 +25,9 @@ const LISTING_ONLY = [
   /^src\/components\/CharacterBuilderClassStep\.tsx$/,
 ];
 
+/** This table gives an ancestry feat its innate spells: naming one shows that the feat works, not that the spell does. */
+const GRANTS_SPELLS = /^src\/lib\/ancestryFeatMagic\.ts$/;
+
 /** Data tables whose rows are effects the engine applies, unlike the catalogs beside them. */
 const EFFECT_TABLES =
   /^src\/data\/(?:characterBuilder\/(?:heritagePassives|ancestryNaturalStrikes)|compendium\/(?:ancestry-fixed-(?:lore-grants|strikes)|heritage-sheet-reference|primitive-(?:feat|spell)-actions|reviewed-formula-grants|runtime-[a-z-]*(?:rules|grants)))\.json$/;
@@ -47,7 +50,7 @@ export function liveCode(bundles: readonly string[]): LiveCode {
   const modules = bundles.flatMap((bundle) => [...splitModules(bundle)]);
   const code = modules
     .filter(([path]) => path.startsWith('src/') && !LISTING_ONLY.some((skip) => skip.test(path)))
-    .map(([, text]) => text);
+    .map(([path, text]) => (GRANTS_SPELLS.test(path) ? text.replace(/\bspell(?:Id)?: "(?:[^"\\]|\\.)+"/g, '') : text));
   const members = new Set(code.flatMap((text) => [...text.matchAll(/\.([A-Za-z_$][\w$]*)/g)].map((m) => m[1])));
   const named = new Set<string>();
   for (const text of code)

@@ -2258,6 +2258,7 @@ import {
 // asks for, and the use, through the same handler the map calls.
 {
   const { handleAdditionalClassAction } = await import('../src/lib/rules/integration/boardAdditionalClassActions');
+  const { grantedActionCards } = await import('../src/components/buildTacticalActionList');
   const { FEAT_ACTION_OFFERS } = await import('../src/lib/rules/integration/featActionOffers');
   const { ancestryBreath, ancestryBreathIds } = await import('../src/lib/rules/integration/dragonbloodBreath');
   const { aimAreaAbility, routePlayerSaveAbility } = await import('../src/lib/rules/integration/playerSaveAbilities');
@@ -2284,7 +2285,7 @@ import {
         seen.sent++; seen.state = done.snapshot.state; return true;
       },
     } as unknown as Ports;
-    const feat = actor.feats!.find((f) => f.name === featName)!;
+    const feat = [...grantedActionCards(actor), ...actor.feats!].find((f) => f.name === featName)!;
     assert.ok(feat.combatActionKey, featName + ' is listed on the board');
     assert.equal(handleAdditionalClassAction(feat, actor, ports), true, featName + ' has its own handler');
     assert.equal(answers.length, 0, featName + ' asked for every answer');
@@ -2388,6 +2389,14 @@ import {
     const reached = click([disarmer, armed('Next', 4)], name, { target: 'Next', rolls: [d20Roll(10)] });
     assert.equal(reached.sent, far ? 1 : 0, name + ' at 10 feet');
   }
+  // Level 9: an area power asks for its form and is then aimed; a passive feat's encouragement is a click too.
+  const nine = (ancestry: string, name: string, o: Partial<Combatant> = {}) => makePc('nine', ancestry, 'Any ' + ancestry, [name], { level: 9, classDC: 26, ...o });
+  for (const form of ['A 30-foot cone', 'Everyone within 10 feet']) {
+    const bolts = click([nine('Automaton', 'Rain of Bolts'), bandit('Near', 4)], 'Rain of Bolts', { answers: [form] });
+    assert.ok(bolts.aim, 'Rain of Bolts as a ' + form + ': ' + bolts.log.join('; '));
+  }
+  const cheer = click([nine('Shoony', 'Loyal Empath'), { ...makePc('pal', 'Human', 'Skilled Human', []), x: 3 }], 'Loyal Empath', { target: 'pal' });
+  assert.equal(cheer.sent, 1, 'Loyal Empath: ' + cheer.log.join('; '));
   assert.deepEqual([...FEAT_ACTION_OFFERS.map((r) => r.id)].filter((id) => !played.has(id)), [], 'every offered action is played here');
 
   // Breaths: aimed on the map as their printed cone or line.

@@ -54,6 +54,7 @@ export const SEE_UNSEEN_SOURCE='spells:jwK43yKsHTkJQvQ9';
 export const MAGIC_HIDE_SOURCE='spells:u2uSeH6YSbK1ajTy';
 export const INVISIBILITY_SIGHT='invisibility-sight';
 export const DARKVISION_GRANT='darkvision-grant';
+export const TREMORSENSE_GRANT='tremorsense-grant';
 export type GrantedMovement='fly'|'climb'|'swim';
 export const baseSpeedSelector=(mode:GrantedMovement)=>'base-'+mode+'-speed';
 export const landSpeedShareSelector=(mode:GrantedMovement)=>mode+'-speed-equals-land';
@@ -70,7 +71,7 @@ export const HUNTS_BY_SCENT='hunts-by-scent';
 export const DOUBLE_LEAP_DISTANCE='double-leap-distance';
 export const BRIGHT_LIGHT_RADIUS='bright-light-radius';
 export const GENTLE_LANDING_ON_END='gentle-landing-on-end';
-export const grantedFactSelectors=[...(['fly','climb','swim'] as const).map(landSpeedShareSelector),DARKVISION_GRANT,PUBLISHED_RULE,DEXTERITY_CAP,UNARMORED_DEFENSE,CANNOT_DROP_WEAPON,SPEED_MODIFIERS_LOCKED,HUNTS_BY_SCENT,DOUBLE_LEAP_DISTANCE,BRIGHT_LIGHT_RADIUS,GENTLE_LANDING_ON_END];
+export const grantedFactSelectors=[...(['fly','climb','swim'] as const).map(landSpeedShareSelector),DARKVISION_GRANT,TREMORSENSE_GRANT,PUBLISHED_RULE,DEXTERITY_CAP,UNARMORED_DEFENSE,CANNOT_DROP_WEAPON,SPEED_MODIFIERS_LOCKED,HUNTS_BY_SCENT,DOUBLE_LEAP_DISTANCE,BRIGHT_LIGHT_RADIUS,GENTLE_LANDING_ON_END];
 const concrete=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,...baseSpeedSelectors,...grantedFactSelectors,'ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
 const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','auditory','detection','revelation','scrying','illusion']);
@@ -147,7 +148,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(m.selectors.includes('attack-other-than-origin')&&(!isCompiledRelativeAttackMember(m)||d.source.kind!=='spell'&&d.source.kind!=='feat'||d.members.length!==1||!(d.duration.kind==='origin-start-or-elapsed'||d.duration.kind==='next-turn-boundary'&&d.duration.subject==='recipient'&&d.duration.boundary==='end')))return 'Invalid source-relative attack penalty';
    if(m.selectors.some(timedProperty)&&(!isCompiledTimedPropertyMember(m)||d.source.kind!=='spell'||d.members.length!==1||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10))return 'Invalid finite property grant';
    if(m.selectors.some((s:unknown)=>s===INVISIBILITY_SIGHT||s===SAVE_FORTUNE_GRANT||s===SOUND_SUPPRESSION||s===VITALITY_HEALING_INCREMENT||s===FRIGHTENED_ACQUISITION_REDUCTION)&&(!isCompiledSpellEventValueMember(m)||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>(m.selectors.includes(INVISIBILITY_SIGHT)?4800:10)||d.duration.seconds!==d.duration.rounds*6))return 'Invalid spell event value';
-   if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||!m.id.startsWith(d.source.id+'/')||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>4800||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
+   if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||!m.id.startsWith(d.source.id+'/')||d.source.kind!=='spell'&&d.source.kind!=='feat'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>4800||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
    const thisTurn=d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end',timed=d.duration.kind==='origin-start-or-elapsed'&&d.duration.seconds===d.duration.rounds*6;
    if(m.selectors.some((s:unknown)=>baseSpeedSelectors.includes(String(s)))&&(!isCompiledBaseSpeedMember(m)||!['spell','item','feat'].includes(d.source.kind)||!thisTurn&&!timed))return 'Invalid base Speed grant';
    if(m.selectors.some((s:unknown)=>grantedFactSelectors.includes(String(s)))&&(!isCompiledGrantedFactMember(m)||!['spell','item','feat'].includes(d.source.kind)||!timed&&!(d.duration.kind==='sustained'&&d.source.kind==='spell')))return 'Invalid granted fact';
@@ -316,11 +317,11 @@ export function compiledEffectModifiers(state:CompiledEffectState,recipientId:st
  });
 }
 /** Only a live, validated source-owned targeting concealment floor can affect visibility.
- * Blur says outright that it is not enough to Hide. */
+ * Blur and the ancestry feats that grant it say outright that it is not enough to Hide. */
 export function hasCompiledTargetingConcealment(state:CompiledEffectState|undefined,recipientId:string,clock?:CompiledEffectClockContext,toHide=false):boolean{
  if(!state)return false;
  const active=compiledEffectModifiers(state,recipientId,TARGETING_CONCEALMENT_DC,undefined,clock).filter(m=>m.applicable!==false&&m.value===5);
- return state.modifiers.some(m=>!(toHide&&m.source.id===BLUR_SOURCE)&&m.source.kind==='spell'&&isCompiledTargetingConcealmentMember(m.member)&&active.some(a=>a.source===m.id));
+ return state.modifiers.some(m=>!(toHide&&(m.source.id===BLUR_SOURCE||m.source.kind==='feat'))&&(m.source.kind==='spell'||m.source.kind==='feat')&&isCompiledTargetingConcealmentMember(m.member)&&active.some(a=>a.source===m.id));
 }
 /** The event owner supplies the source and selector; only a live exact member
  * of that source can contribute. No new lifetime or additive check bonus. */

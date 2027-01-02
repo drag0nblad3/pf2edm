@@ -2,7 +2,7 @@ import {shieldBlocks} from './emblazonArmament';
 import {markBloodshed} from './implementAdept';
 import {shatterCreatedArmor} from '../effects/createdArmor';
 import {closeVessels} from './emptyVessel';
-import {markFallenAllies,markHurt} from './conditionResponses';
+import {markCritted,markFallenAllies,markFells,markHurt,markMindHurt} from './conditionResponses';
 import {noteDealtDamage,noteWitnessedHarm} from '../combat/dealtDamage';
 import {invokeVengeanceOaths} from '../combat/championOaths';
 import {isDismissing} from '../combat/eidolonTether';
@@ -33,7 +33,7 @@ import {persistentDamageType,settlePersistentRecovery} from './persistentDamage'
 import {wornPersistentResistance} from './wornResistanceEquipment';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
-import {settleCombatTemporaryHp,reconcileCombatTemporaryHp,reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
+import {grantCombatTemporaryHp,settleCombatTemporaryHp,reconcileCombatTemporaryHp,reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
 import {isMassiveDamage} from '../effects/vitality';
 import {resolveConfusionRecovery} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
@@ -116,10 +116,16 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  const hurt=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),first=opened?{...hurt,state:closeVessels(hurt.state,input.targetId) as Combatant[]}:hurt,water=doused(first.state.find(c=>c.id===input.targetId),input.extra?.damageSource?.directEffectTraits,input.rawDamage,roll);
  const more=water&&settleDamage(first.state,{targetId:input.targetId,rawDamage:water.amount,damageType:water.type,extra:{...(input.extra?.nowSeconds!==undefined?{nowSeconds:input.extra.nowSeconds}:{})}},turnOwnerId,roll,regeneration);
  const settled=more?{...first,state:more.state,target:more.target,damage:first.damage+more.damage,hpDamage:first.hpDamage+more.hpDamage}:first,blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
- if(!blocked){const wounded=markHurt([...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))],input.targetId,input.extra?.attackerId,settled.damage),bleeding=!!input.extra?.persistentRecovery?.some(c=>(c.damageType??'bleed')==='bleed');
+ if(!blocked){const struck=input.isCrit&&input.extra?.strike&&settled.damage>0?<S extends readonly Combatant[]>(s:S)=>markCritted(s,input.targetId,input.extra?.attackerId):<S extends readonly Combatant[]>(s:S)=>s;
+  const wounded=markHurt([...struck(markMindHurt(markFells(prev,markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId)),input.extra?.attackerId),input.targetId,input.extra?.attackerId,mentalDealt(input,settled)))],input.targetId,input.extra?.attackerId,settled.damage),bleeding=!!input.extra?.persistentRecovery?.some(c=>(c.damageType??'bleed')==='bleed');
   const state=settled.damage>0&&(bleeding||input.isCrit)?markBloodshed(wounded,input.targetId,{critical:input.isCrit===true,attackerId:input.extra?.attackerId,types:input.extra?.packets?.filter(p=>p.amount>0).map(p=>p.type)??[input.damageType],bleeding},turnOwnerId):wounded;return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}
  return blocked.saved?{state:blocked.state,damage:0,hpDamage:0,target:blocked.state.find(c=>c.id===input.targetId)}:{...settled,state:blocked.state};
 }
+/** Orc Ferocity also gives temporary Hit Points equal to its owner's level. */
+const UNDYING_FEROCITY='feats:zZOycr00XDVTKuXa';
+/** How much of this damage was mental, after resistances. */
+const mentalDealt=(input:CombatDamageInput,{damage,mitigation}:DamageTransition):number=>damage<=0?0:Math.min(damage,
+ mitigation?.mitigatedPackets?.length?mitigation.mitigatedPackets.filter(p=>canonicalDamageType(p.type)==='mental').reduce((n,p)=>n+Math.max(0,p.amount),0):canonicalDamageType(input.damageType)==='mental'?damage:0);
 /** Spells that lose time as their target is struck. A hit counts even when none of its damage gets through. */
 function wearAway(c:Combatant,{rawDamage,damageType,extra}:CombatDamageInput,{damage,mitigation}:DamageTransition):Combatant{
  const attacked=!extra?.alchemicalSplash&&(extra?.strike===true||!!extra?.damageSource?.directEffectTraits?.includes('attack')),struck=(extra?.packets??[{amount:rawDamage,type:damageType}]).filter(p=>p.amount>0).map(p=>canonicalDamageType(p.type)),taken=damage>0?(mitigation?.mitigatedPackets??[]).filter(p=>p.amount>0).map(p=>canonicalDamageType(p.type)):[];
@@ -320,7 +326,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
       if(!defeated&&c.side==='pc'&&!c.masterCombatantId&&c.currentHp>0)newlyKnockedOutPcId=c.id;
     }
     return {
-      ...settleCombatTemporaryHp(c,c.id===targetId?newTemp:c.tempHp),
+      ...(pcFerocity&&c.id===targetId&&ownsPublishedFeat(c,UNDYING_FEROCITY,['Ancestry'])?grantCombatTemporaryHp(settleCombatTemporaryHp(c,newTemp),c.level,UNDYING_FEROCITY):settleCombatTemporaryHp(c,c.id===targetId?newTemp:c.tempHp)),
       ...(poolMark?{sharedPoolDamage:poolMark}:{}),
       ...(c.id===targetId&&regenerationState?{regenerationState}:{}),
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,

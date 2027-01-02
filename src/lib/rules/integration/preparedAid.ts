@@ -41,21 +41,28 @@ function eligible(aider:Combatant,helped:Combatant,skill?:SkillKey):boolean{
 export function findPreparedAider(state:readonly Combatant[],helped:Combatant,skill?:SkillKey,spent?:ReadonlySet<string>){
  return state.find(c=>!spent?.has(c.id)&&eligible(c,helped,skill));
 }
+/** Helpful Halfling: an expert's help counts as a master's, and a master's as a legend's. */
+const helpful=(aider:Combatant)=>ownsPublishedFeat(aider,'feats:gWyCNTWUhxneOBne',['Ancestry']);
+/** What the aider's own rules make of the roll. Cooperative Soul turns an expert's failed Aid to a skill check into a success. */
+const aidDegree=(aider:Combatant,kind:SkillKey|'attack',rolled:DegreeOfSuccess,rank:number)=>{
+ const degree=classFeatAidDegree(aider,inheritedActionCheckDegree(aider,'aid',kind,rolled).degree);
+ return elementalWispAidDegree(aider,kind!=='attack'&&rank>=4&&(degree==='failure'||degree==='criticalFailure')&&ownsPublishedFeat(aider,'feats:Z2EiYMtGoNnwW6Tk',['Ancestry'])?'success':degree);
+};
 export const aidValue=(aider:Combatant,degree:DegreeOfSuccess,rank:number)=>
- degree==='criticalSuccess'?(rank>=8?4:rank>=6?3:2):degree==='success'?1:degree==='criticalFailure'&&!waivesAidFailurePenalty(aider)?-1:0;
+ degree==='criticalSuccess'?Math.min(4,(rank>=8?4:rank>=6?3:2)+(helpful(aider)&&rank>=4?1:0)):degree==='success'?1:degree==='criticalFailure'&&!waivesAidFailurePenalty(aider)&&!helpful(aider)?-1:0;
 export const aidHelp=(aider:Combatant,helped:Combatant)=>[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider),...ancestryAidCheckModifiers(aider,helped)];
 /** Aid by an attack roll with this weapon, for a reaction that needs no preparation. */
 export function planAttackAid(state:readonly Combatant[],aider:Combatant,helped:Combatant,weapon:WeaponAttack,extra:NumericModifier[],roll:()=>number){
  const mod=resolveContextualFeatCheck(aider,'aid','attack',weapon.attackBonus-statusPenalty(aider,weapon.isRanged?'attack-ranged':'attack-melee'),[...accompanist(state,aider,undefined),...aidHelp(aider,helped),...extra]).total;
- const natural=roll(),degree=elementalWispAidDegree(aider,classFeatAidDegree(aider,inheritedActionCheckDegree(aider,'aid','attack',evaluateDegreeOfSuccess(natural,natural+mod,15)).degree));
+ const natural=roll(),degree=aidDegree(aider,'attack',evaluateDegreeOfSuccess(natural,natural+mod,15),0);
  const value=aidValue(aider,degree,aider.attackProfRank??2);
  return {degree,value,natural,detail:'Aids '+helped.name+': '+(natural+mod)+' vs DC 15 → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).'};
 }
 /** Aid by a skill check, for a reaction that needs no preparation. */
 export function planSkillAid(state:readonly Combatant[],aider:Combatant,helped:Combatant,skill:SkillKey,roll:()=>number){
  const mod=resolveCombatSkillCheck(aider,skill,[...accompanist(state,aider,skill),...aidHelp(aider,helped)],'aid').total;
- const natural=roll(),degree=elementalWispAidDegree(aider,classFeatAidDegree(aider,inheritedActionCheckDegree(aider,'aid',skill,evaluateDegreeOfSuccess(natural,natural+mod,15)).degree));
- const value=aidValue(aider,degree,aider.skillRanks?.[skill]??0);
+ const rank=aider.skillRanks?.[skill]??0,natural=roll(),degree=aidDegree(aider,skill,evaluateDegreeOfSuccess(natural,natural+mod,15),rank);
+ const value=aidValue(aider,degree,rank);
  return {degree,value,natural,detail:'Aids '+helped.name+': '+(natural+mod)+' vs DC 15 → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).'};
 }
 /** The caller supplies the check RNG and decides whether this action is
@@ -81,9 +88,7 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  const mod=fixed?0:modFor(aidSkill);
  const rank=aidSkill?aider.skillRanks?.[aidSkill]??2:aider.attackProfRank??2;
  const natural=fixed||overture&&rank>=8?null:roll();
- const raw=fixed?inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',fixed.degree).degree:
-   natural===null?'criticalSuccess':inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',evaluateDegreeOfSuccess(natural,natural+mod,15)).degree;
- const adjusted=elementalWispAidDegree(aider,classFeatAidDegree(aider,raw));
+ const adjusted=aidDegree(aider,aidSkill??'attack',fixed?fixed.degree:natural===null?'criticalSuccess':evaluateDegreeOfSuccess(natural,natural+mod,15),rank);
  const degree=overture?overtureAidDegree(adjusted,rank):adjusted;
  const value=aidValue(aider,degree,rank);
  const detail='Aids '+helped.name+': '+(fixed?'Assurance '+fixed.total+' vs DC 15':natural===null?'Legendary Performance':(natural+mod)+' vs DC 15')+' → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).';
@@ -122,17 +127,23 @@ export function settlePreparedAid(state:readonly Combatant[],helpedId:string,aid
  });
 }
 
-/** Graceful Guidance (catfolk level 5): Aid an ally's Reflex save. The ally is encouraged with an action first,
- * and the aider shows them how to twist away with Acrobatics when the save comes. */
-export const GRACEFUL_GUIDANCE='feats:2IO2W09IvwGHvatH',SAVE_AID='reaction:save-aid';
-const guides=(aider:Combatant,helpedId:string)=>({ownerId:aider.id,sourceId:GRACEFUL_GUIDANCE,targetId:helpedId,option:'prepared'});
+/** Aid to an ally's save. The ally is encouraged with an action first, and the aider rolls when the save comes:
+ * Graceful Guidance (catfolk) shows them how to twist away, Loyal Empath (shoony) gives them courage. */
+export const SAVE_AIDS={'feats:2IO2W09IvwGHvatH':{save:'reflex',name:'Reflex',skill:'acrobatics'},'feats:VK2vAl1SfI4Qrtkt':{save:'will',name:'Will',skill:'diplomacy'}} as const;
+type SaveAidId=keyof typeof SAVE_AIDS;
+const aidIds=Object.keys(SAVE_AIDS) as SaveAidId[];
+export const SAVE_AID='reaction:save-aid';
+const guides=(aider:Combatant,helpedId:string,id:SaveAidId)=>({ownerId:aider.id,sourceId:id,targetId:helpedId,option:'prepared'});
 const SAVE_AID_ACTION={id:SAVE_AID,traits:[],reaction:true};
 /** Everyone who encouraged this creature and can still react to its save. */
-export const saveAiders=(state:readonly Combatant[],helped:Combatant,save:string):Combatant[]=>save!=='reflex'?[]:state.filter(a=>a.id!==helped.id&&a.side===helped.side&&!a.defeated&&a.currentHp>0&&
- hasScopedEffect(a.sourceScopedEffects??[],guides(a,helped.id))&&ownsPublishedFeat(a,GRACEFUL_GUIDANCE,['Ancestry'])&&!cannotAct(a)&&!hasCondition(a,'Confused')&&combatReactionEligible(a,SAVE_AID_ACTION));
-export const prepareSaveAid=(aider:Combatant,helpedId:string):Combatant=>({...aider,sourceScopedEffects:refreshScopedEffect((aider.sourceScopedEffects??[]).filter(e=>e.sourceId!==GRACEFUL_GUIDANCE),guides(aider,helpedId),{kind:'turns',actorId:aider.id,boundary:'start',remaining:1})});
+const readyAid=(a:Combatant,helped:Combatant,save:string)=>aidIds.find(id=>SAVE_AIDS[id].save===save&&hasScopedEffect(a.sourceScopedEffects??[],guides(a,helped.id,id))&&ownsPublishedFeat(a,id,['Ancestry']));
+export const saveAiders=(state:readonly Combatant[],helped:Combatant,save:string):Combatant[]=>state.filter(a=>a.id!==helped.id&&a.side===helped.side&&!a.defeated&&a.currentHp>0&&
+ !!readyAid(a,helped,save)&&!cannotAct(a)&&!hasCondition(a,'Confused')&&combatReactionEligible(a,SAVE_AID_ACTION));
+export const saveAidSkill=(aider:Combatant,helped:Combatant,save:string):SkillKey=>SAVE_AIDS[readyAid(aider,helped,save)!].skill;
+const unprepared=(a:Combatant)=>a.sourceScopedEffects?.filter(e=>!aidIds.some(id=>id===e.sourceId));
+export const prepareSaveAid=(aider:Combatant,helpedId:string,id:SaveAidId):Combatant=>({...aider,sourceScopedEffects:refreshScopedEffect(unprepared(aider)??[],guides(aider,helpedId,id),{kind:'turns',actorId:aider.id,boundary:'start',remaining:1})});
 export function paySaveAid(state:readonly Combatant[],aiderId:unknown,helpedId:string,save:string):Combatant[]{
  const helped=state.find(a=>a.id===helpedId),aider=helped&&saveAiders(state,helped,save).find(a=>a.id===aiderId);
  if(!aider)throw Error('Aid to this save is unavailable');
- return state.map(a=>a.id===aider.id?{...spendCombatReaction(a,SAVE_AID_ACTION),sourceScopedEffects:a.sourceScopedEffects?.filter(e=>e.sourceId!==GRACEFUL_GUIDANCE)}:a);
+ return state.map(a=>a.id===aider.id?{...spendCombatReaction(a,SAVE_AID_ACTION),sourceScopedEffects:unprepared(a)}:a);
 }

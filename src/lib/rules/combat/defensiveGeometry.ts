@@ -10,6 +10,7 @@ import {timedConsumableAllAroundVision} from '../integration/timedConsumableEffe
 import {pincerAttackOffGuard} from '../integration/commanderTacticAuthority';
 import {publishedEnemyOffGuard} from '../imports/enemyEphemeralOffGuard';
 import {liveEffectRules} from '../imports/liveEffectRules';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import type {Combatant} from '../../../types/pf2e';
 import {meleeReachFt} from './sizeEffects';
 import {footprintCenter,footprintWidth,creatureSizeRank,withinCreatureReach,oppositeSides,type Footprint,isNear} from './gridGeometry';
@@ -22,7 +23,7 @@ import {ownsSureFeet} from '../../ancestryHeritageRules';
 import {mastermindOffGuard,unbalancingBlowOffGuard,scoundrelFeintOffGuard} from '../../playerRules';
 import {ownedAttackTargetOffGuard} from '../imports/runtimeModifiers';
 import {hasLinkedSurpriseAttack} from '../imports/ownedEphemeral';
-import {ownedOffGuardProtectionLevel,ownedGangUp} from '../imports/ownedActorValues';
+import {ownedOffGuardProtectionLevel,ownedGangUp,ownedPackTactics} from '../imports/ownedActorValues';
 import {effectiveConditions} from '../effects/conditions';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {feintAttackOffGuard} from '../integration/feintAttackEffects';
@@ -44,6 +45,8 @@ function rawFlankedBy(
   allCombatants: Combatant[]
 ): boolean {
   if(timedConsumableAllAroundVision(target.conditions)||publishedAllAroundVision(target)||hasCondition(target,'Watchful Gaze')||liveEffectRules(target).some(({rule})=>rule.key==='RollOption'&&rule.option==='self:condition:off-guard:ignore:flanking'))return false;
+  // Constant Gaze: nobody of its owner's level or lower flanks it.
+  if((attacker.level??0)<=(target.level??0)&&ownsPublishedFeat(target,'feats:kPyyZGD5L6b2Kl8C',['Ancestry']))return false;
   // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
   if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
 
@@ -73,9 +76,10 @@ function rawFlankedBy(
   // owner and an ally flank without opposite sides. Player Core: this
   // benefits allies too, but only when they flank with the owner.
   const attackerGangsUp=ownedGangUp(attacker);
+  const inReach=(ally:Combatant)=>threatens(ally,Math.max(ally.companionKind==='familiar'&&hasCondition(ally,'Familiar Flowing Script')?5:0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w))));
+  if(ownedPackTactics(attacker)&&allies.filter(inReach).length>=2)return true;
   return allies.some((ally) => {
-    const allyReach = Math.max(ally.companionKind==='familiar'&&hasCondition(ally,'Familiar Flowing Script')?5:0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
-    if (!threatens(ally,allyReach)) {
+    if (!inReach(ally)) {
       return false;
     }
     return attackerGangsUp||oppositeSides(attacker,ally,target)||ownedGangUp(ally);

@@ -48,6 +48,7 @@ import { sheetItemActivators } from '../spellcasting/itemActivators';
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, esotericLore } from '../integration/thaumaturge';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { characterAncestryResistances } from '../../ancestryHeritageRules';
+import { ancestryWeaknesses } from '../../ancestryCombatPassives';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
 import {wildernessSpotterInitiative,unnaturalWildernessInitiative,lowLevelSkillSources} from '../exploration/lowLevelSkillFeats';
 import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
@@ -371,6 +372,7 @@ export function initializeEncounterWithExploration(
       speedFt: nativeArmorSpeed(pc,armorCheck),
       ...(armorCheck?{armorCheck}:{}),
       ...(armorPropertyRunes.length?{wornArmorPropertyRunes:armorPropertyRunes}:{}),
+      ...(ancestryWeaknesses(pc).length?{weaknesses:ancestryWeaknesses(pc)}:{}),
       resistances: [
         ...characterAncestryResistances(pc),
         ...ownedArmorSpecializationResistances(pc),

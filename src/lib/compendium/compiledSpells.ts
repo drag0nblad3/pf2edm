@@ -3,7 +3,7 @@ import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SaveKey,SpellEntry,SpellRankProfile} from '../../types/pf2e';
 import type {Json} from '../rules/core/contracts';
 import type {CompiledDefenseMember} from '../rules/effects/compiledDamageDefenses';
-import {TARGETING_CONCEALMENT_DC,PUBLISHED_RULE,baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,DEXTERITY_CAP,UNARMORED_DEFENSE,CANNOT_DROP_WEAPON,HUNTS_BY_SCENT,DOUBLE_LEAP_DISTANCE,BRIGHT_LIGHT_RADIUS,GENTLE_LANDING_ON_END,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
+import { TARGETING_CONCEALMENT_DC, PUBLISHED_RULE, baseSpeedSelector, landSpeedShareSelector, DARKVISION_GRANT, TREMORSENSE_GRANT, DEXTERITY_CAP, UNARMORED_DEFENSE, type CompiledEffectDefinition, type CompiledMember, type GrantedMovement, CANNOT_DROP_WEAPON, HUNTS_BY_SCENT, DOUBLE_LEAP_DISTANCE, BRIGHT_LIGHT_RADIUS, GENTLE_LANDING_ON_END } from '../rules/effects/compiledEffects';
 import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecurringHealing';
 import {findCompiledEntry} from '../rules/imports/compiledEntries';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
@@ -17,7 +17,7 @@ export type TimedGrant=
  |{readonly kind:'damage-defense';readonly defense:'resistance'|'weakness'|'immunity';readonly damageType:string;readonly value:number;readonly exceptMaterials?:readonly string[];readonly exceptTypes?:readonly string[]}
  |{readonly kind:'speed';readonly movement:GrantedMovement;readonly feet:number|'land-speed';readonly atLeast?:'land-speed';/** The land Speed, up to `feet`. */readonly atMost?:'land-speed'}
  |{readonly kind:'concealed'}
- |{readonly kind:'sense';readonly sense:'darkvision'}
+ |{readonly kind:'sense';readonly sense:'darkvision'|'tremorsense'}
  /** The most Dexterity adds to Armor Class, and whose proficiency Armor Class uses. */
  |{readonly kind:'dexterity-cap';readonly value:number}
  |{readonly kind:'armor-proficiency';readonly proficiency:'unarmored'}
@@ -86,7 +86,7 @@ export function membersOf(sourceId:string,grant:TimedGrant,index:number,rank?:nu
  const id=sourceId+'/rule:'+index,fact=(selector:string,value=1):CompiledMember=>({id:id+'/'+selector,kind:'modifier',selectors:[selector],type:'untyped',value,predicate:{all:[]},requiresEffectTraits:false});
  if(grant.kind==='rule'){if(!rank)throw Error('A published rule needs the rank of its cast');return [fact(PUBLISHED_RULE,rank)];}
  if(grant.kind==='concealed')return [fact(TARGETING_CONCEALMENT_DC,5)];
- if(grant.kind==='sense')return [fact(DARKVISION_GRANT)];
+ if(grant.kind==='sense')return [fact(grant.sense==='tremorsense'?TREMORSENSE_GRANT:DARKVISION_GRANT)];
  if(grant.kind==='dexterity-cap')return [fact(DEXTERITY_CAP,grant.value)];
  if(grant.kind==='armor-proficiency')return [fact(UNARMORED_DEFENSE)];
  if(grant.kind==='cannot-drop-weapon')return [fact(CANNOT_DROP_WEAPON)];

@@ -1,3 +1,4 @@
+import type {TargetingFlatDC} from './keenEyes';
 import {CORE_REST_FEAT_SPECS,ownsCoreRestFeat} from './classFeatsL4CoreRest';
 import type {Combatant} from '../../../types/pf2e';
 import type {OwnedSaveAbility} from './reviewedSaveAbilityDefinition';
@@ -162,7 +163,7 @@ export function timedConsumableFearSuccessUpgrade(conditions:readonly ConditionI
 
 /** Range-scoped targeting replacement changes the flat check only, never
  * detection state, guessed-space requirements, line of effect or Seek. */
-export function timedConsumableTargetingDC(conditions:readonly ConditionInstance[],distanceFt:number,dc:0|3|5|9|11,hidden:boolean):0|3|5|9|11{
+export function timedConsumableTargetingDC(conditions:readonly ConditionInstance[],distanceFt:number,dc:TargetingFlatDC,hidden:boolean):TargetingFlatDC{
  if(!Number.isFinite(distanceFt)||distanceFt<0||!conditions.some(c=>{const d=reviewedGrant(c);return d?.targetingRange!==undefined&&distanceFt<=d.targetingRange;}))return dc;
  return hidden?(dc>5?5:dc):0;
 }

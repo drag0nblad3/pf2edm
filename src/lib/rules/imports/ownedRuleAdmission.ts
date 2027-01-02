@@ -103,6 +103,9 @@ const ACTOR_VALUE_BINDINGS:readonly {path:string;mode:string;value:unknown;predi
   data:{selector:'off-guard-protection-level',mode:'override',valueFrom:'actor-level'}},
  {path:'system.attributes.flanking.canGangUp',mode:'add',value:true,predicate:false,
   data:{selector:'flanking-gang-up',mode:'add',value:1}},
+ // Pack Tactics and Squad Tactics: two allies in reach, wherever they stand.
+ {path:'system.attributes.flanking.canGangUp',mode:'add',value:2,predicate:false,
+  data:{selector:'flanking-gang-up',mode:'add',value:2}},
  {path:'system.resources.versatileVials.max',mode:'upgrade',value:'4 + @item.timesTaken',predicate:false,
   data:{selector:'versatile-vials-max',mode:'upgrade',value:'4 + @item.timesTaken'}},
 ];

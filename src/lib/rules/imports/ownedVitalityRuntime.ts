@@ -11,13 +11,13 @@ import {archetypeVitalityElements,type VitalityOwner} from './archetypeVitality'
 
 const registry=new RuleRegistry();
 /** Sources with other rules that no combat reader plays yet; the Hit Points
- * and recovery DC they print do not depend on those. Gremlin Hide is left out:
- * Foundry has no rule for the cold iron weakness its text adds. */
+ * and recovery DC they print do not depend on those. */
 const vitalitySources=new Set([
  'feats:COP89tjrNhEucuRW', // Mountain's Stoutness
  'feats:MxNb97qr1yMhbjiP', // Golem Grafter Dedication
  'feats:hSHteYr1g1gKHcwM', // Fey Skin
  'feats:2fUO5XltBN7oV6m8', // Thick Skin
+ 'feats:jc7FwozKhGJsp8Fp', // Gremlin Hide; `ancestryWeaknesses` adds its weakness
 ]);
 function ruledVitality(owner:VitalityOwner,played:ReadonlySet<string>){
  const own=(key:string)=>ownedStandingRules(owner,key).filter(r=>vitalitySources.has(r.id)&&!played.has(r.id));

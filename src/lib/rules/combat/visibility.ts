@@ -6,7 +6,7 @@ import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
 import {auraTremorsense} from '../integration/kineticistAuraJunctions';
 import {ownedRuleSenseRange,bloodBearingTarget} from '../imports/ownedSenseRules';
-import {ancestryEcholocationRange,ancestryScentRange} from '../../ancestryCombatPassives';
+import {ancestryEcholocationRange,ancestryMotionSenseRange,ancestryTremorsenseRange,ancestryScentRange} from '../../ancestryCombatPassives';
 import {classFeatRangedStrikeTargetDC,thousandVisionsReach} from './classFeatPassives';
 import {compiledSeeUnseen,hasCompiledTargetingConcealment} from '../effects/compiledEffects';
 import {nocturnalScentRange} from './levelSixClassFeats';
@@ -20,7 +20,7 @@ import {perchOf, LEDGE_FT, verticalDistanceFt, wallBetween, tileKey, getPf2eDist
 import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals,visualFidelity} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
-import {ignoresSmoke} from '../integration/smokeVision';
+import {blendedDC,ignoresFog,ignoresSmoke} from '../integration/smokeVision';
 import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from '../integration/publishedSenseSource';
 import {boundSpellArea,spellAreaHeight} from '../imports/compiledSpellAreas';
 import {hasHuntsByScent} from '../integration/liveCompiledEffects';
@@ -227,11 +227,13 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
  const blood=ownedRuleSenseRange(observer,'bloodsense');
  if(blood!==undefined&&bloodBearingTarget(target)&&!checkCreatureLine(observer,target,tiles,blood).blocked)return 'bloodsense';
  if(scentReaches(observer,target,tiles,state))return 'scent';
- const tremor=Math.max(ownedRuleSenseRange(observer,'tremorsense')??0,auraTremorsense(observer)??0)||undefined;
+ const tremor=Math.max(ownedRuleSenseRange(observer,'tremorsense')??0,ancestryTremorsenseRange(observer)??0,auraTremorsense(observer)??0)||undefined;
  if(tremor!==undefined&&groundSenseReaches(observer,target,tiles,tremor))return 'tremorsense';
  // Echolocation reads returning sound, so a deafened creature gets nothing.
  const echo=Math.max(ownedRuleSenseRange(observer,'echolocation')??0,ancestryEcholocationRange(observer)??0);
  if(echo&&!observer.conditions.some(c=>c.name==='Deafened')&&!checkCreatureLine(observer,target,tiles,echo).blocked)return 'echolocation';
+ const motion=ancestryMotionSenseRange(observer);
+ if(motion!==undefined&&!checkCreatureLine(observer,target,tiles,motion).blocked)return 'motion sense';
  // Living and undead creatures both have the energy this sense reads.
  const life=ownedRuleSenseRange(observer,'lifesense');
  if(life!==undefined&&!target.traits?.some(t=>t.toLowerCase()==='construct')&&!checkCreatureLine(observer,target,tiles,life).blocked)return 'lifesense';
@@ -261,9 +263,10 @@ function sensedVisibilityState(
 ): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string; /** The light that causes it. */ light?: 'dim' | 'dark'; /** Fog, haze, mist or smoke causes it. */ vapor?: true } {
   // The visibility calculation supplies the sense/geometry facts. The universal
   // targeting mechanic supplies the base DC; ancestry effects modify that DC.
+  const inSmoke=darknessZones.some(z=>z.smoke&&z.concealCells&&footprintCells(target).some(p=>z.concealCells!.includes(tileKey(p.x,p.y))));
   const dc=(detection:Detection,concealed:boolean)=>{
     const check=targetingRequirement({detection,concealed,area:false,guessedSpace:true}).check;
-    return timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden');
+    return blendedDC(target,timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden'),inSmoke);
   };
   const senseAllies=attacker.side===target.side&&attacker.id!==target.id&&!attacker.defeated&&!target.defeated&&(attacker.level??0)>=5&&
     !!attacker.feats?.some(f=>f.publishedFeatSourceId==='feats:m5JYglEObpWC3dhP'||f.name.trim().toLowerCase()==='sense allies')&&
@@ -327,7 +330,7 @@ function sensedVisibilityState(
   // Concealing clouds (Smoke Bomb): a creature inside is concealed, and
   // everything is concealed to a creature inside.
   if(!nonvisualPrecise){
-    const smokeSight=ignoresSmoke(attacker),clouds=(c:Footprint)=>darknessZones.filter(z=>z.concealCells&&!(z.smoke&&smokeSight)&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y)))),
+    const smokeSight=ignoresSmoke(attacker),fogSight=ignoresFog(attacker),clouds=(c:Footprint)=>darknessZones.filter(z=>z.concealCells&&!(z.smoke&&smokeSight)&&!(fogSight&&!z.smoke&&!z.dust)&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y)))),
      over=clouds(target),around=clouds(attacker),vapor=(zones:readonly DarknessZone[])=>zones.some(z=>!z.dust)?{vapor:true as const}:{};
     if(!spellRevealed&&over.length)return {state:'concealed',flatCheckDC:concealedDC,...vapor(over),reason:`Target is in smoke (DC ${concealedDC} flat check)`};
     if(!spellRevealed&&around.length)return {state:'concealed',flatCheckDC:concealedDC,...vapor(around),reason:`Attacker is in smoke (DC ${concealedDC} flat check)`};

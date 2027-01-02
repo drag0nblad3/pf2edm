@@ -8,7 +8,8 @@ import { areaSaveSpellRequest, directSaveSpellRequest, executeDirectSaveSpell, s
 import { relayPoint, type WarpPoint } from '../src/lib/rules/integration/warpSpace';
 import type { SpellshapeChoice } from '../src/lib/rules/integration/spellshapes';
 import { l4ClassFeatRequest } from '../src/lib/rules/integration/l4ClassFeatActions';
-import { GRACEFUL_GUIDANCE, SAVE_AID } from '../src/lib/rules/integration/preparedAid';
+import { SAVE_AID } from '../src/lib/rules/integration/preparedAid';
+const GRACEFUL_GUIDANCE = 'feats:2IO2W09IvwGHvatH';
 import { applyNativeSaveResponses, resolveNativeSaveResponses, saveResponseData } from '../src/lib/rules/integration/nativeSaveResponses';
 import { encounterHideShelter, hideRequest } from '../src/lib/rules/integration/combatHide';
 import { coverStealthBonus, sheltered } from '../src/lib/rules/combat/stealthDetection';
