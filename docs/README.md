@@ -5,6 +5,7 @@ Load only the page your task needs. Finished handoffs, audits and batch records 
 ## Start here
 
 - [Engine consolidation tracker](ENGINE_CONSOLIDATION_TRACKER.md)
+- [Spell completion tracker (partial & manual-followup spells)](SPELL_COMPLETION_TRACKER.md)
 - [Primary offline Foundry compiler](FOUNDRY_UNIFIED_COMPILER.md)
 - [Composable Mechanics — Quick Reference](COMPOSITION_QUICK_REF.md)
 - [Where the Foundry mechanics live (2026-12-08)](FOUNDRY_DATA_MAP.md)
