@@ -36,6 +36,8 @@ export const slippery:Tile = difficult('Slippery ice',undefined,'ice');
 export const water = (shallow=false,elevationFt=0):Tile => ({terrain:'water',label:shallow?'Shallow water':'Deep water',floorMaterial:'stone',elevationFt,...(shallow?{shallowWater:true as const}:{})});
 export const drop = (label:string,depth:number):Tile => ({terrain:'open',label,floorMaterial:'stone',elevationFt:-depth});
 export const hazard = (label:string,damage:string,floorMaterial:Tile['floorMaterial']='stone'):Tile => ({terrain:'hazard',hazardKind:'environmental',hazardSaveType:'reflex',hazardDamage:damage,label,floorMaterial});
+/** A danger the scene explains; the map adds no damage of its own. */
+export const marked = (label:string):Tile => ({terrain:'hazard',label,floorMaterial:'stone'});
 export const layer = (tile:Tile,...rects:Rect[]):Layer => [tile,rects];
 export const row = (y:number,x0:number,x1:number):Rect => [x0,y,x1,y];
 export const cells = (tile:Tile,...p:Point[]):Layer => layer(tile,...p.map(([x,y])=>[x,y,x,y] as const));
@@ -49,6 +51,18 @@ export const disc = (cx:number,cy:number,rx:number,ry=rx):Rect[] => {
   }
   return rects;
 };
+
+/** Cells inside the outer ellipse and outside the one `thick` squares smaller. */
+export const ring = (cx:number,cy:number,rx:number,ry=rx,thick=1):Rect[] => {
+  const each=(rects:Rect[]) => rects.flatMap(([x0,y,x1]) => Array.from({length:x1-x0+1},(_,i):Rect => [x0+i,y,x0+i,y]));
+  const inner=new Set(each(disc(cx,cy,rx-thick,ry-thick)).map(([x,y]) => `${x},${y}`));
+  return each(disc(cx,cy,rx,ry)).filter(([x,y]) => !inner.has(`${x},${y}`));
+};
+
+/** A layout read off a picture, with the grid that fits the picture. */
+export type PaintedMap = Layout & {cols:number;rows:number};
+/** The ground alone, for a map whose fights place their own creatures. */
+export type PaintedGround = Pick<PaintedMap,'cols'|'rows'|'base'|'layers'>;
 
 export type BattleMapTerrain = Pick<CombatEncounterData,'terrainTiles'|'ambientLight'|'pcSpawns'|'lightSources'|'naturalRegion'> & { enemies: {spawnX:number;spawnY:number}[] };
 

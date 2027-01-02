@@ -19,7 +19,6 @@ import {
   useWorldBeneathRelicIcon,
   type SideCampaignId,
 } from '../../data/sideCampaignArtAtlas';
-import { useBattleMapImageSrc } from '../../data/sideCampaignExpansionArtAtlas';
 import { BlankArtworkFrame } from './BlankArtworkFrame';
 
 interface CampaignHeroBannerProps {
@@ -476,7 +475,7 @@ export const TopDownBattleMapCard: React.FC<{
   compact?: boolean;
 }> = ({ map, compact = false }) => {
   const [showGrid, setShowGrid] = useState(true);
-  const resolvedSrc = useBattleMapImageSrc(map);
+  const resolvedSrc = map.src;
   const cellPx = 20;
   const vbWidth = map.gridCols * cellPx;
   const vbHeight = map.gridRows * cellPx;

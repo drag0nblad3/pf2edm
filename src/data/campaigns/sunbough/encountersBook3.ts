@@ -1,4 +1,5 @@
 import { acceptSurrender, calmFoes } from './fightObjectives';
+import { onPaintedGround } from './terrain';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK3_MAPS } from './maps';
 
@@ -25,17 +26,17 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.runawayExperiment.url,
     ambientLight: 'bright',
     hasSpectators: true,
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.runawayExperiment.id, [
       { x: 4, y: 4, terrain: 'difficult', label: 'Overturned study desk' },
       { x: 8, y: 4, terrain: 'difficult', label: 'Spilled reagent trunk' },
       { x: 14, y: 3, terrain: 'difficult', label: 'Steaming bathhouse basin' },
       { x: 14, y: 8, terrain: 'difficult', label: 'Slippery washroom tile' },
-    ],
+    ]),
     pcSpawns: [
       { x: 2, y: 5 },
       { x: 2, y: 6 },
       { x: 3, y: 5 },
-      { x: 3, y: 6 },
+      { x: 3, y: 7 },
     ],
     creatures: [
       {
@@ -43,7 +44,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-bestiary-3:QWx9cIVUeP7dMOez',
         name: 'Runaway Dormitory Experiment',
         spawnX: 9,
-        spawnY: 5,
+        spawnY: 4,
       },
     ],
     lootDrops: [
@@ -70,12 +71,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     ambientLight: 'bright',
     hasSpectators: true,
     maxHeroes: 1,
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.sparringAndStudy.id, [
       { x: 6, y: 5, terrain: 'difficult', label: 'Roped sand pit edge' },
       { x: 7, y: 6, terrain: 'difficult', label: 'Deep sparring sand' },
       { x: 11, y: 4, terrain: 'difficult', label: 'Chalked stone ring border' },
       { x: 14, y: 3, terrain: 'difficult', label: 'Practice dummy rack' },
-    ],
+    ]),
     pcSpawns: [
       { x: 5, y: 5 },
       { x: 5, y: 6 },
@@ -125,14 +126,14 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     ambientLight: 'bright',
     naturalRegion: 'forest',
     isAmbush: true,
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.mockingCries.id, [
       { x: 12, y: 6, terrain: 'difficult', label: 'Lily-choked rainwater pond' },
       { x: 13, y: 6, terrain: 'difficult', label: 'Lily-choked rainwater pond' },
       { x: 14, y: 6, terrain: 'difficult', label: 'Lily-choked rainwater pond' },
       { x: 13, y: 8, terrain: 'difficult', label: 'Deep pond silt' },
       { x: 14, y: 8, terrain: 'difficult', label: 'Deep pond silt' },
       { x: 11, y: 7, terrain: 'difficult', label: 'Mossy bank boulders' },
-    ],
+    ]),
     pcSpawns: [
       { x: 3, y: 7 },
       { x: 3, y: 8 },
@@ -206,14 +207,14 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.shakingBones.url,
     ambientLight: 'bright',
     naturalRegion: 'plains',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.shakingBones.id, [
       { x: 9, y: 7, terrain: 'difficult', label: 'Sucking red-silt mud' },
       { x: 10, y: 7, terrain: 'difficult', label: 'Sucking red-silt mud' },
       { x: 11, y: 7, terrain: 'difficult', label: 'Sucking red-silt mud' },
       { x: 12, y: 8, terrain: 'difficult', label: 'Sucking red-silt mud' },
       { x: 13, y: 8, terrain: 'difficult', label: 'Bleached ribcage debris' },
       { x: 15, y: 4, terrain: 'difficult', label: 'Fossil skull ridge' },
-    ],
+    ]),
     pcSpawns: [
       { x: 3, y: 6 },
       { x: 3, y: 8 },
@@ -226,7 +227,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-npc-core:BcSzGmSxCn0uWkxU',
         name: 'Silt-Flats Bone Necromancer',
         spawnX: 16,
-        spawnY: 6,
+        spawnY: 5,
       },
       {
         id: 'b3-bone-necromancer-2',
@@ -254,7 +255,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-npc-core:dNATu2RQLFYY3hYn',
         name: 'Bone-Gang Cutthroat',
         spawnX: 14,
-        spawnY: 6,
+        spawnY: 7,
       },
     ],
     lootDrops: [
@@ -279,14 +280,14 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.shakingBones.url,
     ambientLight: 'bright',
     naturalRegion: 'plains',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.shakingBones.id, [
       { x: 9, y: 7, terrain: 'difficult', label: 'Sucking red-silt mud' },
       { x: 10, y: 7, terrain: 'difficult', label: 'Sucking red-silt mud' },
       { x: 11, y: 7, terrain: 'difficult', label: 'Sucking red-silt mud' },
       { x: 12, y: 8, terrain: 'difficult', label: 'Sucking red-silt mud' },
       { x: 13, y: 8, terrain: 'difficult', label: 'Bleached ribcage debris' },
       { x: 15, y: 4, terrain: 'difficult', label: 'Fossil skull ridge' },
-    ],
+    ]),
     pcSpawns: [
       { x: 3, y: 6 },
       { x: 3, y: 8 },
@@ -298,7 +299,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'b3-tyrannosaur-rises-1',
         compendiumId: 'pathfinder-monster-core-2:SpvzECYhPp7rKLA1',
         spawnX: 16,
-        spawnY: 6,
+        spawnY: 5,
       },
     ],
   },
@@ -315,12 +316,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.id, [
       { x: 16, y: 25, terrain: 'difficult', label: 'Broken sandstone bastion rubble' },
       { x: 17, y: 26, terrain: 'difficult', label: 'Collapsed wall blocks' },
       { x: 19, y: 28, terrain: 'difficult', label: 'Campfire & supply crates' },
       { x: 14, y: 26, terrain: 'difficult', label: 'Silt-caked fissure' },
-    ],
+    ]),
     pcSpawns: [
       { x: 13, y: 28 },
       { x: 14, y: 28 },
@@ -361,7 +362,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-npc-core:Yl6pxCXAoFECt89L',
         name: 'Hired Ruin-Guard',
         spawnX: 21,
-        spawnY: 28,
+        spawnY: 27,
       },
     ],
     lootDrops: [
@@ -405,11 +406,11 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.id, [
       { x: 8, y: 17, terrain: 'difficult', label: 'Fallen masonry ring' },
       { x: 9, y: 18, terrain: 'difficult', label: 'Cracked flagstone floor' },
       { x: 11, y: 18, terrain: 'difficult', label: 'Sulfurous lake silt' },
-    ],
+    ]),
     pcSpawns: [
       { x: 12, y: 21 },
       { x: 13, y: 21 },
@@ -420,8 +421,8 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       {
         id: 'b3-screaming-sulfur-1',
         compendiumId: 'strength-of-thousands-bestiary:gIixylfr1NtCRdcK',
-        spawnX: 6,
-        spawnY: 18,
+        spawnX: 2,
+        spawnY: 16,
       },
     ],
     lootDrops: [
@@ -446,15 +447,15 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.id, [
       { x: 14, y: 12, terrain: 'difficult', label: 'Shattered mosaic column' },
       { x: 14, y: 13, terrain: 'difficult', label: 'Collapsed mural tiles' },
       { x: 16, y: 11, terrain: 'difficult', label: 'Red-silt drainage trench' },
-    ],
+    ]),
     pcSpawns: [
       { x: 15, y: 17 },
       { x: 16, y: 17 },
-      { x: 15, y: 18 },
+      { x: 14, y: 18 },
       { x: 16, y: 18 },
     ],
     creatures: [
@@ -462,8 +463,8 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'b3-mummy-amalgam-1',
         compendiumId: 'strength-of-thousands-bestiary:QMCaqMDvOrmLftM6',
         name: 'Bog Mummy Amalgamation',
-        spawnX: 14,
-        spawnY: 12,
+        spawnX: 13,
+        spawnY: 13,
       },
     ],
     lootDrops: [
@@ -493,15 +494,15 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.id, [
       { x: 14, y: 12, terrain: 'difficult', label: 'Shattered mosaic column' },
       { x: 14, y: 13, terrain: 'difficult', label: 'Collapsed mural tiles' },
       { x: 16, y: 11, terrain: 'difficult', label: 'Red-silt drainage trench' },
-    ],
+    ]),
     pcSpawns: [
       { x: 15, y: 17 },
       { x: 16, y: 17 },
-      { x: 15, y: 18 },
+      { x: 14, y: 18 },
       { x: 16, y: 18 },
     ],
     creatures: [
@@ -509,8 +510,8 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'b3-ssira-gallery-1',
         compendiumId: 'pathfinder-bestiary-2:h4SZ3U9at7aT0ASv',
         name: 'Ssira-Veth, Keeper of the Sanctum',
-        spawnX: 14,
-        spawnY: 12,
+        spawnX: 13,
+        spawnY: 13,
       },
       {
         id: 'b3-ssira-gallery-2',
@@ -562,15 +563,15 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.id, [
       { x: 14, y: 12, terrain: 'difficult', label: 'Shattered mosaic column' },
       { x: 14, y: 13, terrain: 'difficult', label: 'Collapsed mural tiles' },
       { x: 16, y: 11, terrain: 'difficult', label: 'Red-silt drainage trench' },
-    ],
+    ]),
     pcSpawns: [
       { x: 15, y: 17 },
       { x: 16, y: 17 },
-      { x: 15, y: 18 },
+      { x: 14, y: 18 },
       { x: 16, y: 18 },
     ],
     creatures: [
@@ -593,7 +594,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-bestiary-2:hIWzgjW2E2K6ImPA',
         name: 'Silt-Preserved Bog Mummy',
         spawnX: 14,
-        spawnY: 11,
+        spawnY: 10,
       },
       {
         id: 'b3-residential-mummies-4',
@@ -625,24 +626,24 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.id, [
       { x: 4, y: 17, terrain: 'difficult', label: 'Crumbled hatchery dome' },
       { x: 5, y: 18, terrain: 'difficult', label: 'Petrified egg plinth' },
       { x: 6, y: 15, terrain: 'difficult', label: 'Crimson volcanic shoal' },
       { x: 7, y: 16, terrain: 'difficult', label: 'Misty stone archway' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 9, y: 20 },
-      { x: 10, y: 20 },
-      { x: 9, y: 21 },
+      { x: 8, y: 20 },
       { x: 10, y: 21 },
+      { x: 9, y: 21 },
+      { x: 11, y: 21 },
     ],
     creatures: [
       {
         id: 'b3-ixama-cloud-dragon-1',
         compendiumId: 'strength-of-thousands-bestiary:a7jc4LYwEzgdCP7H',
         name: 'Ixama, Poison-Wracked Cloud Dragon',
-        spawnX: 4,
+        spawnX: 3,
         spawnY: 17,
       },
     ],
@@ -671,12 +672,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.aerialPredator.url,
     ambientLight: 'bright',
     naturalRegion: 'plains',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.aerialPredator.id, [
       { x: 16, y: 9, terrain: 'difficult', label: 'Sloped granite outcrop' },
       { x: 18, y: 9, terrain: 'difficult', label: 'Sloped granite outcrop' },
       { x: 19, y: 10, terrain: 'difficult', label: 'Cracked rock ledge' },
       { x: 8, y: 10, terrain: 'difficult', label: 'Rain-flooded cobble pool' },
-    ],
+    ]),
     pcSpawns: [
       { x: 6, y: 15 },
       { x: 7, y: 15 },
@@ -731,12 +732,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.undeadKnight.url,
     ambientLight: 'dim',
     naturalRegion: 'plains',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.undeadKnight.id, [
       { x: 4, y: 8, terrain: 'difficult', label: 'Colossal weathered tortoise shell' },
       { x: 5, y: 8, terrain: 'difficult', label: 'Colossal weathered tortoise shell' },
       { x: 10, y: 5, terrain: 'difficult', label: 'Stone-ringed burrow pit' },
       { x: 13, y: 8, terrain: 'difficult', label: 'Rain-swollen savanna gully' },
-    ],
+    ]),
     pcSpawns: [
       { x: 7, y: 10 },
       { x: 8, y: 10 },
@@ -782,11 +783,11 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.undeadKnight.url,
     ambientLight: 'dim',
     naturalRegion: 'plains',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.undeadKnight.id, [
       { x: 4, y: 8, terrain: 'difficult', label: 'Astrologer bone-shrine' },
       { x: 10, y: 5, terrain: 'difficult', label: 'Campfire hearth ring' },
       { x: 13, y: 8, terrain: 'difficult', label: 'Muddy creek bank' },
-    ],
+    ]),
     pcSpawns: [
       { x: 6, y: 6 },
       { x: 7, y: 6 },
@@ -825,17 +826,17 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.baobabOrchard.url,
     ambientLight: 'bright',
     naturalRegion: 'forest',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.baobabOrchard.id, [
       { x: 17, y: 15, terrain: 'difficult', label: 'Stone farmyard well' },
       { x: 19, y: 16, terrain: 'difficult', label: 'Stacked firewood pile' },
       { x: 20, y: 6, terrain: 'difficult', label: 'Farmhouse porch steps' },
       { x: 12, y: 8, terrain: 'difficult', label: 'Baobab tree trunk' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 12 },
       { x: 11, y: 12 },
       { x: 10, y: 13 },
-      { x: 11, y: 13 },
+      { x: 12, y: 13 },
     ],
     creatures: [
       {
@@ -889,17 +890,17 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.baobabOrchard.url,
     ambientLight: 'bright',
     naturalRegion: 'forest',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.baobabOrchard.id, [
       { x: 17, y: 15, terrain: 'difficult', label: 'Stone farmyard well' },
       { x: 19, y: 16, terrain: 'difficult', label: 'Stacked firewood pile' },
       { x: 20, y: 6, terrain: 'difficult', label: 'Farmhouse porch steps' },
       { x: 12, y: 8, terrain: 'difficult', label: 'Baobab tree trunk' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 12 },
       { x: 11, y: 12 },
       { x: 10, y: 13 },
-      { x: 11, y: 13 },
+      { x: 12, y: 13 },
     ],
     creatures: [
       {
@@ -927,8 +928,8 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'b3-farmhouse-bunkroom-4',
         compendiumId: 'pathfinder-monster-core:FFnsYr2aIfDGnUVS',
         name: 'Trained Frilled Lizard',
-        spawnX: 23,
-        spawnY: 10,
+        spawnX: 24,
+        spawnY: 11,
       },
     ],
     lootDrops: [
@@ -954,17 +955,17 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.baobabOrchard.url,
     ambientLight: 'bright',
     naturalRegion: 'forest',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.baobabOrchard.id, [
       { x: 17, y: 15, terrain: 'difficult', label: 'Stone farmyard well' },
       { x: 19, y: 16, terrain: 'difficult', label: 'Stacked firewood pile' },
       { x: 20, y: 6, terrain: 'difficult', label: 'Farmhouse porch steps' },
       { x: 12, y: 8, terrain: 'difficult', label: 'Baobab tree trunk' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 12 },
       { x: 11, y: 12 },
       { x: 10, y: 13 },
-      { x: 11, y: 13 },
+      { x: 12, y: 13 },
     ],
     creatures: [
       {
@@ -1012,17 +1013,17 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.baobabOrchard.url,
     ambientLight: 'bright',
     naturalRegion: 'forest',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.baobabOrchard.id, [
       { x: 17, y: 15, terrain: 'difficult', label: 'Stone farmyard well' },
       { x: 19, y: 16, terrain: 'difficult', label: 'Stacked firewood pile' },
       { x: 20, y: 6, terrain: 'difficult', label: 'Farmhouse porch steps' },
       { x: 12, y: 8, terrain: 'difficult', label: 'Baobab tree trunk' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 12 },
       { x: 11, y: 12 },
       { x: 10, y: 13 },
-      { x: 11, y: 13 },
+      { x: 12, y: 13 },
     ],
     creatures: [
       {
@@ -1047,7 +1048,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'b3-orchard-asanbosams-4',
         compendiumId: 'lost-omens-bestiary:As0M3PvmrR2055pk',
         spawnX: 21,
-        spawnY: 7,
+        spawnY: 8,
       },
     ],
   },
@@ -1064,16 +1065,16 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.baobabOrchard.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.baobabOrchard.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.baobabOrchard.id, [
       { x: 21, y: 15, terrain: 'difficult', label: 'Stacked cider barrels' },
       { x: 25, y: 16, terrain: 'difficult', label: 'Two-wheeled orchard cart' },
       { x: 27, y: 16, terrain: 'difficult', label: 'Two-wheeled orchard cart' },
-    ],
+    ]),
     pcSpawns: [
       { x: 18, y: 12 },
       { x: 19, y: 12 },
       { x: 18, y: 13 },
-      { x: 19, y: 13 },
+      { x: 20, y: 12 },
     ],
     creatures: [
       {
@@ -1088,7 +1089,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:X1uJ0zSQ8TdHpBS5',
         name: 'Mire-Toad Hunter',
         spawnX: 23,
-        spawnY: 14,
+        spawnY: 13,
       },
     ],
     lootDrops: [
@@ -1134,13 +1135,13 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.crossingTheRiver.url,
     ambientLight: 'bright',
     naturalRegion: 'aquatic',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.crossingTheRiver.id, [
       { x: 9, y: 6, terrain: 'difficult', label: 'Bleached driftwood snag' },
       { x: 10, y: 4, terrain: 'difficult', label: 'Swift turquoise river current' },
       { x: 12, y: 4, terrain: 'difficult', label: 'Swift turquoise river current' },
       { x: 11, y: 10, terrain: 'difficult', label: 'Foaming shallow rapids' },
       { x: 15, y: 8, terrain: 'difficult', label: 'Eastern driftwood snag' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 13 },
       { x: 11, y: 13 },
@@ -1190,12 +1191,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.raiderStragglers.url,
     ambientLight: 'bright',
     naturalRegion: 'forest',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.raiderStragglers.id, [
       { x: 5, y: 5, terrain: 'difficult', label: 'Western stepping-stone ford' },
       { x: 9, y: 5, terrain: 'difficult', label: 'Central boulder crossing' },
       { x: 13, y: 6, terrain: 'difficult', label: 'Eastern rapids crossing' },
       { x: 8, y: 6, terrain: 'difficult', label: 'Sandy creek bank' },
-    ],
+    ]),
     pcSpawns: [
       { x: 7, y: 9 },
       { x: 8, y: 9 },
@@ -1218,14 +1219,14 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:vjmhpWfL8hvK2nzO',
         name: 'Knight of the Squall Brute',
         spawnX: 5,
-        spawnY: 4,
+        spawnY: 3,
       },
       {
         id: 'b3-squall-brute-2',
         compendiumId: 'strength-of-thousands-bestiary:vjmhpWfL8hvK2nzO',
         name: 'Knight of the Squall Brute',
         spawnX: 8,
-        spawnY: 4,
+        spawnY: 3,
       },
       {
         id: 'b3-squall-brute-3',
@@ -1239,7 +1240,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:vjmhpWfL8hvK2nzO',
         name: 'Knight of the Squall Brute',
         spawnX: 14,
-        spawnY: 5,
+        spawnY: 4,
       },
     ],
     lootDrops: [
@@ -1266,12 +1267,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.id, [
       { x: 13, y: 10, terrain: 'difficult', label: 'Long oak mess table' },
       { x: 17, y: 10, terrain: 'difficult', label: 'Long oak mess table' },
       { x: 12, y: 12, terrain: 'difficult', label: 'Blazing iron brazier' },
       { x: 18, y: 12, terrain: 'difficult', label: 'Blazing iron brazier' },
-    ],
+    ]),
     pcSpawns: [
       { x: 14, y: 15 },
       { x: 15, y: 15 },
@@ -1335,12 +1336,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.id, [
       { x: 13, y: 10, terrain: 'difficult', label: 'Long oak mess table' },
       { x: 17, y: 10, terrain: 'difficult', label: 'Long oak mess table' },
       { x: 12, y: 12, terrain: 'difficult', label: 'Blazing iron brazier' },
       { x: 18, y: 12, terrain: 'difficult', label: 'Blazing iron brazier' },
-    ],
+    ]),
     pcSpawns: [
       { x: 14, y: 15 },
       { x: 15, y: 15 },
@@ -1392,12 +1393,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.id, [
       { x: 13, y: 10, terrain: 'difficult', label: 'Long oak mess table' },
       { x: 17, y: 10, terrain: 'difficult', label: 'Long oak mess table' },
       { x: 12, y: 12, terrain: 'difficult', label: 'Blazing iron brazier' },
       { x: 18, y: 12, terrain: 'difficult', label: 'Blazing iron brazier' },
-    ],
+    ]),
     pcSpawns: [
       { x: 14, y: 15 },
       { x: 15, y: 15 },
@@ -1433,12 +1434,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.id, [
       { x: 13, y: 10, terrain: 'difficult', label: 'Long oak mess table' },
       { x: 17, y: 10, terrain: 'difficult', label: 'Long oak mess table' },
       { x: 12, y: 12, terrain: 'difficult', label: 'Blazing iron brazier' },
       { x: 18, y: 12, terrain: 'difficult', label: 'Blazing iron brazier' },
-    ],
+    ]),
     pcSpawns: [
       { x: 14, y: 15 },
       { x: 15, y: 15 },
@@ -1484,16 +1485,16 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.id, [
       { x: 21, y: 4, terrain: 'difficult', label: 'Canopied warden bed' },
       { x: 19, y: 5, terrain: 'difficult', label: 'Poetry writing desk' },
       { x: 22, y: 6, terrain: 'difficult', label: 'Locked oak wardrobe' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 18, y: 8 },
-      { x: 19, y: 8 },
-      { x: 20, y: 8 },
-      { x: 21, y: 8 },
+      { x: 18, y: 7 },
+      { x: 19, y: 7 },
+      { x: 20, y: 7 },
+      { x: 21, y: 7 },
     ],
     objectives: [
       acceptSurrender({
@@ -1536,12 +1537,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.id, [
       { x: 13, y: 3, terrain: 'difficult', label: 'Carved stone shrine pillar' },
       { x: 17, y: 3, terrain: 'difficult', label: 'Carved stone shrine pillar' },
       { x: 13, y: 6, terrain: 'difficult', label: 'Carved stone shrine pillar' },
       { x: 17, y: 6, terrain: 'difficult', label: 'Carved stone shrine pillar' },
-    ],
+    ]),
     pcSpawns: [
       { x: 14, y: 8 },
       { x: 15, y: 8 },
@@ -1592,15 +1593,15 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.vacantEyeLower.id, [
       { x: 13, y: 12, terrain: 'difficult', label: 'Ancient cyclops chart table' },
       { x: 14, y: 12, terrain: 'difficult', label: 'Ancient cyclops chart table' },
       { x: 10, y: 14, terrain: 'difficult', label: 'Stacked stone rubbing slates' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 15, y: 15 },
+      { x: 14, y: 15 },
       { x: 16, y: 15 },
-      { x: 15, y: 16 },
+      { x: 14, y: 16 },
       { x: 16, y: 16 },
     ],
     objectives: [
@@ -1619,7 +1620,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:SU6Y9fwxjwGgMuJK',
         name: 'Halbrix Far-Sight (Cyclops Historian-Oracle)',
         spawnX: 12,
-        spawnY: 10,
+        spawnY: 11,
       },
       {
         id: 'b3-halbrix-oracle-2',
@@ -1657,17 +1658,17 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.vacantEyeLower.id, [
       { x: 15, y: 6, terrain: 'difficult', label: 'Excavated stone rubble' },
       { x: 17, y: 6, terrain: 'difficult', label: 'Collapsed roof boulders' },
       { x: 20, y: 11, terrain: 'difficult', label: 'Tidal water steps' },
       { x: 21, y: 12, terrain: 'difficult', label: 'Flooded frog basin' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 11, y: 9 },
-      { x: 12, y: 9 },
-      { x: 11, y: 10 },
-      { x: 12, y: 10 },
+      { x: 12, y: 8 },
+      { x: 13, y: 8 },
+      { x: 11, y: 11 },
+      { x: 12, y: 11 },
     ],
     creatures: [
       {
@@ -1675,7 +1676,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-monster-core:6mdq7UV9gFXAEOpJ',
         name: 'Ancient Great Cyclops',
         spawnX: 17,
-        spawnY: 8,
+        spawnY: 6,
       },
     ],
     lootDrops: [
@@ -1699,35 +1700,35 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.vacantEyeLower.id, [
       { x: 15, y: 6, terrain: 'difficult', label: 'Excavated stone rubble' },
       { x: 17, y: 6, terrain: 'difficult', label: 'Collapsed roof boulders' },
       { x: 20, y: 11, terrain: 'difficult', label: 'Tidal water steps' },
       { x: 21, y: 12, terrain: 'difficult', label: 'Flooded frog basin' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 11, y: 9 },
-      { x: 12, y: 9 },
-      { x: 11, y: 10 },
-      { x: 12, y: 10 },
+      { x: 12, y: 8 },
+      { x: 13, y: 8 },
+      { x: 11, y: 11 },
+      { x: 12, y: 11 },
     ],
     creatures: [
       {
         id: 'b3-cyclops-sleeping-slabs-1',
         compendiumId: 'strength-of-thousands-bestiary:wemtTy7ikoRXvguh',
         spawnX: 17,
-        spawnY: 8,
+        spawnY: 7,
       },
       {
         id: 'b3-cyclops-sleeping-slabs-2',
         compendiumId: 'strength-of-thousands-bestiary:wemtTy7ikoRXvguh',
         spawnX: 17,
-        spawnY: 5,
+        spawnY: 4,
       },
       {
         id: 'b3-cyclops-sleeping-slabs-3',
         compendiumId: 'strength-of-thousands-bestiary:wemtTy7ikoRXvguh',
-        spawnX: 17,
+        spawnX: 16,
         spawnY: 11,
       },
     ],
@@ -1754,23 +1755,23 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.url,
     ambientLight: 'dark',
     isAmbush: true,
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.vacantEyeLower.id, [
       { x: 6, y: 5, terrain: 'difficult', label: 'Jagged cavern rockfall' },
       { x: 8, y: 4, terrain: 'difficult', label: 'Slick spiral stone stairs' },
       { x: 10, y: 6, terrain: 'difficult', label: 'Loose scree slope' },
-    ],
+    ]),
     pcSpawns: [
       { x: 11, y: 7 },
       { x: 12, y: 7 },
-      { x: 11, y: 8 },
       { x: 12, y: 8 },
+      { x: 13, y: 8 },
     ],
     creatures: [
       {
         id: 'b3-chasm-stalker-1',
         compendiumId: 'pathfinder-monster-core:Iwk2qT4lVyrvoz3B',
         name: 'Pale Chasm-Stalker',
-        spawnX: 6,
+        spawnX: 5,
         spawnY: 5,
       },
     ],
@@ -1800,12 +1801,12 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     ambientLight: 'dim',
     naturalRegion: 'forest',
     isAmbush: true,
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.raiderStragglers.id, [
       { x: 6, y: 5, terrain: 'difficult', label: 'Rain-slick stepping stones' },
       { x: 9, y: 5, terrain: 'difficult', label: 'Standing water grease zone' },
       { x: 10, y: 6, terrain: 'difficult', label: 'Standing water grease zone' },
       { x: 12, y: 6, terrain: 'difficult', label: 'Flooded creek bank' },
-    ],
+    ]),
     pcSpawns: [
       { x: 4, y: 9 },
       { x: 5, y: 9 },
@@ -1844,19 +1845,19 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.jularaAlehouse.url,
     ambientLight: 'bright',
     hasSpectators: true,
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.jularaAlehouse.id, [
       { x: 11, y: 5, terrain: 'difficult', label: 'Long oak banquet table' },
       { x: 12, y: 5, terrain: 'difficult', label: 'Long oak banquet table' },
       { x: 11, y: 8, terrain: 'difficult', label: 'Long oak banquet table' },
       { x: 12, y: 8, terrain: 'difficult', label: 'Long oak banquet table' },
       { x: 6, y: 9, terrain: 'difficult', label: 'Taproom bar counter' },
       { x: 19, y: 13, terrain: 'difficult', label: 'Roaring stone hearth' },
-    ],
+    ]),
     pcSpawns: [
       { x: 11, y: 16 },
       { x: 12, y: 16 },
-      { x: 13, y: 16 },
-      { x: 14, y: 16 },
+      { x: 13, y: 15 },
+      { x: 14, y: 15 },
     ],
     creatures: [
       {
@@ -1938,15 +1939,15 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.jularaAlehouse.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.jularaAlehouse.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.jularaAlehouse.id, [
       { x: 22, y: 13, terrain: 'difficult', label: 'Kitchen prep island' },
       { x: 21, y: 6, terrain: 'difficult', label: 'Stacked flour sacks & kegs' },
       { x: 24, y: 4, terrain: 'difficult', label: 'Warded cellar trapdoor' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 21, y: 10 },
+      { x: 21, y: 9 },
       { x: 22, y: 10 },
-      { x: 23, y: 10 },
+      { x: 22, y: 9 },
       { x: 22, y: 11 },
     ],
     creatures: [
@@ -1980,11 +1981,11 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.smugglerCaves.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.smugglerCaves.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.smugglerCaves.id, [
       { x: 16, y: 11, terrain: 'difficult', label: 'Contraband rum barrels' },
       { x: 18, y: 9, terrain: 'difficult', label: 'Stacked smuggler crates' },
       { x: 22, y: 12, terrain: 'difficult', label: 'Coiled mooring ropes' },
-    ],
+    ]),
     pcSpawns: [
       { x: 19, y: 17 },
       { x: 20, y: 17 },
@@ -2055,11 +2056,11 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.smugglerCaves.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.smugglerCaves.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.smugglerCaves.id, [
       { x: 16, y: 11, terrain: 'difficult', label: 'Contraband rum barrels' },
       { x: 18, y: 9, terrain: 'difficult', label: 'Stacked smuggler crates' },
       { x: 22, y: 12, terrain: 'difficult', label: 'Coiled mooring ropes' },
-    ],
+    ]),
     pcSpawns: [
       { x: 19, y: 17 },
       { x: 20, y: 17 },
@@ -2104,16 +2105,16 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.smugglerCaves.url,
     ambientLight: 'dim',
     isAmbush: true,
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.smugglerCaves.id, [
       { x: 27, y: 6, terrain: 'difficult', label: 'Crackling camp firepit' },
       { x: 31, y: 8, terrain: 'difficult', label: 'Glowing turquoise cave spring' },
       { x: 29, y: 4, terrain: 'difficult', label: 'Planning desk & Koride’s letters' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 22, y: 7 },
-      { x: 23, y: 7 },
-      { x: 22, y: 8 },
       { x: 23, y: 8 },
+      { x: 24, y: 7 },
+      { x: 22, y: 9 },
+      { x: 24, y: 8 },
     ],
     creatures: [
       {
@@ -2128,7 +2129,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:vaNwzSxJXcIQqOS2',
         name: 'Veil-Weaver Spider-Servitor Swarm',
         spawnX: 29,
-        spawnY: 8,
+        spawnY: 7,
       },
     ],
     lootDrops: [
@@ -2153,16 +2154,16 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.smugglerCaves.url,
     ambientLight: 'dim',
     isAmbush: true,
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.smugglerCaves.id, [
       { x: 27, y: 6, terrain: 'difficult', label: 'Crackling camp firepit' },
       { x: 31, y: 8, terrain: 'difficult', label: 'Glowing turquoise cave spring' },
       { x: 29, y: 4, terrain: 'difficult', label: 'Planning desk & Koride’s letters' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 22, y: 7 },
-      { x: 23, y: 7 },
-      { x: 22, y: 8 },
       { x: 23, y: 8 },
+      { x: 24, y: 7 },
+      { x: 22, y: 9 },
+      { x: 24, y: 8 },
     ],
     creatures: [
       {
@@ -2176,8 +2177,8 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'b3-planning-cave-priest-2',
         compendiumId: 'pathfinder-monster-core:eP4a0FAbus3tNTbc',
         name: 'Rune-Called Goliath Spider',
-        spawnX: 29,
-        spawnY: 8,
+        spawnX: 28,
+        spawnY: 5,
       },
     ],
     lootDrops: [
@@ -2216,13 +2217,13 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK3_MAPS.smugglerCaves.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK3_MAPS.smugglerCaves.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK3_MAPS.smugglerCaves.id, [
       { x: 3, y: 19, terrain: 'difficult', label: 'Carved stone vault pillar' },
       { x: 7, y: 19, terrain: 'difficult', label: 'Carved stone vault pillar' },
       { x: 3, y: 22, terrain: 'difficult', label: 'Carved stone vault pillar' },
       { x: 7, y: 22, terrain: 'difficult', label: 'Carved stone vault pillar' },
       { x: 10, y: 16, terrain: 'difficult', label: 'Narrow coastal rock spur' },
-    ],
+    ]),
     pcSpawns: [
       { x: 11, y: 18 },
       { x: 12, y: 18 },

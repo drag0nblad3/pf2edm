@@ -45,13 +45,6 @@ export type SideCampaignBattleMapId =
   | 'world-beneath-heart-sanctum'
   | ExpandedSideCampaignBattleMapId;
 
-export interface BattleMapAtlasCell {
-  readonly cols: number;
-  readonly rows: number;
-  readonly col: number;
-  readonly row: number;
-}
-
 export interface SideCampaignBattleMapEntry {
   readonly id: SideCampaignBattleMapId;
   readonly campaignId: SideCampaignId;
@@ -63,7 +56,6 @@ export interface SideCampaignBattleMapEntry {
   readonly scaleFeet: number;
   readonly features: readonly string[];
   readonly src: string;
-  readonly atlasCell?: BattleMapAtlasCell;
 }
 
 export const SIDE_CAMPAIGN_BATTLE_MAPS: Readonly<Record<SideCampaignBattleMapId, SideCampaignBattleMapEntry>> = {
