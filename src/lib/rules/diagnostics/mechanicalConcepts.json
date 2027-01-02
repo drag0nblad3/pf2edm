@@ -6020,5 +6020,17 @@
     "integrationEvidence": [
       "src/lib/rules/combat/encounterInitialization.ts: whoever chose Scurry! moves into cover once everyone is placed, before anyone acts"
     ]
+  },
+  {
+    "id": "check.double-time",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/unhurriedCheck.ts",
+      "symbol": "checkDegreeFor"
+    },
+    "testCandidate": "tests/shared-ancestry-rules.cases.ts",
+    "integrationEvidence": [
+      "Ageless Patience: one extra action first, then +2 and no natural 1 penalty on the next single-action check"
+    ]
   }
 ]

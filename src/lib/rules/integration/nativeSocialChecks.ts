@@ -1,3 +1,4 @@
+import {checkDegreeFor} from '../combat/unhurriedCheck';
 import {skillFortune,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {agonizingRebuke} from './socialStyles';
 import {markUnrelentingTerror} from './unrelentingTerror';
@@ -21,7 +22,6 @@ import {ENJOY_THE_SHOW_SOURCE} from './combatConditionModifiers';
 import {refreshScopedEffect} from '../effects/sourceScopedEffects';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
 import {creatureDistanceFt} from '../combat/gridGeometry';
-import {evaluateCheckDegree} from '../resolution/checks';
 import {skillActionContributions} from '../combat/skillActionContributions';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
@@ -144,7 +144,7 @@ export function socialDegree(plan:SocialPlan,natural:number,fortune?:SocialFortu
 }
 function rolledSocialDegree(plan:SocialPlan,natural:number):DegreeOfSuccess{
  if(plan.fixed)return plan.fixed.degree;
- const action=plan.kind==='enjoy-the-show'?'perform':plan.kind,rolled=evaluateCheckDegree(natural,natural+plan.modifier,plan.dc);
+ const action=plan.kind==='enjoy-the-show'?'perform':plan.kind,rolled=checkDegreeFor(plan.actor,natural,natural+plan.modifier,plan.dc);
  return ownedSkillDegree(plan.actor,plan.skill,action,rolled,temporaryMutagenRolledDegree(plan.actor.conditions,plan.skill,action,rolled),plan.target);
 }
 export const socialTotal=(plan:SocialPlan,natural:number)=>plan.fixed?.total??natural+plan.modifier;

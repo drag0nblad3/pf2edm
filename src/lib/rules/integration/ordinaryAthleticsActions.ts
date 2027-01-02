@@ -1,3 +1,4 @@
+import {checkDegreeFor} from '../combat/unhurriedCheck';
 import {untrainedIn} from './temporaryMutagenSkills';
 import {burningTorchGoblin,tongueManeuverReach} from '../../ancestryCombatPassives';
 import {flyingTackleTripDegree,ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
@@ -244,7 +245,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  if(devised!==undefined&&data.degree!=='flatFailure'&&natural!==devised)throw Error('Athletic Strategist roll mismatch');
  const flatFailure=data.degree==='flatFailure';
  if(flatFailure?natural!==null:fixed?natural!==null:typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20)throw Error('Invalid Athletics die');
- const rolledDegree=flatFailure?'flatFailure':fixed?.degree??(spell===ANEMOS?evaluateCheckDegree(natural as number,(natural as number)+modifier,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural as number,(natural as number)+modifier,dc),undefined,target));
+ const rolledDegree=flatFailure?'flatFailure':fixed?.degree??(spell===ANEMOS?evaluateCheckDegree(natural as number,(natural as number)+modifier,dc):ownedSkillDegree(actor,'athletics',kind,checkDegreeFor(actor,natural as number,(natural as number)+modifier,dc),undefined,target));
  const degree=partOf(data.partOfDash)==='tackle'&&validDegree(rolledDegree)?flyingTackleTripDegree(actor,rolledDegree):rolledDegree;
  if(data.degree!==degree||data.dc!==dc||data.total!==(flatFailure?null:fixed?.total??(natural as number)+modifier))throw Error('Invalid Athletics check');
  const outcome=kind==='trip'&&validDegree(degree)?tripOutcome(degree):undefined;
@@ -322,7 +323,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
   const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??rollSkillDie(actor,roll);
   const total=blocked?null:fixed?.total??natural!+modifier;
-  const rolledDegree=blocked?'flatFailure':fixed?.degree??(plan.spell===ANEMOS?evaluateCheckDegree(natural!,total!,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural!,total!,dc),undefined,target));
+  const rolledDegree=blocked?'flatFailure':fixed?.degree??(plan.spell===ANEMOS?evaluateCheckDegree(natural!,total!,dc):ownedSkillDegree(actor,'athletics',kind,checkDegreeFor(actor,natural!,total!,dc),undefined,target));
   const degree=partOfDash==='tackle'&&validDegree(rolledDegree)?flyingTackleTripDegree(actor,rolledDegree):rolledDegree;
   const profile=ordinaryTripDamageProfile(actor,degree,ranged,kind==='trip'&&harderFall);
   const base=kind==='trip'&&profile.baseDie?roll(profile.baseDie):0;

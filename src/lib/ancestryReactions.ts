@@ -241,30 +241,3 @@ export function payMaskOfRejection<T extends Combatant>(actor:T):{actor:T;modifi
   modifier:{source:'feats:vxE9hBKB6F2ctOX3',type:'circumstance',value:2},
  };
 }
-
-/** Defiance Unto Death (Elf L5 uncommon OGL, feats:5AnJTAZnuWrkL8fa): if you
- * start your turn Confused, Controlled, or Fleeing from a failed Will save,
- * attempt a Will save vs the same DC; on success, become Paralyzed until your
- * next turn instead. */
-const defianceConditions=new Set(['Confused','Controlled','Fleeing']);
-export function defianceUntoDeathEligible(actor:Combatant):boolean{
- return actor.level>=5&&!actor.defeated&&ownsReactionFeat(actor,'elf','Defiance Unto Death','feats:5AnJTAZnuWrkL8fa')&&
-  actor.conditions.some(c=>defianceConditions.has(c.name));
-}
-export function resolveDefianceUntoDeath(actor:Combatant,natural:number,dc:number):{actor:Combatant;succeeded:boolean;total:number}{
- const total=natural+resolveEffectiveSave(actor,'will').total;
- const succeeded=total>=dc&&!(natural===1&&total-dc<10)||natural===20&&total-dc>-10;
- if(!succeeded)return {actor,succeeded:false,total};
- return {
-  actor:{
-   ...actor,
-   conditions:[
-    ...actor.conditions.filter(c=>!defianceConditions.has(c.name)),
-    {name:'Paralyzed',durationRounds:1,expiresAt:'start',expiresOnId:actor.id,sourceId:actor.id,applicationId:'feats:5AnJTAZnuWrkL8fa'},
-   ],
-  },
-  succeeded:true,
-  total,
- };
-}
-
