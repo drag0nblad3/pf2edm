@@ -20,6 +20,9 @@ Improvised challenges cap difficulty at hard and retain at least one option at s
 
 The engine keeps supported portable effects in the story save with their original recipients and expiration times. It projects active modifiers for exploration and restores eligible effects to heroes and companions entering combat. The permanent roster receives no temporary grants. Daily preparation clears effects that end at that boundary.
 
+### Engine slash commands
+Messages starting with `/` route straight to the rules engine (`slashCommands.ts`) without calling the AI, adding prompt tokens, or filing chronicle clutter. `/help` lists available commands, including `/status`, `/tasks` (`/todo`, `/clues`), `/npcs`, `/exits`, `/notes`, `/history`, `/remind`, `/done`, `/go`, `/rest`, `/wait`, and `/explore`. Campaigns can also register custom engine commands through `LiveGame.slashCommands`.
+
 ## Encounter and check limits
 
 The shared referee checks the final group against the deployed party. The table gives encounter costs before normalizing awards to four heroes.

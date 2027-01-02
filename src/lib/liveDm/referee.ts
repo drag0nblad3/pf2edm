@@ -35,7 +35,8 @@ export interface PendingFight extends FightStakes {activities?:Record<string,Cha
 export type LogEntry=
   |{kind:'dm';text:string;raw:string}
   |{kind:'player';hero:string;heroId?:string;text:string}
-  |{kind:'engine';text:string;tone:'good'|'bad'|'plain'};
+  |{kind:'engine';text:string;tone:'good'|'bad'|'plain';/** Local-only engine output (e.g. slash commands); never sent to the AI or filed in chronicle. */local?:true};
+export const isStoryLog=(e:LogEntry):boolean=>!(e.kind==='engine'&&e.local);
 export interface TavernState {
   version:1;
   /** Tells one playthrough's fights from the next one's. */
