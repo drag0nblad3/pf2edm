@@ -17,8 +17,10 @@ export interface AncestryOption {
 
 export interface BackgroundOption {
   name: string;
+  /** Its name in the book, where this game uses another. */
+  published?: string;
   /** Uncommon and rare backgrounds need the GM's agreement. */
-  rarity?: 'rare';
+  rarity?: 'uncommon' | 'rare';
   boostOptions: AttributeKey[]; // Pick 1 from this list + 1 Free
   /** Attribute boosts in all when not the usual two: only the listed one, or a second free one. */
   boosts?: 1 | 3;
@@ -34,6 +36,8 @@ export interface BackgroundOption {
   bonusFeat: string;
   /** The feat's option follows the chosen skill (Assurance), or is picked from these. */
   featOption?: 'skill' | readonly string[];
+  /** The player takes one of these feats instead of `bonusFeat`. */
+  featChoice?: readonly string[];
   /** The feat each chosen skill brings instead of `bonusFeat`. */
   featBySkill?: Partial<Record<SkillKey, string>>;
   /** A general feat on top. */

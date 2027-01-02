@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
+import { BUILDER_BACKGROUNDS, featOptionLabel } from '../data/characterBuilder/backgrounds';
 import { BACKGROUND_DEITY_FILTERS, BACKGROUND_DEITY_PICKS, BACKGROUND_FILTERS, BACKGROUND_PICKS } from '../lib/builderPickerOptions';
 import { ALL_SKILLS } from '../lib/pf2eRules';
 import type { SkillKey } from '../types/pf2e';
@@ -41,21 +41,22 @@ export function BackgroundChoiceFields({ context }: { context: CharacterBuilderV
     ...(chosenSkill || !bg.skillChoice ? bg.trainedSkills : base.trainedSkills).map(skillName),
     ...(bg.loreName && (!bg.loreChoice || draft.backgroundLore) ? [bg.loreName] : []),
   ];
-  const feats = [(bg.skillChoice && !chosenSkill) || bg.deityChoice && !draft.backgroundDeityId ? '' : bg.bonusFeat, bg.generalFeat].filter(Boolean);
+  const feats = [(bg.skillChoice && !chosenSkill) || bg.deityChoice && !draft.backgroundDeityId || bg.featChoice && !draft.backgroundFeatOption ? '' : bg.bonusFeat, bg.generalFeat].filter(Boolean);
   return <div className="space-y-2">
     <FilterPicker label="Background" value={draft.backgroundName} options={BACKGROUND_PICKS} filters={BACKGROUND_FILTERS} onChange={handleBackgroundChange} />
     <p className="text-[11px] text-[#9CA3AF]">
       {bg.summary}{known.length > 0 && ` Trained in ${known.join(', ')}.`}{feats.length > 0 && ` Gives ${feats.join(' and ')}.`}
     </p>
     {bg.ability && <p className="text-[11px] text-[#F3F4F6]">{bg.ability}</p>}
-    {bg.rarity && <p className="text-[11px] text-[#D4A24C]">Rare. Confirm access with your GM.</p>}
+    {bg.rarity && <p className="text-[11px] text-[#D4A24C]">{bg.rarity === 'rare' ? 'Rare' : 'Uncommon'}. Confirm access with your GM.</p>}
     {bg.deityChoice && <FilterPicker label="Deity you were raised to follow" value={draft.backgroundDeityId ?? ''} options={BACKGROUND_DEITY_PICKS} filters={BACKGROUND_DEITY_FILTERS}
       onChange={(backgroundDeityId) => updateBackground({ backgroundDeityId, backgroundTraining: undefined })} />}
     {bg.skillChoice && bg.skillChoice.length > 1 && <Choice label={bg.name === 'Haunted' ? 'Skill your entity knows' : 'Trained skill'} value={bg.skillChoice.find((s) => s === draft.backgroundTraining) ?? ''}
       options={bg.skillChoice.map((s) => [s, skillName(s)] as const)} onChange={(v) => updateBackground({ backgroundTraining: v as SkillKey })} />}
     {typeof bg.loreChoice === 'string' && <LoreName key={bg.name} label={`Lore about ${bg.loreChoice}`} value={draft.backgroundLore} onChange={(backgroundLore) => updateBackground({ backgroundLore })} />}
     {Array.isArray(bg.loreChoice) && <Choice label="Lore" value={draft.backgroundLore ?? ''} options={(bg.loreChoice as readonly string[]).map((l) => [l, l] as const)} onChange={(backgroundLore) => updateBackground({ backgroundLore })} />}
-    {Array.isArray(bg.featOption) && <Choice label="Crafting specialty" value={draft.backgroundFeatOption ?? ''} options={(bg.featOption as readonly string[]).map((o) => [o, o] as const)} onChange={(backgroundFeatOption) => updateBackground({ backgroundFeatOption })} />}
+    {Array.isArray(bg.featOption) && <Choice label={featOptionLabel(bg)} value={draft.backgroundFeatOption ?? ''} options={(bg.featOption as readonly string[]).map((o) => [o, o] as const)} onChange={(backgroundFeatOption) => updateBackground({ backgroundFeatOption })} />}
+    {bg.featChoice && <Choice label="Skill feat" value={draft.backgroundFeatOption ?? ''} options={bg.featChoice.map((f) => [f, f] as const)} onChange={(backgroundFeatOption) => updateBackground({ backgroundFeatOption })} />}
     {base.bonusFeat === 'Additional Lore' && <LoreName key={bg.name + ' extra'} label="Additional Lore" value={draft.backgroundAdditionalLore} onChange={(backgroundAdditionalLore) => updateBackground({ backgroundAdditionalLore })} />}
   </div>;
 }

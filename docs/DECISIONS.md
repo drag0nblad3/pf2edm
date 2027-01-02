@@ -165,3 +165,10 @@ User-directed, from the possible DNI batch of [the ancestry priority list](ANCES
 
 - **Still to build:** No Evidence, Cunning Hair, Hefting Shadow, Big Mouth, Solidarity, and Demolitionist, which must also work against walls.
 - **Built without their disguise or food clause:** False Priest Form (cantrips, Recall Knowledge), Shore Gift (land Speed) and Azarketi Purification (saves against poison).
+
+## 2027-01-02 — Backgrounds with new boost and skill pairings
+
+- User: "Of the remaining backgrounds, add some that give unique stat/skill combinations. And anything from the Strength of Thousands AP."
+- All five Strength of Thousands Player's Guide backgrounds are in, and Magaambya Academic with them. Teacher Ot is Teacher Osei here, as in the campaign (`published` keeps the book's name).
+- Unsponsored offers Intimidation only: its Diplomacy option grants Group Impression, which is DNI.
+- From other books, a background is added only for a pairing of boosts and trained skill that no other row has; `tests/backgrounds.test.ts` holds that. Passed over: rare ones, those with a special ability or standing bonus, and those that need Organized Play credit.

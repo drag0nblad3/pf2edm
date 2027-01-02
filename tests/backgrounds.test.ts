@@ -34,9 +34,11 @@ assert.equal(core.filter((s) => dni.has(s.id)).length, 9);
 assert.equal(all.size, BUILDER_BACKGROUNDS.length);
 
 // Each row says what its source says.
-for (const s of core) {
-  const b = all.get(s.name);
-  if (!b) continue;
+const sourceOf = (b: (typeof BUILDER_BACKGROUNDS)[number]) => sources.get(b.published ?? b.name)!;
+for (const b of BUILDER_BACKGROUNDS) {
+  if (b.name === 'Pathfinder Hopeful') continue; // takes any boost here
+  const s = sourceOf(b);
+  assert.ok(s, b.name);
   const boosts = Object.values(s.system.boosts).filter((x) => x.value.length), text = s.system.description.value.replace(/@UUID\[[^\]]*Item\.([^\]]+)\]/g, '$1').replace(/<[^>]+>/g, '');
   assert.equal(boosts.length, b.boosts ?? 2, s.name + ' boosts');
   if (!b.deityChoice) assert.deepEqual([...b.boostOptions].sort(), [...boosts[0].value].sort(), s.name + ' boost options');
@@ -44,19 +46,33 @@ for (const s of core) {
   for (const k of s.system.trainedSkills.value) assert.ok(b.trainedSkills.includes(k as never), `${s.name} trains ${k}`);
   for (const k of [...b.trainedSkills, ...(b.name === 'Haunted' ? [] : b.skillChoice ?? [])]) assert.ok(text.toLowerCase().includes(k), `${s.name}: ${k}`);
   if (b.loreName && !b.loreChoice) assert.ok(text.includes(b.loreName), `${s.name}: ${b.loreName}`);
-  if (Array.isArray(b.loreChoice)) for (const l of b.loreChoice) assert.ok(text.includes(l), `${s.name}: ${l}`);
+  if (Array.isArray(b.loreChoice)) for (const l of b.loreChoice) assert.ok(text.includes(l.replace(/ Lore$/, '')), `${s.name}: ${l}`);
   if (!b.loreName && !b.deityChoice && !/Additional Lore/.test(b.bonusFeat)) assert.ok(!/ Lore\b/.test(text), `${s.name} has a Lore in the book`);
-  const feats = [...(b.featBySkill ? Object.values(b.featBySkill) : b.bonusFeat ? [b.bonusFeat] : []), ...(b.generalFeat ? [b.generalFeat] : [])].map((f) => f.replace(/ \(.*/, ''));
+  const feats = [...(b.featBySkill ? Object.values(b.featBySkill) : b.featChoice ? b.featChoice : b.bonusFeat ? [b.bonusFeat] : []), ...(b.generalFeat ? [b.generalFeat] : [])].map((f) => f.replace(/ \(.*/, ''));
   // Royalty adds to a feat you may take later (Leverage Connections, which is not in the game).
   const linked = [...s.system.description.value.split('If you later gain')[0].matchAll(/@UUID\[Compendium\.pf2e\.feats-srd\.Item\.([^\]]+)\]/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(feats)].sort(), [...new Set(linked)].sort(), s.name + ' feats');
+  // Three from one book name their feat without a link. Unsponsored's other feat is DNI.
+  if (linked.length) assert.deepEqual([...new Set(feats)].sort(), [...new Set(linked)].filter((f) => b.name !== 'Unsponsored' || f !== 'Group Impression').sort(), s.name + ' feats');
+  else for (const f of feats) assert.ok(text.includes(f), `${s.name}: ${f}`);
+}
+
+// Every Strength of Thousands background is here, and each one from another book adds a pairing of boosts and skill.
+for (const s of sources.values()) if (s.publication.title.includes('Strength of Thousands')) assert.ok(BUILDER_BACKGROUNDS.some((b) => sourceOf(b) === s), s.name);
+{
+  const seen = new Set<string>(), extra = BUILDER_BACKGROUNDS.findIndex((b) => b.name === 'Eidolon Contact');
+  assert.ok(extra > 0);
+  BUILDER_BACKGROUNDS.forEach((b, i) => {
+    const pairs = b.boostOptions.length > 3 ? [] : [...b.trainedSkills, ...(b.name === 'Haunted' ? [] : b.skillChoice ?? [])].map((k) => [...b.boostOptions].sort().join() + ':' + k);
+    if (i >= extra) assert.ok(pairs.some((p) => !seen.has(p)), b.name + ' adds nothing new');
+    for (const p of pairs) seen.add(p);
+  });
 }
 
 // Every choice a background leaves is asked for, and the sheet then holds what it gives.
 const answers = (name: string): BackgroundChoices => {
   const b = all.get(name)!, deity = b.deityChoice ? BACKGROUND_DEITIES[0] : undefined;
   return { backgroundName: name, backgroundDeityId: deity?.id, backgroundTraining: (deity?.skills ?? b.skillChoice)?.at(-1),
-    backgroundLore: typeof b.loreChoice === 'string' ? 'Testing Lore' : b.loreChoice?.at(-1), backgroundFeatOption: Array.isArray(b.featOption) ? b.featOption.at(-1) : undefined };
+    backgroundLore: typeof b.loreChoice === 'string' ? 'Testing Lore' : b.loreChoice?.at(-1), backgroundFeatOption: Array.isArray(b.featOption) ? b.featOption.at(-1) : b.featChoice?.at(-1) };
 };
 const build = (name: string, patch: Partial<ReturnType<typeof createRecommendedDraft>> = {}) => {
   const chosen = { ...createRecommendedDraft('Fighter', 1), ...answers(name) }, b = resolveBuilderBackground(chosen);
@@ -65,7 +81,7 @@ const build = (name: string, patch: Partial<ReturnType<typeof createRecommendedD
   return { b, draft, sheet: buildCharacterSheetFromDraft(draft) };
 };
 for (const row of BUILDER_BACKGROUNDS) {
-  const open = row.deityChoice || row.loreChoice || row.skillChoice || Array.isArray(row.featOption);
+  const open = row.deityChoice || row.loreChoice || row.skillChoice || Array.isArray(row.featOption) || row.featChoice;
   assert.equal(!!backgroundIssue({ backgroundName: row.name }), !!open, row.name + ' asks');
   const { b, draft, sheet } = build(row.name);
   assert.equal(backgroundIssue(draft), undefined, row.name);

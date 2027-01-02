@@ -199,7 +199,7 @@ export function buildOptionSupport(root: string, live: LiveCode): SupportData {
     }
   }
   // Boosts, the trained skill and the Lore all reach the sheet, so the background is as finished as its feats.
-  for (const b of BUILDER_BACKGROUNDS) put('background', b.name, [b.bonusFeat, b.generalFeat ?? ''].filter(Boolean).map((n) => featStatus(n)).reduce(worst, OPEN_BACKGROUNDS.has(b.name) ? 'partial' : 'complete'));
+  for (const b of BUILDER_BACKGROUNDS) for (const name of new Set([b.name, b.published ?? b.name])) put('background', name, [b.bonusFeat, ...Object.values(b.featBySkill ?? {}), ...(b.featChoice ?? []), b.generalFeat ?? ''].filter(Boolean).map((n) => featStatus(n)).reduce(worst, OPEN_BACKGROUNDS.has(b.name) ? 'partial' : 'complete'));
 
   const subclassWords = (name: string) => [name, name.replace(/\s*\([^)]*\)/g, ''), name.replace(/\s*\([^)]*\)/g, '').replace(/ (?:Racket|Edge|Order|Muse|Cause|Instinct|Mystery|Eidolon|Implement|Gate)$/, '')];
   for (const c of BUILDER_CLASSES) {

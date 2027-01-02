@@ -72,7 +72,7 @@ export const BACKGROUND_FILTERS = { boost: 'Boost', skill: 'Skill', rarity: 'Rar
 const skillName = (key: string) => ALL_SKILLS.find((s) => s.key === key)?.label ?? title(key);
 export const BACKGROUND_PICKS = BUILDER_BACKGROUNDS.map((b) => {
   const skills = [...b.trainedSkills.map(skillName), ...(b.skillChoice && b.skillChoice.length > 6 ? ['a skill of your choice'] : b.skillChoice ? [b.skillChoice.map(skillName).join(' or ')] : b.deityChoice ? ['your deity’s skill'] : [])];
-  const feats = [...(b.featBySkill ? [...new Set(Object.values(b.featBySkill))] : b.bonusFeat ? [b.bonusFeat] : []), ...(b.generalFeat ? [b.generalFeat] : [])];
+  const feats = [...(b.featBySkill ? [...new Set(Object.values(b.featBySkill))] : b.featChoice ? b.featChoice : b.bonusFeat ? [b.bonusFeat] : []), ...(b.generalFeat ? [b.generalFeat] : [])];
   const boost = b.boostOptions.length === 6 ? 'any' : b.boostOptions.map((k) => k.toUpperCase()).join(' or ');
   return {
     value: b.name,
