@@ -1,16 +1,26 @@
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
-import type {Json,RuleEvent,ReactionChoice} from '../core/contracts';
+import type {Json,RuleEvent,ReactionChoice,StateChange,RandomSource} from '../core/contracts';
 import type {MovementWindowPorts} from './movementWindows';
 import type {EffectHandler} from '../core/effectRegistry';
 import {getBasicCombatRegistry,SWIM} from './basicCombatRegistry';
 import {approachStrikeReactionCandidates,beginApproachStrikeReaction,isApproachStrikeReaction} from './movementApproachStrikeReaction';
 import type {GroundGeometry} from './groundMovement';
-import {cannotAct} from '../combat/conditionState';
+import {cannotAct,hasCondition} from '../combat/conditionState';
 import {checkCreatureLine} from '../combat/visibility';
+import {withinCreatureReach} from '../combat/gridGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
+import {compiledMoveTrips} from '../imports/compiledCreatureStrikes';
+import {publishedRoot} from '../imports/creatureRevision';
+import {evaluateDegreeOfSuccess} from '../../pf2eRules';
+import {dieRollerFromRandom} from '../resolution/checks';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {reactiveStrikeCandidates,reactionStrikeDisrupts,movementStrikeOutcome} from './legacyReactiveStrike';
 import {markDisruptingReaction} from './manipulateReactionDriver';
 import {strikePilotIssues,STRIKE} from './atomicStrike';
 import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
+export const MOVE_TRIP='reaction:move-trip';
+export const MOVE_TRIP_CHANGE='movement.move-trip';
 type OutcomeContinuation={kind:'movement-strike-outcome-v1';inner:Json;degree?:DegreeOfSuccess;parent:RuleEvent};
 export function markMovementStrikeOutcome(result:ReturnType<typeof beginStrikePhase>,choice:ReactionChoice,parent:RuleEvent,prior?:DegreeOfSuccess){
  const receipt=result.changes?.find(c=>c.type==='strike.check'&&c.entityId===choice.reactorId);
@@ -25,6 +35,37 @@ export function markMovementStrikeOutcome(result:ReturnType<typeof beginStrikePh
 // Local lookup: importing basicCombatPayment here closes an import cycle
 // through basicCombatRegistry (desperatePrayerDefinition before initialization).
 const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
+function moveTripRule(reactor:Combatant|undefined){
+ const rule=reactor?.side==='enemy'?compiledMoveTrips.get(publishedRoot(reactor)??''):undefined;
+ return rule&&reactor!.abilities?.some(a=>a.name===rule.name&&a.actions==='reaction')?rule:undefined;
+}
+function moveTripChoices(state:readonly Combatant[],mover:Combatant,event:RuleEvent,geometry:GroundGeometry):ReactionChoice[]{
+ return state.flatMap(r=>{
+  const rule=moveTripRule(r);
+  if(!rule||r.id===mover.id||r.side===mover.side||r.defeated||r.currentHp<=0||cannotAct(r)||hasCondition(r,'Confused')||!combatReactionEligible(r))return [];
+  if(mover.size!==rule.size)return [];
+  const reach=Math.max(5,...r.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(r,w)));
+  if(!withinCreatureReach(r,mover,reach)||checkCreatureLine(r,mover,geometry.tileMap).blocked)return [];
+  return [{id:JSON.stringify([event.id,r.id,MOVE_TRIP,mover.id]),eventId:event.id,reactorId:r.id,actionId:MOVE_TRIP}];
+ });
+}
+function settleMoveTrip(state:readonly Combatant[],choice:ReactionChoice,event:RuleEvent,random:RandomSource){
+ const reactor=actorFor(state,choice.reactorId),mover=actorFor(state,event.actorId),rule=moveTripRule(reactor);
+ if(!reactor||!mover||!rule)throw Error('Unbound move-trip reaction');
+ const natural=dieRollerFromRandom(random)(20),bonus=(reactor.skills as Record<string,number>|undefined)?.[rule.skill]??0,total=natural+bonus,dc=10+(mover.saves?.[rule.defense]??0);
+ const degree=evaluateDegreeOfSuccess(natural,total,dc);
+ const source={id:rule.sourceId,kind:'creature' as const,name:rule.name};
+ const change:StateChange={id:choice.id+':trip',type:MOVE_TRIP_CHANGE,entityId:reactor.id,source,data:{moverId:mover.id,condition:rule.condition,degree,natural,total,dc}};
+ const checkEvent:RuleEvent={id:choice.id+':check',type:'check.after',transactionId:event.transactionId,actorId:reactor.id,actionId:MOVE_TRIP,targetIds:[mover.id],parentEventId:event.id,data:{kind:'skill',skill:rule.skill,natural,total,dc,degree}};
+ return {status:'finished' as const,changes:[change],events:[checkEvent],trace:[] as const};
+}
+export function applyMoveTrip(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const reactor=actorFor(state,change.entityId),mover=actorFor(state,String(change.data.moverId??'')),rule=moveTripRule(reactor);
+ if(change.type!==MOVE_TRIP_CHANGE||!reactor||!mover||!rule||change.source.id!==rule.sourceId)throw Error('Invalid move-trip receipt');
+ const spent=state.map(c=>c.id===reactor.id?spendCombatReaction(c):c);
+ const degree=change.data.degree as DegreeOfSuccess;
+ return degree==='success'||degree==='criticalSuccess'?settleCombatConditionGrants(spent,mover.id,[{name:rule.condition,sourceId:rule.sourceId}]):spent;
+}
 
 /** Shared departure/defensive responses for square and grid-layer movement. */
 export function departureReactionPorts(geometry?:GroundGeometry,createMovement?:(g:GroundGeometry)=>EffectHandler<Combatant[]>):Pick<MovementWindowPorts<Combatant[]>,'candidates'|'beginReaction'|'resumeReaction'>{
@@ -48,9 +89,10 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
   });
 };
 return {
-  candidates:(state,action,event)=>event.type==='movement.leave'||event.type==='movement.completed'?[...(event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):[]),...(createMovement?approachStrikeReactionCandidates(state,event,geometry).map(x=>x.choice):[])]:
+  candidates:(state,action,event)=>event.type==='movement.leave'||event.type==='movement.completed'?[...(event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):[]),...(event.type==='movement.leave'&&geometry&&actorFor(state,action.context.actorId)?moveTripChoices(state,actorFor(state,action.context.actorId)!,event,geometry):[]),...(createMovement?approachStrikeReactionCandidates(state,event,geometry).map(x=>x.choice):[])]:
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
+    if(choice.actionId===MOVE_TRIP)return settleMoveTrip(state,choice,event,random);
     if(isApproachStrikeReaction(choice.actionId)){
       const swim=getBasicCombatRegistry().action(SWIM),parent=action.context.instance;
       if(!geometry||!parent||!swim||!createMovement)throw Error('Approach movement authority unavailable');

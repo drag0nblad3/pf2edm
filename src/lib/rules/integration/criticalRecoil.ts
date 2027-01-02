@@ -1,6 +1,6 @@
 import type {Combatant,ConditionName,WeaponAttack} from '../../../types/pf2e';
 import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/contracts';
-import {compiledCriticalRecoils,compiledCriticalVulnerabilities} from '../imports/compiledCreatureStrikes';
+import {compiledContactSaves,compiledCriticalRecoils,compiledCriticalVulnerabilities} from '../imports/compiledCreatureStrikes';
 import {publishedRoot} from '../imports/creatureRevision';
 import {templateDC} from '../core/creatureTemplate';
 import {resolveRolledEffectSave} from '../combat/statistics';
@@ -18,6 +18,7 @@ import {applyCombatDamage} from './combatDamage';
  * attacker, the one that kills it included. */
 export const CRITICAL_RECOIL='strike.critical-recoil';
 export const CRITICAL_VULNERABILITY='strike.critical-vulnerability';
+export const CONTACT_SAVE='strike.contact-save';
 const multipliers={criticalSuccess:0,success:.5,failure:1,criticalFailure:2} as const;
 const trait=(w:WeaponAttack,name:string)=>w.traits.some(t=>t.trim().toLowerCase().split(/[\s-]/)[0]===name);
 function plan(state:readonly Combatant[],attackerId:string,defenderId:string,weaponId:string){
@@ -80,4 +81,35 @@ export function settleCriticalVulnerability(state:readonly Combatant[],instance:
  const change:StateChange={id,type:CRITICAL_VULNERABILITY,entityId:defenderId,source,data:{condition:rule.condition,value:next}};
  const event:RuleEvent={id:id+':condition',type:'condition.apply',transactionId:instance.rootId,actorId:instance.actorId,actionId:source.id,targetIds:[defenderId],data:{condition:rule.condition,value:next}};
  return {state:applyCriticalVulnerability(state,change),changes:[change],events:[event]};
+}
+/** Contact (including an unarmed melee Strike) forces a save or imposes a condition. */
+const isLiving=(c:Combatant)=>!c.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()));
+function contactRule(actor:Combatant|undefined){
+ const rule=actor?.side==='enemy'?compiledContactSaves.get(publishedRoot(actor)??''):undefined;
+ return rule&&actor!.abilities?.some(a=>a.name===rule.name&&a.type==='passive')?rule:undefined;
+}
+export function applyContactSave(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const {ownerId,condition,value,degree}=change.data,owner=state.find(c=>c.id===ownerId),target=state.find(c=>c.id===change.entityId),rule=contactRule(owner);
+ if(change.type!==CONTACT_SAVE||!owner||!target||!rule||change.source.id!==rule.sourceId||condition!==rule.condition||value!==rule.value)throw Error('Invalid contact save receipt');
+ if(degree!=='failure'&&degree!=='criticalFailure')return [...state];
+ return settleCombatConditionGrants(state,target.id,[{name:rule.condition as ConditionName,value:rule.value,sourceId:rule.sourceId}]);
+}
+export function settleContactSave(state:readonly Combatant[],instance:ActionInstance,defenderId:string,weaponId:string,random:RandomSource){
+ const attacker=state.find(c=>c.id===instance.actorId),defender=state.find(c=>c.id===defenderId),weapon=attacker?.weapons.find(w=>w.id===weaponId);
+ if(!attacker||!defender||!weapon||weapon.isRanged||!trait(weapon,'unarmed')||attacker.side===defender.side)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
+ const pairs:[Combatant,Combatant][]=[[defender,attacker],[attacker,defender]];
+ let working=[...state];
+ const changes:StateChange[]=[],events:RuleEvent[]=[],roll=dieRollerFromRandom(random);
+ for(const [owner,victim] of pairs){
+  const rule=contactRule(owner);
+  if(!rule||victim.defeated||victim.currentHp<=0||(rule.livingOnly&&!isLiving(victim)))continue;
+  const dc=templateDC(owner.effectiveCreatureTemplate??'none',rule.dc),natural=roll(20);
+  const check=resolveRolledEffectSave(victim,rule.save,natural,dc,[],[],owner.traits,{});
+  const source={id:rule.sourceId,kind:'creature' as const,name:rule.name},id=instance.id+':contact-save:'+owner.id;
+  const change:StateChange={id,type:CONTACT_SAVE,entityId:victim.id,source,data:{ownerId:owner.id,condition:rule.condition,value:rule.value,degree:check.degree}};
+  working=applyContactSave(working,change);
+  changes.push(change);
+  events.push({id:id+':save',type:'check.degree',transactionId:instance.rootId,actorId:victim.id,actionId:source.id,targetIds:[victim.id],data:{natural,dc,total:check.rollTotal,degree:check.degree,saveType:rule.save}});
+ }
+ return {state:working,changes,events};
 }

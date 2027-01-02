@@ -201,6 +201,29 @@ export function readSmokeSusceptibility(text:string):{condition:string;value:num
  const said=/^An? [\w -]+ is (Slowed|Sickened|Dazzled) (\d) for (\d+) rounds? if it starts its turn in heavy smoke\.$/.exec(text.replace(/\s+/g,' ').trim());
  return said&&Number(said[2])>=1&&Number(said[3])>=1?{condition:said[1],value:Number(said[2]),rounds:Number(said[3])}:undefined;
 }
+/** "Whenever a living creature touches or is touched by a Binji (including via a successful unarmed melee Strike), it must succeed at a Reflex DC 15 save or become infested … Stupefied 1 …" */
+export function readContactSave(text:string):{save:'fortitude'|'reflex'|'will';dc:number;condition:string;value:number;livingOnly:true;unplayed:string[]}|undefined{
+ const said=/^Whenever a living creature touches or is touched by an? [\w -]+ \(including via a successful unarmed melee Strike\), it must succeed at a @Check\[(fortitude|reflex|will)\|dc:(\d+)\] save or [^.]+\. While [^,]+, the targeted creature [^.]* is (Stupefied|Sickened|Clumsy|Enfeebled|Dazzled) (\d), though ([^.]+)\. ([^.]+)\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{save:said[1] as 'fortitude'|'reflex'|'will',dc:Number(said[2]),condition:said[3],value:Number(said[4]),livingOnly:true,unplayed:['A touch that is not an unarmed Strike.',said[5]+'.',said[6]+'.']}:undefined;
+}
+/** "Trigger An ally Takulu can see and who can hear Takulu makes a skill check or an attack roll Effect Takulu grants the ally a +2 circumstance bonus to the triggering check." */
+export function readAllyCheckBonus(text:string):{bonus:number;type:'circumstance'|'status';unplayed:string[]}|undefined{
+ const said=/^Trigger An ally ([\w -]+) can see and who can hear \1 makes a skill check or an attack roll Effect \1 grants the ally a \+(\d) (circumstance|status) bonus to the triggering check\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{bonus:Number(said[2]),type:said[3] as 'circumstance'|'status',unplayed:['It can also boost an ally skill check.']}:undefined;
+}
+/** "Trigger A Medium creature within Urbel's reach leaves a square during its move action Effect … He attempts an Acrobatics check against the creature's Reflex DC. On a success, the target falls and lands Prone." */
+export function readMoveTrip(text:string):{size:string;skill:string;defense:'reflex'|'fortitude'|'will';condition:'Prone'}|undefined{
+ const said=/^Trigger An? (Tiny|Small|Medium|Large|Huge|Gargantuan) creature within ([\w -]+)['’]s reach leaves a square during its move action Effect [^.]+\. (?:He|She|It|They) attempts? an? @Check\[([a-z]+)\|defense:(reflex|fortitude|will)\] check against the creature['’]s (?:Reflex|Fortitude|Will) DC\. On a success, the target falls and lands Prone\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{size:said[1],skill:said[3],defense:said[4] as 'reflex'|'fortitude'|'will',condition:'Prone'}:undefined;
+}
+/** "If the fly's last action was a successful proboscis Strike, it sucks its target's blood. The target takes 1d4 bleed (or 1d6 bleed if the target is an animal)." */
+export function readFollowupBleed(text:string,strikes:readonly string[]):{weapon:string;formula:string;trait?:string;traitFormula?:string}|undefined{
+ const said=/^If the [\w -]+['’]s last action was a successful ([\w ]+?) Strike, [^.]+\. The target takes @Damage\[(\d+d\d+)\[bleed\]\](?: \(or @Damage\[(\d+d\d+)\[bleed\]\] if the target is an? ([a-z]+)\))?\.$/.exec(text.replace(/\s+/g,' ').trim());
+ const weapon=said&&named(said[1],strikes);
+ return said&&weapon?{weapon,formula:said[2],...(said[3]&&said[4]?{trait:said[4],traitFormula:said[3]}:{})}:undefined;
+}
+/** "A gnagrif ignores difficult terrain caused by rocks or rubble, including squares affected by their Stomp Around." */
+export const readRubbleStride=(text:string):boolean=>/^An? [\w -]+ ignores difficult terrain caused by rocks or rubble(?:, including squares affected by their [\w ]+)?\.$/.test(text.replace(/\s+/g,' ').trim());
 /** "While within the guild or presiding over guild business, the guildmaster gains a +2 circumstance bonus to weapon attack rolls and deals an additional 2d6 damage on a successful weapon attack." */
 export function readGuildDuty(text:string,rules:readonly unknown[]):{attack:number;formula:string}|undefined{
  const said=/^While within the guild or presiding over guild business, the [\w ]+ gains a \+(\d) circumstance bonus to weapon attack rolls and deals an additional (\d+)(d\d+) damage on a successful weapon attack\.$/.exec(text.replace(/\s+/g,' ').trim());

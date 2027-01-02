@@ -2,6 +2,13 @@
 
 Entries moved unchanged from the [tracker](../ENGINE_CONSOLIDATION_TRACKER.md), newest first. Relative links in them are written from `docs/`.
 
+**4.4 Six level 5 ancestry feats connected (2027-01-02, user: "Connect the six").** Shame the Sin, Demonblood Frenzy, Defensive Needles, Ageless Patience, Defiance Unto Death and Mask of Power now play; their unused helpers are gone. What each leaves out is in `scripts/ancestry-findings.json`. Cases: end of `tests/shared-ancestry-rules.cases.ts`.
+
+- **Shared pieces:** two triggers in `conditionResponses.ts`, your own Strike hits (`hits`) and your turn begins (`turn-starts`, marked by `nativeTurnBoundary.ts`); a flat, non-magical answer to an unarmed hit (`strikeContactRetaliation.ts`); a check given twice its time (`combat/unhurriedCheck.ts`). Roll a hero's own check through `checkDegreeFor`, not `evaluateCheckDegree`, or the natural 1 rule is lost.
+- **Ageless Patience, as built:** spend 1 action first, then the next single action is the careful one. Not covered outside fights.
+- **Orc Warmask** now asks for its source, which trains a skill and sets the tradition. Mask of Rejection still has only an unused helper, and can use the same choice.
+- **Next:** batch 2 of [the ancestry priority list](ANCESTRY_PRIORITY.md).
+
 **4.4 Ancestry batch 1: start of a fight (2027-01-02, user: "Do batch 1").** Recognize Ambush, Scurry!, Scurry! (Gremlin) and Sense for Trouble play from the prompt before initiative (`initiativeFreeActions.ts`). Cases: end of `tests/shared-ancestry-rules.cases.ts`.
 
 - **Shared pieces:** a move into cover before anyone acts (`openingStride.ts`; the player says what matters, because the map is not shown yet), a free draw that replaces what is in hand (`instead` in `INITIATIVE_DEEDS`), and a reroll chosen as "a die this low or lower" (`initiativeRerollLimit`). Halfling Luck and similar could use the last one if a feat ever allows it.

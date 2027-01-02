@@ -37,6 +37,10 @@ import type {SourceDoc} from './compile-entries';
 import {chooseEngulf,engulfRequest} from '../src/lib/rules/integration/engulf';
 import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
 import {grantTurnReactions} from '../src/lib/rules/integration/extraReactions';
+import {ALLY_CHECK_BONUS} from '../src/lib/rules/integration/attackAid';
+import {MOVE_TRIP} from '../src/lib/rules/integration/movementDepartureReactions';
+import {followupBleedRequest} from '../src/lib/rules/integration/followupBleed';
+import {ignoresMonsterTerrain} from '../src/lib/rules/integration/monsterTerrain';
 import {person,placementGap,type ReactionResult} from './fuzz-reaction-entries';
 
 export const none=()=>({trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]});
@@ -882,4 +886,181 @@ export function checkCriticalVulnerabilityEntry(entry:CompiledEntry,doc:SourceDo
   accepted++;
  }catch(error){failures.push(entry.sourceId+': '+(error instanceof Error?error.message:String(error)));}
  return {...none(),trials,accepted,failures};
+}
+/** Contact save on unarmed melee Strike (So Many Lice). */
+export const publishedContactSave=(d:SourceDoc)=>{const s=textOf(d).replace(/@UUID\[[^\]]+\]\{([^}]+)\}/g,'$1'),m=/@Check\[(fortitude|reflex|will)\|dc:(\d+)\]/.exec(s),c=/is (Stupefied|Sickened|Clumsy|Enfeebled|Dazzled) (\d)/.exec(s);return {save:m?.[1]??'',dc:Number(m?.[2]),condition:c?.[1]??'',value:Number(c?.[2])};};
+export function checkContactSaveEntry(entry:CompiledEntry,doc:SourceDoc,expect=publishedContactSave(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[];
+ const fist={id:'fist',name:'Fist',isRanged:false,reachFt:5,attackBonus:brute.ac+10,damageDice:1,damageDie:4,damageBonus:1,damageType:'bludgeoning',damageComponents:[{formula:'1d4+1',type:'bludgeoning'}],attackEffects:[],traits:['unarmed'],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const sword={...fist,id:'sword',name:'Sword',traits:[]};
+ let trials=0,accepted=0;
+ try{
+  const runHit=(attacker:Combatant,defender:Combatant,weaponId:string,id:string,die:number)=>{
+   const r=dispatchCombatAction(initialCombatantSnapshot([defender,attacker]),strikeRequest(id,attacker.id,defender.id,weaponId),0,geometry(1,attacker.id),{next:()=>die});
+   if(!settled(r))throw Error(id+' refused: '+refusal(r));
+   return r.snapshot.state;
+  };
+  const base={...brute,currentHp:4000,maxHp:4000,conditions:[],reactionAvailable:false} as Combatant;
+  // Living unarmed attacker fails save -> gets condition.
+  trials++;
+  const failAtt={...foe(0,20),traits:['human'],saves:{fortitude:0,reflex:0,will:0},weapons:[fist],actionsRemaining:3} as Combatant;
+  const afterFail=runHit(failAtt,base,'fist','contact-fail',0.01).find(c=>c.id===failAtt.id)!;
+  if(afterFail.conditions.find(c=>c.name===expect.condition)?.value!==expect.value)throw Error('failed save did not apply '+expect.condition+' '+expect.value);
+  accepted++;
+  // Living unarmed attacker succeeds save -> no condition.
+  trials++;
+  const passAtt={...foe(0,20),traits:['human'],saves:{fortitude:30,reflex:30,will:30},weapons:[fist],actionsRemaining:3} as Combatant;
+  if(runHit(passAtt,base,'fist','contact-pass',0.95).find(c=>c.id===passAtt.id)!.conditions.some(c=>c.name===expect.condition))throw Error('passed save applied condition');
+  accepted++;
+  // Armed weapon Strike does not trigger contact save.
+  trials++;
+  const armed={...failAtt,weapons:[sword]};
+  if(runHit(armed,base,'sword','contact-armed',0.01).find(c=>c.id===armed.id)!.conditions.some(c=>c.name===expect.condition))throw Error('armed strike triggered contact save');
+  accepted++;
+  // Construct attacker (non-living) does not trigger contact save.
+  trials++;
+  const construct={...failAtt,traits:['construct']};
+  if(runHit(construct,base,'fist','contact-construct',0.01).find(c=>c.id===construct.id)!.conditions.some(c=>c.name===expect.condition))throw Error('construct triggered living-only contact save');
+  accepted++;
+ }catch(error){failures.push(entry.sourceId+': '+(error instanceof Error?error.message:String(error)));}
+ return {...none(),trials,accepted,failures};
+}
+/** Ally check bonus reaction on an ally's attack roll (Quick Lesson). */
+export const publishedAllyCheckBonus=(d:SourceDoc)=>{const m=/grants the ally a \+(\d) (circumstance|status) bonus/.exec(textOf(d));return {bonus:Number(m?.[1]),type:m?.[2]??''};};
+export function checkAllyCheckBonusEntry(entry:CompiledEntry,doc:SourceDoc,expect=publishedAllyCheckBonus(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[];
+ const sword={id:'sword',name:'Sword',isRanged:false,reachFt:5,attackBonus:10,damageDice:1,damageDie:4,damageBonus:1,damageType:'slashing',damageComponents:[{formula:'1d4+1',type:'slashing'}],attackEffects:[],traits:[],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ let trials=0,accepted=0;
+ try{
+  const runAid=(deaf:boolean,hasReaction:boolean,accept:boolean,id:string)=>{
+   const teacher={...brute,x:15,y:15,conditions:[],reactionAvailable:hasReaction} as Combatant;
+   const ally={...foe(1,20),id:'ally',side:'enemy',x:16,y:15,conditions:deaf?[{name:'Deafened'}]:[],weapons:[sword],actionsRemaining:3} as Combatant;
+   const target={...foe(0,22),id:'target',side:'pc',x:17,y:15,reactionAvailable:false} as Combatant;
+   const g=geometry(1,ally.id);
+   let r=dispatchCombatAction(initialCombatantSnapshot([teacher,ally,target]),strikeRequest(id,ally.id,target.id,'sword'),0,g,{next:()=>.5}),offered=false;
+   for(let i=0;i<4&&r.snapshot.pending;i++){
+    const p=r.snapshot.pending as unknown as {request:{id:string};windowId:string;choices:{id:string;actionId:string}[]},choice=p.choices.find(c=>c.actionId===ALLY_CHECK_BONUS);
+    offered||=!!choice;
+    r=resumeCombatAction(r.snapshot,{id:id+'-'+i,transactionId:p.request.id,windowId:p.windowId,choiceId:choice&&accept?choice.id:null},r.snapshot.revision,g,{next:()=>.5});
+   }
+   if(!settled(r))throw Error(id+' did not settle: '+refusal(r));
+   return {offered,total:Number(r.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.total),reactionLeft:r.snapshot.state.find(c=>c.id===teacher.id)!.reactionAvailable};
+  };
+  trials++;
+  const plain=runAid(false,true,false,'aid-decline');
+  if(!plain.offered||!plain.reactionLeft)throw Error('decline case failed: '+show(plain));
+  accepted++;
+  trials++;
+  const boosted=runAid(false,true,true,'aid-accept');
+  if(!boosted.offered||boosted.reactionLeft||boosted.total!==plain.total+expect.bonus)throw Error('accept case failed: '+show(boosted)+' vs '+show(plain));
+  accepted++;
+  trials++;
+  const deaf=runAid(true,true,true,'aid-deaf');
+  if(deaf.offered)throw Error('offered to deafened ally');
+  accepted++;
+  trials++;
+  const spent=runAid(false,false,true,'aid-spent');
+  if(spent.offered)throw Error('offered without reaction');
+  accepted++;
+ }catch(error){failures.push(entry.sourceId+': '+(error instanceof Error?error.message:String(error)));}
+ return {...none(),trials,accepted,failures};
+}
+/** Movement departure trip reaction (Kneecapper). */
+export const publishedMoveTrip=(d:SourceDoc)=>{const s=textOf(d),m=/Trigger An? (Tiny|Small|Medium|Large|Huge|Gargantuan) creature/.exec(s),k=/@Check\[([a-z]+)\|defense:(reflex|fortitude|will)\]/.exec(s);return {size:m?.[1]??'',skill:k?.[1]??'',defense:k?.[2]??''};};
+export function checkMoveTripEntry(entry:CompiledEntry,doc:SourceDoc,expect=publishedMoveTrip(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[];
+ let trials=0,accepted=0;
+ try{
+  const runMove=(size:Combatant['size'],reflex:number,hasReaction:boolean,id:string)=>{
+   const reactor={...brute,x:15,y:15,conditions:[],reactionAvailable:hasReaction} as Combatant;
+   const mover={...foe(0,20),id:'mover',side:'pc',size,x:16,y:15,speedFt:25,actionsRemaining:3,saves:{fortitude:10,reflex,will:10}} as Combatant;
+   const g=geometry(1,mover.id);
+   let r=dispatchCombatAction(initialCombatantSnapshot([reactor,mover]),moveRequest(id,mover.id,'stride',18,15),0,g,{next:()=>.5}),offered=false;
+   for(let i=0;i<4&&r.snapshot.pending;i++){
+    const p=r.snapshot.pending as unknown as {request:{id:string};windowId:string;choices:{id:string;actionId:string}[]},choice=p.choices.find(c=>c.actionId===MOVE_TRIP);
+    offered||=!!choice;
+    r=resumeCombatAction(r.snapshot,{id:id+'-'+i,transactionId:p.request.id,windowId:p.windowId,choiceId:choice?choice.id:null},r.snapshot.revision,g,{next:()=>.5});
+   }
+   if(r.route.route!=='resolver'||r.route.result.status!=='completed'&&r.route.result.status!=='disrupted')throw Error(id+' did not settle: '+refusal(r));
+   const after=r.snapshot.state;
+   return {offered,status:r.route.result.status,prone:after.find(c=>c.id===mover.id)!.conditions.some(c=>c.name==='Prone'),reactionLeft:after.find(c=>c.id===reactor.id)!.reactionAvailable};
+  };
+  trials++;
+  const tripped=runMove(expect.size as Combatant['size'],0,true,'trip-hit');
+  if(!tripped.offered||!tripped.prone||tripped.reactionLeft)throw Error('hit case failed: '+show(tripped));
+  accepted++;
+  trials++;
+  const missed=runMove(expect.size as Combatant['size'],40,true,'trip-miss');
+  if(!missed.offered||missed.prone||missed.reactionLeft||missed.status!=='completed')throw Error('miss case failed: '+show(missed));
+  accepted++;
+  trials++;
+  const wrongSize=runMove(expect.size==='Large'?'Medium':'Large',0,true,'trip-size');
+  if(wrongSize.offered||wrongSize.status!=='completed')throw Error('offered against wrong size');
+  accepted++;
+  trials++;
+  const spent=runMove(expect.size as Combatant['size'],0,false,'trip-spent');
+  if(spent.offered||spent.status!=='completed')throw Error('offered without reaction');
+  accepted++;
+ }catch(error){failures.push(entry.sourceId+': '+(error instanceof Error?error.message:String(error)));}
+ return {...none(),trials,accepted,failures};
+}
+/** One-action bleed followup after a successful named Strike (Blood Draw). */
+export const publishedFollowupBleed=(d:SourceDoc)=>{const s=textOf(d),m=/successful ([\w ]+?) Strike[^.]+\. The target takes @Damage\[(\d+d\d+)\[bleed\]\](?: \(or @Damage\[(\d+d\d+)\[bleed\]\] if the target is an? ([a-z]+)\))?/.exec(s);return {weapon:m?.[1]??'',formula:m?.[2]??'',traitFormula:m?.[3],trait:m?.[4]};};
+export function checkFollowupBleedEntry(entry:CompiledEntry,doc:SourceDoc,expect=publishedFollowupBleed(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[];
+ const weapon=brute.weapons.find(w=>w.name.toLowerCase().replace(/s$/,'')===expect.weapon.toLowerCase().replace(/s$/,''));
+ if(!weapon)return {...none(),gaps:['creature has no ready melee Strike']};
+ let trials=0,accepted=0;
+ try{
+  const runBleed=(traits:string[],id:string)=>{
+   const fly={...brute,x:15,y:15,actionsRemaining:3,conditions:[],weapons:brute.weapons.map(w=>w.id===weapon.id?{...w,attackBonus:40,attackEffects:[]}:w)} as Combatant;
+   const target={...foe(0,10),id:'prey',side:'pc',x:16,y:15,traits,immunities:[]} as Combatant;
+   const g=geometry(1,fly.id);
+   const hit=dispatchCombatAction(initialCombatantSnapshot([fly,target]),strikeRequest(id+'-hit',fly.id,target.id,weapon.id),0,g,{next:()=>.5});
+   if(!settled(hit))throw Error(id+' strike refused: '+refusal(hit));
+   const draw=dispatchCombatAction(hit.snapshot,followupBleedRequest(id+'-draw',fly.id,target.id),hit.snapshot.revision,g,{next:()=>.5});
+   if(!settled(draw))throw Error(id+' bleed refused: '+refusal(draw));
+   const prey=draw.snapshot.state.find(c=>c.id===target.id)!;
+   return {bleed:prey.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='bleed')?.damageFormula,actionsLeft:draw.snapshot.state.find(c=>c.id===fly.id)!.actionsRemaining};
+  };
+  trials++;
+  const normal=runBleed(['human'],'bleed-human');
+  if(normal.bleed!==expect.formula||normal.actionsLeft!==1)throw Error('human bleed failed: '+show(normal));
+  accepted++;
+  if(expect.trait&&expect.traitFormula){
+   trials++;
+   const animal=runBleed([expect.trait],'bleed-trait');
+   if(animal.bleed!==expect.traitFormula||animal.actionsLeft!==1)throw Error('trait bleed failed: '+show(animal));
+   accepted++;
+  }
+  trials++;
+  const unprimed=dispatchCombatAction(initialCombatantSnapshot([{...brute,actionsRemaining:3} as Combatant,foe(0,10)]),followupBleedRequest('bleed-unprimed',brute.id,'foe-0'),0,geometry(1,brute.id),{next:()=>.5});
+  if(settled(unprimed))throw Error('allowed without prior successful Strike');
+  accepted++;
+ }catch(error){failures.push(entry.sourceId+': '+(error instanceof Error?error.message:String(error)));}
+ return {...none(),trials,accepted,failures};
+}
+/** Rubble Stride: ignores difficult terrain caused by rocks or rubble. */
+export function checkRubbleStrideEntry(entry:CompiledEntry,doc:SourceDoc):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute}=board(root),failures:string[]=[];
+ const stone={x:1,y:1,terrain:'difficult' as const,ancestryTerrainCause:'stone' as const};
+ const foliage={x:1,y:1,terrain:'difficult' as const,ancestryTerrainCause:'foliage' as const};
+ const cases:[string,boolean,boolean][]=[
+  ['stone difficult',ignoresMonsterTerrain(brute,stone),true],
+  ['foliage difficult',ignoresMonsterTerrain(brute,foliage),false],
+  ['without ability',ignoresMonsterTerrain({...brute,abilities:[]},stone),false],
+ ];
+ for(const [label,got,want] of cases)if(got!==want)failures.push(entry.sourceId+' '+label+': got '+got+', expected '+want);
+ void doc;
+ return {...none(),trials:cases.length,accepted:cases.length-failures.length,failures};
 }

@@ -28,7 +28,7 @@ import {mitigationEventFields} from '../combat/attackVfx';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {applyStrikeChange,shockArcDamageInput,STRIKE_FELLS} from './strikeChanges';
 import {isAirborne} from '../combat/groundContact';
-import {settleCriticalRecoil,settleCriticalVulnerability} from './criticalRecoil';
+import {settleContactSave,settleCriticalRecoil,settleCriticalVulnerability} from './criticalRecoil';
 import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
 import type {StrikeGeometry} from './atomicStrike';
 import {strikeVariant} from './strikeVariants';
@@ -117,6 +117,8 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
      changes=[...changes,...recoil.changes];events=[...events,...recoil.events];settled=recoil.state;
      const vuln=settleCriticalVulnerability(settled,instance,plan.targetId,plan.critical===true);
      changes=[...changes,...vuln.changes];events=[...events,...vuln.events];settled=vuln.state;
+     const contactSave=settleContactSave(settled,instance,plan.targetId,plan.crashStrike.weaponId,random);
+     changes=[...changes,...contactSave.changes];events=[...events,...contactSave.events];settled=contactSave.state;
    }
    const contact=instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry?
       settleStrikeContactRetaliation(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random):undefined;

@@ -4,12 +4,18 @@ import type {Combatant,GridTile,DarknessZone} from '../../../types/pf2e';
 import {isAirborne} from '../combat/groundContact';
 import {lookupCreature} from '../../bestiary';
 import {isPublishedTerrainTravelRoot,ownsPublishedTerrainTravel} from './publishedTerrainTravel';
+import {compiledRubbleStrides} from '../imports/compiledCreatureStrikes';
+import {publishedRoot} from '../imports/creatureRevision';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 export const isPublishedMonsterTerrainRoot=isPublishedTerrainTravelRoot;
+function ownsRubbleStride(actor:Combatant):boolean{
+ const rule=compiledRubbleStrides.get(publishedRoot(actor)??'');
+ return !!rule&&actor.abilities?.some(a=>a.name===rule.name&&a.type==='passive')===true;
+}
 /** The existing terrain cause remains authoritative; no biome, hazard,
  * wall or independent movement restriction is bypassed by this passive. */
 export function ignoresMonsterTerrain(actor:Combatant,tile:GridTile|undefined):boolean{
- return tile?.terrain==='difficult'&&tile.ancestryTerrainCause==='foliage'&&ownsPublishedTerrainTravel(actor,'Forest Passage');
+ return tile?.terrain==='difficult'&&(tile.ancestryTerrainCause==='foliage'&&ownsPublishedTerrainTravel(actor,'Forest Passage')||tile.ancestryTerrainCause==='stone'&&ownsRubbleStride(actor));
 }
 
 // Pinned Monster Core 2 Mandragora occurrence uQFiXxjHXOCxLHe8.

@@ -79,7 +79,7 @@ import {settleMetalContact} from './metalJunctionContact';
 import {VESSEL_DEFENSE,applyVesselDefense} from './vesselDefenses';
 import {SPIRIT_SHIELD_DAMAGE,applySpiritShieldDamage} from './spiritShieldRetaliation';
 import {WEAPON_STUCK,applyWeaponStuck} from './stuckWeapon';
-import {CRITICAL_RECOIL,CRITICAL_VULNERABILITY,applyCriticalRecoil,applyCriticalVulnerability} from './criticalRecoil';
+import {CONTACT_SAVE,CRITICAL_RECOIL,CRITICAL_VULNERABILITY,applyContactSave,applyCriticalRecoil,applyCriticalVulnerability} from './criticalRecoil';
 import {STRIKE_CONTACT_RETALIATION,applyStrikeContactRetaliation} from './strikeContactRetaliation';
 import {applySubmergedAirLoss} from './aquaticBreath';
 import {payLifelink} from './damageReactionEligibility';
@@ -215,6 +215,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===WEAPON_STUCK)return applyWeaponStuck(state,change);
  if(change.type===CRITICAL_RECOIL)return applyCriticalRecoil(state,change);
  if(change.type===CRITICAL_VULNERABILITY)return applyCriticalVulnerability(state,change);
+ if(change.type===CONTACT_SAVE)return applyContactSave(state,change);
  if(change.type===STRIKE_CONTACT_RETALIATION){if(!geometry)throw Error('Missing contact retaliation geometry');return applyStrikeContactRetaliation(state,change,geometry);}
  if(change.type===DEATH_PLACEMENT_CHANGE)return applyDeathPlacementChange(state,change,geometry);
  if(change.type===CLEVER_GAMBIT_CHANGE){if(!geometry)throw Error('Missing Clever Gambit geometry');return applyCleverGambitChange(state,change,geometry);}

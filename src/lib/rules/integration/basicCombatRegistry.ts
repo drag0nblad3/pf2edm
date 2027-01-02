@@ -60,6 +60,7 @@ import {underhandedAssaultDefinition} from './underhandedAssault';
 import {trailStrideDefinition} from './trailStride';
 import {engulfDefinition} from './engulf';
 import {rushDefinition} from './rush';
+import {followupBleedDefinition} from './followupBleed';
 import {dustFormDefinition} from './dustForm';
 import {landingPounceDefinition,landingStrikeDefinition} from './landingStrike';
 import {creatureCloudDefinition} from './creatureCloud';
@@ -304,6 +305,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(trailStrideDefinition);
  registry.registerAction(engulfDefinition);
  registry.registerAction(rushDefinition);
+ registry.registerAction(followupBleedDefinition);
  registry.registerAction(dustFormDefinition);
  registry.registerAction(landingStrikeDefinition);
  registry.registerAction(landingPounceDefinition);
