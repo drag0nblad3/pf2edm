@@ -9,6 +9,7 @@ import {checkCreatureLine} from '../combat/visibility';
 import type {EffectDuration} from '../effects/durations';
 import {refreshScopedEffect} from '../effects/sourceScopedEffects';
 import {evaluateCheckDegree,randomFromRoll} from '../resolution/checks';
+import {BOND_CONSERVATION} from '../spellcasting/wizardArcaneBond';
 import {buildCastOptions} from '../../spellcasting';
 import {initialCombatantSnapshot} from './basicCombatActions';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from './atomicSpellEffect';
@@ -149,6 +150,42 @@ const mistyTransformation:SkillFeatAction={
  },
 };
 
+/** Bond Conservation: another Drain Bonded Item, for a spell 2 or more ranks lower, until the end of your next turn. */
+const bondConservation:SkillFeatAction={run(r){
+ const no=need(r,BOND_CONSERVATION,'Bond Conservation'),cast=r.actor.mostRecentAction??r.actor.castBeforeThisAction;
+ if(no)return no;
+ if(!cast?.drained)return 'Your last action must be to cast a spell with Drain Bonded Item';
+ if(cast.spellRank<3)return 'There is no spell 2 ranks lower';
+ r.note({detail:'Drain Bonded Item once more, for a spell of rank '+(cast.spellRank-2)+' or lower, before the end of your next turn'});
+ return patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:refreshScopedEffect((c.sourceScopedEffects??[]).filter(e=>e.sourceId!==BOND_CONSERVATION),{ownerId:c.id,sourceId:BOND_CONSERVATION,targetId:c.id,option:String(cast.spellRank-2)},{kind:'turns',actorId:c.id,boundary:'end',remaining:2})}));
+}};
+
+/** Raise Menhir: a monument within 30 feet that wards everyone near it against one tradition. */
+const MENHIR='feats:BuVIM4cV7qhVZ2WF',TRADITIONS=['arcane','divine','occult'] as const;
+const menhirSquares=(r:Before)=>{
+ const out:{x:number;y:number}[]=[],{gridWidth,gridHeight}=r.g.encounter,taken=new Set(r.state.filter(c=>!c.defeated&&!c.mergedFamiliar).flatMap(c=>occupiedSquareKeys(c)));
+ for(let y=Math.max(0,r.actor.y-6);y<=Math.min(gridHeight-1,r.actor.y+7);y++)for(let x=Math.max(0,r.actor.x-6);x<=Math.min(gridWidth-1,r.actor.x+7);x++){
+  const tile=r.g.tileMap.get(tileKey(x,y)),there={...r.actor,size:'Medium' as const,spaceSquares:undefined,x,y,zFt:tile?.elevationFt??0};
+  if(!taken.has(tileKey(x,y))&&!tile?.objectKind&&['open','difficult'].includes(tile?.terrain??'open')&&isNear(r.actor,there,30)&&!checkCreatureLine(r.actor,there,r.g.tileMap,30).blocked)out.push({x,y});
+ }
+ return out;
+};
+const raiseMenhir:SkillFeatAction={
+ nothing:'There is no open ground within 30 feet',
+ modes:r=>menhirSquares(r).map(p=>({key:p.x+','+p.y,label:'Raise it at '+p.x+','+p.y})),
+ run(r){
+  const no=need(r,MENHIR,'Raise Menhir'),now=clock(r.g);
+  if(no)return no;
+  if(!timedActionReady(r.actor,MENHIR,now,3600))return 'Raise Menhir can be used once an hour';
+  const at=menhirSquares(r).find(p=>p.x+','+p.y===r.mode);
+  if(!at)return 'Choose open ground within 30 feet';
+  const against=r.ask('menhir',TRADITIONS.map(t=>({key:t,label:'Ward against '+t+' magic',value:t}))) as typeof TRADITIONS[number];
+  r.note({detail:'Everyone within 15 feet of '+r.mode+' has +2 to saves against '+against+' effects. Sustain it for up to 1 minute'});
+  return grantCombatTerrain(patch(r.state,r.actor.id,c=>spendTimedAction(c,MENHIR,now,3600)),r.g.encounter,bindTemporaryTerrain({anchor:'cast-area',difficult:true,sustained:true,ward:{against,feet:15,bonus:2},duration:{value:10,unit:'round'}},{id:JSON.stringify([r.actor.id,MENHIR,r.g.round??1]),sourceId:MENHIR},r.g.encounter,r.g.tileMap,[at],
+   {originId:r.actor.id,recipientId:r.actor.id,clock:{kind:'combat',encounterId:r.g.encounter.id,turnOwnerId:r.g.turnOwnerId??r.actor.id,phase:'during-turn'}}));
+ },
+};
+
 export const CASTER_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [DEIMATIC]:deimaticDisplay,
  [SPEECH]:spellbindingSpeech,
@@ -156,4 +193,6 @@ export const CASTER_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [RETORT]:fieryRetort,
  [STORM]:stormRetribution,
  [MISTY]:mistyTransformation,
+ [BOND_CONSERVATION]:bondConservation,
+ [MENHIR]:raiseMenhir,
 };

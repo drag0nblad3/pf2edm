@@ -1,3 +1,4 @@
+import {wardSaveModifiers} from './temporaryBattlefieldTerrain';
 import {ownsImplementAdept,regaliaBearers} from './implementAdept';
 import {withAuras} from './combatReadProjection';
 import {hasCondition} from '../combat/conditionState';
@@ -34,6 +35,9 @@ function bannerFearModifiers(state:readonly Combatant[],recipient:Combatant,save
 }
 /** Every ally's aura that helps this save: a commander's banner, and a marshal's aura against fear or, in Inspiring Marshal Stance, against mental effects. */
 export function auraSaveModifiers(state:readonly Combatant[],recipient:Combatant,save:SaveKey,traits:readonly string[]|undefined,g:BannerGeometry|undefined):NumericModifier[]{
+ return [...wardSaveModifiers(state,recipient,traits),...allyAuraSaveModifiers(state,recipient,save,traits,g)];
+}
+function allyAuraSaveModifiers(state:readonly Combatant[],recipient:Combatant,save:SaveKey,traits:readonly string[]|undefined,g:BannerGeometry|undefined):NumericModifier[]{
  if(!g||!traits?.length||recipient.side!=='pc')return bannerFearModifiers(state,recipient,save,traits,g);
  const against=new Set(traits.map(t=>t.trim().toLowerCase())),lit=withAuras(state,recipient,g.tileMap);
  const helps=against.has('fear')&&hasCondition(lit,'Marshal Aura')||against.has('mental')&&hasCondition(lit,'Inspiring Marshal Aura');

@@ -22,10 +22,12 @@ import { executeDirectSaveSpell, shapedSaveSpellRequest } from '../src/lib/rules
 import { payForSpellshape, shapeSpell } from '../src/lib/rules/integration/spellshapes';
 import { initialCombatantSnapshot } from '../src/lib/rules/integration/basicCombatActions';
 import { battleFormChoices } from '../src/lib/rules/integration/battleFormState';
-import { terrainConcealmentZones } from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import { advanceTemporaryTerrain, terrainConcealmentZones } from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import { grantRecallCombatRewards, monsterHunterCandidates, nextSaveModifiers, spendNextSave } from '../src/lib/rules/integration/monsterHunter';
-import { monsterDamageRevision } from '../src/lib/monsterRules';
-import { resolveSpellSave } from '../src/lib/rules/integration/spellChecks';
+import { planCastResources } from '../src/lib/rules/integration/spellCastResources';
+import { auraSaveModifiers } from '../src/lib/rules/integration/commanderBannerAura';
+import { sustainableTerrain, sustainTerrainRequest } from '../src/lib/rules/integration/terrainSustain';
+import { projectArcaneBondItem, selectArcaneBond } from '../src/lib/rules/spellcasting/wizardArcaneBond';
 import { raise } from './support/levelClimb';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import type { CharacterSheet } from '../src/types/pf2e';
@@ -379,9 +381,32 @@ const druid = (feats: string[], over: Partial<Combatant> = {}, draft: Record<str
   assert.equal(nextSaveModifiers(spendNextSave(at(known, 'hero'), 'foe'), 'foe').length + monsterHunterCandidates(spendNextSave(at(known, 'hero'), 'foe'), 'Monster Warden', 'foe').length, 0);
 }
 {
-  // Irresistible Magic: a gnokesh's +1 status against magic is worth nothing against this wizard.
-  const gnokesh = foe({ sourceEnemyId: 'gnokesh', monsterSaveRoot: { actorId: 'foe', placementId: 'gnokesh', parentId: 'pathfinder-monster-core-2:28lDGjmeiGmbRilm', revision: monsterDamageRevision } });
-  const total = (c: Combatant, target: Combatant) => resolveSpellSave(c, target, resolveSpellEntry('Fireball', 3, 'arcane', 8), 'reflex', 10, 24).rollTotal;
-  const plain = with1('Wizard', []), me = with1('Wizard', ['Irresistible Magic']);
-  assert.deepEqual([total(plain, gnokesh), total(me, gnokesh), total(me, foe())], [17, 16, 16]);
+  // Bond Conservation: after a drained rank 4 spell, one more drain of rank 2 or lower.
+  const id = 'feats:vhHKUooXX3PYqGaU', base = with1('Wizard', ['Bond Conservation']), sc = base.spellcasters![0], sheet = { ...buildCharacterSheetFromDraft(createRecommendedDraft('Wizard', 8)), id: 'hero' };
+  const daily = selectArcaneBond(sheet, {}, sheet.equipment[0]), arcaneBondItem = projectArcaneBondItem({ ...sheet, daily });
+  const slots = Object.fromEntries(Object.entries(sc.preparedSlots!).map(([rank, list]) => [rank, list.map((s) => ({ ...s, expended: Number(rank) > 0 }))]));
+  const me = { ...base, daily: { ...base.daily, ...daily }, arcaneBondItem, spellcasters: [{ ...sc, preparedSlots: slots, slotsUsed: Object.fromEntries(Object.entries(slots).map(([rank, list]) => [rank, list.length])) }] } as Combatant;
+  const drains = (c: Combatant) => [...new Set(buildCastOptions(c).filter((o) => o.bondedRecall).map((o) => o.defaultRank))].sort();
+  assert.ok(drains(me).includes(4) && drains(me).includes(2));
+  const spent = { ...me, actionsRemaining: 1, daily: { ...me.daily, arcaneBond: { ...me.daily!.arcaneBond!, usedRanks: [4] } } } as Combatant, cast4 = { kind: 'spell-cast' as const, spellRank: 4, casterIndex: 0, cantrip: false, grantedSelfBloodMagic: false };
+  assert.deepEqual(drains(spent), []);
+  assert.throws(() => feat([{ ...spent, mostRecentAction: cast4 } as Combatant, foe()], id), /Drain Bonded Item/);
+  const saved = feat([{ ...spent, mostRecentAction: { ...cast4, drained: true } } as Combatant, foe()], id);
+  assert.deepEqual(drains(saved.me), [1, 2]);
+  const option = buildCastOptions(saved.me).find((o) => o.bondedRecall && o.defaultRank === 2)!, plan = planCastResources(saved.me as never, { actorId: 'hero', optionKey: option.key, rank: 2 } as never);
+  assert.ok(plan.ok && !plan.resources.sourceScopedEffects!.length && plan.resources.daily!.arcaneBond!.usedRanks.length === 1);
+  const turn = (state: Combatant[]) => endTurn(endTurn(state, 'hero'), 'foe'), later = turn(saved.state);
+  assert.deepEqual([drains(later.find((c) => c.id === 'hero')!), drains(turn(later).find((c) => c.id === 'hero')!)], [[1, 2], []]);
+}
+{
+  // Raise Menhir: +2 status to saves against the chosen tradition within 15 feet, for as long as it is Sustained.
+  const id = 'feats:BuVIM4cV7qhVZ2WF', me = druid(['Raise Menhir']), up = feat([me, foe(), foe({ id: 'far', x: 15 })], id, '7,7', { answer: (choices) => choices.find((c) => /occult/.test(c.id))!.id });
+  const ward = (state: Combatant[], who: string, trait: string) => auraSaveModifiers(state, state.find((c) => c.id === who)!, 'will', [trait], geometry('hero').strike!).reduce((n, m) => n + m.value, 0);
+  assert.deepEqual([ward(up.state, 'hero', 'occult'), ward(up.state, 'foe', 'occult'), ward(up.state, 'hero', 'arcane'), ward(up.state, 'far', 'occult'), up.me.actionsRemaining], [2, 2, 0, 0, 1], JSON.stringify(up.me.temporaryTerrain));
+  const begun = (state: Combatant[]) => state.map((c) => (c.temporaryTerrain ? { ...c, temporaryTerrain: [...advanceTemporaryTerrain(c.temporaryTerrain, encounter, { kind: 'turn', actorId: 'hero', boundary: 'start', encounterId: encounter.id } as never).active] } : c));
+  const next = begun(endTurn(endTurn(up.state, 'hero'), 'foe')), zone = sustainableTerrain(next, encounter, 'hero');
+  assert.equal(zone.length, 1);
+  const kept = act(next, sustainTerrainRequest('keep', 'hero', zone[0].id), { round: 2 }), gone = endTurn(next, 'hero', 2);
+  assert.deepEqual([ward(endTurn(kept.state, 'hero', 2), 'hero', 'occult'), ward(gone, 'hero', 'occult')], [2, 0]);
+  assert.throws(() => feat(next, id, '7,7', { round: 2 }), /once an hour/);
 }

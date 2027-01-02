@@ -66,6 +66,8 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:UFVw57jWNC4UCfyN', name: 'Deimatic Display', target: 'self', traits: ['concentrate', 'druid', 'emotion', 'fear', 'mental', 'visual'] },
   { id: 'feats:bWW2q4HUtWeX0SA2', name: 'Spellbinding Speech', target: 'creature', traits: ['auditory', 'concentrate', 'linguistic', 'mental', 'wizard'] },
   { id: 'feats:ffLzfZIq7LoNXqWO', name: 'Floral Restoration', target: 'self', traits: ['druid', 'healing', 'vitality'] },
+  { id: 'feats:BuVIM4cV7qhVZ2WF', name: 'Raise Menhir', target: 'self', traits: ['druid'], cost: 2 },
+  { id: 'feats:vhHKUooXX3PYqGaU', name: 'Bond Conservation', target: 'self', traits: ['manipulate', 'spellshape', 'wizard'] },
   { id: 'feats:6biVVoaqqUdQmQ37', name: 'Fiery Retort', target: 'self', traits: ['druid', 'fire'], cost: 0, triggered: true },
   { id: 'feats:F1DVDJRARfdb1Kjz', name: 'Storm Retribution', target: 'self', traits: ['druid'], cost: 0, triggered: true },
   { id: 'feats:2hwNGs7WQnO6yv0Q', name: 'Toppling Transformation', target: 'self', traits: ['druid'], cost: 0, triggered: true },

@@ -2,7 +2,7 @@ import {RIVER} from './sustainedGifts';
 import {ITEM_ACTIVITY} from '../effects/compiledItemActivities';
 import {TERRAIN_CONSUMABLE,TERRAIN_CONSUMABLE_EFFECT,smokeBallRadius} from './terrainConsumableSources';
 import type {Combatant,CombatEncounterData,DarknessZone,GridTile,SaveKey} from '../../../types/pf2e';
-import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey,type Footprint} from '../combat/gridGeometry';
+import {creatureDistanceFt,footprintCells,getTileElevationFt,isNear,tileKey,type Footprint} from '../combat/gridGeometry';
 import {bindDurationTemplate,type DurationBindingContext} from '../effects/durationBinding';
 import {advanceDuration,isValidDurationEvent,isValidEffectDuration,type DurationEvent,type EffectDuration} from '../effects/durations';
 import {lowerReviewedDuration} from '../effects/reviewedDurationTranslation';
@@ -47,6 +47,7 @@ export interface TemporaryTerrainPolicy {
  /** Creatures that meet the area save against this spell (creatureSaveAuras.ts). */
  readonly contact?:SpellAreaBinding;
  readonly lens?:LensPolicy;
+ readonly ward?:WardPolicy;
  readonly duration:{readonly boundary:'start'|'end';readonly owner:'origin'|'recipient';readonly turn:'next'}|{readonly value:number;readonly unit:'round'};
  /** Sustained cast area: the round value is the spell's cap and the zone also needs Sustain. */
  readonly sustained?:true;
@@ -72,6 +73,7 @@ export interface TemporaryTerrainGrant {
  readonly contact?:SpellAreaBinding;
  /** Warped space (combat/distortionLens.ts). */
  readonly lens?:LensPolicy;
+ readonly ward?:WardPolicy;
  readonly ignites?:TerrainIgnition;
  readonly barriers?:TerrainBarriers;
  readonly saveDC?:number;
@@ -84,6 +86,8 @@ export interface TemporaryTerrainGrant {
  /** Where an area its caster can move was aimed last. `used`: moved this round, for one that needs no Sustain to last. */
  readonly place?:TerrainPlace;
 }
+/** A monument: whoever is this near it has a status bonus to saves against one tradition. */
+export interface WardPolicy {readonly against:'arcane'|'divine'|'occult';readonly feet:number;readonly bonus:number}
 export interface TerrainPlace {readonly x:number;readonly y:number;readonly used?:true}
 const BOOMERANG='kineticist:aerial-boomerang';
 /** The action that brings an Aerial Boomerang back. */
@@ -111,7 +115,7 @@ const validContact=(c:SpellAreaBinding|undefined,sourceId?:string)=>c===undefine
 export const contactDamage=(area:ReturnType<typeof boundSpellArea>):TerrainDamagePolicy|undefined=>area?.data.lingering&&area.rank.lingers?{formula:area.rank.lingers.formula,type:area.rank.lingers.type,trigger:area.data.lingering}:undefined;
 const sameDamage=(a:TerrainDamagePolicy|undefined,b:TerrainDamagePolicy|undefined)=>!a===!b&&(!a||!b||!a.save&&a.formula===b.formula&&a.type===b.type&&a.trigger===b.trigger);
 /** A spell's own area ends unless Sustained when its text says so. */
-const validSustain=(g:{damage?:TerrainDamagePolicy;contact?:SpellAreaBinding;sustain?:TerrainSustainWindow;difficult:boolean;balance?:TerrainBalancePolicy;lens?:LensPolicy;concealment?:true;darkness?:true})=>g.lens!==undefined?validLens(g.lens)&&!g.contact&&!g.damage&&!g.balance&&!g.difficult&&!g.concealment&&!g.darkness&&!g.lens.fixed===!!g.sustain&&(!g.sustain||validWindow(g.sustain)):g.contact?sameDamage(g.damage,contactDamage(boundSpellArea(g.contact)))&&!g.balance&&!!boundSpellArea(g.contact)?.data.sustained===!!g.sustain&&(!g.sustain||validWindow(g.sustain)):g.sustain===undefined?g.damage?.trigger!=='sustain':
+const validSustain=(g:{ward?:WardPolicy;damage?:TerrainDamagePolicy;contact?:SpellAreaBinding;sustain?:TerrainSustainWindow;difficult:boolean;balance?:TerrainBalancePolicy;lens?:LensPolicy;concealment?:true;darkness?:true})=>g.ward!==undefined?g.difficult&&!g.contact&&!g.damage&&!g.balance&&!g.lens&&!g.concealment&&!g.darkness&&validWindow(g.sustain):g.lens!==undefined?validLens(g.lens)&&!g.contact&&!g.damage&&!g.balance&&!g.difficult&&!g.concealment&&!g.darkness&&!g.lens.fixed===!!g.sustain&&(!g.sustain||validWindow(g.sustain)):g.contact?sameDamage(g.damage,contactDamage(boundSpellArea(g.contact)))&&!g.balance&&!!boundSpellArea(g.contact)?.data.sustained===!!g.sustain&&(!g.sustain||validWindow(g.sustain)):g.sustain===undefined?g.damage?.trigger!=='sustain':
  (g.damage?.trigger==='sustain'&&!!g.damage.save||g.damage?.trigger==='enter-square'&&!g.damage.save)&&!g.difficult&&!g.balance&&validWindow(g.sustain);
 /** How its spell lets the caster move this area. */
 export const areaMoves=(g:Pick<TemporaryTerrainGrant,'contact'|'lens'>):AreaMoves|undefined=>g.lens?g.lens.fixed?undefined:{inRange:true,soon:true}:g.contact&&boundSpellArea(g.contact)?.data.moves;
@@ -161,7 +165,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  const ground=terrainGround(cells,tiles),place=keepsPlace(policy)&&owner.place?{place:{x:owner.place.x,y:owner.place.y}}:{};
  if(!validPlace({...policy,...place,cells:ground}))throw Error('The area needs the point it was aimed at');
  return {id:owner.id,sourceId:owner.sourceId,originId:context.originId,encounterId:board.id,cells:ground,difficult:policy.difficult,
-  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(policy.darkness?{darkness:true as const}:{}),...(policy.contact?{contact:{...policy.contact}}:{}),...(policy.lens?{lens:{...policy.lens}}:{}),...(policy.barriers?{barriers:{...policy.barriers}}:{}),...(policy.ignites?{ignites:{by:policy.ignites.by,persistent:{...policy.ignites.persistent}}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{}),...(policy.dismissible?{dismissible:true as const}:{}),...place};
+  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(policy.darkness?{darkness:true as const}:{}),...(policy.contact?{contact:{...policy.contact}}:{}),...(policy.lens?{lens:{...policy.lens}}:{}),...(policy.ward?{ward:{...policy.ward}}:{}),...(policy.barriers?{barriers:{...policy.barriers}}:{}),...(policy.ignites?{ignites:{by:policy.ignites.by,persistent:{...policy.ignites.persistent}}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{}),...(policy.dismissible?{dismissible:true as const}:{}),...place};
 }
 /** The cells of an area as they lie, in reading order. */
 export function terrainGround(cells:readonly {x:number;y:number}[],tiles:Map<string,GridTile>):TemporaryTerrainCell[]{
@@ -320,6 +324,11 @@ export function laidTerrainRoster(state:readonly Combatant[],board:Board):Tempor
  validateRoster(roster,board);
  return roster;
 }
+/** What the monuments nearby add to a save against this effect. */
+export const wardSaveModifiers=(state:readonly Combatant[],recipient:Combatant,traits:readonly string[]|undefined)=>state.flatMap(o=>(o.temporaryTerrain??[]).flatMap(g=>{
+ const at=g.cells[0],ward=g.ward;
+ return ward&&at&&traits?.some(t=>t.trim().toLowerCase()===ward.against)&&isNear({...recipient,size:'Medium',spaceSquares:undefined,x:at.x,y:at.y,zFt:at.elevationFt},recipient,ward.feet)?[{source:'Raise Menhir',type:'status' as const,value:ward.bonus}]:[];
+}));
 /** A lens disappears when its caster makes another. */
 const layGround=(roster:readonly TemporaryTerrainGrant[],grant:TemporaryTerrainGrant):TemporaryTerrainGrant[]=>[...roster.filter(g=>!grant.lens||!g.lens||g.originId!==grant.originId),grant];
 export function grantCombatTerrain(state:readonly Combatant[],board:Board,grant:TemporaryTerrainGrant):Combatant[]{
@@ -490,6 +499,7 @@ export function terrainName(owner:Combatant|undefined,zone:{readonly sourceId:st
  if(zone.sourceId===BOOMERANG)return 'Aerial Boomerang';
  if(zone.sourceId===RAVEL_OF_THORNS)return 'Ravel of Thorns';
  if(zone.sourceId===WINTER_SLEET)return 'Winter Sleet';
+ if(zone.sourceId==='feats:BuVIM4cV7qhVZ2WF')return 'Raise Menhir';
  const trail=[...compiledTrails.values()].find(t=>t.sourceId===zone.sourceId);
  if(trail)return trail.name;
  return [...(owner?.spellcasters??[]).flatMap(c=>c.spells),...(owner?.focusSpells??[])].find(s=>s.publishedSpellSourceId===zone.sourceId.split('#')[0]||s.id===zone.sourceId)?.name;
