@@ -1090,8 +1090,9 @@ test('Sunbough Book 1 Live DM preserves printed AP encounters, Campus Hub subsys
   const mod=liveModule(sb);
   expect(mod.customModes?.map(m=>m.id)).toEqual(['live-dm','campus-hub']);
   expect(mod.subsystems?.map(s=>s.id)).toEqual(['academia','peer-bonds','campus-life']);
-  const init=mod.stateLifecycle.createInitialState();
-  expect(mod.stateLifecycle.validateState(init)).toBe(true);
+  expect(mod.stateLifecycle).toBeDefined();
+  const init=mod.stateLifecycle!.createInitialState();
+  expect(mod.stateLifecycle!.validateState(init)).toBe(true);
 
   // Populate live SunboughApState (enrolled branch, mask, House Approach, peer bond, Silver Chiming Bell).
   const sbState=init as unknown as SunboughApState;
@@ -1116,7 +1117,9 @@ test('Sunbough Book 1 Live DM preserves printed AP encounters, Campus Hub subsys
     },
   };
   const campaign={
-    ...createCampaignState(party,sb.id),
+    ...createCampaignState(sb.id),
+    roster:[...party],
+    activePartyIds:party.map(p=>p.id),
     apModuleState:populated,
     vaultItems:[{id:'bell-1',name:SILVER_CHIMING_BELL,gpValue:4,description:'Silver bell',originSession:1}],
   };
