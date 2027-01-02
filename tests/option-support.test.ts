@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
+import {BUILDER_CLASSES} from '../src/lib/pf2eBuilderData';
 import {liveCode} from '../scripts/option-support/live-code';
 import {SupportDot, SupportLegend} from '../src/components/SupportMark';
 import {detailForRef, detailForText, inspectRef} from '../src/components/inspectLookup';
@@ -86,3 +87,12 @@ assert.equal(feat('Jalmeri Heavenseeker','Skyseeker')?.level,8,'a prerequisite w
 assert.equal(feat('Beastmaster','Pack Takedown')?.level,20,'a chain of prerequisites');
 assert.equal(feat('Wizard','Basic Wizard Spellcasting')?.status,'partial','a recorded finding outranks the mark');
 assert.throws(()=>execFileSync('node',['scripts/query-archetypes.mjs','--set','No Such Feat','--status','done'],{stdio:'pipe'}));
+
+// The class tracker does the same for a class's features, subclasses and feats.
+const classes=(...args:string[])=>execFileSync('node',['scripts/query-classes.mjs',...args],{encoding:'utf8'}).trim().split('\n');
+assert.equal(classes('--max-level','8').length,BUILDER_CLASSES.length,'one line per class');
+const rogue=classes('--name','Rogue').map(line=>JSON.parse(line)),option=(name:string)=>rogue.find(row=>row.option===name);
+assert.deepEqual([option('Rogue: Sneak Attack')?.status,option('Rogue: Thief Racket')?.level,option('Tactical Entry')?.status],['done',1,'done']);
+assert.match(option('Mug')?.note,/Steal/,'a missing feat says what it needs');
+assert.ok(classes('--name','Rogue','--only','missing').every(line=>JSON.parse(line).status==='missing'));
+assert.throws(()=>execFileSync('node',['scripts/query-classes.mjs','--set','Sneak Attack','--status','done'],{stdio:'pipe'}),'a feature needs its class');

@@ -5960,5 +5960,53 @@
     "integrationEvidence": [
       "One player character rides another and both keep their own turns"
     ]
+  },
+  {
+    "id": "terrain.ward-saves",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/temporaryBattlefieldTerrain.ts",
+      "symbol": "wardSaveModifiers"
+    },
+    "testCandidate": "tests/five-classes-l8.cases.ts",
+    "integrationEvidence": [
+      "Placed terrain gives allies inside it a typed bonus to saves against named traits while it lasts."
+    ]
+  },
+  {
+    "id": "modifier.against-magic",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/statistics.ts",
+      "symbol": "bonusesAgainstMagic"
+    },
+    "testCandidate": "tests/monster-rules.traits-defenses-and-source-facts.cases.ts",
+    "integrationEvidence": [
+      "Finds the part of a save that applies only against magic, so a spell can reduce it."
+    ]
+  },
+  {
+    "id": "combat.next-attack-ac-penalty",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/nextAttack.ts",
+      "symbol": "nextAttackAcPenalty"
+    },
+    "testCandidate": "tests/five-classes-l8.cases.ts",
+    "integrationEvidence": [
+      "One recipient's next attack against a marked creature meets a lower AC, once."
+    ]
+  },
+  {
+    "id": "reaction.answering-action",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/answeringActions.ts",
+      "symbol": "striking"
+    },
+    "testCandidate": "tests/five-classes-l8.cases.ts",
+    "integrationEvidence": [
+      "A prompted answer that plays a Strike or maneuver at once against the creature that caused it."
+    ]
   }
 ]

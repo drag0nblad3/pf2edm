@@ -21,6 +21,11 @@ Read relevant modules and line ranges, not entire screen files, megabyte JSONs, 
   - `node scripts/query-archetypes.mjs --name "Mauler"` (each feat with its status and what is missing)
   - `node scripts/query-archetypes.mjs --set "Clear the Way" --status done --note "..."` after checking or building a feat, so nobody has to read it again (`--clear "<feat>"` removes it)
   - done = every rule checked; partial = checked, and the note says what is missing; unchecked = live code acts on it but nobody has confirmed all of it; missing = nothing in play reads it; dni = skip; `recheck` = the app's own mark changed since it was recorded. Class feats an archetype opens (such as Archer's fighter feats) are not listed.
+- **Class progress** (no list to read; the statuses mean the same as for archetypes):
+  - `node scripts/query-classes.mjs` (one line per class; `--max-level 8`)
+  - `node scripts/query-classes.mjs --name "Rogue" --max-level 8 --only missing,partial` (what is left, and why)
+  - `node scripts/query-classes.mjs --set "Watch Your Back" --status partial --note "..."`, or `--set "Druid: Wildsong"` for a feature or subclass, after checking or building it (`--clear` removes it). Findings are in `scripts/class-findings.json`.
+  - The first run after a code change takes about 10 seconds and 2 GB, so do not run several at once.
 - **Large runtime & review catalogs (`runtime-*.json`, `primitive-spell-program-reviews.json`, etc.):**
   - `node scripts/query-compendium.mjs --list`
   - `node scripts/query-compendium.mjs --catalog runtime-spell-save-rules --name "Fireball" --full`
