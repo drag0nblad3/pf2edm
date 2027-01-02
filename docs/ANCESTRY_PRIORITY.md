@@ -151,9 +151,9 @@ Entries: Vulpine Scamper; Hybrid Form; Hybrid Shape; Bold Defiance; Unleash Yaog
 Entries: Undead Companion; Fell Rider; Bond Companion; Spark of Independence
 
 ### Batch 20: Water
-Lowest, because climbing and swimming are deprioritized (user, 2026-12-26).
+Near last, because climbing and swimming are deprioritized (user, 2026-12-26).
 Entries: Frog Geyser; Submerged Stillness; Mud Boat's Passage; Lotus Leshy; Shadow of the Sailor; Steam Spell; Steal for the Depths; Pelagic Merfolk; Drag Down; Riptide; Marine Ally; Swimming Charge; Coerce the Current; Riptide Mount; Growing Eel Friend; Moray Eel Mount
 
 ### Batch 21: Objects, walls and carrying
-Kept by the user on 2027-01-02, when the rest of the possible DNI feats became DNI. Demolitionist must also work against walls. Solidarity mends objects, and a familiar for someone with Minuscule Mentee.
+Lowest priority of all (user, 2027-01-02). Kept by the user on 2027-01-02, when the rest of the possible DNI feats became DNI. Demolitionist must also work against walls. Solidarity mends objects, and a familiar for someone with Minuscule Mentee.
 Entries: Demolitionist; Hefting Shadow; Big Mouth; Cunning Hair; Solidarity
