@@ -2,7 +2,7 @@ import {ancestryIdentity,heritageSourceFacts} from './characterSourceFacts';
 import {listCompendiumFeats,normalizeRulesName} from './pf2eRulesCompendium';
 import {isDniFeat} from './compendium/contentDni';
 import sourceFacts from '../data/compendium/character-source-facts.json';
-import {TERRAIN_SPECIALTIES} from './rules/exploration/skillTrainingFeats';
+import {TERRAIN_SPECIALTIES} from '../data/characterBuilder/craftSpecialties';
 import type {SkillKey} from '../types/pf2e';
 
 export interface HeritageOption {value:string;label:string}
