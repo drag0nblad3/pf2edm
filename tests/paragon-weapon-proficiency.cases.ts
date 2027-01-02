@@ -56,3 +56,10 @@ const rank=(pc:CharacterSheet,w:typeof falcata|typeof gada,level=pc.level)=>nati
  assert.equal(rank(build('Rogue',['Weapon Proficiency (Falcata)']),falcata),2);
 }
 console.log('Ancestral Paragon and Weapon Proficiency: choices at creation and level-up passed.');
+
+// Magical Shorthand asks nothing when it is learned: the spell is named later, in downtime.
+{
+ const wizard=made('Wizard',4),expert={...wizard,skills:{...wizard.skills,arcana:{...wizard.skills.arcana,profRank:4 as const}}},slotIndex=advancementFeatSlots('Wizard',4)!.findIndex(s=>s.kind==='skill');
+ const r=acquireAdvancementFeat(expert,{slotIndex,sourceId:lookupCompendiumFeat('Magical Shorthand')!.sourceId!});
+ assert.ok(r.ok&&r.character.feats.some(f=>f.name==='Magical Shorthand'));
+}
