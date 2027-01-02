@@ -1,6 +1,7 @@
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
+import type {CounteredSpell} from './counterspell';
 import {publishedPreparedSpellFacts,isDniMonsterAbility} from '../../monsterSpells';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {ENEMY_SAVE_PREPARED_PREFIX} from './publishedEnemySaveSpells';
@@ -17,7 +18,8 @@ const text="Trigger A creature Casts a Spell with the teleportation trait or as 
 const source={id:root+'/item:6sz1UfpfaZl4UW3Z',kind:'creature' as const,name:'Counter Escape'};
 export const PREPARED_COUNTERACT='reaction:prepared-counteract';
 export const PREPARED_COUNTERACT_CHANGE='spell.prepared-counteract';
-export type Countercast={rank:number;dc:number;traits:readonly string[];actions:SpellEntry['actions']};
+/** `spell` is what the casting is known by, for a Counterspell against that same spell. */
+export type Countercast={rank:number;dc:number;traits:readonly string[];actions:SpellEntry['actions'];spell?:CounteredSpell};
 const clock=(g:StrikeGeometry)=>({encounterId:g.encounter.id,round:g.round,nowSeconds:g.nowSeconds});
 function options(state:readonly Combatant[],casterId:string,cast:Countercast,g:StrikeGeometry){
  if(!(cast.actions==='reaction'||cast.traits.includes('teleportation'))||!validCounteractTarget({kind:'spell',rank:cast.rank,dc:cast.dc}))return [];

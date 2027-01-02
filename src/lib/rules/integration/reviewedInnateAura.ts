@@ -6,7 +6,17 @@ import type {ReviewedPaidAuraCast} from './reviewedAuraCast';
 import {creatureRevision as revision} from '../imports/creatureRevision';
 import {paidAuraReview} from './compiledSpellAuras';
 import type {AbilityFrequency} from './abilityResources';
+import type {PreparedAction} from '../core/actionResolver';
+import type {InnateCastBinding} from './rootInnateCastStart';
+import {BEGIN_CAST} from './beginCast';
 
+/** The casting of that aura, begun on its own so that heroes may answer it. */
+export function innateAuraCast(state:readonly Combatant[],action:PreparedAction,encounter:CombatEncounterData):InnateCastBinding|undefined{
+ const actor=action.context.actionId===BEGIN_CAST?state.find(c=>c.id===action.context.actorId):undefined,owned=actor&&ownedInnateAura(actor,encounter);
+ if(!owned)return;
+ const {spell,definition}=owned.review;
+ return {spell,stock:{source:definition.occurrence.source,key:owned.key,frequency:'unlimited'},cast:{name:spell.name,rank:spell.rank,dc:owned.review.saveDC!},startOnly:true,ready:()=>true};
+}
 const BANE='spells:7ZinJNzxq0XF0oMx';
 /** Exact owned spell occurrence; the current encounter independently
  * verifies placement and weak/elite scaling at activation and restoration. */

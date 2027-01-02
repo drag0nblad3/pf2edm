@@ -1,6 +1,7 @@
 import {burningTorchGoblin} from '../lib/ancestryCombatPassives';
 import {CAST_WAITS,beginCastRequest} from '../lib/rules/integration/beginCast';
 import type {Combatant} from '../types/pf2e';
+import {counterspellOptions,counterspellSummary,settleCounterspell} from '../lib/rules/integration/counterspell';
 import {applyRingBell,bellRingers,ringBellChange,ringBellResult} from '../lib/rules/integration/implementAdept';
 import {isMagic} from '../lib/rules/integration/livingNexus';
 import {markMagic,markToppled} from '../lib/rules/integration/conditionResponses';
@@ -83,7 +84,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import type { DamagePacket } from '../types/pf2e';
 import { basicDamage, rollSpellDamagePackets,scaleSpellAttackPackets } from '../lib/spellEffects';
-import { resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,applySpellIncapacitation } from '../lib/rules/integration/spellChecks';
+import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,applySpellIncapacitation } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity,spellCastingIssue} from '../lib/rules/integration/spellDisruption';
@@ -544,7 +545,22 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
               offerBell(index+1,applyRingBell([ringer,caster],change)[1]);
             }});
           };
-          offerBell(0,activeCombatant);
+          // Counterspell comes before anything the spell does: each hero in turn, until one of them stops it.
+          const casting={name:spell.name,rank:effectiveSpellRank(spell,activeCombatant.level),traits:spell.traits},counters=counterspellOptions(combatants,activeCombatant.id,casting,{encounter,tileMap,lightSources,darknessZones});
+          const offerCounter=(index:number)=>{
+            const option=counters[index],reactor=option&&combatants.find(c=>c.id===option.reactorId);
+            if(!option||!reactor){offerBell(0,activeCombatant);return;}
+            let decided=false;
+            setPendingReaction({type:'counterspell',reactorId:reactor.id,triggerActorId:activeCombatant.id,triggerActionLabel:reactor.name+' can expend a rank '+option.rank+' slot to counteract '+spell.name+'.',onDecision:accept=>{
+              if(decided)return;decided=true;
+              if(!accept){offerCounter(index+1);return;}
+              const natural=rollD20(),settle=(state:readonly Combatant[])=>settleCounterspell(state,option,casting,resolveSpellDC(activeCombatant,ab.dc??0).total,()=>natural),{outcome}=settle(combatants);
+              setCombatants(prev=>settle(prev).state);
+              pushLog({actorName:reactor.name,side:reactor.side,action:'Counterspell ↺',detail:counterspellSummary(casting,outcome),degree:outcome.degree});
+              if(!outcome.counteracted)offerCounter(index+1);
+            }});
+          };
+          offerCounter(0);
           return;
         }
         if(mendTarget){

@@ -1,3 +1,4 @@
+import {COUNTERSPELL_REACTION,isCounterspell} from '../lib/rules/integration/counterspell';
 import {PUBLISHED_REACTION_PAYMENT,publishedReactionLabel} from '../lib/rules/integration/publishedReactions';
 import {ENEMY_ESCAPE} from '../lib/rules/integration/enemyEscape';
 import {ordinaryAthleticsDefinitions} from '../lib/rules/integration/ordinaryAthleticsActions';
@@ -135,6 +136,7 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
       for(const event of receipt.events){
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);
         presentDamageActivityEvent(event,a,t,pushLog,spawnFloat);
+        if(isCounterspell(event.actionId)&&event.type==='check.after'&&a)pushLog({actorName:a.name,side:a.side,action:event.actionId===COUNTERSPELL_REACTION?'Counterspell ↺':'Counter Thought ↺',detail:String(event.data.summary),degree:event.data.degree as DegreeOfSuccess});
         if(event.actionId==='basic:aid'&&event.data.kind==='aid'&&a){pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.detail),degree:event.data.degree as DegreeOfSuccess});}
         if((event.actionId==='basic:aid'||event.actionId==='feat:one-for-all')&&event.data.kind==='prepare-aid'&&a){pushLog({actorName:a.name,side:a.side,action:event.actionId==='feat:one-for-all'?'One for All':'Aid',detail:'Prepares to Aid '+String(event.data.allyName??t?.name??'ally')+'.'});}
         if(event.actionId==='basic:demoralize'&&event.data.kind==='demoralize'&&a&&t){

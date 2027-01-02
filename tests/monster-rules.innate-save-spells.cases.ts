@@ -508,7 +508,7 @@ import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourE
   const choice=prompt.choices.find(c=>c.actionId===COUNTERSPELL_REACTION||c.actionId===COUNTER_THOUGHT_REACTION);
   assert.ok(choice,JSON.stringify(prompt.choices.map(c=>c.actionId)));
   const done=routePublishedMonsterSave(offered.result.snapshot,req,g,{next:()=>die},combatPromptDecision(prompt,accept?choice.id:null));
-  assert.ok(done.kind==='native'&&done.result.status==='completed',JSON.stringify(done.kind==='native'?done.result.status:done));
+  assert.ok(done.kind==='native'&&done.result.status===(accept&&die>.9?'disrupted':'completed'),JSON.stringify(done.kind==='native'?[done.result.status,(done.result as {issues?:unknown}).issues]:done));
   const s=done.result.snapshot.state;
   return {offered:true as const,wizard:s.find(c=>c.id===wizard.id)!,target:s.find(c=>c.id===target.id)!,caster:s.find(c=>c.id===actor.id)!};
  };
@@ -1139,7 +1139,7 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
  assert.equal(fired[0].attacksThisTurn,1);assert.ok(fired[1].currentHp<hero.currentHp);
  assert.ok(previewCompiledEffectSpell(initialCombatantSnapshot([{...fired[0],actionsRemaining:3,attacksThisTurn:0},hero]),fire,geo).allowed);
  assert.ok([...publishedPreparedCandidates(before,watch.id,'shared-cast-ai',geo)].length);
- for(const name of ['Haste','Sure Strike','Force Barrage','See the Unseen','Ignition'])assert.match(abilityGreenlightIssues(watch,watch.abilities!.find(a=>a.name===name)!,captainEncounter)?.join(' ')??'',/Native ordinary compiled cast verified/);
+ for(const name of ['Haste','Sure Strike','Force Barrage','See the Unseen','Ignition'])assert.deepEqual(abilityGreenlightIssues(watch,watch.abilities!.find(a=>a.name===name)!,captainEncounter),[],name);
  console.log('Placed Watchmage: existing compiled Force Barrage, Sure Strike, See the Unseen, and Haste with shared preparation stock, plus at-will Ignition.');
 }
 

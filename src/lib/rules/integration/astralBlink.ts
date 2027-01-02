@@ -1,3 +1,4 @@
+import {creatureTemplateModifier,validCreatureTemplate} from '../core/creatureTemplate';
 import {noteCast} from './recentCasts';
 import {containedById} from '../effects/internalContainment';
 import {heldBy} from './conditionDependencies';
@@ -56,7 +57,7 @@ export function ownedInnateTeleport(actor:Combatant){
  const expected=publishedEnemyInnateTeleport(root.parentId,row.name);
  if(!fact||!expected||!equal(JSON.parse(JSON.stringify(row)),expected))return;
  const frequency:AbilityFrequency=fact.dailyUses===null?'unlimited':{kind:'scope',scope:'day',limit:fact.dailyUses};
- return {key:'innate:'+fact.itemId,frequency,row};
+ return {key:'innate:'+fact.itemId,frequency,row,dc:fact.dc+(validCreatureTemplate(actor.effectiveCreatureTemplate)?creatureTemplateModifier(actor.effectiveCreatureTemplate):0)};
 }
 type BlinkGeometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;lightSources:readonly MapLightSource[];darknessZones:readonly DarknessZone[];round:number;nowSeconds?:number};
 export function astralBlinkActorIssue(actor:Combatant,clock:AbilityClock,preserveHidden=false):string|undefined{
@@ -102,10 +103,12 @@ export function innateTeleportStock(actor:Combatant):InnateCastStock|undefined{
  const owned=ownedInnateTeleport(actor);
  return owned&&{source:innateSource,key:owned.key,frequency:owned.frequency};
 }
+/** What a Counterspell against it is measured by. */
+export const innateTeleportCounter=(actor:Combatant)=>({name:'Translocate',rank:4,dc:ownedInnateTeleport(actor)!.dc});
 export function innateTeleportCast(state:readonly Combatant[],action:PreparedAction,g:StrikeGeometry):InnateCastBinding|undefined{
  const c=action.context,actor=state.find(a=>a.id===c.actorId),stock=actor&&innateTeleportStock(actor);
  if(c.actionId!==INNATE_TRANSLOCATE||!stock)return;
- return {spell:teleportSpell,stock,ready:(working,prepared)=>{
+ return {spell:teleportSpell,stock,cast:innateTeleportCounter(actor),ready:(working,prepared)=>{
   const context=prepared.context,a=working.find(p=>p.id===context.actorId),x=context.facts['blink.x'],y=context.facts['blink.y'];
   return !!a&&typeof x==='number'&&typeof y==='number'&&!teleportIssue(a,working,g,x,y,true);
  }};
