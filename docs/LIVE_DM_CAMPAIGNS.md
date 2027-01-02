@@ -57,8 +57,8 @@ Listed and improvised challenges keep their own numbers.
 Unless the campaign is `strict` or the scene has `"maxFights": 0`, the DM may start a fight the author did not plan, including in scenes with no `map` or `foes`. It counts against the scene's `maxFights` (1 if unset) like any other fight, and winning it counts as winning the scene's fight (`won:<scene>`, `afterFight` treasure).
 
 - **Map.** The request may carry `"map"`: an exact map id, or a few words such as "sewers". `mapChoice.ts` finds the closest map in the index. Without it, the fight uses the scene's map, or one that suits the scene's `place` and `tags`. Words that match nothing are refused with advice.
-- **Foes.** The scene's own foes come first. Any other entry is looked up in the bestiary by id or name, within four levels of the party, and only among creatures the battle map can run. At most 6 foes.
-- **Balance.** The same XP budget applies. Unnamed bestiary creatures are left out until the fight fits; they are never swapped for the scene's weakest foe.
+- **Foes.** The scene's own foes come first. Any other entry is looked up in the bestiary by id or name, within four levels of the party, and only among creatures the battle map can run. At most 12 foes.
+- **Balance.** The same XP budget applies. A fight over budget is brought as close to the limit as its foes allow. Named foes stay. Unnamed ones may be left out, and the scene's weakest foe may stand in for a stronger listed one. Bestiary creatures are never swapped.
 
 The result returns to the DM like any other: wounds, rounds, each foe's fate and the engine's log line.
 
@@ -326,7 +326,7 @@ Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threat
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.
 - Leaving a hazard half-way and reloading starts that hazard again. The other three keep their place.
 - Ready-made heroes exist for levels 1 and 2. A campaign that starts higher needs an imported party.
-- Maps come from the battlemap index. A map used by a fight brings that fight's walls and starting squares; the reusable and redrawn maps have their own (`stapleBattleMapTerrain.ts`, `redrawnBattleMapTerrain.ts`). Any other map is open ground with default starting squares. The squares are only where each side gathers: the game places up to 6 foes of any size around them on safe, level ground (`spawnPlacement.ts`).
+- Maps come from the battlemap index. A map used by a fight brings that fight's walls and starting squares; the reusable and redrawn maps have their own (`stapleBattleMapTerrain.ts`, `redrawnBattleMapTerrain.ts`). Any other map is open ground with default starting squares. The squares are only where each side gathers: the game places up to 12 foes of any size around them on safe, level ground (`spawnPlacement.ts`).
 - Loot found mid-scene reaches packs or the vault at once, but shopping and handing out vault items happen on Home.
 
 ## Prompt for an AI helping you write

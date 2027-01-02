@@ -122,6 +122,34 @@ function fightAward(total:number,size:number){
   return total>=moderate?Math.round(total*4/size):60+Math.round(20*(total-low)/(moderate-low));
 }
 
+/** Brings a fight within `cap`, as close to it as the foes allow. Named foes always stay. Any other may be left out,
+ * and the scene's weakest foe may stand in for a stronger listed one, never for a bestiary creature.
+ * Between equally close groups, the one that keeps most of the foes asked for wins, then the larger. */
+export function fitBudget(world:World,foes:readonly FoePick[],level:number,cap:number):FoePick[] {
+  const xp=(f:FoePick)=>worldFoesXp(world,[f],level);
+  if(worldFoesXp(world,foes,level)<=cap)return [...foes];
+  const standIn:FoePick={kind:world.weakest},least=world.weakest?xp(standIn):0;
+  type Group={foes:FoePick[];kept:number};
+  // The best group for every total that can be reached, one foe at a time.
+  let totals=new Map<number,Group>([[0,{foes:[],kept:0}]]);
+  for(const f of foes){
+    const next=new Map<number,Group>(),own=xp(f);
+    const add=(total:number,g:Group)=>{
+      const old=next.get(total);
+      if(total<=cap&&(!old||g.kept>old.kept||g.kept===old.kept&&g.foes.length>old.foes.length))next.set(total,g);
+    };
+    for(const [total,g] of totals){
+      add(total+own,{foes:[...g.foes,f],kept:g.kept+1});
+      if(f.name)continue;
+      if(!f.compendiumId&&least>0&&own>least)add(total+least,{foes:[...g.foes,standIn],kept:g.kept});
+      add(total,g);
+    }
+    totals=next;
+  }
+  // The named foes alone can be too much. Then nothing fits, and the caller refuses the fight.
+  return totals.get(Math.max(...totals.keys()))?.foes??[...foes];
+}
+
 /** Each listed foe must fit at least one legal group, allowing repeats. */
 export function fightChoices(world:World,level:number,size:number){
   const b=fightBudget(size);
@@ -148,7 +176,7 @@ export function fightOptions(world:World,party:readonly CharacterSheet[]){
   return choices.length?`${choices.join(', ')}. At most ${world.maxFoes} foes. Budget ${b.low}–${b.normal} XP, dangerous up to ${b.severe}, dangerous + climax:true up to ${b.extreme} only for rare, foreshadowed finales.`:'none in range';
 }
 /** Most foes in one Live DM fight, whatever the map could hold. */
-export const MOST_FOES=6;
+export const MOST_FOES=12;
 /** A creature the scene does not list, by exact id or by name. Only those the battle map can run, near the party's level. */
 export function bestiaryFoe(f:{kind?:unknown;creature?:unknown;compendiumId?:unknown},level:number):CreatureRecord|undefined {
   const minLevel=Math.max(-1,level-4),maxLevel=level+4,fits=(c:CreatureRecord|undefined)=>c&&c.level>=minLevel&&c.level<=maxLevel&&hasSupportedCombatAction(c)?c:undefined;
@@ -297,18 +325,8 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           refuse('Overwhelming threat. Offer a way around it without starting combat.');break;
         }
         // Reserve the upper band for an explicitly dangerous climax.
-        // Weaker foes stand in before anyone is left out, so a crew stays a crew. A wolf pack only thins out.
-        const cap=fightReq.dangerous!==true?b.normal:fightReq.climax===true?b.extreme:b.severe,xp=(f:FoePick)=>worldFoesXp(world,[f],level),weakest=world.weakest?worldFoesXp(world,[{kind:world.weakest}],level):0;
-        while(worldFoesXp(world,foes,level)>cap){
-          const last=foes.findLastIndex(f=>!f.name&&!f.compendiumId&&xp(f)>weakest&&weakest>0);
-          if(last>0||(last===0&&foes.length===1))foes=foes.map((f,i)=>i===last?{kind:world.weakest}:f);
-          else if(foes.length>1){
-            const drop=foes.findLastIndex(f=>!f.name);
-            if(drop<0)break;
-            foes=foes.filter((_,i)=>i!==drop);
-          }
-          else break;
-        }
+        const cap=fightReq.dangerous!==true?b.normal:fightReq.climax===true?b.extreme:b.severe;
+        foes=fitBudget(world,foes,level,cap);
         // Even the weakest available foe can exceed the budget. Never force that encounter.
         const total=worldFoesXp(world,foes,level);
         if(total>cap){refuse('This fight exceeds the party budget. Signal the danger and offer a safe way around it.');break;}
