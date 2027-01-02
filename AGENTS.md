@@ -10,6 +10,7 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 - **Runtime/review catalogs:** `node scripts/query-compendium.mjs --list` or `--catalog <name> --name "<term>"` (includes `ir-overrides`)
 - **Edit `ir-overrides.json` or spell reviews:** `node scripts/edit-content-registry.mjs --registry ir-overrides --section entries --id <id> --set '<json>'` (or `--remove`); `--registry spell-reviews --id <id> --remove`
 - **Compiled entries:** `bun scripts/compile-entries.ts --only <id-or-substring>` previews without writing; `bun run compile:content` rebuilds compiled entries and spell programs, then certify with `bun scripts/fuzz-compiled-content.ts --certify`
+- **Spell completion tracker:** Read [docs/SPELL_COMPLETION_TRACKER.md](docs/SPELL_COMPLETION_TRACKER.md) to pick the next queued spell workstream instead of scanning spells individually; run `node scripts/spell-completion-tracker.mjs --summary` (or `--list --rank 0-3 --orc`) to refresh live counts.
 
 ## 1. Architecture & composition
 - All new content goes through the [offline compiler](docs/FOUNDRY_UNIFIED_COMPILER.md), [Unified IR](docs/COMPOSITION_QUICK_REF.md) and general RuleRegistry. Ban all new content-named files in `src/lib/rules/integration/`, content-specific executors anywhere and new `runtime-*.json` or `reviewed-*.json` registries.
