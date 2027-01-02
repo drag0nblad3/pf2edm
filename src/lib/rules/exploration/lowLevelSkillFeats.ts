@@ -138,9 +138,9 @@ export function nimbleCrawlRank(owner:Owner&{skillRanks?:Partial<Record<SkillKey
 /** Quiet Allies replaces the detection check only, never initiative. The
  * caller supplies the resolved ordinary Stealth modifiers of the actual
  * Avoid Notice leader and their Follow the Expert participants. */
-export function quietAlliesGroupModifier(leader:Owner&{skillRanks?:Partial<Record<SkillKey,number>>},members:readonly {owner:Owner;modifier:number}[]):number|undefined{
- if((leader.skillRanks?.stealth??0)<4||members.length<2||
-    !ownsLowLevelSource(leader,lowLevelSkillSources.quietAllies,2,'Skill')||
+export function quietAlliesGroupModifier(leader:Owner&{skillRanks?:Partial<Record<SkillKey,number>>},members:readonly {owner:Owner;modifier:number}[],/** Garden Path lends it to the group. */lent=false):number|undefined{
+ if(members.length<2||!lent&&((leader.skillRanks?.stealth??0)<4||
+    !ownsLowLevelSource(leader,lowLevelSkillSources.quietAllies,2,'Skill'))||
     members.some(m=>!Number.isSafeInteger(m.modifier)))return;
  const lowest=Math.min(...members.map(m=>m.modifier));
  // The leader may instead use the modifier of a Keen Follower.

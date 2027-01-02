@@ -120,7 +120,8 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
     if(issue)throw Error(issue);
     const recipient=policy.observerGrant?.recipient==='chosen-ally'?state.find(t=>t.id===c.facts['observerGrant.recipientId']&&t.id!==actor.id&&t.side===actor.side&&!t.defeated):actor;
     if(!recipient)throw Error('Choose a present ally for the observer effect');
-    return {actor,c,binding,policy,recipient};
+    const also=policy.observerGrant?.recipient==='chosen-ally'&&c.facts['observerGrant.alsoId']!==undefined?state.find(t=>t.id===c.facts['observerGrant.alsoId']&&t.id!==actor.id&&t.id!==recipient.id&&t.side===actor.side&&!t.defeated):undefined;
+    return {actor,c,binding,policy,recipients:also?[recipient,also]:[recipient]};
   }
   return {type:SKILL_DEFENSE_EFFECT,
     validate(state,i):RuleIssue[]{
@@ -138,7 +139,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
   /** One pass over the check. Without an answer yet, a critical failure that costs the actor may first ask for Squawk!; the dice rolled so far are kept. */
   function settle(state:readonly Combatant[],i:EffectInvocation,die:DieRoller,squawked?:boolean):EventResolution{
       const dice:number[]=[],roll:DieRoller=sides=>{const n=die(sides);dice.push(n);return n;};
-      const {actor,c,binding,policy:basePolicy,recipient}=read(state,i),{definition}=binding,source=definition.source;
+      const {actor,c,binding,policy:basePolicy,recipients}=read(state,i),{definition}=binding,source=definition.source;
       const skill=bestBamboozlingSkill(actor,definition.id,basePolicy.skill);
       const policy={...basePolicy,skill};
       const performanceDiversion=definition.id==='basic:create-a-diversion'&&basePolicy.skill==='deception'&&skill==='performance';
@@ -213,12 +214,13 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           changes.push({id:i.occurrenceId+':interaction-history:'+tid,type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
           events.push(event('interaction-history:'+tid,'condition.apply',{condition:condition.name,durationRounds:history.rounds}));
         }
-        if(policy.observerGrant&&(degree==='success'||degree==='criticalSuccess')&&detectionFor(recipient.conditions,tid)==='observed'){
+        for(const recipient of policy.observerGrant&&(degree==='success'||degree==='criticalSuccess')?recipients:[])if(policy.observerGrant&&detectionFor(recipient.conditions,tid)==='observed'){
           const extension=policy.observerGrant.criticalExtension;
           const rounds=policy.observerGrant.rounds+(degree==='criticalSuccess'&&extension&&ownsRankedSkillSource(actor,extension,definition.id)?extension.extraRounds:0);
           const condition:ConditionInstance={name:'Hidden',vsId:tid,sourceId:actor.id,applicationId:ACTION_BOUND_DETECTION,durationRounds:rounds,expiresOnId:recipient.id,expiresAt:'end'};
-          changes.push({id:i.occurrenceId+':observer-detection:'+tid,type:'ancestry.condition',entityId:recipient.id,source,data:{condition:json(condition)}});
-          events.push({...event('observer-detection:'+tid,'condition.apply',{condition:'Hidden',observerId:tid,durationRounds:rounds}),targetIds:[recipient.id]});
+          const beside=recipient===recipients[0]?'':':also';
+          changes.push({id:i.occurrenceId+':observer-detection:'+tid+beside,type:'ancestry.condition',entityId:recipient.id,source,data:{condition:json(condition)}});
+          events.push({...event('observer-detection:'+tid+beside,'condition.apply',{condition:'Hidden',observerId:tid,durationRounds:rounds}),targetIds:[recipient.id]});
         }
         for(const grant of policy.grants){
           const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?(grant.successRounds!==undefined?grant.successRounds:singleSuccess?grant.criticalSuccessRounds:undefined):undefined;

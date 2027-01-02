@@ -188,6 +188,8 @@ export type ConditionName =
   | 'Guided Timeline'
   /** Flanks with itself against every enemy in its reach. */
   | 'Time Duplicates'
+  /** Quick Harvest: part of the Bellflower Tiller's crop (sourceId). */
+  | 'Crop'
   | 'Regalia Aura'
   | 'Strategist Stance'
   | 'Marshal Stance Lockout'

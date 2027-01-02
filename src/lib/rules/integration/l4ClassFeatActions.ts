@@ -1,3 +1,4 @@
+import { QUICK_HARVEST, inCrop, ownsTillerFeat } from './bellflowerCrop';
 import { CHRONOSKIMMER_ID as CHRONOSKIMMER } from './initiativeFreeActions';
 import { activeAnimal, ownsBeastmasterFeat } from './beastmasterFeats';
 import { PACK_MOVEMENT, owePackMovement } from './sustainedGifts';
@@ -1194,6 +1195,16 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   },
   [INSPIRING_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'inspiring') },
   [DREAD_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'dread') },
+  [QUICK_HARVEST]: {
+    run(r) {
+      const target = targetOf(r);
+      need(ownsTillerFeat(r.actor, QUICK_HARVEST) && r.actor.level >= 6, 'Quick Harvest is not acquired');
+      need(!inCrop(r.actor, target), `${target.name} is already part of your crop`);
+      need(creatureDistanceFt(r.actor, target) <= 30 && !checkCreatureLine(r.actor, target, r.g.tileMap).blocked, 'Choose an ally you can see within 30 feet');
+      r.note({ detail: `${target.name} is part of your crop for 10 minutes`, targetId: target.id });
+      return settleCombatConditionGrants(r.state, target.id, [{ name: 'Crop', durationRounds: 100, expiresOnId: r.actor.id, expiresAt: 'start', sourceId: r.actor.id, applicationId: QUICK_HARVEST }]);
+    },
+  },
   'feats:Ek1CoyGKxsozDsaD': { run: (r) => guideTimeline(r, 'fortune') },
   'feats:Ek1CoyGKxsozDsaD:foe': { run: (r) => guideTimeline(r, 'misfortune') },
   'feats:EoKgJXfNfHwsy2sk': {
