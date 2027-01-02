@@ -5,3 +5,11 @@
 /data/reviews/
 /data/pf2e-source/
 /src/data/compendium/
+/src/lib/rules/diagnostics/mechanicalConcepts.json
+/src/data/characterBuilder/ancestryArchive.json
+/src/data/campaigns/fightin-round-the-world/*.json
+/src/data/campaigns/beyond-the-frontier/*.json
+/src/data/campaigns/the-world-beneath/*.plan.json
+/scripts/primitive-spell-program-reviews.json
+/scripts/player-automation-evidence.json
+/scripts/data/direct-prose-translations*.json
