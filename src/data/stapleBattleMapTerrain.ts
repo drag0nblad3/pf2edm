@@ -1,46 +1,142 @@
-import type { CombatEncounterData, GridTile, MapLightSource } from '../types/pf2e';
 import type { StapleBattleMap } from './stapleBattleMaps';
-
-type Tile = Omit<GridTile,'x'|'y'>;
-type Point = readonly [number,number];
-/** Inclusive [left, top, right, bottom] cell bounds on the 40px source grid. */
-type Rect = readonly [number,number,number,number];
-type Layer = readonly [Tile, readonly Rect[]];
-type Layout = {
-  base: Tile;
-  layers: readonly Layer[];
-  heroes: readonly Point[];
-  foes: readonly Point[];
-  light?: CombatEncounterData['ambientLight'];
-  lamps?: readonly Point[];
-  region?: CombatEncounterData['naturalRegion'];
-};
-
-const open = (floorMaterial: Tile['floorMaterial'] = 'stone', elevationFt = 0):Tile => ({terrain:'open',floorMaterial,elevationFt});
-const stone = open(), earth = open('earth'), wood = open('wood'), ice = open('ice');
-const wall = (label='Staple stone wall'):Tile => ({terrain:'wall',label,blocksLight:true,floorMaterial:'stone'});
-const rock = {...wall('Rock face'),naturalStone:true} as const;
-const timber = {...wall('Staple timber wall'),floorMaterial:'wood'} as const;
-const fence:Tile = {terrain:'wall',label:'Staple iron bars',floorMaterial:'metal'};
-const cover = (label:string,floorMaterial:Tile['floorMaterial']='stone'):Tile => ({terrain:'cover',label,floorMaterial});
-const difficult = (label:string, cause?:Tile['movementTerrainCause'],floorMaterial:Tile['floorMaterial']='earth'):Tile => ({
-  terrain:'difficult',label,floorMaterial,...(cause?{movementTerrainCause:cause}:{}),
-  ...(cause==='snow'?{ancestryTerrainCause:'snow' as const}:cause==='rubble'?{ancestryTerrainCause:'stone' as const}:cause==='underbrush'?{ancestryTerrainCause:'foliage' as const}:{})
-});
-const snow = difficult('Deep snow','snow'), rubble = difficult('Loose rubble','rubble','stone'), brush = difficult('Dense undergrowth','underbrush');
-const slippery:Tile = difficult('Slippery ice',undefined,'ice');
-const water = (shallow=false,elevationFt=0):Tile => ({terrain:'water',label:shallow?'Shallow water':'Deep water',floorMaterial:'stone',elevationFt,...(shallow?{shallowWater:true as const}:{})});
-const drop = (label:string,depth:number):Tile => ({terrain:'open',label,floorMaterial:'stone',elevationFt:-depth});
-const hazard = (label:string,damage:string,floorMaterial:Tile['floorMaterial']='stone'):Tile => ({terrain:'hazard',hazardKind:'environmental',hazardSaveType:'reflex',hazardDamage:damage,label,floorMaterial});
-const layer = (tile:Tile,...rects:Rect[]):Layer => [tile,rects];
-const row = (y:number,x0:number,x1:number):Rect => [x0,y,x1,y];
-const cells = (tile:Tile,...p:Point[]):Layer => layer(tile,...p.map(([x,y])=>[x,y,x,y] as const));
+import { brush, buildBattleMapTerrain, cells, cover, difficult, drop, earth, fence, hazard, ice, layer, open, rock, row, rubble, slippery, snow, stone, timber, wall, water, wood, type BattleMapTerrain, type Layout } from './battleMapLayout';
 
 // Authored from the actual gridless artwork, not the manifest's descriptive
 // prose. Last layer wins, including floor material/elevation; no stale tile
 // properties survive an overlap. Void/chasms use finite native elevation drops
 // rather than an invented death mechanic. Damage DCs scale with encounter level.
 const layouts: Readonly<Record<string,Layout>> = {
+  'staple3-arcane-curio-shop': {
+    base:stone,light:'bright',
+    layers:[
+      layer(wall(),[0,0,1,18],[6,0,26,0],[6,1,6,18],[26,1,26,18],[7,5,25,5],[20,6,20,11],[21,11,22,11],[25,11,25,11],[7,18,25,18]),
+      layer(timber,[7,11,19,11]),
+      layer(earth,[7,1,25,4]),
+      // Doors: garden gates, yard door, alley door, workshop door, shop front and the open vault.
+      cells(stone,[6,3],[26,3],[14,5],[15,5],[6,10],[14,11],[15,11],[14,18],[15,18],[23,11],[24,11]),
+      layer(difficult('Planted herb beds','underbrush'),[10,1,12,2],[8,4,12,4]),
+      layer(cover('Stone well'),[14,2,15,3]),
+      layer(cover('Handcart and garden stores','wood'),[19,1,21,2],[17,1,18,1],[22,1,23,1],[17,4,21,4]),
+      layer(cover('Alley crates and barrels','wood'),[2,6,2,8],[2,13,2,17],[5,6,5,8],[5,13,5,17],[10,19,11,19],[22,19,26,19]),
+      layer(cover('Workshop shelves','wood'),[7,6,13,6],[7,7,7,9]),layer(cover('Alchemy workbench','wood'),[8,8,11,9],[16,6,18,6]),
+      layer(cover('Workshop hearth'),[19,6,19,10]),
+      cells(cover('Vault treasure','wood'),[21,7],[23,7],[25,7],[21,10],[25,10]),cells(cover('Vault pedestal'),[21,8],[25,8]),
+      layer(cover('Shop shelves','wood'),[7,12,13,12],[16,12,20,12],[25,13,25,13]),
+      layer(cover('Glass display counter','wood'),[9,14,13,14],[8,14,8,16],[16,14,20,14],[10,17,12,17],[21,17,22,17]),
+      layer(cover('Shopkeeper desk and table','wood'),[24,14,24,17],[18,16,19,17]),
+    ],heroes:[[13,20],[14,20],[15,20],[16,20]],foes:[[14,13],[15,15],[14,9],[16,9],[22,14],[18,8]],
+    lamps:[[5,1],[2,11],[5,11],[9,13],[13,13],[20,13],[21,12],[25,12],[13,17],[17,17],[7,17],[13,19],[17,19],[19,8]],
+  },
+  'staple3-dragon-hoard-cavern': {
+    // The island's low ledges are kept level: a Large or bigger dragon cannot stand across two heights.
+    base:rock,light:'dim',region:'underground',
+    layers:[
+      layer(stone,[0,10,6,11],[5,2,27,8],[6,9,27,13],[5,14,27,19],[9,1,26,1],[8,20,26,20]),
+      layer(hazard('Molten lava','4d6 fire'),row(4,12,14),row(4,18,22),row(5,10,18),row(5,21,23),row(6,11,11),row(6,23,24),row(7,9,9),row(7,23,24),
+        row(8,8,9),row(8,23,24),row(9,8,9),row(9,23,24),[8,10,8,11],row(10,24,24),[24,11,25,13],row(12,8,9),[9,13,10,14],row(14,23,24),
+        row(15,9,12),row(16,10,15),row(16,21,22),row(17,10,21),row(18,12,19)),
+      cells(stone,[9,6],[10,6],[10,7],[11,7],[22,14],[22,15],[23,15],[23,16]),
+      cells(open('stone'),[11,17],[11,16],[11,15],[12,15]),
+      layer(difficult('Heaped treasure',undefined,'metal'),[10,10,12,11],[11,12,13,13],[15,7,21,9],[18,10,21,11],[15,14,19,15],[17,13,18,13],[20,6,21,6],[22,11,22,13],[14,10,14,10],[13,7,13,7]),
+      layer({...cover('Stalagmite'),naturalStone:true},[6,2,6,3],[9,3,9,3],[5,5,5,6],[5,17,5,17],[6,18,7,19],[26,2,27,3],[25,2,25,2],[27,17,27,17],[26,19,27,19]),
+      layer(cover('Fallen pillar'),[18,2,19,2],[26,8,26,9],[27,14,27,14],[6,15,6,16],[16,20,18,20]),
+      layer(difficult('Old bones and rubble','rubble','stone'),[12,1,14,2],[27,11,27,12],[20,20,22,20]),
+    ],heroes:[[1,10],[2,10],[1,11],[2,11]],foes:[[16,11],[17,12],[14,8],[13,9],[20,12],[14,12]],
+  },
+  'staple3-feywild-twilight-glade': {
+    base:earth,light:'dim',region:'forest',
+    layers:[
+      layer(brush,[0,0,3,3],[0,4,2,5],[0,6,1,14],[0,15,1,17],[8,0,12,1],[9,2,10,2],[20,0,24,2],[25,0,29,4],[28,5,29,11],[27,12,29,20],[0,18,2,21],[7,20,11,21],[18,20,22,21]),
+      layer(water(true),[4,0,5,1],[5,2,6,3],[6,4,8,5],[7,6,8,7],[7,8,8,9],[6,10,7,11],[6,12,7,14],[8,16,10,17],[9,18,10,18],[11,18,15,19],[16,18,16,18],[17,17,21,18],[22,18,23,18],[23,19,25,19],[24,20,27,20],[25,21,28,21]),
+      cells(cover('Mossy boulder'),[5,5],[6,6],[9,7],[5,11],[7,15],[8,15],[11,17],[10,18],[11,2],[12,2],[13,2],[24,6],[24,7],[25,7],[25,8],[2,13],[3,14],[3,15],[21,15],[22,15],[25,15],[24,18],[16,19]),
+      cells(wood,[4,3],[5,3],[6,2]),
+      cells(cover('Fallen log','wood'),[17,3],[18,3],[18,4],[19,4],[20,4],[20,5],[26,10],[25,11],[25,12],[4,18],[5,19],[6,19]),
+      cells(cover('Giant glowing mushroom','other'),[11,6],[10,7],[11,7],[14,5],[15,5],[14,6],[15,6],[18,7],[18,6],[19,10],[20,10],[18,13],[18,14],[14,15],[15,15],[11,14],[11,13],[9,11],[10,11]),
+      cells(cover('Rune-carved stone'),[13,6],[16,6],[19,8],[19,12],[17,15],[13,15],[10,12],[10,9]),
+    ],heroes:[[4,15],[5,15],[4,16],[5,16]],foes:[[13,9],[15,8],[17,9],[14,11],[17,12],[15,13]],
+  },
+  'staple3-multiroom-tavern-inn': {
+    base:earth,light:'bright',
+    layers:[
+      layer(stone,[0,20,29,21],[0,19,0,19],[27,4,29,19]),
+      layer(wall(),[1,1,15,1],[1,2,1,18],[15,2,15,7],[16,7,26,7],[26,8,26,18],[1,19,26,19]),
+      layer(wood,[2,2,14,18],[15,8,25,18]),layer(stone,[6,2,14,6]),
+      layer(timber,[5,2,5,6],[2,7,14,7],[18,8,18,12],[18,13,25,13],[16,10,16,13],[15,9,16,9],[29,0,29,3]),
+      // Doors: small room, kitchen, yard, parlor, side entrance and the double front doors.
+      cells(wood,[3,7],[4,7],[12,7],[13,7],[15,3],[15,4],[21,13],[22,13],[26,15],[12,19],[13,19],[14,19]),
+      layer(open('wood',5),[15,8,17,8],[17,9,17,11]),layer(open('wood',2.5),[17,12,17,13]),
+      layer(hazard('Hearth fire','1d6 fire'),[2,11,2,12]),
+      layer(cover('Brick oven'),[9,2,11,2]),
+      layer(cover('Kitchen counters','wood'),[6,4,6,5],[9,4,11,5],[13,2,14,2],[14,5,14,6]),
+      layer(cover('Bar counter and kegs','wood'),[5,8,11,8],[5,10,11,10],[11,9,11,9]),
+      layer(cover('Tavern table','wood'),[2,3,3,3],[2,5,3,5],[6,14,7,14],[10,14,11,14],[7,17,7,18],[10,17,10,18],[15,11,15,12],[16,17,17,18],[20,17,20,18],[23,17,24,18],[21,10,22,11]),
+      cells(cover('Cabinets and barrels','wood'),[2,8],[2,9],[2,14],[2,15],[5,16],[19,10],[19,11],[23,12],[24,12]),
+      layer(cover('Parlor fireplace'),[21,8,22,8]),
+      layer({...timber,label:'Staple palisade'},[16,1,26,1],[26,2,26,6]),cells(earth,[26,5]),
+      layer(cover('Wagon and yard stores','wood'),[20,3,22,3],[21,2,23,2],[24,2,24,3],[25,2,25,4],[19,6,20,6],[23,6,25,6],[16,6,17,6]),
+      layer(cover('Street crates and trough','wood'),[17,20,19,20],[27,17,27,18],[27,8,27,9],[27,11,27,13]),
+    ],heroes:[[12,20],[13,20],[14,20],[13,21]],foes:[[12,16],[14,15],[8,12],[12,12],[4,14],[20,15]],
+    lamps:[[3,11],[10,3],[12,18],[15,18],[20,14],[19,8],[24,8],[2,20],[25,20],[7,15],[10,15],[22,12]],
+  },
+  'staple3-open-plains-road': {
+    base:earth,light:'bright',region:'plains',
+    layers:[
+      layer(wall('Staple low stone wall'),[0,3,4,3],[5,2,10,2],[11,3,11,3],[13,3,14,3],[15,4,17,4],[19,4,22,4],[24,3,26,3],[27,2,29,2]),
+      cells(rubble,[12,3],[18,4],[23,4],[23,3]),
+      layer(cover('Oak trunk','wood'),[6,3,7,4],[24,7,25,7],[8,13,9,13]),
+      cells(cover('Glacial boulder'),[2,4],[1,12],[2,12],[14,2],[27,3],[16,9],[17,9],[18,9],[19,10],[16,14],[17,14],[27,15],[28,16],[17,20],[18,20],[26,20]),
+      cells(cover('Crossroads signpost','wood'),[5,10]),
+      layer(water(true),[14,18,15,19],[16,17,27,18],[18,19,26,19],[19,16,23,16],[21,20,24,20]),layer(water(false),[19,17,24,18]),
+      layer(brush,[16,16,17,16],[24,16,26,16],[18,20,20,20],[26,19,27,19],[20,9,20,9],[28,15,28,15]),
+    ],heroes:[[1,8],[2,8],[1,9],[2,9]],foes:[[17,8],[20,10],[16,13],[19,7],[22,10],[23,12]],
+  },
+  'staple3-shadow-plane-ruins': {
+    base:earth,light:'dark',
+    layers:[
+      layer(stone,[4,3,25,18],[0,10,29,11],[14,0,15,21]),
+      layer(wall('Staple ruined stone wall'),[4,3,5,3],[7,3,9,3],[11,3,13,3],[16,3,18,3],[20,3,25,3],[4,4,4,4],[4,6,4,9],[4,12,4,14],[4,16,4,18],[25,4,25,6],[25,8,25,9],[25,13,25,15],[25,17,25,18],
+        [5,18,13,18],[16,18,20,18],[22,18,24,18],[10,7,13,7],[16,7,19,7],[10,8,10,9],[19,8,19,8],[10,12,10,13],[11,13,13,13],[16,13,19,13]),
+      cells(cover('Broken pillar'),[13,8],[16,8]),layer(cover('Shattered altar'),[14,10,15,10]),
+      cells(cover('Soul-fire brazier','metal'),[8,6],[21,6],[8,15],[21,15]),
+      cells(cover('Fallen column'),[8,4],[9,4],[19,4],[20,4],[20,9],[24,13],[10,17],[11,17],[18,17],[19,17],[24,4]),
+      layer(hazard('Umbral pool','2d6 void'),[11,4,12,4],[6,8,6,9],[17,6,17,6],[24,7,24,7],[11,10,12,10],[18,11,18,11],[21,11,21,11],[5,15,5,15],[12,15,13,15]),
+      layer(rubble,[5,4,7,4],[11,8,12,9],[17,8,18,9],[22,4,23,5],[5,16,7,17],[20,12,21,13],[11,19,13,20],[23,19,24,20],[17,14,18,14]),
+      cells(cover('Dead tree','wood'),[2,1],[12,0],[28,1],[1,7],[1,14],[27,5],[28,15],[8,20],[27,20],[1,21]),
+    ],heroes:[[14,19],[15,19],[14,20],[15,20]],foes:[[14,5],[15,5],[13,11],[16,11],[9,11],[22,9]],lamps:[[8,6],[21,6],[8,15],[21,15]],
+  },
+  'staple3-spider-webbed-cavern': {
+    base:rock,light:'dark',region:'underground',
+    layers:[
+      layer(drop('Abyssal chasm',60),[11,0,15,5],[8,6,21,12],[13,13,21,15],[15,16,20,21]),
+      layer(stone,[2,2,10,4],[2,5,8,5],[5,6,7,7],[6,8,7,9],[2,10,7,12],[7,12,11,13],[6,14,13,15],[6,16,9,16],[2,17,7,19],[11,16,14,18],[10,18,13,21],
+        [16,0,19,5],[20,4,22,6],[22,2,27,5],[22,6,24,9],[22,8,26,12],[27,9,27,11],[23,13,25,15],[21,16,27,19],[21,20,26,20],
+        [11,7,13,8],[11,9,12,9],[16,8,19,9],[16,10,20,12],[18,13,20,13]),
+      // Strands strong enough to cross: the only ways over the chasm.
+      layer(difficult('Sticky spider strands',undefined,'other'),[10,3,16,3],[10,5,10,5],[10,6,11,6],[14,8,15,8],[18,6,18,7],[20,10,21,10],[11,10,11,11],[14,13,15,13],[16,13,16,13],[13,14,14,14],
+        [14,17,20,17],[20,14,20,15],[21,15,21,15]),
+      layer(difficult('Strand-choked alcove',undefined,'stone'),[2,3,2,3],[4,10,4,12],[25,2,27,3],[26,17,27,18],[11,19,12,20],[2,18,2,19]),
+      cells({...cover('Stalagmite'),naturalStone:true},[7,4],[20,4],[21,4],[24,7],[19,12],[9,12],[7,11],[23,12],[23,16]),
+      cells(cover('Silk-wrapped prey','other'),[8,2],[3,5],[19,1],[19,2],[25,9],[26,9],[3,17],[7,18],[11,18],[26,5]),
+      cells(cover('Egg sacs','other'),[2,11],[3,11],[2,12],[3,12],[22,3],[23,3],[27,10],[27,11],[26,19],[27,19]),
+    ],heroes:[[3,3],[4,3],[4,4],[5,4]],foes:[[17,9],[18,10],[23,8],[24,10],[22,18],[11,8]],
+    lamps:[[5,2],[7,9],[10,13],[18,5],[23,14],[27,4],[6,14],[13,20],[24,20],[2,17]],
+  },
+  'staple3-underwater-coral-wreck': {
+    // The whole map lies under water, so every open square uses the engine's Swim, aquatic combat and breath rules.
+    base:{...water(),label:'Sandy seabed under deep water'},light:'dim',region:'aquatic',
+    layers:[
+      layer({...water(),label:'Dense kelp bed',floorMaterial:'earth'},[0,0,11,3],[0,5,4,13],[5,10,6,14]),
+      cells(cover('Thick kelp','other'),[4,2],[8,1],[11,2],[1,8],[3,11],[6,9],[6,12]),
+      layer(cover('Coral reef'),[12,0,18,1],[14,2,20,2],[19,3,20,4],[21,3,24,5],[22,6,25,6],[24,0,29,2],[27,3,29,4],[26,7,29,8],
+        [0,14,3,15],[3,16,5,17],[6,16,9,17],[10,16,11,18],[11,19,12,20],[12,21,13,21],[0,16,0,21],[2,19,3,19],[5,18,6,19],[5,20,9,21]),
+      layer({...water(),label:'Flooded wreck deck',floorMaterial:'wood'},[9,7,13,10],[15,10,20,14]),
+      cells({...timber},[8,6],[9,6],[10,6],[12,6],[13,7],[14,8],[8,7],[8,8],[9,9],[10,10],[11,11],[12,11],[16,9],[17,10],[18,10],[19,11],[20,12],[21,13],[14,13],[15,14],[16,14],[17,15],[18,15],[19,15],[20,15],[21,14]),
+      cells(cover('Snapped mast','wood'),[11,7],[10,8],[19,13]),
+      cells(cover('Sunken chests and crates','wood'),[17,4],[10,15],[18,18],[18,19],[23,7],[23,8],[24,8],[14,19],[14,20],[8,13]),
+      cells(cover('Ship anchor','metal'),[21,7]),
+      cells(hazard('Scalding hydrothermal vent','2d6 fire'),[28,11],[27,12],[27,13],[27,14],[26,14],[26,15],[26,16],[25,16],[25,17],[25,18],[24,18],[24,19],[23,19],[22,20],[21,21],[25,12],[26,19]),
+    ],heroes:[[9,14],[10,14],[11,14],[12,14]],foes:[[18,6],[20,8],[22,10],[17,7],[23,12],[21,9]],
+  },
   'staple2-airship-sky-deck': {
     base:drop('Drop from airship',60), light:'bright',
     layers:[
@@ -304,23 +400,8 @@ const layouts: Readonly<Record<string,Layout>> = {
   },
 };
 
-/** Build the actual PF2EDM encounter terrain, using one tile per coordinate. */
-export function stapleBattleMapTerrain(map: StapleBattleMap): Pick<CombatEncounterData,'terrainTiles'|'ambientLight'|'pcSpawns'|'lightSources'|'naturalRegion'> & { enemies: {spawnX:number;spawnY:number}[] } {
+export function stapleBattleMapTerrain(map: StapleBattleMap): BattleMapTerrain {
   const layout = layouts[map.id];
   if (!layout) throw new Error(`Missing staple map terrain: ${map.id}`);
-  const tiles = Array.from({length:map.cols*map.rows},(_,i):GridTile => ({...layout.base,x:i%map.cols,y:Math.floor(i/map.cols)}));
-  for (const [tile,rects] of layout.layers) for (const [x0,y0,x1,y1] of rects) {
-    if (x0<0||y0<0||x1>=map.cols||y1>=map.rows||x1<x0||y1<y0) throw new Error(`Invalid ${map.id} terrain bounds`);
-    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) tiles[y*map.cols+x]={...tile,x,y};
-  }
-  // Only natural movement impediments receive favored-terrain classification:
-  // e.g. forest undergrowth, mountain snow and rubble, not constructed floors.
-  if (layout.region) for (const tile of tiles) {
-    if (tile.terrain==='difficult' && (tile.movementTerrainCause==='snow'||tile.movementTerrainCause==='underbrush'
-      ||tile.movementTerrainCause==='rubble'&&['mountain','underground'].includes(layout.region)
-      ||tile.floorMaterial==='ice')) tile.naturalTerrain=layout.region;
-  }
-  const lightSources:MapLightSource[] = (layout.lamps??[]).map(([x,y],i)=>({id:`${map.id}-light-${i+1}`,x,y,brightRadiusFt:15,dimRadiusFt:30,label:'Map illumination'}));
-  return {terrainTiles:tiles,ambientLight:layout.light??'bright',pcSpawns:layout.heroes.map(([x,y])=>({x,y})),
-    enemies:layout.foes.map(([spawnX,spawnY])=>({spawnX,spawnY})),lightSources,naturalRegion:layout.region};
+  return buildBattleMapTerrain(map.id, map.cols, map.rows, layout);
 }

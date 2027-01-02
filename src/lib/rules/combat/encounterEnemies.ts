@@ -22,7 +22,8 @@ import {reviewedNpcLanguages} from '../integration/bosunCommand';
 import { publishedMonsterFeatures, publishedBravery, publishedStandardReactiveStrike } from '../../monsterRules';
 import { applySubtierTemplate, templateForCreature, rollD20 } from '../../pf2eRules';
 import { enemyCreatureSize, lookupCreature } from '../../bestiary';
-import { getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
+import { getTileElevationFt } from './gridGeometry';
+import { startingAnchor } from './spawnPlacement';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
 import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import type {RandomSource} from '../core/contracts';
@@ -66,7 +67,7 @@ export function spawnEncounterEnemies(
         : enemy.resistances;
 
     const size=enemyCreatureSize(enemy);
-    const pos=nearestLegalAnchor({x:enemy.spawnX,y:enemy.spawnY,size,spaceSquares:enemy.spaceSquares},encounter,tileMap,combatants);
+    const pos=startingAnchor({x:enemy.spawnX,y:enemy.spawnY,size,spaceSquares:enemy.spaceSquares},encounter,tileMap,combatants);
     if(!pos)throw new Error('No legal spawn space for '+enemy.name);
     const thrown=standaloneThrownRecord(rawEnemy.compendiumId??'');
     const shield=publishedAutomaticShield(rawEnemy.compendiumId,abilities)??publishedHeldShield(rawEnemy.compendiumId);

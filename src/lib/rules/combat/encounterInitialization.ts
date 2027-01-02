@@ -80,9 +80,9 @@ import type { ProficiencyRank, SkillKey } from '../../../types/pf2e';
 
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
 import { resolveCompanionSpriteUri } from '../../../data/companionSpriteMetadata';
-import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySize } from './gridGeometry';
+import { buildTileMap, getTileElevationFt, defaultAncestrySize } from './gridGeometry';
 import { addOrUpdateCondition } from './conditionState';
-import { findOpenTileNear } from './areaGeometry';
+import { safeAnchor, startingAnchor } from './spawnPlacement';
 import { advancedAlchemyConsumables, knownAlchemicalFormulas, hasAlchemicalSciences } from '../../alchemistClass';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
@@ -140,13 +140,14 @@ export function initializeEncounterWithExploration(
 
   const openingEnemyTraits=encounter.enemies.filter(e=>encounterEnemySpawns(e,flagSet)).map(e=>e.traits);
   party.forEach((pc, idx) => {
-    const intended = encounter.pcSpawns[idx] ?? {
+    // Heroes beyond the map's own squares gather beside the first one.
+    const intended = encounter.pcSpawns[idx] ?? encounter.pcSpawns[0] ?? {
       x: Math.min(encounter.gridWidth - 2, 10 + idx),
       y: encounter.gridHeight - 3,
     };
 
     const size=projectOwnedAncestrySize(pc.ancestry,pc.feats,pc.level,pc.size??defaultAncestrySize(pc.ancestry));
-    const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
+    const spawn=startingAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const downed=explicitlyDowned(pc),activity=mobileParty.includes(pc)?pc.explorationActivity:undefined;
     const gladiator=encounter.hasSpectators===true&&!downed&&ownedArchetypeGrant({...pc,side:'pc'},'gladiator');
@@ -479,7 +480,8 @@ export function initializeEncounterWithExploration(
         if(comp.stabled&&comp.kind==='animal_companion')continue;
         const isEidolon = comp.kind === 'eidolon';
         const {weapons:evolvedWeapons,...evolution}=nativeEidolonEvolutionStats(pc,comp);
-        const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), evolution.size??comp.size);
+        const pos = safeAnchor({...spawn,size:evolution.size??comp.size},encounter,tileMap,combatants,false);
+        if(!pos)throw new Error('No legal spawn space for '+comp.name);
         const familiarStats=comp.kind==='familiar'?familiarOwnerStatistics(comp,pc):undefined;
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;

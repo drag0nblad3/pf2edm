@@ -141,7 +141,7 @@ export function fightChoices(world:World,level:number,size:number){
 export function fightOptions(world:World,party:readonly CharacterSheet[]){
   const b=fightBudget(party.length);
   const choices=fightChoices(world,partyLevel(party),party.length).map(f=>`${f.key} (${f.name}, L${f.level}, ${f.xp} XP)`);
-  return choices.length?`${choices.join(', ')}. Map capacity ${world.maxFoes}. Budget ${b.low}–${b.normal} XP, dangerous up to ${b.severe}, dangerous + climax:true up to ${b.extreme} only for rare, foreshadowed finales.`:'none in range';
+  return choices.length?`${choices.join(', ')}. At most ${world.maxFoes} foes. Budget ${b.low}–${b.normal} XP, dangerous up to ${b.severe}, dangerous + climax:true up to ${b.extreme} only for rare, foreshadowed finales.`:'none in range';
 }
 export const npcPresent=(state:TavernState,id:string,world:World=TAVERN_WORLD)=>{const n=world.npcs.find(x=>x.id===id);return !!n&&(!n.hiddenUntil||holds(state as Told,n.hiddenUntil));};
 

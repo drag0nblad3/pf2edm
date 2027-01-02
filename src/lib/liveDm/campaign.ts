@@ -2,13 +2,15 @@ import {EXPLORATION_TIME,explorationPartyTravelSpeed} from '../campaigns/explora
 import {formatDuration} from '../restTracking';
 import {advanceLiveTime,sleepLive,fatigueAhead} from './recovery';
 import {noticePrompt,queueSceneNotices,finishCoercion} from './socialInterpretation';
+import {redrawnBattleMapTerrain} from '../../data/redrawnBattleMapTerrain';
 import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../../data/stapleBattleMaps';
 import {stapleBattleMapTerrain} from '../../data/stapleBattleMapTerrain';
 import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
 import {compileEncounterSpec} from '../campaigns/apFramework/compiler';
 import {listAdventurePathModules} from '../campaigns/apFramework/registry';
 import {createCampaignState} from '../../data/campaigns/factory';
-import {hasSupportedCombatAction,lookupCreature} from '../bestiary';
+import {enemyCreatureSize,hasSupportedCombatAction,lookupCreature} from '../bestiary';
+import {placeFoes} from '../rules/combat/spawnPlacement';
 import {LIVE_CAMPAIGN_PORTRAITS} from './portraitCatalog';
 import {BATTLEMAP_INDEX,type BattlemapIndexEntry} from '../../data/battlemapIndexMetadata';
 import {resolveBattlemapUrl} from '../../data/battlemapIndexAssets';
@@ -210,7 +212,7 @@ export function mapLibrary():ReadonlyMap<string,ReusableCombatMap> {
     if(template){
       found.set(entry.id,{...template,id:entry.id,title:entry.title,subtitle:entry.shortLabel,description:entry.description,backgroundMapUrl:url});
     }else{
-      found.set(entry.id,defaultStandaloneMap(entry,url));
+      found.set(entry.id,{...defaultStandaloneMap(entry,url),...redrawnBattleMapTerrain(entry.id)});
     }
   }
   // Each staple map has authored native terrain, illumination and staging slots.
@@ -230,7 +232,7 @@ export function worldOf(c:LiveCampaign,run:Pick<CampaignRun,'scene'>&Partial<Cam
   const weakest=Object.keys(foes).sort((a,b)=>lookupCreature(foes[a].id)!.level-lookupCreature(foes[b].id)!.level)[0]??'';
   return {sceneId:scene.id,npcs:c.npcs.filter(n=>scene.people.includes(n.id)).map(npcOf),clues:scene.clues,foes,
     ...(scene.encounters?.length?{encounters:scene.encounters}:{}),weakest,
-    maxFoes:scene.map?Math.min(6,mapLibrary().get(scene.map)?.enemies.length||4):0,maxFights:scene.map&&weakest?scene.maxFights??1:0,
+    maxFoes:scene.map?MOST_FOES:0,maxFights:scene.map&&weakest?scene.maxFights??1:0,
     finishClue:undefined,defeatText:scene.defeat??'They come round later at 1 HP, alive but worse off.',defeatClues:scene.defeatClues??[]};
 }
 function checkPassiveDiscovery(c:LiveCampaign,run:CampaignRun,die=dieRollerFromRandom(new SeededRandom(crypto.getRandomValues(new Uint32Array(1))[0]))):CampaignRun {
@@ -547,13 +549,16 @@ export function settleActivity(c:LiveCampaign,run:CampaignRun,result:ActivityRes
 /** The player would rather not. The story goes on, and an authored challenge stays available. */
 export const declineActivity=(run:CampaignRun):CampaignRun=>({...run,activity:null,refusals:[...run.refusals,'The player chose not to play the challenge "'+(run.activity?.title??'')+'". Resolve the moment another way.']});
 
+/** Foes are placed by the game, so the map no longer limits them; more than this drags on a phone. */
+const MOST_FOES=12;
 export function buildCampaignFight(c:LiveCampaign,sceneId:string,id:string,foes:readonly FoePick[],level:number,reason:string):CombatEncounterData {
   const scene=c.scenes[sceneId],map=mapLibrary().get(scene.map!)!,seen:Record<string,number>={};
+  const spots=placeFoes(foes.map(f=>{const c=lookupCreature(scene.foes![f.kind].creature);return {size:c&&enemyCreatureSize({compendiumId:c.id,traits:c.traits}),swims:c?.traits.some(t=>['aquatic','amphibious','water'].includes(t.toLowerCase()))};}),map);
   return compileEncounterSpec({
     id,isAmbush:scene.isAmbush===true,hasSpectators:scene.hasSpectators===true,title:scene.title,subtitle:reason,description:reason,intendedPartyLevel:level,gridWidth:map.gridWidth,gridHeight:map.gridHeight,ambientLight:map.ambientLight,
     terrainTiles:map.terrainTiles,pcSpawns:map.pcSpawns,lightSources:map.lightSources,darknessZones:map.darknessZones,backgroundMapUrl:map.backgroundMapUrl,naturalRegion:map.naturalRegion,
     creatures:foes.map((f,i)=>{
-      const foe=scene.foes![f.kind],n=seen[f.kind]=(seen[f.kind]??0)+1,spot=map.enemies[i],many=foes.filter(x=>x.kind===f.kind).length>1;
+      const foe=scene.foes![f.kind],n=seen[f.kind]=(seen[f.kind]??0)+1,spot=spots[i],many=foes.filter(x=>x.kind===f.kind).length>1;
       return {compendiumId:foe.creature,id:`${id}-foe-${i+1}`,name:f.name||(many?`${foe.name} ${n}`:foe.name),spawnX:spot.spawnX,spawnY:spot.spawnY};
     }),
   });
@@ -931,7 +936,7 @@ export function checkCampaign(c:LiveCampaign):{errors:string[];warnings:string[]
     if(s.map&&mapLibrary().has(s.map)&&levels&&foes.length&&foes.every(([,f])=>lookupCreature(f.creature))&&s.maxFights!==0){
       const world=worldOf(c,{scene:s.id});
       for(let level=Math.max(1,levels.min);level<=Math.min(20,levels.max);level++)
-        if(!fightChoices(world,level,4).length)warnings.push(at+`no legal fight for four level ${level} heroes with ${world.maxFoes} map slots. Use narration or revise the roster or map.`);
+        if(!fightChoices(world,level,4).length)warnings.push(at+`no legal fight for four level ${level} heroes, with up to ${world.maxFoes} foes. Use narration or revise the roster.`);
     }
     if(!s.exits.length&&!s.ending)errors.push(at+'has no exits and is not an ending.');
   }
