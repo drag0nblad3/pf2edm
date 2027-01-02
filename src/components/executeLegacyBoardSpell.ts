@@ -1,3 +1,4 @@
+import {innateSpellIssue} from '../lib/ancestryFeatMagic';
 import {CAST_WAITS} from '../lib/rules/integration/beginCast';
 import {recordSelfCast} from '../lib/rules/integration/vitalityRiders';
 import {markMagic} from '../lib/rules/integration/conditionResponses';
@@ -119,6 +120,8 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(castPlan?.ok){
       if(JSON.stringify(castPlan.spell)!==JSON.stringify(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting definition changed. Select the spell again.'});return;}
       spell=castPlan.spell;
+      const limited=innateSpellIssue(activeCombatant.spellcasters?.[castPlan.option.casterIndex],spell.publishedSpellSourceId,activeCombatant.id,combatants.filter(c=>c.id===chosenTarget?.id||selection?.targetIds?.includes(c.id)),castChoice?.programChoice);
+      if(limited){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:limited});return;}
     }
     // Warp Space measures from the square picked before targeting.
     const aimer=warpedCaster(activeCombatant,castChoice?.warpFrom,tileMap);

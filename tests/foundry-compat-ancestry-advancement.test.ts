@@ -41,8 +41,8 @@ if(result.ok){
 }
 console.log('Level-five ancestry child grants: acquisition level, exact ownership, duplicate suppression and normal advancement passed');
 
-import {ancestryFeatInnateCasters,rankedAncestryGrants,rankedAncestryInnateCasters} from '../src/lib/ancestryFeatMagic';
-import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
+import {innateSpellIssue,ancestryFeatInnateCasters,rankedAncestryGrants,rankedAncestryInnateCasters} from '../src/lib/ancestryFeatMagic';
+import {lookupCompendiumFeat,lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
 import {isDniCompendiumSpell} from '../src/lib/compendium/contentDni';
 import {recordedInnateResource} from '../src/lib/characterSheetPresentation';
 import {dailyListChoices,validAncestryPreparationChoices} from '../src/lib/ancestryPreparedChoices';
@@ -51,29 +51,29 @@ import {getClassProgressionProfile} from '../src/lib/pf2eClassProgression';
 import type {CharacterSheet} from '../src/types/pf2e';
 import {buildCastOptions,innateResourceKey} from '../src/lib/rules/spellcasting/castOptions';
 for(const row of rankedAncestryGrants){
- const root={...classifyImportedFeat(row.feat,'Ancestry',5),slot:'Ancestry Feat 5'};
- assert.equal(root.publishedFeatSourceId,row.sourceId);
- const [pool]=rankedAncestryInnateCasters([root],5,2,2);
+ const level=lookupCompendiumFeat(row.feat)!.l,root={...classifyImportedFeat(row.feat,'Ancestry',level),slot:'Ancestry Feat '+level};
+ assert.equal(root.publishedFeatSourceId,row.sourceId,row.feat);
+ const [pool]=rankedAncestryInnateCasters([root],level,2,2);
  assert.ok(pool,row.feat);
  assert.equal(pool.tradition,row.tradition);
- assert.equal(pool.spellDC,19);
- assert.equal(pool.spells[0].publishedSpellSourceId,row.spellId);
- const base=lookupCompendiumSpell(row.spell)!.r;
- assert.equal(pool.spells[0].rank,row.halfLevel?3:base,row.feat);
- assert.ok(pool.spells.every(s=>s.innateUsesPerDay===1));
- // A spell on the do-not-implement list is never granted; what is left shares one use.
- assert.deepEqual(pool.spells.slice(1).map(s=>s.publishedSpellSourceId),(row.or??[]).filter(o=>!isDniCompendiumSpell(lookupCompendiumSpell(o.spell)!)).map(o=>o.spellId),row.feat);
- assert.equal(!!pool.sharedDailyUse,pool.spells.length>1);
- assert.equal(rankedAncestryInnateCasters([root],4,2,2).length,0);
- assert.equal(rankedAncestryInnateCasters([{...root,publishedFeatSourceId:undefined}],5,2,2).length,0);
+ assert.equal(pool.spellDC,14+level);
+ // A spell on the do-not-implement list is never granted; alternatives share one use, and the rest have their own.
+ const rows=[row,...row.or??[],...row.and??[]].filter(o=>!isDniCompendiumSpell(lookupCompendiumSpell(o.spell)!)),ranked=pool.spells.filter(s=>!s.isCantrip);
+ assert.deepEqual(ranked.map(s=>s.publishedSpellSourceId),rows.map(o=>o.spellId),row.feat);
+ assert.deepEqual(ranked.map(s=>s.innateUsesPerDay),rows.map(o=>o.uses??1),row.feat);
+ if(!row.later)assert.deepEqual(ranked.map(s=>s.rank),rows.map(o=>row.halfLevel?Math.ceil(level/2):Math.max(o.rank??0,lookupCompendiumSpell(o.spell)!.r)),row.feat);
+ assert.deepEqual(pool.spells.filter(s=>s.isCantrip).map(s=>s.name),row.cantrip?[row.cantrip]:[],row.feat);
+ assert.equal(!!pool.sharedDailyUse,!!row.or&&ranked.length>1,row.feat);
+ if(level>1)assert.equal(rankedAncestryInnateCasters([root],level-1,2,2).length,0);
+ assert.equal(rankedAncestryInnateCasters([{...root,publishedFeatSourceId:undefined}],level,2,2).length,0);
 }
 // Level 5 innate spells, taken at level-up: one use for the whole choice, a daily choice, and one picked with the feat.
 {
- const learn=(ancestryName:string,heritageName:string,sourceId:string,extra?:string,first?:string,cantrip?:string)=>{
+ const learn=(ancestryName:string,heritageName:string,sourceId:string,extra?:string,first?:string,cantrip?:string,level=5)=>{
   const built=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName,heritageName,attachCompanion:false});
   const feats=[...built.feats.filter(f=>f.category!=='Ancestry'),...(first?[{...classifyImportedFeat(first,'Ancestry',1),slot:'Ancestry 1'}]:[])];
-  const pc={...built,level:5,feats,spellcasters:[...built.spellcasters,...ancestryFeatInnateCasters(feats,ancestryName,heritageName,first&&cantrip?{[first]:cantrip}:undefined,undefined,5,built.attributes.cha,2)]};
-  const got=acquireAdvancementFeat(pc,{slotIndex:advancementFeatSlots(pc.className,5)!.findIndex(s=>s.kind==='ancestry'),sourceId,...(extra?{extra}:{})});
+  const pc={...built,level,feats,spellcasters:[...built.spellcasters,...ancestryFeatInnateCasters(feats,ancestryName,heritageName,first&&cantrip?{[first]:cantrip}:undefined,undefined,level,built.attributes.cha,2)]};
+  const got=acquireAdvancementFeat(pc,{slotIndex:advancementFeatSlots(pc.className,level)!.findIndex(s=>s.kind==='ancestry'),sourceId,...(extra?{extra}:{})});
   assert.ok(got.ok,sourceId+': '+(got.ok?'':got.reason));
   const sheet=got.ok?got.character:pc,index=sheet.spellcasters.findIndex(s=>s.name===(got.ok?got.record.name:'')+' (Innate)');
   assert.ok(index>=0,sourceId+' grants a pool');
@@ -105,6 +105,27 @@ for(const row of rankedAncestryGrants){
  assert.deepEqual([picked.pool.tradition,...picked.pool.spells.map(s=>[s.name,s.rank,s.innateUsesPerDay])],['occult',['Fear',1,1]]);
  assert.equal(learn('Centaur','Budding Speaker Centaur','feats:gVCP5lZEWviHMGdV','Fleet Step').pool.tradition,'primal');
  assert.equal(learn('Human','Nephilim','feats:n3CbbtK4fgBznIMf','Bless').pool.spells[0].name,'Bless');
+ // Level 9: several spells, each with its own daily uses, at the printed rank.
+ const two=learn('Gnome','Chameleon Gnome','feats:WUVNZoIZvr9XFv2x',undefined,'First World Magic','Ignition',9),both=two.options({});
+ assert.deepEqual(both.map(o=>[o.spell.name,o.spell.rank,o.usable]),[['Invisibility',2,true],['Revealing Light',2,true]]);
+ assert.deepEqual(two.options({innateUsed:{[both[0].key]:1}}).map(o=>o.usable),[false,true],'each has its own use');
+ const priest=learn('Human','Nephilim','feats:esKk5XrnlqRayDPG','Clear Mind + Humanoid Form','Musetouched',undefined,9);
+ assert.deepEqual(priest.options({}).map(o=>[o.spell.name,o.spell.rank,o.remaining]),[['Clear Mind',2,1],['Humanoid Form',2,1]]);
+ const elf=learn('Elf','Woodland Elf','feats:KgiYiDz1lWoBMRlF','Entangling Flora (primal)','Wildborn Magic','Ignition',9);
+ assert.deepEqual([elf.pool.tradition,...elf.pool.spells.map(s=>[s.name,s.rank])],['primal',['Entangling Flora',2]]);
+ assert.throws(()=>learn('Elf','Woodland Elf','feats:KgiYiDz1lWoBMRlF','Blur (arcane)','Wildborn Magic','Ignition',9),/./,'only the tradition of an earlier elf spell');
+ const visionary=learn('Kashrishi','Athamasi','feats:kIIcgcc5SWFkyiBj','Fear','Unlock Secret','Bless',9);
+ assert.deepEqual(visionary.pool.spells.map(s=>[s.name,s.rank]),[['Fear',3]]);
+ // Whom the feat lets them target.
+ const pinch=rankedAncestryInnateCasters([{...classifyImportedFeat('Pinch Time','Ancestry',9),slot:'Ancestry Feat 9'}],9,2,2)[0],haste=pinch.spells[0].publishedSpellSourceId,me={id:'me',name:'Me'},ally={id:'ally',name:'Ally',traits:['elf']};
+ assert.equal(innateSpellIssue(pinch,haste,'me',[me]),undefined);
+ assert.match(innateSpellIssue(pinch,haste,'me',[ally])??'',/only yourself/);
+ const share=rankedAncestryInnateCasters([{...classifyImportedFeat('Share Thoughts','Ancestry',1),slot:'Ancestry Feat 1'}],1,2,2)[0],link=share.spells[0].publishedSpellSourceId;
+ assert.equal(innateSpellIssue(share,link,'me',[ally]),undefined);
+ assert.ok(innateSpellIssue(share,link,'me',[{id:'foe',name:'Foe',traits:['goblin']}]));
+ const night=rankedAncestryInnateCasters([{...classifyImportedFeat('Night Magic','Ancestry',9),slot:'Ancestry Feat 9'}],9,2,2)[0];
+ assert.ok(innateSpellIssue(night,night.spells[0].publishedSpellSourceId,'me',[],'bear'));
+ assert.equal(innateSpellIssue(night,night.spells[0].publishedSpellSourceId,'me',[],'canine'),undefined);
  const wild=learn('Elf','Woodland Elf','feats:3NZSRyoulnzsi3sn',undefined,'Wildborn Magic','Ignition');
  assert.deepEqual(wild.options({}).map(o=>[o.spell.name,o.usable]),[['Light',true],['Vitality Lash',true],['Tangle Vine',true]]);
 }

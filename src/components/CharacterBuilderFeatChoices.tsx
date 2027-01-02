@@ -9,7 +9,7 @@ import { DedicationChoicesPanel } from './DedicationChoicesPanel';
 import { elementalEvolutionOptions } from '../lib/playerRules';
 import { canonicalFeatName } from '../lib/rulesFilter';
 import { DRUID_ORDERS, auditClassFeatSlots } from '../lib/classFeatSlots';
-import { ancestryFeatCantripOptions, chosenAncestrySpells } from '../lib/ancestryFeatEffects';
+import { earlierInnateTraditions, ancestryFeatCantripOptions, chosenAncestrySpells } from '../lib/ancestryFeatEffects';
 import { WITCH_BASIC_LESSONS, WITCH_ARMAMENTS, type WitchArmament } from '../lib/rules/integration/witchPatrons';
 import { RANGER_FAVORED_TERRAINS, validRangerTerrain } from '../lib/rules/integration/rangerTerrain';
 import { INITIAL_WARDEN_SPELLS, ADVANCED_WARDEN_SPELLS, rangerAdvancedWardenChoiceCount, selectedRangerAdvancedWardenSpells, rangerWardenChoiceCount, selectedRangerWardenSpells, rangerFavoredTerrainGranted } from '../lib/pf2eBuilderData';
@@ -31,7 +31,7 @@ export function FeatFollowUps({context,tab}:{context:CharacterBuilderViewContext
 }
 
 function AncestryFeatChoices({context}:{context:CharacterBuilderViewContext}){
-  const { draft, setDraft, ancestrySkills, generalTrainingActive, trainingOptions, obsessionActive, activeAncestryMagic } = context;
+  const { draft, setDraft, ancestrySkills, generalTrainingActive, trainingOptions, obsessionActive, activeAncestryMagic, livePreview } = context;
   return (<>
                 {ancestrySkills.natural&&<div className="mb-2 space-y-1">
                   <p className="text-xs text-[#B4BAC6]">Natural Skill — choose two distinct trained skills ({ancestrySkills.naturalChoices.length}/2)</p>
@@ -61,7 +61,7 @@ function AncestryFeatChoices({context}:{context:CharacterBuilderViewContext}){
                 </label>}
                 {activeAncestryMagic.map(n=><label key={n} className="block text-xs text-[#B4BAC6]">{n} — innate {chosenAncestrySpells.some(r=>r.feat===n)?'spell, once a day':'cantrip'}
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.ancestryMagicChoices?.[n]??''} onChange={e=>setDraft(prev=>({...prev,ancestryMagicChoices:{...prev.ancestryMagicChoices,[n]:e.target.value}}))}>
-                    <option value="">{chosenAncestrySpells.some(r=>r.feat===n)?'Choose spell':'Choose cantrip'}</option>{ancestryFeatCantripOptions(n,draft.ancestryName,draft.heritageName,draft.heritageMagic).map(s=><option key={s.n} value={s.n}>{supportMark('spell',s.n)}{s.n}</option>)}
+                    <option value="">{chosenAncestrySpells.some(r=>r.feat===n)?'Choose spell':'Choose cantrip'}</option>{ancestryFeatCantripOptions(n,draft.ancestryName,draft.heritageName,draft.heritageMagic,earlierInnateTraditions(livePreview,n)).map(s=><option key={s.n} value={s.n}>{supportMark('spell',s.n)}{s.n}</option>)}
                   </select>
                 </label>)}
   </>);

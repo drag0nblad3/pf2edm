@@ -419,6 +419,12 @@ export function prereqClauseStatus(clause: string, ctx: CharacterFilterContext):
     const own = ctx.innateMagic?.filter((m) => m.ancestry === innate[1].toLowerCase());
     return { met: own ? own.some((m) => !innate[2] || !!ctx.focusTraditions?.has(m.tradition)) : null, label: c };
   }
+  const gained = /^at least one (?:(arcane|divine|occult|primal)(?: or (arcane|divine|occult|primal))? )?innate spell(?: gained from an? ([\w-]+) (?:heritage or (?:\3 )?)?ancestry feat)?$/i.exec(c);
+  if (gained) {
+    const of = [gained[1], gained[2]].filter(Boolean).map((t) => t.toLowerCase());
+    return { met: ctx.innateMagic ? ctx.innateMagic.some((m) => (!gained[3] || m.ancestry === gained[3].toLowerCase()) && (!of.length || of.includes(m.tradition))) : null, label: c };
+  }
+  if (lower === 'breath of the dragon') return { met: ctx.owned.has('breath of the dragon (dragonblood)'), label: c };
   if (/^you have a versatile heritage\.?$/i.test(c)) return { met: ctx.hasVersatileHeritage ?? null, label: c };
   const sized = /^(tiny|small|medium|large) size$/i.exec(c);
   if (sized) return { met: ctx.size ? ctx.size.toLowerCase() === sized[1].toLowerCase() : null, label: c };
