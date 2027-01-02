@@ -1,4 +1,4 @@
-import {rebukesAt} from './agonizingRebuke';
+import {rebukesAt} from './socialStyles';
 import {weaponTurnId} from './weaponHistory';
 import {weaponHeld} from '../../playerEquipmentRules';
 import {creatureDistanceFt} from '../combat/gridGeometry';

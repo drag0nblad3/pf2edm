@@ -1,4 +1,4 @@
-import {agonizingRebuke} from './agonizingRebuke';
+import {agonizingRebuke} from './socialStyles';
 import {markUnrelentingTerror} from './unrelentingTerror';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {raisedSkillActivation} from './wornUses';

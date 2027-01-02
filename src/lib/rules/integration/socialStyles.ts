@@ -1,14 +1,16 @@
-import type {Combatant,SkillKey,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,SkillKey,WeaponAttack} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import type {SocialChoice,SocialKind} from './nativeSocialChecks';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {weaponReady} from '../../playerEquipmentRules';
 import {withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
-import {unseenStateFor} from '../combat/conditionState';
+import {hasCondition,unseenStateFor} from '../combat/conditionState';
 import {getEffectiveSkill} from '../combat/statistics';
 import {checkPrograms,ownsCheckProgram,type CheckProgram} from '../imports/checkPrograms';
 import {combatActionRestrictions} from './combatConditionProjection';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 
 /** Class feats that are an ordinary Feint or Demoralize made another way. The
@@ -74,4 +76,21 @@ export function paySocialStyle(actor:Combatant,choice:SocialChoice,nowSeconds:nu
   ...(s.fires?{weapons:actor.weapons.map(w=>w.id===choice.weaponId&&w.reload>0?{...w,loaded:false}:w)}:{}),
   ...(s.everySeconds?{daily:{...actor.daily,actionReadyAt:{...actor.daily?.actionReadyAt,[s.id]:(nowSeconds??0)+s.everySeconds}}}:{}),
  };
+}
+
+/** Agonizing Rebuke (hobgoblin 5): a creature you Demoralize takes mental damage at the
+ * start of each of its turns while it stays frightened and within 30 feet of you, for a minute. */
+const REBUKE='feats:7hwTeZNq6Jmzmtz4',REBUKED='Agonizing Rebuke';
+export function agonizingRebuke(actor:Combatant):ConditionInstance[]{
+ if(!ownsPublishedFeat(actor,REBUKE,['Ancestry']))return [];
+ const rank=effectiveCombatSkillRank(actor,'intimidation')??0;
+ return [{name:REBUKED,sourceId:actor.id,applicationId:REBUKE,damageFormula:(rank>=8?3:rank>=6?2:1)+'d4',damageType:'mental',expiresWhileCondition:'Frightened',durationRounds:10,expiresOnId:actor.id,expiresAt:'start'}];
+}
+/** What the start of this creature's turn brings. Whoever it has left behind no longer hurts it. */
+export function rebukesAt(state:readonly Combatant[],targetId:string):{state:Combatant[];ticks:{sourceId:string;formula:string}[]}{
+ const target=state.find(c=>c.id===targetId),held=target&&!target.defeated?target.conditions.filter(k=>k.name===REBUKED):[];
+ if(!target||!held.length)return {state:[...state],ticks:[]};
+ const near=held.filter(k=>{const source=state.find(c=>c.id===k.sourceId);return !!source&&hasCondition(target,'Frightened')&&isNear(source,target,30);});
+ return {state:near.length===held.length?[...state]:state.map(c=>c===target?{...c,conditions:c.conditions.filter(k=>k.name!==REBUKED||near.includes(k))}:c),
+  ticks:near.map(k=>({sourceId:k.sourceId!,formula:k.damageFormula!}))};
 }
