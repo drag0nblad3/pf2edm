@@ -1,0 +1,120 @@
+{
+  "id": "starday-green",
+  "arc": "first-term",
+  "title": "The Starday Exhibition",
+  "place": "Magaambya Campus · Sparring Green",
+  "tags": [
+    "starday",
+    "tournament",
+    "bouts",
+    "constructs",
+    "mafika",
+    "amara"
+  ],
+  "opening": "Pennants snap above three chalked sparring rings on the sun-drenched lawn. Students crowd the benches cheering as woven-wood training constructs clack into position. Coach Mafika claps chalk dust from his hands.\n[Coach Mafika] \"Three bouts, clean rules, nonlethal spirit! Step into the ring when you are ready to show Nantambu what Spire Dormitory is made of.\"",
+  "setting": "The Starday Exhibition features three escalating sparring bouts against academy constructs: First Bout (Shieldbearer), Second Bout (Shieldbearer + Sicklehand), and Final Bout (Bramble Champion + three Sicklehands). Spectators cheer from the stands.",
+  "goal": "Test your mettle in the Starday Exhibition bouts and earn campus acclaim.",
+  "people": [
+    "mafika",
+    "amara"
+  ],
+  "hasSpectators": true,
+  "maxFights": 3,
+  "clues": [
+    {
+      "id": "starday-honors",
+      "topic": "What winning or fighting bravely in the Starday Exhibition earns the cohort.",
+      "ease": "easy",
+      "teller": "mafika",
+      "truth": "Coach Mafika awards the cohort Starday ribbons and commends them to the Tempest-Sun Mages ahead of the First Masking Ceremony.",
+      "known": "Coach Mafika commended the cohort for their showing in the Starday Exhibition."
+    }
+  ],
+  "loot": [
+    {
+      "id": "starday-prize",
+      "where": "Coach Mafika’s prize table beside the chalk ring",
+      "gold": 2,
+      "items": [
+        {
+          "equipment": "equipment:BANLXq8FhwqsDu0v",
+          "quantity": 1
+        }
+      ],
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-starday-tournament",
+  "foes": {
+    "shieldbearer": {
+      "creature": "strength-of-thousands-bestiary:rGZsMD3loampnRRo",
+      "name": "Shieldbearer Construct"
+    },
+    "sicklehand": {
+      "creature": "strength-of-thousands-bestiary:NufNRseaGG62SrjR",
+      "name": "Sicklehand Construct"
+    },
+    "brambleChampion": {
+      "creature": "strength-of-thousands-bestiary:LZTr8YH6JGRGc8Fz",
+      "name": "Bramble Champion Construct"
+    }
+  },
+  "encounters": [
+    {
+      "id": "starday-bout-1",
+      "title": "Starday Tournament: First Bout",
+      "when": "Coach Mafika signals the First Bout against a Shieldbearer Construct.",
+      "authoredEncounterId": "sunbough-b1-starday-arena",
+      "foes": [
+        {
+          "kind": "shieldbearer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "starday-bout-2",
+      "title": "Starday Tournament: Second Bout",
+      "when": "Coach Mafika signals the Second Bout against a Shieldbearer and Sicklehand Construct.",
+      "authoredEncounterId": "sunbough-b1-starday-arena-2",
+      "foes": [
+        {
+          "kind": "shieldbearer",
+          "count": 1
+        },
+        {
+          "kind": "sicklehand",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "starday-bout-3",
+      "title": "Starday Tournament: Final Bout",
+      "when": "Coach Mafika signals the Final Bout against the Bramble Champion and three Sicklehand Constructs.",
+      "authoredEncounterId": "sunbough-b1-starday-arena-3",
+      "dangerous": true,
+      "foes": [
+        {
+          "kind": "brambleChampion",
+          "count": 1
+        },
+        {
+          "kind": "sicklehand",
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "defeat": "Coach Mafika calls the bout with a booming whistle and claps you on the shoulder; academy healers patch every bruise immediately.",
+  "defeatClues": [
+    "starday-honors"
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "back to Spire Dormitory",
+      "travelMinutes": 10
+    }
+  ]
+}

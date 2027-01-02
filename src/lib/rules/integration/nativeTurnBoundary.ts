@@ -1,3 +1,4 @@
+import {markTurnStart} from './conditionResponses';
 import {rebukesAt} from './socialStyles';
 import {weaponTurnId} from './weaponHistory';
 import {weaponHeld} from '../../playerEquipmentRules';
@@ -324,8 +325,9 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  const final=reconcileCombatMutation(state,boundary.state,encounterRoundSeconds(g.encounterStartSeconds,g.round));
  for(const log of boundary.logs)event('turn.end',r.actorId,{log:json(log)});
  const next=final[boundary.nextIdx];
+ const begun=next&&!next.defeated?markTurnStart(final,next.id):final;
  if(next&&!next.defeated)event('turn.start',next.id,{round:boundary.nextRound});
- return {state:final,events,nextIndex:boundary.nextIdx,nextRound:boundary.nextRound,regenerationClock:regeneration.clockReceipt(),...(state.some(a=>a.temporaryTerrain?.length)&&g.auraGeometry?{terrainAfter:laidTerrainRoster(final,g.auraGeometry.encounter)}:{})};
+ return {state:begun,events,nextIndex:boundary.nextIdx,nextRound:boundary.nextRound,regenerationClock:regeneration.clockReceipt(),...(state.some(a=>a.temporaryTerrain?.length)&&g.auraGeometry?{terrainAfter:laidTerrainRoster(final,g.auraGeometry.encounter)}:{})};
 }
 function resolver(r:ActionRequest,g:NativeTurnGeometry){
  const regenerationKey=staticRegenerationAuthorityKey(g.regeneration);

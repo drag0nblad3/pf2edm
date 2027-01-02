@@ -1,0 +1,127 @@
+{
+  "id": "cavern-spring",
+  "arc": "under-caverns",
+  "title": "Luminous Spring & Droning Stairhead",
+  "place": "Under-Library Caverns · Entry Chamber",
+  "tags": [
+    "caverns",
+    "spring",
+    "bees",
+    "trap",
+    "centipede-trap"
+  ],
+  "opening": "Pale bioluminescent moss lights a cool underground spring at the foot of the pried library stair. A low, rhythmic hum echoes from mud burrows along the vaulted ceiling, and further down the northern passage three hollow centipede shells lie coiled around glinting brass wire.",
+  "setting": "Entry chamber of the Under-Library Caverns. Two giant mining bees guard the stairhead. Beyond them, the northern passage is booby-trapped with Three Curled Centipedes (an authored hazard). Tunnels split west to the Gnawed Tunnels and east to the Honeyed Hollow.",
+  "goal": "Secure the stairhead, deal with the wire-sprung centipede trap, and pick a route deeper into the caverns.",
+  "people": [],
+  "clues": [
+    {
+      "id": "cavern-tracks",
+      "topic": "Where the gremlin patrols and missing campus scouts were taken.",
+      "ease": "easy",
+      "skills": [
+        "survival",
+        "perception"
+      ],
+      "truth": "Boot prints from a Magaambyan scout drag deeper past the western tunnels toward a timbered war room and holding pens.",
+      "known": "Scout boot prints lead deeper through the caverns toward a gremlin war room and holding pens."
+    }
+  ],
+  "loot": [
+    {
+      "id": "spring-ring",
+      "where": "A glint of silver wedged between mossy stones beside the spring",
+      "gold": 40,
+      "afterFight": true
+    }
+  ],
+  "activities": [
+    {
+      "id": "carcass-trap",
+      "kind": "hazard",
+      "title": "Three Curled Centipedes",
+      "when": "The party approaches or tries to clear the three wire-sprung centipede carcasses blocking the northern passage.",
+      "win": [
+        "cavern-tracks"
+      ],
+      "scene": {
+        "narration": "Three hollow centipede carcasses lie on the passage floor, each curled around a ball of springy wire. Their legs have been filed to points. One careless step would send them whirling around the whole passage.",
+        "options": [
+          {
+            "id": "fold-nature",
+            "label": "Fold the carapaces shut (Nature)",
+            "skill": "nature",
+            "dc": 23
+          },
+          {
+            "id": "snip-thievery",
+            "label": "Release the spring wires (Thievery)",
+            "skill": "thievery",
+            "dc": 23
+          }
+        ],
+        "trap": {
+          "name": "Centipede Carcasses",
+          "level": 5,
+          "traits": [
+            "mechanical",
+            "trap"
+          ],
+          "group": "s3-carcasses",
+          "catches": "party",
+          "save": "reflex",
+          "dc": 22,
+          "basicSave": true,
+          "damage": [
+            {
+              "formula": "4d4",
+              "type": "piercing"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "map": "sunbough-map-infested-caverns",
+  "foes": {
+    "miningBee": {
+      "creature": "strength-of-thousands-bestiary:U6LMDSZqlzAap72K",
+      "name": "Giant Mining Bee"
+    }
+  },
+  "encounters": [
+    {
+      "id": "cavern-spring-bees",
+      "title": "The Droning Stairhead",
+      "when": "Two giant mining bees drop from the ceiling burrows to defend the stairhead.",
+      "authoredEncounterId": "sunbough-b1-cavern-spring",
+      "foes": [
+        {
+          "kind": "miningBee",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "defeat": "You scramble back up the stone steps long enough to catch your breath; the bees return to their ceiling burrows.",
+  "defeatClues": [
+    "cavern-tracks"
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "climb back up to Spire Dormitory",
+      "travelMinutes": 15
+    },
+    {
+      "to": "gnawed-tunnels",
+      "label": "west into the Gnawed Tunnels",
+      "travelMinutes": 10
+    },
+    {
+      "to": "honeyed-hollow",
+      "label": "east toward the Honeyed Hollow",
+      "travelMinutes": 10
+    }
+  ]
+}

@@ -717,9 +717,6 @@ export function saocAstrologySkillModifier(actor:Pick<Combatant,'conditions'>):N
 }
 
 const beastOfBurdenRoot:Root={feat:'Beast of Burden',sourceId:'feats:ra23dnNfwyIE3vTY',trait:'minotaur',minimumLevel:5};
-const agelessPatienceRoot:Root={feat:'Ageless Patience',sourceId:'feats:k8nWKHLYvAKMuwLd',trait:'elf',minimumLevel:5};
-const defensiveNeedlesRoot:Root={feat:'Defensive Needles',sourceId:'feats:B9IytVeJ1SMSJawB',trait:'leshy',minimumLevel:5};
-const needleHeritages=new Set(['heritages:C2l5bP8Y7e7v2i1j','heritages:5Q0I8K3c7hF3e2l1']);
 
 /** Beast of Burden (Minotaur L5, feats:ra23dnNfwyIE3vTY): +4 to encumbered and
  * maximum Bulk limits, and rest normally in medium armor without Fatigue. */
@@ -727,30 +724,3 @@ export function ownsBeastOfBurden(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'
  return pc.level>=5&&matchesAncestryFeat(['minotaur'],pc.ancestry,pc.heritage)&&
   (ownedFixedAncestrySource(pc.feats,pc.level,beastOfBurdenRoot,revision)?.level??0)>=5;
 }
-
-/** Ageless Patience (Elf L5, feats:k8nWKHLYvAKMuwLd): voluntarily spend twice as
- * much time on a Perception or skill check (1 action or longer) for +2
- * circumstance bonus and no automatic natural-1 degree downgrade. */
-export function ownsAgelessPatience(actor:Owner):boolean{
- return owns(actor,agelessPatienceRoot);
-}
-export function agelessPatienceModifiers(actor:Owner,doubleTime:boolean):NumericModifier[]{
- return doubleTime&&ownsAgelessPatience(actor)?[modifier(agelessPatienceRoot,2)]:[];
-}
-export function agelessPatienceDegree(actor:Owner,doubleTime:boolean,naturalRoll:number,total:number,dc:number,degree:DegreeOfSuccess):DegreeOfSuccess{
- if(!doubleTime||naturalRoll!==1||!ownsAgelessPatience(actor))return degree;
- const delta=total-dc;
- return delta>=10?'criticalSuccess':delta>=0?'success':delta>-10?'failure':'criticalFailure';
-}
-
-/** Defensive Needles (Leshy L5, feats:B9IytVeJ1SMSJawB; Cactus/Pine Leshy):
- * when Grabbed or hit by an adjacent creature's unarmed attack, deal
- * ceil(level/4) piercing damage (2 at L5, 3 at L9, 4 at L13, 5 at L17). */
-export function defensiveNeedlesDamage(defender:Owner):number{
- if(!owns(defender,defensiveNeedlesRoot))return 0;
- const heritageName=(defender.playerHeritage??'').trim().toLowerCase();
- const heritageId=defender.playerAncestry&&defender.playerHeritage?heritageSourceFacts(defender.playerAncestry,defender.playerHeritage)?.id:undefined;
- if(!/cactus leshy|pine leshy/.test(heritageName)&&!(heritageId&&needleHeritages.has(heritageId)))return 0;
- return Math.max(2,Math.ceil((defender.level??5)/4));
-}
-

@@ -85,7 +85,7 @@ export type TreatWoundsMode='normal'|'assurance'|'risky-surgery'|'nature'|'natur
 export function canUseRiskySurgery(owner:FeatOwner,rank:number,hp:number):boolean{
  return rank>=2&&hp>8&&ownsMedicineFeat(owner,medicineFeatNames.riskySurgery);
 }
-export function treatWoundsDegree(mode:TreatWoundsMode,baseModifier:number,dc:number,natural?:number,fixedTotal?:number){
+export function treatWoundsDegree(mode:TreatWoundsMode,baseModifier:number,dc:number,natural?:number,fixedTotal?:number,/** How the healer's own rules read a die. */readDegree=evaluateCheckDegree){
  if(mode==='assurance'||mode==='nature-assurance'){
   if(!Number.isSafeInteger(fixedTotal))throw Error('Missing Assurance result');
   const total=fixedTotal!;
@@ -95,7 +95,7 @@ export function treatWoundsDegree(mode:TreatWoundsMode,baseModifier:number,dc:nu
  }
  if(!Number.isSafeInteger(natural)||natural!<1||natural!>20)throw Error('Missing Medicine roll');
  const total=natural!+baseModifier+(mode==='risky-surgery'?2:0);
- const raw=evaluateCheckDegree(natural!,total,dc);
+ const raw=readDegree(natural!,total,dc);
  const degree=mode==='risky-surgery'&&raw==='success'?'criticalSuccess':raw;
  return {total,degree};
 }

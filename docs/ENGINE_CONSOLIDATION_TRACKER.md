@@ -105,23 +105,22 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 Keep at most 3 recent entries here, newest first. Older entries: [handoff log](archive/ENGINE_CONSOLIDATION_HANDOFF_LOG.md).
 
+**4.4 Six level 5 ancestry feats connected (2027-01-02, user: "Connect the six").** Shame the Sin, Demonblood Frenzy, Defensive Needles, Ageless Patience, Defiance Unto Death and Mask of Power now play; their unused helpers are gone. What each leaves out is in `scripts/ancestry-findings.json`. Cases: end of `tests/shared-ancestry-rules.cases.ts`.
+
+- **Shared pieces:** two triggers in `conditionResponses.ts`, your own Strike hits (`hits`) and your turn begins (`turn-starts`, marked by `nativeTurnBoundary.ts`); a flat, non-magical answer to an unarmed hit (`strikeContactRetaliation.ts`); a check given twice its time (`combat/unhurriedCheck.ts`). Roll a hero's own check through `checkDegreeFor`, not `evaluateCheckDegree`, or the natural 1 rule is lost.
+- **Ageless Patience, as built:** spend 1 action first, then the next single action is the careful one. Not covered outside fights.
+- **Orc Warmask** now asks for its source, which trains a skill and sets the tradition. Mask of Rejection still has only an unused helper, and can use the same choice.
+- **Next:** batch 2 of [the ancestry priority list](ANCESTRY_PRIORITY.md).
+
 **4.4 Ancestry batch 1: start of a fight (2027-01-02, user: "Do batch 1").** Recognize Ambush, Scurry!, Scurry! (Gremlin) and Sense for Trouble play from the prompt before initiative (`initiativeFreeActions.ts`). Cases: end of `tests/shared-ancestry-rules.cases.ts`.
 
 - **Shared pieces:** a move into cover before anyone acts (`openingStride.ts`; the player says what matters, because the map is not shown yet), a free draw that replaces what is in hand (`instead` in `INITIATIVE_DEEDS`), and a reroll chosen as "a die this low or lower" (`initiativeRerollLimit`). Halfling Luck and similar could use the last one if a feat ever allows it.
 - **Also:** an exemplar's automatic ikon shift no longer replaces an initiative action the player chose.
-- **Found on the way:** Shame the Sin, Demonblood Frenzy, Defensive Needles, Ageless Patience, Defiance Unto Death and Mask of Power have tested helpers that nothing calls. Noted in `ancestry-findings.json`.
 - **Next:** batch 2 of [the ancestry priority list](ANCESTRY_PRIORITY.md). Batch 21 is the lowest priority (user).
 
 **Tracker checkpoint: ancestry and archetype entries checked (2027-01-02, Tyler: "Start filling in the trackers").** No unchecked entries are left for Human, Gnome, Leshy, Minotaur, Orc, Dromaar and Aiuvarin, or for archetypes 1 to 10. Feats that grant fixed innate spells are recorded for every ancestry. Read them with the query scripts.
 
 - **How:** printed text against the code and tests, plus probes that build a character with and without the option. Not played on the board screen. A clause nobody confirmed is partial, "not checked".
-- **Cheapest to fix:** rules that exist but only tests call, recorded as missing with that note (Noble Bloom, Elven Persistence, Defensive Needles, Cat Nap and others); Spell Survivor, whose mark nothing reads; Friendly Nudge, which has no button; the terrain feats that Deep Orc, Roaming Minotaur and Stalker Minotaur never get.
+- **Cheapest to fix:** rules that exist but only tests call, recorded as missing with that note (Noble Bloom, Elven Persistence, Cat Nap and others); Spell Survivor, whose mark nothing reads; Friendly Nudge, which has no button; the terrain feats that Deep Orc, Roaming Minotaur and Stalker Minotaur never get.
 - **When checking more:** a name in the code proves little. Look for a caller outside the tests, and for something that reads the condition a feat sets.
 - **Next:** Elf, Dwarf, Goblin and Halfling; then Rogue, Medic and Bard. Most classes have no findings yet.
-
-**4.4 Archetype checkpoint: the top ten through level 8 (2027-01-02, at the user's request).** Marshal, Beastmaster, Chronoskimmer, Bellflower Tiller, Champion, Archer, Psychic, Cavalier, Bastion and Blessed One, in the order of `docs/ARCHETYPE_PRIORITY.md`. What each feat does and leaves out is in `scripts/archetype-findings.json`; read it with `node scripts/query-archetypes.mjs`. Cases: `tests/marshal-engine-hooks.test.ts` and the `*.cases.ts` files it imports.
-
-- **Shared pieces to reuse:** auras on skill checks (`combat/skillAuras.ts`); one active companion among several (`activeCompanion.ts`); choices before initiative (`initiativeFreeActions.ts`); "roll twice" on the next attack or skill check (`nextRollFortune` in `attackMisfortune.ts`); a whole reaction Strike or Shove before a foe's attack is rolled (`cropProtection.ts`, `driveBack.ts`); class feats an archetype lists at its own level (`additionalArchetypeFeats`: one row, which the shared ownership checks accept); a diversion that hides others (`observerGrant` recipients); the champion's blessing for any class (`ownsDevotedBlessing`); orders that give a mount Strides (rows in `mountedActions.ts`, played by `ridingOrders.ts`); amps for an archetype's psi cantrips (`ampsPsiCantrips`); ranked and signature spells for casting archetypes made in the builder (`createdArchetypeSpells.ts`).
-- **Found on the way:** a bow or crossbow with critical specialization could not use any native Strike activity; its pin now plays natively (`pinnedToSurface`) and comes off with an Interact. An archetype psychic's cantrips never ran in a fight, and one made in the builder could take a cantrip from outside the chosen mind.
-- **Left out:** see the findings. Nothing is built for Spirit of the Beast, which the spell compiler cannot read yet, or Ride-By Recovery, which needs loose items on the ground.
-- **Next:** the archetypes after Blessed One in the priority list. Invigorating Mercy, which Blessed One also lists, is not in the source data.

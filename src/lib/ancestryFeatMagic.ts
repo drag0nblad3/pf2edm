@@ -3,7 +3,7 @@ import {ancestryIdentity} from './ancestryFeatSlots';
 import {heritageCantripOptions,resolveHeritageMagic,type HeritageMagicChoice} from './ancestryHeritageRules';
 import {type CompendiumSpell,normalizeRulesName,lookupCompendiumFeat,lookupCompendiumSpell,listCompendiumSpells} from './pf2eRulesCompendium';
 import {resolveSpellEntry} from './pf2eCompendium';
-import {hasNativeAncestryFeat,ownedFixedAncestrySource} from './ancestryAcquisition';
+import {hasNativeAncestryFeat,ORC_WARMASK,ownedFixedAncestrySource,WARMASK_SOURCES} from './ancestryAcquisition';
 import {isDniCompendiumSpell,isDniFeat} from './compendium/contentDni';
 
 import {advanceVerifiedCasterRank} from './characterSheetPresentation';
@@ -195,7 +195,7 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
      if(eligible.length)fixed.push(profile(fey.feat,eligible,heritageKey==='gandharva'?'divine':'primal'));
    }
  }
- return [...fixed,...rankedAncestryInnateCasters(feats,level,cha,rank),...ancestryMagicFeats.flatMap(feat=>{
+ return [...fixed,...rankedAncestryInnateCasters(feats,level,cha,rank,undefined,versatileChoices?.warmask),...ancestryMagicFeats.flatMap(feat=>{
    const ranked=chosenGrant(feat);
    if(ranked){
      const root=ownedFixedAncestrySource(feats,level,ranked,revision),picked=normalizeRulesName(choices?.[feat]??''),pick=picked?chosenSpellOptions(ranked).find(s=>normalizeRulesName(s.n)===picked):undefined;
@@ -223,7 +223,7 @@ type GrantedSpell={spell:string;spellId:string;
  only?:'self'|'others'|readonly string[];
  /** The one shape it can take. */
  form?:string};
-type RankedGrant=GrantedSpell&{feat:string;sourceId:string;tradition:Tradition;heightenEvery?:number;heightenStart?:number;maxRank?:number;
+type RankedGrant=GrantedSpell&{feat:string;sourceId:string;/** `warmask`: the one the owner's warmask draws on. */tradition:Tradition|'warmask';heightenEvery?:number;heightenStart?:number;maxRank?:number;
  /** Cast instead of the first; one use a day covers them all. */
  or?:readonly GrantedSpell[];
  /** Cast besides the first, each with its own daily uses. */
@@ -266,6 +266,7 @@ export const rankedAncestryGrants:readonly RankedGrant[]=[
  {feat:'Empathic Calm',sourceId:'feats:llWKddRiyUHouaZx',spell:'Calm',spellId:'spells:b515AZlB0sridKSq',or:[SANCTUARY],tradition:'occult',halfLevel:true},
  {feat:"Colugo's Traversal",sourceId:'feats:xlPT1vT8pkgV3iCp',spell:'Jump',spellId:'spells:Q7QQ91vQtyi1Ux36',or:[{spell:'Gentle Landing',spellId:'spells:TTwOKGqmZeKSyNMH'}],tradition:'primal',later:{level:9,rank:3}},
  {feat:'Kitsune Spell Mysteries',sourceId:'feats:RP7TlsqNuge0dltp',...BANE,or:[OBJECT,SANCTUARY],prepared:true,tradition:'divine'},
+ {feat:'Mask of Power',sourceId:'feats:RrtqD8WmoUumauJD',spell:'Fear',spellId:'spells:4koZzrnMXhhosn0D',or:[{spell:'Phantom Pain',spellId:'spells:R8bqnYiThB6MYTxD'},{spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh'}],prepared:true,tradition:'warmask'},
  {feat:'Nagaji Spell Mysteries',sourceId:'feats:V4W2hTr5lm5vS8Dq',...CHARM,or:[{spell:'Fleet Step',spellId:'spells:aEM2cttJ2eYcLssW'},{spell:'Heal',spellId:'spells:rfZpqmj0AIIdkVIs'}],prepared:true,tradition:'occult'},
  // One or more spells, each with its own daily uses, at the rank the feat prints.
  {feat:"The Moon Weaver's Art",sourceId:'feats:ceQ09tTO4M7qwHXv',spell:'Invisible Item',spellId:'spells:nX85Brzax9f650aK',tradition:'occult'},
@@ -372,18 +373,20 @@ function dailyPool(feat:string,tradition:Tradition,level:number,cha:number,rank:
  return {name:castAs(feat),tradition,castingSource:'innate',castingType:'innate',ability:'cha',proficiencyRank:rank as ProficiencyRank,
   attackBonus:cha+level+rank,spellDC:10+cha+level+rank,slotsMax:{},slotsUsed:{},spells:spells.map(s=>s.isCantrip?s:{...s,innateUsesPerDay:s.innateUsesPerDay??1})};
 }
-export function rankedAncestryInnateCasters(feats:readonly ImportedFeat[],level:number,cha:number,sharedRank:ProficiencyRank,newRootId?:string):SpellcasterProfile[]{
+export function rankedAncestryInnateCasters(feats:readonly ImportedFeat[],level:number,cha:number,sharedRank:ProficiencyRank,newRootId?:string,warmask?:VersatileChoices['warmask']):SpellcasterProfile[]{
  const rank=Math.max(sharedRank,level>=12?4:2) as ProficiencyRank;
  return rankedAncestryGrants.flatMap(row=>{
   const root=ownedFixedAncestrySource(feats,level,row,revision);
   if(!root||root.level<featLevel(row.feat)||(newRootId!==undefined&&root.id!==newRootId))return [];
+  const tradition=row.tradition!=='warmask'?row.tradition:warmask&&ownedFixedAncestrySource(feats,level,ORC_WARMASK,revision)?WARMASK_SOURCES[warmask]?.tradition:undefined;
+  if(!tradition)return [];
   const spells=grantedSpells(row).flatMap(g=>{
-   const spell=resolveSpellEntry(g.spell,grantRank(row,g.base,level),row.tradition,level,false,true);
+   const spell=resolveSpellEntry(g.spell,grantRank(row,g.base,level),tradition,level,false,true);
    return spell.publishedSpellSourceId===g.spellId&&spell.isInnate&&!spell.isCantrip?[g.uses?{...spell,innateUsesPerDay:g.uses}:spell]:[];
   });
-  if(row.cantrip)spells.push(resolveSpellEntry(row.cantrip,0,row.tradition,level,false,true));
+  if(row.cantrip)spells.push(resolveSpellEntry(row.cantrip,0,tradition,level,false,true));
   if(!spells.length)return [];
-  return [{...dailyPool(row.feat,row.tradition,level,cha,rank,spells),...(row.or&&spells.length>1?{sharedDailyUse:true as const}:{}),...(row.prepared?{preparedDailyBy:row.sourceId}:{})}];
+  return [{...dailyPool(row.feat,tradition,level,cha,rank,spells),...(row.or&&spells.length>1?{sharedDailyUse:true as const}:{}),...(row.prepared?{preparedDailyBy:row.sourceId}:{})}];
  });
 }
 /** Append a new owned pool without renumbering existing daily resource keys. */
@@ -399,7 +402,7 @@ export function applyRankedAncestryInnateAcquisition(pc:CharacterSheet,record:Im
  const ranks=pc.spellcasters.map(sc=>advanceVerifiedCasterRank(recorded(sc),pc.level,pc.level,pc.attributes[sc.ability],pc.attributes[sc.ability],0));
  if(ranks.some(rank=>rank===undefined))return;
  const rank=Math.max(2,...ranks.map(r=>r??0)) as ProficiencyRank;
- const [caster]=rankedAncestryInnateCasters(pc.feats,pc.level,pc.attributes.cha,rank,record.id);
+ const [caster]=rankedAncestryInnateCasters(pc.feats,pc.level,pc.attributes.cha,rank,record.id,pc.versatileChoices?.warmask);
  if(!caster)return;
  const shared=caster.proficiencyRank!;
  return {...pc,spellcasters:[...pc.spellcasters.map(sc=>({...sc,proficiencyRank:shared,attackBonus:pc.attributes[sc.ability]+pc.level+shared,spellDC:10+pc.attributes[sc.ability]+pc.level+shared})),caster]};
@@ -446,29 +449,6 @@ export function adaptiveAdeptSpell(
   const isCantrip=hit.r===0||hit.t.includes('cantrip');
   if(!isCantrip&&hit.r!==1)return undefined;
   return resolveSpellEntry(hit.n,isCantrip?0:1,classTradition,level,false,false);
-}
-/** Mask of Power (Orc L5, feats:RrtqD8WmoUumauJD): requires Orc Warmask.
- * During daily preparations, choose Fear, Phantom Pain, or Sure Strike to cast
- * once per day as a 1st-rank innate spell of the warmask's tradition. */
-export const MASK_OF_POWER_OPTIONS=[
-  {spell:'Fear',spellId:'spells:4koZzrnMXhhosn0D'},
-  {spell:'Phantom Pain',spellId:'spells:R8bqnYiThB6MYTxD'},
-  {spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh'},
-] as const;
-export function maskOfPowerSpell(
-  feats:readonly ImportedFeat[],
-  level:number,
-  warmaskTradition:Tradition|undefined,
-  choice:string|undefined,
-  wearingWarmask=true,
-){
-  if(!warmaskTradition||!choice||!wearingWarmask||level<5)return undefined;
-  if(!ownedFixedAncestrySource(feats,level,{feat:'Orc Warmask',sourceId:'feats:1HsH8hE79MDsi8kK'},revision))return undefined;
-  if((ownedFixedAncestrySource(feats,level,{feat:'Mask of Power',sourceId:'feats:RrtqD8WmoUumauJD'},revision)?.level??0)<5)return undefined;
-  const opt=MASK_OF_POWER_OPTIONS.find(o=>o.spell.toLowerCase()===choice.trim().toLowerCase());
-  if(!opt)return undefined;
-  const spell=resolveSpellEntry(opt.spell,1,warmaskTradition,level,false,true);
-  return spell.publishedSpellSourceId===opt.spellId?{...spell,innateUsesPerDay:1}:undefined;
 }
 /** Tupilaq Carver (feats:m9tKNsZQQjHdsmEN): add Summon Construct to a divine
  * or primal spellcaster's spell list (summoned constructs also gain +4 status

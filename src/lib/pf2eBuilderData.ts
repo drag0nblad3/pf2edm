@@ -26,7 +26,7 @@ import {buildNativeSpellcasting} from './buildNativeSpellcasting';
 import {buildNativeCompanions} from './buildNativeCompanions';
 import {ownsClassFamiliarGrant} from './pf2eCompanions';
 import {beastkinJaws} from './rules/integration/beastkinShape';
-import {HOLD_MARK_EMBLEMS,iruxiClawUpgrade,ownedFixedAncestrySource,clanLoreGrant,resolveFreeHeartBackground,ancestralLinguisticsLanguage,consultTheStarsGrant,naturalMutagenDailyGrant} from './ancestryAcquisition';
+import {HOLD_MARK_EMBLEMS,ORC_WARMASK,WARMASK_SOURCES,iruxiClawUpgrade,ownedFixedAncestrySource,clanLoreGrant,resolveFreeHeartBackground,ancestralLinguisticsLanguage,consultTheStarsGrant,naturalMutagenDailyGrant} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {projectOwnedAncestrySize,projectOwnedAncestryBaseSpeed} from './ancestryMovement';
 import {ancestryUnarmoredAc,ancestryInnateArmor,ownsFerrousoul} from './ancestryCombatPassives';
@@ -380,6 +380,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(holdMarkKey&&HOLD_MARK_EMBLEMS[holdMarkKey]&&matchesAncestryFeat(['orc'],anc.name,heritage.name)&&ownedFixedAncestrySource(feats,lvl,{feat:'Hold Mark',sourceId:'feats:aQNsD2t0Tb4vToA4'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
     baseTrained.add(HOLD_MARK_EMBLEMS[holdMarkKey].skill);
   }
+  const warmask=draft.versatileChoices?.warmask;
+  if(warmask&&Object.hasOwn(WARMASK_SOURCES,warmask)&&matchesAncestryFeat(['orc'],anc.name,heritage.name)&&ownedFixedAncestrySource(feats,lvl,ORC_WARMASK,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'))baseTrained.add(WARMASK_SOURCES[warmask].skill);
   const clanGrant=matchesAncestryFeat(['dwarf'],anc.name,heritage.name)?clanLoreGrant(feats,lvl,draft.versatileChoices?.clanLore):undefined;
   if(clanGrant)for(const sk of clanGrant.skills)baseTrained.add(sk);
   const freeHeartGrant=matchesAncestryFeat(['elf'],anc.name,heritage.name)?resolveFreeHeartBackground(feats,lvl,draft.versatileChoices?.freeHeartBackground):undefined;

@@ -1,0 +1,86 @@
+{
+  "id": "scarlet-clearing",
+  "arc": "orientation",
+  "title": "Scarlet Cap Clearing",
+  "place": "Magaambya Outer Groves · Ringed Tree Clearing",
+  "tags": [
+    "grove",
+    "clearing",
+    "umbo",
+    "rain-scribes",
+    "perquisite"
+  ],
+  "opening": "Red-capped mushrooms ring a mossy clearing beneath towering mahogany trees. Halfway across the glade, a lanky, spider-limbed aberration crouches beside an overturned herbalist’s basket, snapping twigs as it turns its pale face toward you.",
+  "setting": "An umbo has wandered into the Rain-Scribes’ medicinal mushroom grove and scattered a senior student’s supply satchel. A sharp eye notices faint ritual oil spilled on the roots.",
+  "goal": "Drive off or defeat the umbo and recover the Rain-Scribes’ supplies.",
+  "people": [],
+  "clues": [
+    {
+      "id": "scarlet-oil-clue",
+      "topic": "What drew an umbo into the academy’s outer mushroom grove.",
+      "ease": "standard",
+      "skills": [
+        "nature",
+        "arcana",
+        "occultism"
+      ],
+      "truth": "Someone smeared pungent scarlet-cap ritual oil along the grove’s boundary stones to bait dangerous forest creatures onto campus.",
+      "known": "Someone baited the outer groves with scarlet-cap ritual oil to draw monsters onto campus."
+    }
+  ],
+  "loot": [
+    {
+      "id": "scarlet-satchel",
+      "where": "The overturned Rain-Scribe herbalist satchel beneath the ringed tree",
+      "gold": 12,
+      "items": [
+        {
+          "equipment": "equipment:r1hgg2rweqGL1LBl",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:cwurQLvQaqjK70UI",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:clyXfh0aVXgij2Hb",
+          "quantity": 1
+        }
+      ],
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-scarlet-caps",
+  "foes": {
+    "umbo": {
+      "creature": "strength-of-thousands-bestiary:QkT3Yr6mdnhVNJE8",
+      "name": "Umbo"
+    }
+  },
+  "encounters": [
+    {
+      "id": "scarlet-umbo",
+      "title": "Scarlet Cap Clearing",
+      "when": "The umbo lunges across the mushroom ring to defend its territory.",
+      "authoredEncounterId": "sunbough-b1-scarlet-clearing",
+      "foes": [
+        {
+          "kind": "umbo",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "defeat": "Passing Rain-Scribe rangers blow a bamboo horn that drives the umbo back into the brush and help you limp back to Spire Dormitory.",
+  "defeatClues": [
+    "scarlet-oil-clue"
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "return to Spire Dormitory",
+      "travelMinutes": 15,
+      "terrain": "normal"
+    }
+  ]
+}

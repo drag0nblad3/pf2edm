@@ -5,6 +5,7 @@ import {noteCast} from './recentCasts';
 import {endWarpedStrides,isWarpedMove,spendWarpedStride} from '../combat/warpStep';
 import {settleReflection} from '../effects/mirrorSelf';
 import {quickstrikeWeapons} from '../effects/compiledCoatings';
+import {settleTimeTaken,unhurried} from '../combat/unhurriedCheck';
 import {expireGunslingerOpeningMove} from './gunslingerOpeningMove';
 import {constructDebitAllowed} from './constructCompanion';
 import {hasDurationStun,liveQuickenedActions} from '../combat/conditionState';
@@ -60,12 +61,13 @@ const settleSaocAstrology=(conditions:Combatant['conditions'])=>conditions.flatM
 const settleSurprise=(conditions:Combatant['conditions'])=>conditions.map(c=>!c.weaponChange?.surprise?c:{...c,weaponChange:{...c.weaponChange,surprise:c.weaponChange.surprise==='next'?'now' as const:undefined}});
 /** Shared action-start invalidation. Payment, detection and root
  * completion remain owned by their existing settlement boundaries. */
-export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit=false):Combatant{
+export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit=false,/** Actions left once this one is paid. */left=actor.actionsRemaining):Combatant{
  let next=expireGunslingerOpeningMove(actor);
  if(next.lastRaiseShieldAction||next.combatAssessmentOffer)next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
  if(paid&&(next.lastActionStrike||next.strikeBeforeThisAction))next={...next,strikeBeforeThisAction:next.lastActionStrike,lastActionStrike:undefined};
  if(paid&&(next.mostRecentAction||next.castBeforeThisAction))next={...next,castBeforeThisAction:next.mostRecentAction,mostRecentAction:undefined};
  if(paid&&next.conditions?.some(c=>c.name==='Saoc Astrology'))next={...next,conditions:settleSaocAstrology(next.conditions)};
+ if(paid&&next.conditions&&unhurried(next))next={...next,conditions:settleTimeTaken(next.conditions,left)};
  if(paid&&next.conditions?.some(c=>c.weaponChange?.surprise))next={...next,conditions:settleSurprise(next.conditions)};
  if(paid){
   next=closeMovementJunction(next);
@@ -102,7 +104,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
    if(debit.kind==='cast-a-spell'&&c.aquaticBreathing==='air')next={...next,aquaticCastThisTurn:true};
    if(debit.warped){if(!isWarpedMove(c,debit.kind))throw Error('Warped Stride already spent');next=spendWarpedStride(next);}
    if(debit.gift)next=spendGift(next,debit.gift,debit.kind);
-   if(debit.cost>0)next=settleActionStart(next,true);
+   if(debit.cost>0)next=settleActionStart(next,true,false,c.actionsRemaining-debit.regularCost);
    if(debit.cost>0&&actionBreaksBoundDetection(debit.kind)){
     const conditions=breakBoundDetection(next.conditions,c.id);
     if(conditions!==next.conditions)next={...next,conditions};

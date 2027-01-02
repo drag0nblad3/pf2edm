@@ -1,0 +1,100 @@
+{
+  "id": "beastmaster-den",
+  "arc": "under-caverns",
+  "title": "The Beast-Driver’s Den",
+  "place": "Under-Library Caverns · Handler’s Pen",
+  "tags": [
+    "beastmaster",
+    "urbel",
+    "tsetse",
+    "caverns"
+  ],
+  "opening": "Leather harnesses, iron prods, and empty insect cages clutter a foul-smelling cavern. A sinewy beast-driver named Urbel cracks a braided lash beside a thrumming giant tsetse fly.",
+  "setting": "Urbel is the handler who drove insects up into the auditorium and kitchens. His gear locker holds stolen Magaambyan equipment.",
+  "goal": "Stop Urbel and his giant tsetse fly from sending more beasts up to the campus.",
+  "people": [],
+  "clues": [
+    {
+      "id": "urbel-keys",
+      "topic": "What Urbel’s ring of iron keys opens.",
+      "ease": "easy",
+      "truth": "Urbel’s keys unlock the holding pens where the missing campus scouts are kept.",
+      "known": "Urbel carried the keys to the cavern holding pens."
+    }
+  ],
+  "loot": [
+    {
+      "id": "beastmaster-locker",
+      "where": "Urbel’s stolen equipment chest behind the harness rack",
+      "items": [
+        {
+          "equipment": "equipment:DKWuJb2rSgiotOG7",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:DxCuJKynlnMQZHgp",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:jaEEvuQ32GjAa8jy",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:k6D64EAjcKMf8NZB",
+          "quantity": 1
+        }
+      ],
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-infested-caverns",
+  "foes": {
+    "urbel": {
+      "creature": "strength-of-thousands-bestiary:FlnxHvFneYttMJ7y",
+      "name": "Urbel"
+    },
+    "tsetseFly": {
+      "creature": "strength-of-thousands-bestiary:CUkPnLXw1H0e5NMe",
+      "name": "Giant Tsetse Fly"
+    }
+  },
+  "encounters": [
+    {
+      "id": "cavern-beastmaster-urbel",
+      "title": "The Beast-Driver’s Den",
+      "when": "Urbel whistles his giant tsetse fly forward to attack.",
+      "authoredEncounterId": "sunbough-b1-cavern-beastmaster",
+      "foes": [
+        {
+          "kind": "urbel",
+          "count": 1
+        },
+        {
+          "kind": "tsetseFly",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "defeat": "Urbel retreats deeper toward the sanctum, dropping his pen keys in his haste.",
+  "defeatClues": [
+    "urbel-keys"
+  ],
+  "exits": [
+    {
+      "to": "honeyed-hollow",
+      "label": "back to the Honeyed Hollow",
+      "travelMinutes": 5
+    },
+    {
+      "to": "timber-warroom",
+      "label": "west to the Timber War Room",
+      "travelMinutes": 5
+    },
+    {
+      "to": "rescue-pens",
+      "label": "north to the Holding Pens",
+      "travelMinutes": 5
+    }
+  ]
+}
