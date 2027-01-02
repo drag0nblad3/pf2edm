@@ -1,15 +1,15 @@
-import frontierGoldenfieldsSrc from '../assets/images/side_battlemap_frontier_goldenfields.jpg';
-import frontierGreenveilSrc from '../assets/images/side_battlemap_frontier_greenveil.jpg';
-import frontierSouthernReachSrc from '../assets/images/side_battlemap_frontier_southern_reach.jpg';
-import frontierIronridgeSrc from '../assets/images/side_battlemap_frontier_ironridge.jpg';
-import frontierEmpireRuinsSrc from '../assets/images/side_battlemap_frontier_empire_ruins.jpg';
-import frontierFrostspineSrc from '../assets/images/side_battlemap_frontier_frostspine.jpg';
-import worldBeneathOssuarySrc from '../assets/images/side_battlemap_world_beneath_ossuary.jpg';
-import worldBeneathSporewildSrc from '../assets/images/side_battlemap_world_beneath_sporewild.jpg';
-import worldBeneathInvertedKeepSrc from '../assets/images/side_battlemap_world_beneath_inverted_keep.jpg';
-import worldBeneathEngineworksSrc from '../assets/images/side_battlemap_world_beneath_engineworks.jpg';
-import worldBeneathBlackwaterSeaSrc from '../assets/images/side_battlemap_world_beneath_blackwater_sea.jpg';
-import worldBeneathHollowSunSrc from '../assets/images/side_battlemap_world_beneath_hollow_sun.jpg';
+import frontierGoldenfieldsSrc from '../assets/images/side_battlemap_frontier_goldenfields.webp';
+import frontierGreenveilSrc from '../assets/images/side_battlemap_frontier_greenveil.webp';
+import frontierSouthernReachSrc from '../assets/images/side_battlemap_frontier_southern_reach.webp';
+import frontierIronridgeSrc from '../assets/images/side_battlemap_frontier_ironridge.webp';
+import frontierEmpireRuinsSrc from '../assets/images/side_battlemap_frontier_empire_ruins.webp';
+import frontierFrostspineSrc from '../assets/images/side_battlemap_frontier_frostspine.webp';
+import worldBeneathOssuarySrc from '../assets/images/side_battlemap_world_beneath_ossuary.webp';
+import worldBeneathSporewildSrc from '../assets/images/side_battlemap_world_beneath_sporewild.webp';
+import worldBeneathInvertedKeepSrc from '../assets/images/side_battlemap_world_beneath_inverted_keep.webp';
+import worldBeneathEngineworksSrc from '../assets/images/side_battlemap_world_beneath_engineworks.webp';
+import worldBeneathBlackwaterSeaSrc from '../assets/images/side_battlemap_world_beneath_blackwater_sea.webp';
+import worldBeneathHollowSunSrc from '../assets/images/side_battlemap_world_beneath_hollow_sun.webp';
 import type { SideCampaignBattleMapEntry } from './sideCampaignBattleMaps';
 
 export type ExpandedSideCampaignBattleMapId =

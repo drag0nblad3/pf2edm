@@ -1,6 +1,6 @@
 import type { SessionNode } from '../../../types/pf2e';
-import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.jpg';
-import cairnlandsCausewayMap from '../../../assets/images/cairnlands_causeway_battlemap_1796123077187.jpg';
+import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.webp';
+import cairnlandsCausewayMap from '../../../assets/images/cairnlands_causeway_battlemap_1796123077187.webp';
 import { CAIRNLANDS_CAUSEWAY_ENCOUNTER } from './sessionOneEncounters';
 
 export const nodes: Record<string, SessionNode> = {

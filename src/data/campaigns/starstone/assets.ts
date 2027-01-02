@@ -1,20 +1,20 @@
 import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS, NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.jpg';
-import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.jpg';
-import sunkenVaultMap from '../../../assets/images/sunken_vault_battlemap_1796053627331.jpg';
-import sparringYardMap from '../../../assets/images/sparring_yard_battlemap_1796062570728.jpg';
-import puddlesDocksMap from '../../../assets/images/puddles_docks_battlemap_1796062573089.jpg';
-import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574844.jpg';
-import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
-import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
-import npcKreightonShaine from '../../../assets/images/npc_kreighton_shaine_1796062577526.jpg';
-import mapGrandLodgeCourtyard from '../../../assets/images/map_grand_lodge_courtyard_1796066068002.jpg';
-import mapAmberMortarApothecary from '../../../assets/images/map_amber_mortar_apothecary_1796066069399.jpg';
-import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
-import mapAbsalomDistrictsHub from '../../../assets/images/map_absalom_districts_hub_1796066073036.jpg';
-import cairnlandsCausewayMap from '../../../assets/images/cairnlands_causeway_battlemap_1796123077187.jpg';
-import azlantiSanctumMap from '../../../assets/images/azlanti_sanctum_battlemap_1796123077619.jpg';
+import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.webp';
+import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.webp';
+import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.webp';
+import sunkenVaultMap from '../../../assets/images/sunken_vault_battlemap_1796053627331.webp';
+import sparringYardMap from '../../../assets/images/sparring_yard_battlemap_1796062570728.webp';
+import puddlesDocksMap from '../../../assets/images/puddles_docks_battlemap_1796062573089.webp';
+import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574844.webp';
+import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.webp';
+import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.webp';
+import npcKreightonShaine from '../../../assets/images/npc_kreighton_shaine_1796062577526.webp';
+import mapGrandLodgeCourtyard from '../../../assets/images/map_grand_lodge_courtyard_1796066068002.webp';
+import mapAmberMortarApothecary from '../../../assets/images/map_amber_mortar_apothecary_1796066069399.webp';
+import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.webp';
+import mapAbsalomDistrictsHub from '../../../assets/images/map_absalom_districts_hub_1796066073036.webp';
+import cairnlandsCausewayMap from '../../../assets/images/cairnlands_causeway_battlemap_1796123077187.webp';
+import azlantiSanctumMap from '../../../assets/images/azlanti_sanctum_battlemap_1796123077619.webp';
 
 export const NPC_PORTRAITS: Record<string, string> = {
   'npc-ambrus-valsin': npcAmbrusValsin,

@@ -3,7 +3,7 @@ import {
   FUTURE_SESSION_BATTLEMAPS,
   NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
-import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
+import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.webp';
 import { WOLF_GULLY_ENCOUNTER, RAIDER_CAMP_ENCOUNTER } from './sessionFourEncounters';
 
 const cairnlandsWolfGullyMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWolfGullyMap;

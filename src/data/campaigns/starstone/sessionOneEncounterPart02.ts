@@ -4,8 +4,8 @@ import {
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
 import { instantiateCreature } from '../../../lib/bestiary';
 import { FULLBODY_TOKEN_ASSETS } from '../../tokenAssets';
-import sunkenVaultMap from '../../../assets/images/sunken_vault_battlemap_1796053627331.jpg';
-import puddlesDocksMap from '../../../assets/images/puddles_docks_battlemap_1796062573089.jpg';
+import sunkenVaultMap from '../../../assets/images/sunken_vault_battlemap_1796053627331.webp';
+import puddlesDocksMap from '../../../assets/images/puddles_docks_battlemap_1796062573089.webp';
 import { buildVaultFlipMatTiles, buildPuddlesDocksFlipMatTiles } from './sessionOneEncounterPart01';
 
 const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {

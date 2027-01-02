@@ -1,6 +1,6 @@
 import type { SessionNode } from '../../../types/pf2e';
-import sunkenVaultMap from '../../../assets/images/sunken_vault_battlemap_1796053627331.jpg';
-import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
+import sunkenVaultMap from '../../../assets/images/sunken_vault_battlemap_1796053627331.webp';
+import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.webp';
 import { VAULT_CLIMAX_ENCOUNTER } from './sessionOneEncounters';
 
 export const nodes: Record<string, SessionNode> = {

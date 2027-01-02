@@ -27,7 +27,7 @@ const OVERVIEW_IMAGES = new Set([
   'b4_01_mzala_city_overview.webp',
   'b4_04_shrine_of_the_eclipse_cross_section.webp',
   'b4_13_osibura_city_overview.webp',
-  'map_absalom_districts_hub_1796066073036.jpg',
+  'map_absalom_districts_hub_1796066073036.webp',
 ]);
 /** Caves, catwalks and islets too tight for the biggest creatures: the widest safe, level space in squares. */
 const WIDEST_SPACE: Record<string, number> = {

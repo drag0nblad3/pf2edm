@@ -79,7 +79,7 @@ export const PC_SPRITE_ANCESTRIES: ReadonlyArray<{ id: PcSpriteAncestry; label: 
 const SPRITE_BASE =
   (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
 
-const pcSheetUrl = (key: PcSpriteSheetKey): string => `${SPRITE_BASE}sprites/pc/${key}.jpg`;
+const pcSheetUrl = (key: PcSpriteSheetKey): string => `${SPRITE_BASE}sprites/pc/${key}.webp`;
 
 export const PC_SPRITE_SHEETS: Record<PcSpriteSheetKey, string> = {
   human_male: pcSheetUrl('human_male'),

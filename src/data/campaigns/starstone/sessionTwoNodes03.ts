@@ -1,6 +1,6 @@
 import type { SessionNode } from '../../../types/pf2e';
 import { FUTURE_SESSION_BATTLEMAPS } from '../../tokenAssets';
-import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.jpg';
+import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.webp';
 import { PRECIPICE_FOUNTAIN_ENCOUNTER } from './sessionTwoEncounters';
 
 const precipiceAlleyMap = FUTURE_SESSION_BATTLEMAPS.precipiceAlleyMap;

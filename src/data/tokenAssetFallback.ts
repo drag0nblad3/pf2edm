@@ -1,8 +1,8 @@
 import { bestiarySpriteUri, pickBestiaryVariant, type BestiaryFallbackSpriteId } from './bestiaryFallbackSpriteMetadata';
-import tokenAspisAgentFullbody from '../assets/images/token_aspis_agent_fullbody_1796067570931.jpg';
-import tokenAspisArcanistFullbody from '../assets/images/token_aspis_arcanist_fullbody.jpg';
-import tokenDockBruiserFullbody from '../assets/images/token_dock_bruiser_fullbody.jpg';
-import tokenGiantRatFullbody from '../assets/images/token_giant_rat_1796210403461.jpg';
+import tokenAspisAgentFullbody from '../assets/images/token_aspis_agent_fullbody_1796067570931.webp';
+import tokenAspisArcanistFullbody from '../assets/images/token_aspis_arcanist_fullbody.webp';
+import tokenDockBruiserFullbody from '../assets/images/token_dock_bruiser_fullbody.webp';
+import tokenGiantRatFullbody from '../assets/images/token_giant_rat_1796210403461.webp';
 import tokenAxiomiteHeraldFullbody from '../assets/images/token_axiomite_herald_1796261767498.webp';
 import tokenBrinePredatorFullbody from '../assets/images/token_brine_predator_1796262939118.webp';
 import tokenWastesMutantFullbody from '../assets/images/token_wastes_mutant_1796262941773.webp';
@@ -10,12 +10,12 @@ import tokenDireWolfFullbody from '../assets/images/token_dire_wolf_179630850650
 import tokenBrineSharkFullbody from '../assets/images/token_brine_shark_1796395073534.webp';
 import tokenHalflingSmugglerFullbody from '../assets/images/token_halfling_smuggler_1796436634736.webp';
 import tokenMistStalkerFullbody from '../assets/images/token_mist_stalker_1796436637681.webp';
-import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
-import tokenHorseCompanionFullbody from '../assets/images/token_horse_companion_1796426846254.jpg';
-import tokenBirdCompanionFullbody from '../assets/images/token_bird_companion_1796429136402.jpg';
-import tokenBearCompanionFullbody from '../assets/images/token_bear_companion_1796429137920.jpg';
-import npcFreightClerkMarek from '../assets/images/npc_freight_clerk_marek_1796322955478.jpg';
-import npcDwarvenArtificer from '../assets/images/npc_dwarven_artificer_1796331120471.jpg';
+import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.webp';
+import tokenHorseCompanionFullbody from '../assets/images/token_horse_companion_1796426846254.webp';
+import tokenBirdCompanionFullbody from '../assets/images/token_bird_companion_1796429136402.webp';
+import tokenBearCompanionFullbody from '../assets/images/token_bear_companion_1796429137920.webp';
+import npcFreightClerkMarek from '../assets/images/npc_freight_clerk_marek_1796322955478.webp';
+import npcDwarvenArtificer from '../assets/images/npc_dwarven_artificer_1796331120471.webp';
 
 // Match whole creature names before generic species/role fallbacks. Ordered by specificity.
 const STAPLE_SPRITE_KEYWORDS: readonly [RegExp, BestiaryFallbackSpriteId][] = [

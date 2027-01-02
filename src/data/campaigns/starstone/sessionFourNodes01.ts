@@ -1,7 +1,7 @@
 import { nodes as continuation } from './sessionFourNodes01Continuation';
 import type { SessionNode } from '../../../types/pf2e';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
+import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.webp';
+import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.webp';
 
 export const nodes: Record<string, SessionNode> = {
     'node-s4-horizon-prep': {

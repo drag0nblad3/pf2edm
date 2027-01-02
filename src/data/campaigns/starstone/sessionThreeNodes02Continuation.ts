@@ -2,7 +2,7 @@ import type { SessionNode } from '../../../types/pf2e';
 import {
   FUTURE_SESSION_BATTLEMAPS,
 } from '../../tokenAssets';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
+import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.webp';
 import { BONDED_YARD_ENCOUNTER, PIER_AMBUSH_ENCOUNTER } from './sessionThreeEncounters';
 
 const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;

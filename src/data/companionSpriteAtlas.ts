@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import sheetCompanionsSmallMedium from '../assets/images/sprite_companions_small_medium_1796999260559.jpg';
-import sheetCompanionsLargeMounts from '../assets/images/sprite_companions_large_mounts_1796999263232.jpg';
-import sheetInventorConstructs from '../assets/images/sprite_inventor_constructs_1796999265205.jpg';
-import sheetSummonerEidolons from '../assets/images/sprite_summoner_eidolons_1796999266534.jpg';
-import sheetFamiliarsSpecific from '../assets/images/sprite_familiars_specific_1796999270545.jpg';
-import sheetClassTacticalEntities from '../assets/images/sprite_class_tactical_entities_1796999269505.jpg';
-import sheetSummonsElementalsUndead from '../assets/images/sprite_summons_elementals_undead_1797029410647.jpg';
-import sheetSummonsPlanarsApparitions from '../assets/images/sprite_summons_planars_apparitions_1797029412644.jpg';
+import sheetCompanionsSmallMedium from '../assets/images/sprite_companions_small_medium_1796999260559.webp';
+import sheetCompanionsLargeMounts from '../assets/images/sprite_companions_large_mounts_1796999263232.webp';
+import sheetInventorConstructs from '../assets/images/sprite_inventor_constructs_1796999265205.webp';
+import sheetSummonerEidolons from '../assets/images/sprite_summoner_eidolons_1796999266534.webp';
+import sheetFamiliarsSpecific from '../assets/images/sprite_familiars_specific_1796999270545.webp';
+import sheetClassTacticalEntities from '../assets/images/sprite_class_tactical_entities_1796999269505.webp';
+import sheetSummonsElementalsUndead from '../assets/images/sprite_summons_elementals_undead_1797029410647.webp';
+import sheetSummonsPlanarsApparitions from '../assets/images/sprite_summons_planars_apparitions_1797029412644.webp';
 import { removeBackdropToTransparentPng } from '../lib/portraitRenderer';
 import {
   COMPANION_SHEET_METADATA,

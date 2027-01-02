@@ -10,7 +10,7 @@
   "packagedSheets": [
     {
       "sheetId": "seed-campaign-backdrops",
-      "src": "src/assets/images/seed_campaign_backdrops_1798314454934.jpg",
+      "src": "src/assets/images/seed_campaign_backdrops_1798314454934.webp",
       "dimensionsPx": { "width": 1376, "height": 768 },
       "grid": { "cols": 3, "rows": 3 },
       "insetRatio": 0.015,
@@ -19,7 +19,7 @@
     },
     {
       "sheetId": "seed-campaign-portraits",
-      "src": "src/assets/images/seed_campaign_portraits_1798314458469.jpg",
+      "src": "src/assets/images/seed_campaign_portraits_1798314458469.webp",
       "dimensionsPx": { "width": 1024, "height": 1024 },
       "grid": { "cols": 4, "rows": 4 },
       "insetRatio": 0.018,
@@ -28,7 +28,7 @@
     },
     {
       "sheetId": "seed-campaign-relics",
-      "src": "src/assets/images/seed_campaign_relics_1798314460545.jpg",
+      "src": "src/assets/images/seed_campaign_relics_1798314460545.webp",
       "dimensionsPx": { "width": 1200, "height": 896 },
       "grid": { "cols": 4, "rows": 3 },
       "insetRatio": 0.02,
@@ -37,7 +37,7 @@
     },
     {
       "sheetId": "bells-token-sheet",
-      "src": "src/assets/images/bells_token_sheet_1798314466928.jpg",
+      "src": "src/assets/images/bells_token_sheet_1798314466928.webp",
       "dimensionsPx": { "width": 1264, "height": 848 },
       "grid": { "cols": 4, "rows": 2 },
       "insetRatio": 0.015,
