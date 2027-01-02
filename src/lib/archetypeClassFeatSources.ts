@@ -76,6 +76,30 @@ export const advancedClassFeatRoots: Readonly<Record<string, { readonly name: st
   'feats:Tg3Iyq55xW9PTSW9': { name: 'Advanced Arcana', basicId: 'feats:DBsqWivnSaEo8jz5' },
 };
 
+/** Feats an archetype lists as "additional": the class record at the archetype's own
+ * level, without its class traits. Add a row from the archetype's published list. */
+export const additionalArchetypeFeats:Readonly<Record<string,{name:string;level:number;dedication:string}>>={
+ 'feats:sjChYEuEWPqndCSK':{name:'Dual-Weapon Reload',level:4,dedication:'Dual-Weapon Warrior Dedication'},
+ 'feats:Y8LHfkzGyOhPlUou':{name:'Twin Parry',level:4,dedication:'Dual-Weapon Warrior Dedication'},
+ 'feats:dF1HR6TqyMz03o6F':{name:'Combat Grab',level:4,dedication:'Wrestler Dedication'},
+ 'feats:w0nSRBNwexM5Dh0D':{name:'Whirling Throw',level:6,dedication:'Wrestler Dedication'},
+ 'feats:dFQj6gLrbQi7APiA':{name:'Agile Shield Grip',level:4,dedication:'Bastion Dedication'},
+ 'feats:6GN1zh3RcnZhrzxP':{name:'Everstand Stance',level:4,dedication:'Bastion Dedication'},
+ 'feats:3y459uK2qfWtS9q4':{name:'Everstand Strike',level:6,dedication:'Bastion Dedication'},
+ 'feats:tHqlcgcxHXzqLHPZ':{name:'Shielded Stride',level:6,dedication:'Bastion Dedication'},
+ 'feats:dHUoQVzDa9Cf4QCG':{name:'Reflexive Shield',level:8,dedication:'Bastion Dedication'},
+ 'feats:5vXc2s2siR1ihpBT':{name:'Shield Warden',level:8,dedication:'Bastion Dedication'},
+ 'feats:zilwynzk8lIujgZo':{name:'Mercy',level:6,dedication:'Blessed One Dedication'},
+ 'feats:aiHbS8FGNYAQBF62':{name:'Accelerating Touch',level:6,dedication:'Blessed One Dedication'},
+};
+/** The records of such a feat that its owner took through the archetype. */
+export function additionalArchetypeFeatRecords(owner:{level:number;feats?:readonly ImportedFeat[]},name:string,sourceId?:string):ImportedFeat[]{
+ const key=name.trim().toLowerCase(),[id,row]=Object.entries(additionalArchetypeFeats).find(([,r])=>r.name.toLowerCase()===key)??[];
+ if(!id||!row||sourceId!==undefined&&sourceId!==id||isDniFeat(row.name,id))return [];
+ const has=(n:string)=>owner.feats?.filter(f=>f.category==='Archetype'&&f.name===n&&f.level<=owner.level)??[];
+ return has(row.dedication).length?has(row.name).filter(f=>f.level>=row.level&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===id)):[];
+}
+
 /** A class feat acquired through a multiclass grant is owned by the character,
  * not by their primary class. Validate the exact recorded selection and the
  * dedication chain before a class-scoped consumer can use it. */
@@ -123,7 +147,7 @@ export function multiclassDruidExplorations(owner:MulticlassOwner){
  });
 }
 export function grantedMulticlassFeatRecords(owner:MulticlassOwner,sourceId:string,name:string,classTrait:string,minimumLevel:number):ImportedFeat[]{
- const direct=directGrantedMulticlassFeats(owner,sourceId,name,classTrait,minimumLevel);
+ const direct=[...directGrantedMulticlassFeats(owner,sourceId,name,classTrait,minimumLevel),...additionalArchetypeFeatRecords(owner,name,sourceId)];
  if(classTrait!=='druid'||minimumLevel!==1||isDniFeat(name,sourceId))return direct;
  return [...direct,...multiclassDruidExplorations(owner).filter(x=>x.child.name===name&&x.child.publishedFeatSourceId===sourceId).map(x=>x.child)];
 }

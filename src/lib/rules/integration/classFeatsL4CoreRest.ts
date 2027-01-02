@@ -1,4 +1,5 @@
 import type { Combatant, DegreeOfSuccess } from '../../../types/pf2e';
+import { additionalArchetypeFeatRecords } from '../../archetypeClassFeatSources';
 import { isDniFeat } from '../../compendium/contentDni';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 import { settleCombatConditionGrants } from './combatConditionGrants';
@@ -66,6 +67,7 @@ export type CoreRestFeatKey = keyof typeof CORE_REST_FEAT_SPECS;
 export function ownsCoreRestFeat(actor: Partial<Combatant>, key: CoreRestFeatKey): boolean {
   const spec = CORE_REST_FEAT_SPECS[key];
   if (actor.side !== 'pc' || actor.masterCombatantId || isDniFeat(spec.name, spec.id)) return false;
+  if (additionalArchetypeFeatRecords({ level: actor.level ?? 0, feats: actor.feats }, spec.name, spec.id).length) return true;
   const cls = actor.className?.trim().toLowerCase() ?? '';
   if (!(spec.classes as readonly string[]).includes(cls)) return false;
   if (typeof actor.level !== 'number' || !Number.isSafeInteger(actor.level) || actor.level < spec.level) return false;

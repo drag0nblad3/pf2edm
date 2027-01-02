@@ -1,3 +1,4 @@
+import './bastion-blessed-one.cases';
 import './archetype-created-spells.cases';
 import './chronoskimmer.cases';
 import './bellflower-tiller.cases';

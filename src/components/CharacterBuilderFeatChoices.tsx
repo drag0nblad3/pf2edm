@@ -5,6 +5,7 @@ import { esotericSpellOptions } from '../lib/archetypeDomainInnateFollowups';
 import { createdPsiOptions } from '../lib/rules/spellcasting/archetypePsychic';
 import { createdBlessingOptions } from '../lib/campaigns/championBlessingAdvancement';
 import { createdDevotionOptions } from '../lib/archetypeLevelFourExistingGrants';
+import { MERCY, MERCY_OPTIONS } from '../lib/mercyOptions';
 import { supportMark } from '../lib/optionSupport';
 import { pirateTrainingGrant, pirateTrainingChildOptions, projectPirateTrainingChoice } from '../lib/pirateTraining';
 import { AncestryNaturalChoiceFields } from './AncestryNaturalChoiceFields';
@@ -22,6 +23,17 @@ import { DomainFeatFields } from './CharacterBuilderClassFeatures';
 import type { FeatTab } from '../lib/characterBuilderSteps';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
+/** Which conditions Mercy answers, beside the champion's class feats or Blessed One's archetype feats. */
+function MercyField({context,category}:{context:CharacterBuilderViewContext;category:'Class'|'Archetype'}){
+  const {livePreview,setDraft}=context,mercy=livePreview.feats.find(f=>f.publishedFeatSourceId===MERCY&&f.category===category);
+  return mercy?<label className="block text-xs text-[#E5B85C]">
+    Mercy — conditions that Lay on Hands can counteract
+    <select className="w-full px-3 py-2 mt-1 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]" value={mercy.extra??''}
+      onChange={e=>{const option=e.target.value;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,Mercy:{option}}}));}}>
+      {Object.entries(MERCY_OPTIONS).map(([name,conditions])=><option key={name} value={name}>{name}: {conditions.join(', ')}</option>)}
+    </select>
+  </label>:null;
+}
 /** Choices that a feat already taken asks for, shown in that feat's own section. */
 export function FeatFollowUps({context,tab}:{context:CharacterBuilderViewContext;tab:FeatTab}){
   switch(tab){
@@ -89,6 +101,7 @@ function ClassFeatChoices({context}:{context:CharacterBuilderViewContext}){
                   </select><p className="text-xs text-[#9CA3AF]">Grants its 1st-level muse feat and prerequisites, not its bonus repertoire spell.</p>
                 </div>}
                 <ChampionDomainField draft={draft} setDraft={setDraft}/>
+                <MercyField context={context} category="Class"/>
                 <DomainFeatFields context={context}/>
               {rangerFavoredTerrainGranted(draft)&&(
  <label className="block text-sm text-[#E5B85C]">Favored terrain
@@ -184,6 +197,7 @@ function ArchetypeFeatChoices({context}:{context:CharacterBuilderViewContext}){
                   </select>
                 </label>
               )}
+              <MercyField context={context} category="Archetype"/>
               {createdBlessingOptions(livePreview).length > 0 && (
                 <label className="block text-xs text-[#E5B85C]">
                   Devout Blessing — your shield, your Speed or a weapon

@@ -60,7 +60,7 @@ import {costs,actionId,isAreaRequest,targetPlan as ordinaryTargetPlan,selectionF
 import {effectiveSpellRank as castRank} from './spellChecks';
 import {SPELL_RELAY_DEBIT,payForRelay,relayOk} from './warpSpace';
 import {shapeSpell,spellshapeAction,spellshapeIssue,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP,spellshapeKind,spellshapeCost,type SpellshapeChoice} from './spellshapes';
-import {planGraspingSpirits,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,SPELLSHAPE_RIDER} from './spellshapeRiders';
+import {planBlessedSpell,planGraspingSpirits,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,SPELLSHAPE_RIDER} from './spellshapeRiders';
 import {channelersStanceDamageBonus} from './classFeatsL4NonCoreCasters';
 import {meddlingSpellDamage} from './meddlingFutures';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
@@ -153,7 +153,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      let castingState=state;
      if(shape){
        const castOption=caster&&planCastExecution({...caster,castScene:state},selection);
-       issue=!caster||!cast?'Spellshape unavailable for this spell':castOption?.ok&&castOption.option.psiAmp?'An amp cannot be combined with a spellshape':spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell);
+       issue=!caster||!cast?'Spellshape unavailable for this spell':castOption?.ok&&castOption.option.psiAmp?'An amp cannot be combined with a spellshape':spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell,plan.castKind);
      }
      if(gusting){
        const castOption=caster&&planCastExecution({...caster,castScene:state},selection);
@@ -311,8 +311,9 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    settleLifecycle:(state,_request,output,context)=>{
      const riders=shape&&spell&&context.status==='completed'?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,actorFor(context.snapshot.state,request.actorId)?.level??1),output.events,g):[];
      const grasp=shape==='grasping-spirits'&&spell&&plan?.ok&&context.status==='completed'?planGraspingSpirits(state,request,spell,actorFor(state,request.actorId)?.spellcasters?.[plan.casterIndex],context.random):undefined;
+     const blessed=shape==='blessed'&&spell&&plan?.ok&&context.status==='completed'?planBlessedSpell(state,request,castRank(spell,actorFor(state,request.actorId)?.level??1),actorFor(state,request.actorId)?.spellcasters?.[plan.casterIndex],context.random):undefined;
      const flight=gusting?.order==='after'&&context.status==='completed'?planGustingFlight(state,request,gusting,g,context.random):undefined;
-     return {changes:[...riders,...(grasp?.changes??[]),...(flight?.outcome.changes??[])],events:[...(grasp?.events??[]),...(flight?.outcome.events??[])],trace:flight?.outcome.trace??[]};
+     return {changes:[...riders,...(grasp?.changes??[]),...(blessed?.changes??[]),...(flight?.outcome.changes??[])],events:[...(grasp?.events??[]),...(blessed?.events??[]),...(flight?.outcome.events??[])],trace:flight?.outcome.trace??[]};
    },
    resolve:(state,_action,random)=>run(state,random),
    resolvePhased:(state,_action,random)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false),

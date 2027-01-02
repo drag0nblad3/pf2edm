@@ -271,6 +271,7 @@ function classifyFeatDisplay(
     'defensive recovery': { actions: 1, summary: 'Spellshape: one creature your next Heal or Harm restores gains a +2 status bonus to AC and saves for 1 round.', combatActionKey: 'defensive_recovery' },
     'martyr': { actions: 1, summary: 'Spellshape: if your next Heal or Harm restores one ally, you lose 1d8 Hit Points per spell rank, which nothing can reduce, and the ally regains that many more.', combatActionKey: 'martyr' },
     'snowdrift spell': { actions: 1, summary: 'Spellshape: your next air, water or cold spell buries the ground under and around one creature it affects in snow: difficult terrain until your next turn starts.', combatActionKey: 'snowdrift_spell' },
+    'blessed spell': { actions: 1, summary: 'Spellshape, once per 10 minutes: if your next spell uses a slot and targets one ally, also attempt to counteract a condition your Mercy could remove.', combatActionKey: 'blessed_spell' },
     'tender ministrations': { actions: 1, summary: 'Spellshape: your next non-cantrip spell on a single creature also lowers its frightened value by 1.', combatActionKey: 'tender_ministrations' },
     'in tune': { actions: 1, summary: 'Spellshape: the emanation of your next composition spreads from a willing ally within 60 feet instead of you.', combatActionKey: 'in_tune' },
     'elemental defense': { actions: 1, summary: 'Spellshape: your next spell with an element trait gives you resistance to that element equal to twice its rank until your next turn starts.', combatActionKey: 'elemental_defense' },

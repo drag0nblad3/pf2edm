@@ -43,6 +43,7 @@ import {ancestryChoicesKnown,ancestryFeatTaken,ancestryLevelUpFeat,ancestryLevel
 import {adoptedFeatAccess} from './generalAncestryAccess';
 import {checkFeatEligibility,contextFromCharacter} from './rulesFilter';
 import {MERCY_OPTIONS} from './mercyOptions';
+import {additionalArchetypeFeats} from './archetypeClassFeatSources';
 import {FAVORED_PREY_OPTIONS} from './favoredPreyOptions';
 
 function pirateTrainingChoice(feat:CompendiumFeat){return feat.n==='Pirate Combat Training'&&feat.l===4&&feat.sourceId===pirateTrainingId&&!isDniFeat(feat.n,feat.sourceId);}
@@ -243,10 +244,12 @@ const classFeatOptionTable:readonly {source:string;name:string;level:number;clas
  {source:ACCLIMATED_MOUNT.sourceId,name:ACCLIMATED_MOUNT.feat,level:4,className:'champion',options:acclimatedTerrains},
  {source:'feats:zilwynzk8lIujgZo',name:'Mercy',level:4,className:'champion',options:Object.keys(MERCY_OPTIONS),repeatable:true},
 ];
-function classFeatOption(feat:CompendiumFeat){return classFeatOptionTable.find(e=>e.source===feat.sourceId&&e.name===feat.n&&feat.l===e.level&&!isDniFeat(e.name,e.source));}
+function classFeatOption(feat:CompendiumFeat){return classFeatOptionTable.find(e=>e.source===feat.sourceId&&e.name===feat.n&&(feat.l===e.level||feat.t.includes('archetype')&&additionalArchetypeFeats[e.source]?.level===feat.l)&&!isDniFeat(e.name,e.source));}
 function classFeatOptionOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
  const e=classFeatOption(feat);
- if(!e||pc.className?.trim().toLowerCase()!==e.className||pc.level<e.level)return [];
+ if(!e||pc.level<feat.l)return [];
+ const dedication=feat.t.includes('archetype')&&additionalArchetypeFeats[e.source]?.dedication;
+ if(dedication?!pc.feats.some(f=>f.category==='Archetype'&&f.name===dedication):pc.className?.trim().toLowerCase()!==e.className)return [];
  const owned=pc.feats.filter(f=>f.publishedFeatSourceId===e.source||f.name===e.name);
  const options=typeof e.options==='function'?e.options(pc):e.options;
  if(!e.repeatable)return owned.length?[]:[...options];

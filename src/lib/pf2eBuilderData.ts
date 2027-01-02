@@ -73,6 +73,7 @@ import { withCreatedMakeshiftStaff } from './rules/spellcasting/makeshiftStaff';
 import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
+import { withCreatedMercy } from './mercyOptions';
 import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
 import { ancestryFeatWeapons, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
@@ -806,6 +807,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   sheet=withCreatedArchetypeSpells(sheet,draft.dedicationChoices);
   sheet=withCreatedDevotion(sheet,draft.dedicationChoices?.['Devout Magic']?.option);
   sheet=withCreatedPsi(sheet,draft.dedicationChoices?.['Psi Development']?.option);
+  sheet=withCreatedMercy(sheet,draft.dedicationChoices?.Mercy?.option);
   sheet=withCreatedBlessing(sheet,draft.dedicationChoices?.['Devout Blessing']?.option);
   if(cls.name==='Oracle')sheet=withCreatedDomainFeats(sheet,draft.dedicationChoices);
   sheet=withCreatedPalatineFeats(sheet,draft.dedicationChoices?.['Esoteric Spellcasting']?.option);

@@ -92,6 +92,7 @@ export interface ImportedFeat {
     | 'bleed_out'
     | 'everstand_stance'
     | 'agile_shield_grip'
+    | 'blessed_spell'
     | 'united_assault'
     | 'dragging_strike'
     | 'snagging_strike'
