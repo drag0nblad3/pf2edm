@@ -62,7 +62,9 @@ import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './gu
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
 import {INTERPOSE_PAYMENT,applyInterposePayment} from './interpose';
 import {ENTRY_DEFENSE_PAYMENT,applyEntryDefensePayment} from './entryDefenseReactions';
-import {markDeed} from './conditionResponses';
+import {markCleave,markDeed,markRolledStrike} from './conditionResponses';
+import {madeAsReactiveStrike} from './legacyReactiveStrike';
+import {spendStrikeStudy} from '../combat/levelSixClassFeats';
 import {markHostileAct,PUBLISHED_REACTION_PAYMENT,applyPublishedReaction} from './publishedReactions';
 import {payReactiveDismissal} from './eidolonActions';
 import {L4_DEFENSIVE_REACTION_PAYMENT,applyL4DefensiveReactionPayment} from './l4DefensiveReactions';
@@ -147,6 +149,8 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
 /** Apply deterministic deltas emitted by the planner. No live dice or UI
  * calls here. Damage reuses the same post-reaction state transition. */
 import {tauntOffGuard} from './guardianTaunt';
+/** Disorienting Opening: a creature hit by a Reactive Strike is off-guard until the fighter's next turn. */
+const DISORIENTING_OPENING='feats:j4zGMRiTi5t6guMF';
 
 /** A hit brought a flying target down (strikeVariants fellsFt). */
 export const STRIKE_FELLS='strike.fells';
@@ -446,6 +450,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    });
    const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);
    if(attacker&&target)next=settleArmedMiss(next,attacker.id,target.id,d.hit===false);
+   if(attacker&&target)next=next.map(c=>c.id===attacker.id?spendStrikeStudy(c,target.id,attacker.weapons.find(w=>w.id===d.weaponId),d.hit===true&&d.offGuard===true):c);
+   if(attacker&&target&&d.hit===true&&d.ordinary!==true&&madeAsReactiveStrike(change.id)&&ownsPublishedFeat(attacker,DISORIENTING_OPENING,['Class','Archetype']))
+    next=settleCombatConditionGrants(next,target.id,[{name:'Off-Guard',durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'}],{sourceId:attacker.id,applicationId:DISORIENTING_OPENING+':'+attacker.id});
+   if(attacker&&target)next=markRolledStrike(next,{attackerId:attacker.id,targetId:target.id,weaponId:String(d.weaponId),degree:String(d.degree),ranged:d.ranged===true});
    if(attacker&&target&&d.hit===true&&d.degree==='criticalSuccess'&&attacker.side!==target.side)next=markDeed(next,'crits',attacker.id,target.id,d.ranged===true);
    if(attacker&&target)next=next.map(c=>c.id===attacker.id?tauntOffGuard(c,[target]):c.id===target.id?grantStumblingOpening(c,attacker,attacker.weapons.find(w=>w.id===d.weaponId),d.hit===true):c);
    if(attacker?.side==='enemy')next=updateCombatantsWithEnemyIntel(next,attacker.id,intel=>({...intel,observedWeapons:[...new Set([...intel.observedWeapons,String(d.weaponName)])]}));
@@ -564,6 +572,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     if(!metal||dice.length)throw Error('Unbound Metal contact receipt');
     settled=metal.result.state;
    }
+   if(d.cleaves===true)settled=markCleave(state,settled,String(d.attackerId),change.entityId);
    settled=settleContainmentDamageRupture(state,settled,String(d.attackerId),change.entityId,result,geometry);
    return d.criticalAttack===true&&d.aquaticResistance===true?settled.map(a=>a.id===change.entityId?applySubmergedAirLoss(a,true,change.id,'critical-hit'):a):settled;
  }

@@ -1,3 +1,4 @@
+import {improvedPoisonWeapon} from '../combat/levelSixClassFeats';
 import {traitDamageSource} from '../imports/monsterDamageDefenses';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {lookupCreature} from '../../bestiary';
@@ -173,13 +174,13 @@ function applyPoisonReceipt(state:readonly Combatant[],change:StateChange,a:Comb
 }
 /** Poison Weapon's simple injury poison: 1d4 poison damage, no save. */
 function simplePoisonDamage(state:readonly Combatant[],a:Combatant,t:Combatant,amount:unknown){
- if(typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<1||amount>4)throw Error('Invalid simple injury poison');
+ if(typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<1||amount>8)throw Error('Invalid simple injury poison');
  return applyCombatDamage([...state],{targetId:t.id,rawDamage:amount,damageType:'poison',extra:{packets:[{type:'poison',amount}],attackerId:a.id,criticalAttack:false,damageSource:{directEffectTraits:['poison']}}},a.id,()=>1);
 }
 function settleSimplePoison(state:readonly Combatant[],instance:ActionInstance,a:Combatant,t:Combatant,w:WeaponAttack,plan:StrikeAfflictionPlan,random:RandomSource,injuryDamage?:number){
  const spend=poisonSpentChange(instance.id+':poison-spent',a.id,w.id,POISON_WEAPON);
  if(plan.injury!==true||!(injuryDamage!>0)||t.defeated)return {state:spendAppliedPoison(state,spend),changes:[spend],events:[]};
- const amount=dieRollerFromRandom(random)(4),id=instance.id+':affliction:'+t.id,hit=simplePoisonDamage(state,a,t,amount);
+ const die=dieRollerFromRandom(random),amount=die(4)+(improvedPoisonWeapon(a)?die(4):0),id=instance.id+':affliction:'+t.id,hit=simplePoisonDamage(state,a,t,amount);
  const change:StateChange={id,type:STRIKE_AFFLICTION,source:{id:POISON_WEAPON,kind:'feat',name:'Poison Weapon'},entityId:t.id,data:{attackerId:a.id,weaponId:w.id,amount}};
  return {state:spendAppliedPoison(hit.state,spend),changes:[change,spend],events:[{id:id+':damage:0',type:'damage.after' as const,transactionId:instance.rootId,actorId:a.id,actionId:POISON_WEAPON,targetIds:[t.id],data:{damageType:'poison',amount:hit.damage,hpLost:hit.hpDamage}}]};
 }

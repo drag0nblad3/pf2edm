@@ -21,7 +21,7 @@ import {improvisedModifiers} from '../integration/skillSurge';
 import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../exploration/lowLevelSkillFeats';
 import {investigationCheckModifier,investigationSaveModifiers} from '../integration/investigatorLead';
 import {harshJudgementModifiers,creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
-import {mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
+import {athleticsAttackModifiers,disarmingStance,mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
 import {gardenCalmModifiers} from '../integration/vesselActions';
 import {entreatSkillModifiers,entreatSaveModifiers} from '../integration/entreatSpirit';
 import {chargeBonus,ridingFeat} from '../integration/mountedCombat';
@@ -152,6 +152,7 @@ export function resolveCombatSkillCheck(
     ...(action?strixDefenderCheckModifiers(c,skill,target?.traits):[]),
     ...(action?armorSkillCandidates(coveringArmor(c),c.playerAttributes?.str,skill,tenaciousActive(c),{inWater:['swim','basic:swim'].includes(actionScope??action??'')}):[]),
     ...(skill==='athletics'?[...practicedBrawn(c,actionScope??action),...stanceAthleticsModifiers(c,actionScope??action)]:[]),
+    ...(skill==='athletics'?[...athleticsAttackModifiers(c,skill,(actionScope??action)?.replace('basic:',''))]:[]),
     ...(['athletics','acrobatics'].includes(skill)?ancestryEscapeModifiers(c,actionScope??action):[]),
     ...(activeClassStance(c)==='Jellyfish Stance'&&(skill==='acrobatics'&&[
       'escape',
@@ -438,6 +439,7 @@ export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'
  return 10+resolveEffectiveSave(c,save,[
    ...((action==='shove'||action==='trip')&&tenaciousActive(c)?[{source:'Tenacious Stance',type:'circumstance' as const,value:2}]:[]),
    ...(action==='disarm'&&save==='reflex'&&ownedArchetypeGrant(c,'swordmaster')?[{source:'Swordmaster Dedication',type:'circumstance' as const,value:2}]:[]),
+   ...(action==='disarm'&&save==='reflex'&&disarmingStance(c)?[{source:'Disarming Stance',type:'circumstance' as const,value:2}]:[]),
    ...deadweightManeuverModifiers(c.conditions,action),
    ...(action==='reposition'?unfetteredModifiers(c,['grabbed']):[]),
    ...classFeatGroundDefense(c,action),

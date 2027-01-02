@@ -435,8 +435,13 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
        const weapons=target?activeCombatant.weapons.filter(w=>fits(w)&&reachable(w,target)):[];
        if(!target||!weapons.length||!canPay(activeCombatant,cost)||(impaling?!hasCondition(activeCombatant,'Panache')||activeCombatant.finisherUsed:activeCombatant.flourishUsed)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:impaling?'Requires panache, a bludgeoning or piercing Precise Strike weapon, an adjacent foe and an action.':activity==='double-shot'?'Requires a reload 0 ranged weapon, a target in range, two actions and an unused flourish.':activity==='swipe'?'Requires a melee weapon, an enemy in reach, two actions and an unused flourish.':'Requires a prior attack this turn, two enemies flanking you, a melee weapon and an unused flourish.'});return;}
        const second=(w:WeaponAttack)=>{
-         const others=combatants.filter(c=>c.id!==target.id&&(impaling?!c.defeated&&c.side!==activeCombatant.side&&directlyBehind(activeCombatant,target,c):reachable(w,c))&&(activity!=='swipe'||isNear(c,target,5)));
-         const go=(other:Combatant)=>dispatchBoardTransaction(twoTargetStrikesRequest('board:'+activity+':'+(++pilotSequence.current),activity,activeCombatant.id,[target.id,other.id],w.id),boardStrikeGeometry());
+         const triple=activity==='double-shot'&&hasActionGrant(activeCombatant,'activity:triple-shot');
+         const others=combatants.filter(c=>(c.id!==target.id||triple)&&(impaling?!c.defeated&&c.side!==activeCombatant.side&&directlyBehind(activeCombatant,target,c):reachable(w,c))&&(activity!=='swipe'||isNear(c,target,5)));
+         const go=(other:Combatant)=>{
+           const fire=(third?:Combatant)=>dispatchBoardTransaction(twoTargetStrikesRequest('board:'+activity+':'+(++pilotSequence.current),third?'triple-shot':activity,activeCombatant.id,[target.id,other.id,...(third?[third.id]:[])],w.id),boardStrikeGeometry());
+           if(!triple||!setBoardChoice||!canPay(activeCombatant,3)){fire();return;}
+           setBoardChoice({title:'Triple Shot',text:'Spend one more action on a third Strike? All three then take -4 instead of -2.',options:[{label:'Two Strikes'},...others.map(o=>({label:'Third Strike at '+o.name,targetId:o.id}))],onPick:i=>fire(i?others[i-1]:undefined)});
+         };
          if(!others.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No second enemy can be targeted.'});return;}
          if(others.length===1||!setBoardChoice)go(others[0]);
          else setBoardChoice({title:feat.name,text:'Choose the second target.',options:others.map(o=>({label:o.name,targetId:o.id})),onPick:i=>go(others[i])});

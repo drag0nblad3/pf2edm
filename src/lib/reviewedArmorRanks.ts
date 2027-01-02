@@ -108,6 +108,14 @@ export function sentinelArmorRanks(className:string,subclass:string|undefined,le
 /** Mountain Skin follows class armor features only. Unlike Sentinel,
  * it never inherits an unarmored defense increase. */
 export function archetypeArmorRanks(className:string,subclass:string|undefined,level:number,feats:readonly ImportedFeat[]):Partial<Ranks>|undefined{
+ const fromArchetypes=dedicatedArmorRanks(className,subclass,level,feats),own=(id:string)=>className==='Barbarian'&&feats.some(f=>f.publishedFeatSourceId===id&&f.level<=level);
+ const skin=own('feats:ZPclfDmiHzEqblry'),heavy=own('feats:FGtiEx0yYHu16mN1');
+ if(!skin&&!heavy)return fromArchetypes;
+ // Animal Skin: expert in unarmored defense. Invulnerable Rager: heavy armor keeps up with medium.
+ const armor=classFeatureArmorRanks(className,subclass,level,feats);
+ return {...fromArchetypes,...(skin?{unarmored:Math.max(4,armor?.unarmored??0) as ProficiencyRank}:{}),...(heavy?{heavy:Math.max(2,armor?.medium??0,fromArchetypes?.heavy??0) as ProficiencyRank}:{})};
+}
+function dedicatedArmorRanks(className:string,subclass:string|undefined,level:number,feats:readonly ImportedFeat[]):Partial<Ranks>|undefined{
  const sentinel=sentinelArmorRanks(className,subclass,level,feats);
  const grant=ownedArchetypeGrant({side:'pc',level,feats},'mountainSkin');
  if(!grant)return sentinel;

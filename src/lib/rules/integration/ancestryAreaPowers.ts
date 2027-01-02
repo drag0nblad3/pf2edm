@@ -2,6 +2,8 @@ import type {Combatant,GridTile,SaveKey,SpellSaveOutcome,SpellSaveOutcomeConditi
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
+import {recordedDragonRageType} from '../../playerBarbarianRules';
+import {rageInstinctText} from './dedicationCombatEffects';
 import {resolveSpellDC} from './spellChecks';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {resolveCombatSkillCheck} from '../combat/statistics';
@@ -9,9 +11,13 @@ import {abilityResourceIssue,type AbilityClock,type AbilityFrequency} from './ab
 import {timedActionReady} from './timedActionCooldown';
 import type {OwnedSaveAbility} from './reviewedSaveAbilityDefinition';
 
-/** Ancestry feats that make everyone in an area save. Each row is the feat's
+/** Feats that make everyone in an area save. Each row is the feat's
  * printed text; the shared area aim, save batch, damage and costs play it. */
 interface Power {
+ /** A class feat rather than an ancestry feat: its save is against the class DC. */
+ of?:'Class';
+ /** Why it cannot be used now, beyond what stops any action. */
+ needs?(a:Combatant):string|undefined;
  name:string;actions:1|2|3;save:SaveKey;traits:readonly string[];
  /** The ways to use it, when it has more than one. */
  modes?:readonly {key:string;label:string}[];
@@ -55,20 +61,25 @@ export const ANCESTRY_AREA_POWERS:Readonly<Record<string,Power>>={
   outcomes:{criticalSuccess:none,success:gives(until('Slowed',1)),failure:gives(until('Slowed',1)),criticalFailure:gives(until('Slowed',2))}},
  'feats:eRSgUQLhGWhICwpT':{name:'Siren Song',actions:3,save:'will',traits:['auditory','mental','primal'],area:around(60),every:DAY,enemies:true,skill:'performance',
   outcomes:{criticalSuccess:none,success:gives(until('Fascinated',undefined,2,'end')),failure:gives(until('Fascinated',undefined,2,'end'),until('Stupefied',1,2,'end')),criticalFailure:gives(until('Fascinated',undefined,2,'end'),until('Stupefied',2,2,'end'))}},
+ "feats:3uavnVbCsqTvzpgt":{name:"Dragon's Rage Breath",of:'Class',actions:2,save:'reflex',traits:['barbarian','concentrate','rage'],area:()=>({shape:'cone',feet:30}),every:600,
+  needs:a=>!hasCondition(a,'Raging')?'You must be raging.':rageBreathType(a)?undefined:'Your dragon instinct does not say which dragon.',damage:a=>({formula:a.level+'d6',type:rageBreathType(a)!})},
 };
+const rageBreathType=(a:Combatant)=>recordedDragonRageType(rageInstinctText(a));
 export const classOrSpellDC=(a:Combatant)=>Math.max(a.classDC??0,...(a.spellcasters??[]).map(s=>resolveSpellDC(a,s.spellDC,s.ability).total));
 export const areaPowerModes=(id:string)=>ANCESTRY_AREA_POWERS[id]?.modes;
 /** The power as its owner can use it now, or why not. */
 export function ancestryAreaPower(a:Combatant,id:string,clock:AbilityClock,_tiles?:Map<string,GridTile>,mode?:string):OwnedSaveAbility|string{
  const p=ANCESTRY_AREA_POWERS[id];
- if(!p||!ownsPublishedFeat(a,id,['Ancestry']))return (p?.name??'This')+' requires the feat.';
+ if(!p||!ownsPublishedFeat(a,id,p.of?['Class','Archetype']:['Ancestry']))return (p?.name??'This')+' requires the feat.';
  if(p.modes&&!p.modes.some(m=>m.key===mode))return 'Choose how to use '+p.name+'.';
+ const unready=p.needs?.(a);
+ if(unready)return unready;
  const dealt=p.damage?.(a,mode),traits=[...p.traits,...(dealt&&p.modes?.some(m=>m.key===dealt.type)?[dealt.type]:[])];
  if(cannotAct(a)||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||combatActionRestrictions(a,{id,traits}).length)return "You can't use "+p.name+' now.';
  if(p.recharge&&abilityResourceIssue(a.abilityResources,a.id,id,p.recharge,clock))return p.name+' is recharging.';
- if(p.every&&!timedActionReady(a,limitKey(id),clock,p.every))return p.name+(p.every===DAY?' is already used today.':' can be used once per hour.');
+ if(p.every&&!timedActionReady(a,limitKey(id),clock,p.every))return p.name+(p.every===DAY?' is already used today.':' can be used once per '+(p.every<HOUR?'10 minutes.':'hour.'));
  if(p.skill&&(effectiveCombatSkillRank(a,p.skill)??0)<4)return p.name+' needs expert '+p.skill+'.';
- const dc=p.skill?10+resolveCombatSkillCheck(a,p.skill).total:classOrSpellDC(a);
+ const dc=p.skill?10+resolveCombatSkillCheck(a,p.skill).total:p.of?a.classDC??0:classOrSpellDC(a);
  if(!Number.isSafeInteger(dc)||dc<=0)return p.name+' needs a class DC or spell DC.';
  const {shape,feet}=p.area(mode);
  return {owner:'player',id,source:{id,kind:'feat',name:p.name},frequency:p.recharge??'unlimited',actions:p.actions,traits,save:p.save,dc,magical:traits.some(t=>['arcane','divine','occult','primal'].includes(t)),

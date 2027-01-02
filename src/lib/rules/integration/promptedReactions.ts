@@ -52,6 +52,15 @@ const WHEN:Record<string,string>={
  'feats:H318YDsDaFomRrjn':'a creature you have grabbed or restrained attempts to Escape', // Claw Snag
  'feats:gVx6ZbeNBhxdGECB':'a creature flanking you attempts to Strike you', // Talon Sweep
  'feats:SVcaYXIj8rmvg096':'a creature frightens you', // Fight or Flight
+ 'feats:GE96a0UGPYM74qjI':'your melee Strike brings down an enemy beside another while you rage', // Cleave
+ 'feats:VqVgcqmG6xmYuDbK':'you Rage and your instinct changes the damage type', // Scouring Rage
+ 'feats:mf2cdCRV8uowOMOm':'a creature in reach critically fails a Strike against you during Dueling Parry', // Dueling Riposte
+ 'feats:jZy91ekcS9ZqmdEH':'an undead creature in reach critically fails a Strike against you', // Knight's Retaliation
+ 'feats:hrmQgRygMTHlMyKL':'a creature in reach knocks you prone', // Rock The Boat
+ 'feats:PuyvasWeofGMrhpu':'an ally hits a creature in your reach with a melee attack', // Opportune Backstab
+ 'feats:5d4AyZ0Y6Ht1OwIa':'a Strike misses you while another creature is beside you', // Sidestep
+ 'feats:z5fUX9jeqfAViOd8':'you Shove a creature', // Shove Down
+ 'feats:JdCRxwgtdQkJ1Ha6':'an attack hits an ally in your reach and +2 to AC would turn it aside', // Guardian's Deflection (Fighter)
  'feats:7qBuzHY8kEG8SdEP':'you fail a Reflex save and can still reroll it today', // Cat's Luck
  'feats:2NWPxJ23ncTmqP6A':'a creature next to you damages you, once a day', // Inscribed Blast
  'feats:wjhhlh82MABhfxCO':'an enemy’s critical hit damages you or a strix ally you can see', // Strix Vengeance

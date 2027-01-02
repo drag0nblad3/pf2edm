@@ -155,6 +155,8 @@ const rows:readonly PublishedStrike[]=[
  {id:'feats:zbxqYhmn7KbqR2Sb',name:'Shatter Defenses',cost:1,traits:['fighter','press'],needs:(_a,t,w)=>w.isRanged?'Shatter Defenses is a melee Strike':hasCondition(t,'Frightened')?undefined:'The target must be frightened',
   rest:{onDamage:(a,_critical,_w,t)=>!t||!hasCondition(t,'Frightened')?[]:a.lastActionStrike?.offGuard?[{name:'Shattered Defenses',sourceId:a.id,expiresWhileCondition:'Frightened',...untilYourNextTurn(a)}]:
    [{name:'Off-Guard',sourceId:a.id,applicationId:'feats:zbxqYhmn7KbqR2Sb',expiresWhileCondition:'Frightened'}]}},
+ // The weapon left in the wound is not played; the sure aim is.
+ {id:'feats:JHcvySfCM9uYNb9N',name:'Revealing Stab',cost:2,traits:['fighter'],needs:(_a,_t,w)=>!w.isRanged&&(w.damageType.toLowerCase()==='piercing'||has(w,'versatile p'))?undefined:'Strike with a melee weapon that deals piercing damage',rest:{ignores:{concealed:true,hiddenDC:5}}},
  {id:'feats:Ad0XBuETAkMD6doj',name:'Felling Strike',cost:2,traits:['fighter'],needs:()=>undefined,rest:{fellsFt:120}},
  {id:'feats:TEH73yqZBqByO624',name:'Positioning Assault',cost:2,traits:['fighter','flourish'],needs:(a,_t,w)=>twoHanded(a,w)?undefined:'Wield a melee weapon in two hands',rest:{moves:'reposition',movesOneSquare:true}},
  {id:'feats:mqLPCNdCSNyY7gyI',name:'Mage Hunter',cost:2,traits:['barbarian','rage'],needs:(a,t,w)=>w.isRanged?'Mage Hunter is a melee Strike':a.witnessedSpellcasters?.[t.id]!==undefined?undefined:'You must have seen the target Cast a Spell',

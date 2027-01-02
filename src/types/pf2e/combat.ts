@@ -268,6 +268,7 @@ export type ConditionName =
   | 'Remorseless Lash'
   /** Shatter Defenses: its fear cannot fall below 1. */
   | 'Shattered Defenses'
+  | 'Resounding Bravery'
   | 'Invigorating Melody'
   | 'Plane-Stepping Dash'
   | 'Leech-Clip'
