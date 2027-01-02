@@ -12,7 +12,7 @@ Read relevant modules and line ranges, not entire screen files, megabyte JSONs, 
   - `node scripts/query-concepts.mjs --search "strike"`
   - `node scripts/query-concepts.mjs --id "strike.published-weapon-critical-specialization" --full`
   - `node scripts/query-concepts.mjs --upsert --id <id> --stage integrated --path <file> --symbol <sym> --test <test>`
-- **DNI & integrability scan (`content-dni.json` 110 KB + `integrability-scan.json` 2.5 MB):**
+- **DNI & integrability scan (`content-dni.json` + `data/integrability-scan.json` 2.5 MB):**
   - `node scripts/query-dni.mjs --name "Draft Contract" --scan`
   - `node scripts/query-dni.mjs --id EXACT_ID --scan --full`
   - `node scripts/query-dni.mjs --add-entry '{"id":"...","name":"...","status":"DNI","reason":"...","note":"..."}'`
@@ -36,5 +36,5 @@ Prioritize splitting files agents frequently read/edit when adding rules content
 
 ## Repo hygiene for search/grep token efficiency
 
-- Keep giant generated JSON snapshots (such as `docs/player-verification-state.json`, 2.8 MB / 64k lines) out of `docs/` (move to `automation-reports` or `data/generated/` and exclude from default doc searches).
+- Keep giant generated JSON snapshots (such as `data/player-verification-state.json` and `data/integrability-scan.json`) out of `src/` and `docs/` and excluded from default searches via `.rgignore`.
 - Keep git inspection bounded in agent runs: `git status -s`, `git log -n 5 --oneline`, `git diff --stat`.

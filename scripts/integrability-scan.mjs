@@ -133,7 +133,7 @@ export function scanArchive(root){
   return {revision:manifest.revision,scanned:out.length,rows:out};
 }
 
-export const DATA_PATH='src/data/compendium/integrability-scan.json';
+export const DATA_PATH='data/integrability-scan.json';
 export const DECISIONS_PATH='src/data/compendium/integrability-decisions.json';
 export const REPORT_PATH='docs/INTEGRABILITY_SCAN.md';
 export function scanData(root='data/pf2e-source'){

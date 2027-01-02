@@ -25,7 +25,7 @@ Consolidation status (2026-12-12): `.github/workflows/ci.yml` holds the former s
 
 Draft PRs (2026-12-12): every draft gets only the `draft-quick` typecheck plus an advisory source-size report and content fidelity; the heavy suites are skipped until the PR is marked ready for review (`ready_for_review` reruns everything). Commit and push drafts freely; mark ready once the slice works. The seven `foundry-compat/*` worker drafts still get their focused runner.
 
-Generated reports never push to `main` (it is protected): the player automation report publishes to the `automation-reports` branch and playability snapshots to `playability-snapshots`. The nightly/manual report loads the last published `player-verification-state.json` from `automation-reports`; the copy in `docs/` on main is only the seed used before that branch exists. Routine relevant PRs retain the reporting correctness fixtures, not full report generation, determinism runs, publication or queue processing.
+Generated reports never push to `main` (it is protected): the player automation report publishes to the `automation-reports` branch and playability snapshots to `playability-snapshots`. The nightly/manual report loads the last published `player-verification-state.json` from `automation-reports`; the copy in `data/` on main is only the seed used before that branch exists. Routine relevant PRs retain the reporting correctness fixtures, not full report generation, determinism runs, publication or queue processing.
 
 Cancel superseded runs only within the same workflow and PR, never on main, release or scheduled evidence. Keep deployment concurrency and frozen lockfile installs. Extend an existing suite for new regressions instead of creating a separate workflow.
 

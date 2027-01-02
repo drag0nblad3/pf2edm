@@ -60,7 +60,6 @@
     "src/data/compendium/feats.json",
     "src/data/compendium/owned-rule-inventory.json",
     "src/data/compendium/primitive-spell-actions.json",
-    "src/data/compendium/spells.json",
-    "src/data/compendium/integrability-scan.json"
+    "src/data/compendium/spells.json"
   ]
 }
