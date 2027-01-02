@@ -22,6 +22,8 @@ import {effectiveRageVision,elementalRageConceals,visualFidelity} from '../../pl
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
 import {ignoresSmoke} from '../integration/smokeVision';
 import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from '../integration/publishedSenseSource';
+import {scentSuppressedAt} from '../integration/temporaryBattlefieldTerrain';
+import {hasHuntsByScent} from '../integration/liveCompiledEffects';
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
   return tileMap.get(tileKey(x, y))?.terrain === 'wall';
@@ -198,21 +200,24 @@ export function footprintInCastShadow(actor:Combatant,actors:readonly Combatant[
  */
 // These senses permit a location check, never precise vision or automatic
 // discovery of a creature that succeeded at Sneak or Avoid Notice.
-export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>){
+function scentReaches(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>,state?:readonly Combatant[]):boolean{
+ const native=ancestryScentRange(observer,target);
+ const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
+ const baseline=Math.max(native??0,draconic??0,ownedRuleSenseRange(observer,'scent')??0)||undefined;
+ const scent=state&&scentSuppressedAt(state,observer,tiles)?undefined:nocturnalScentRange(observer,baseline);
+ return scent!==undefined&&!target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&!checkCreatureLine(observer,target,tiles,scent).blocked;
+}
+export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>,state?:readonly Combatant[]){
  if(observer.side!=='pc'||observer.id===target.id||observer.defeated||target.defeated)return;
  if(ownedArchetypeGrant(observer,'tactileFeedback')&&
     (target.hasPublishedSpells||target.spellcasters?.some(c=>c.spells.length)||target.focusSpells?.length||
      target.abilities?.some(a=>a.type==='spell'&&a.spell))&&!checkCreatureLine(observer,target,tiles,60).blocked)return 'spellsense';
  if(target.traits?.some(t=>['spirit','undead'].includes(t.toLowerCase()))&&ownsPracticeFeat(observer,'apparitionSense')&&!checkCreatureLine(observer,target,tiles,30).blocked)return 'apparition sight';
+ const spiritsense=observer.conditions.some(c=>c.name==='Dazzled'&&c.suppressesSpiritsense)?undefined:ownedRuleSenseRange(observer,'spiritsense');
+ if(spiritsense!==undefined&&target.traits?.some(t=>['spirit','undead','incorporeal'].includes(t.toLowerCase()))&&!checkCreatureLine(observer,target,tiles,spiritsense).blocked)return 'spiritsense';
  const blood=ownedRuleSenseRange(observer,'bloodsense');
  if(blood!==undefined&&bloodBearingTarget(target)&&!checkCreatureLine(observer,target,tiles,blood).blocked)return 'bloodsense';
- const native=ancestryScentRange(observer,target);
- const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
- const baseline=Math.max(native??0,draconic??0,ownedRuleSenseRange(observer,'scent')??0)||undefined;
- const scent=nocturnalScentRange(observer,baseline);
- if(scent!==undefined&&
-    !target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&
-    !checkCreatureLine(observer,target,tiles,scent).blocked)return 'scent';
+ if(scentReaches(observer,target,tiles,state))return 'scent';
  const tremor=Math.max(ownedRuleSenseRange(observer,'tremorsense')??0,auraTremorsense(observer)??0)||undefined;
  if(tremor!==undefined&&groundSenseReaches(observer,target,tiles,tremor))return 'tremorsense';
  // Echolocation reads returning sound, so a deafened creature gets nothing.
@@ -277,6 +282,9 @@ function sensedVisibilityState(
   if (unseen === 'undetected') {
     if (senseAllies) return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Sense Allies: ally is Hidden instead of Undetected (DC ${hiddenDC} flat check)` };
     if (blindFightAdjacent) return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Blind-Fight: adjacent Undetected creature is Hidden (DC ${hiddenDC} flat check)` };
+    if (attacker.huntedPreyId === target.id && hasHuntsByScent(attacker, nowSeconds) && scentReaches(attacker, target, tileMap)) {
+      return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Keen Smell: hunted prey within scent range is Hidden instead of Undetected (DC ${hiddenDC} flat check)` };
+    }
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
   }
   if (hasCondition(attacker, 'Blinded')&&!nonvisualPrecise) {

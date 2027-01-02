@@ -16,6 +16,7 @@ import {canPlaceFootprint,footprintFits,footprintStepFits,stepClear,footprintWid
 import type {ReachableCell} from './reachability';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {gustLeapFt} from '../integration/sustainedGifts';
+import {hasDoubleLeapDistance} from '../integration/liveCompiledEffects';
 import {exclusiveScopedEffect,removeScopedSource} from '../effects/sourceScopedEffects';
 /** Bounce Boost: an ally's reaction to this creature's High Jump or Long Jump. The mark on the
  * jumper holds the bonus to the check; a success also carries it 5 feet farther, past its Speed. */
@@ -69,7 +70,8 @@ export function horizontalLeapDistance(actor:Combatant,nowSeconds?:number,moveme
  if(speed<15)return magical;
  const distance=(speed>=30?15:10)+fantasticLeapBonus(actor)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+Math.max(powerfulLeapBonus(actor),winglets(actor)?5:0)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+treeLeapBonus(actor)+(activeClassStance(actor)==='Crane Stance'?5:0);
  const winged=ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance;
- return Math.max(magical,malleable(actor,winged,speed));
+ const base=Math.max(magical,malleable(actor,winged,speed));
+ return hasDoubleLeapDistance(actor,nowSeconds)?base*2:base;
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess,nowSeconds?:number,movementPenaltyFt=0):number{
  if(bounceBoost(actor)&&(degree==='success'||degree==='criticalSuccess'))return longJumpDistance(spendBounceBoost(actor),total,degree,nowSeconds)+BOUNCE_FT;

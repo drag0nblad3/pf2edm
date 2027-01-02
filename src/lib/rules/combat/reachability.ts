@@ -29,7 +29,7 @@ import {timedConsumableFlySpeed,timedConsumableSpeedModifiers,timedConsumableSwi
 import {constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
-import {liveGrantedSpeed,liveSpeedEqualsLand,liveSpeedShareCap,liveCompiledModifiers} from '../integration/liveCompiledEffects';
+import {liveGrantedSpeed,liveSpeedEqualsLand,liveSpeedShareCap,liveCompiledModifiers,liveSpeedLockPenalty} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {timedConsumableWaterBreathing} from '../integration/timedConsumableEffects';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
@@ -165,9 +165,12 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const unimpeded=stridesUnimpeded(actor,mode);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0&&!(unimpeded&&(t.modifier.type==='status'||t.modifier.type==='circumstance'))).map(t=>-t.modifier.value);
-  const speed=adjustedSpeed(baseSpeed,speedBonuses
-    +(activeClassStance(actor)==='Mountain Stance'||alternate===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,...(alternate===undefined&&!isFlying?[-heldShieldSpeedPenalty(actor)]:[]),unimpeded?0:Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
+  const speedLockPenalty=liveSpeedLockPenalty(actor,{nowSeconds});
+  const speed=speedLockPenalty!==undefined
+    ?adjustedSpeed(baseSpeed,-speedLockPenalty)
+    :adjustedSpeed(baseSpeed,speedBonuses
+      +(activeClassStance(actor)==='Mountain Stance'||alternate===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
+      -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,...(alternate===undefined&&!isFlying?[-heldShieldSpeedPenalty(actor)]:[]),unimpeded?0:Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return derivedSpeed??0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'

@@ -7,6 +7,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {advanceTurnSustainClock,conditionSustainClock,hasConditionSustainClock,writeConditionSustainClock,type TurnSustainClock} from '../effects/durations';
 import {settleEffectAction} from '../effects/effectActions';
 import {settleLiveCompiledLifecycle} from './liveCompiledEffects';
+import {isDismissibleCompiledSpell} from '../../compendium/compiledSpells';
 import {raiseLayeredShield} from './magicShieldBlock';
 import {grantSustainedTemporaryHp,reconcileCombatTemporaryHp,type TemporaryHpSelection} from './combatTemporaryHp';
 /** Both compiled and native clocks use the same lifecycle authorization. */
@@ -251,6 +252,31 @@ export function refreshLiveCompiledSustain(state:readonly Combatant[],ownerId:st
 export function planLiveCompiledSustain(state:readonly Combatant[],ownerId:string,turnOwnerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
  const debit=planSustainDebit(state,ownerId,turnOwnerId);
  return debit?refreshLiveCompiledSustain(applyCombatActionDebit(state,debit),ownerId,choice,outcome):null;
+}
+
+/** Active compiled effects that the owner can spend 1 action (concentrate) to Dismiss. */
+export function compiledDismissChoices(state:readonly Combatant[],ownerId:string):CompiledSustainChoice[]{
+ const choices=state.flatMap(target=>target.defeated?[]:(target.compiledEffects?.groups??[]).flatMap((group):CompiledSustainChoice[]=>{
+  if(group.ownerId!==ownerId||group.auraParent||!isDismissibleCompiledSpell(group.sourceId))return [];
+  const member=target.compiledEffects!.modifiers.find(m=>m.groupId===group.id)??target.compiledEffects!.damageDefenses?.find(m=>m.groupId===group.id)??target.compiledEffects!.recurringHealing?.find(m=>m.groupId===group.id);
+  if(!member)return [];
+  return [{recipientId:target.id,recipientName:target.name,groupId:group.id,sourceId:group.sourceId,name:member.source.name,key:JSON.stringify([target.id,group.id])}];
+ }));
+ return choices.filter((c,i,all)=>all.findIndex(o=>castOf(o.groupId)===castOf(c.groupId))===i).map(c=>{
+  const others=choices.filter(o=>castOf(o.groupId)===castOf(c.groupId)).length;
+  return others>1?{...c,recipientName:others+' targets'}:c;
+ });
+}
+export function planLiveCompiledDismiss(state:readonly Combatant[],ownerId:string,turnOwnerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
+ const actor=state.find(c=>c.id===ownerId);
+ if(!actor||!canSustainCombatEffect(actor,turnOwnerId,'dismiss'))return null;
+ if(!compiledDismissChoices(state,ownerId).some(c=>c.recipientId===choice.recipientId&&c.groupId===choice.groupId&&c.sourceId===choice.sourceId))return null;
+ const debit=planCombatActionDebit(state,ownerId,1,0,'basic:dismiss');
+ if(!debit)return null;
+ const paid=applyCombatActionDebit(state,debit);
+ if(outcome==='disrupted')return paid;
+ const cast=castOf(choice.groupId),members=paid.flatMap(c=>c.defeated?[]:(c.compiledEffects?.groups??[]).filter(g=>g.ownerId===ownerId&&g.sourceId===choice.sourceId&&castOf(g.id)===cast).map(g=>({recipientId:c.id,groupId:g.id})));
+ return members.reduce<Combatant[]|null>((next,m)=>next&&settleLiveCompiledLifecycle(next,m.recipientId,choice.sourceId,{effectId:m.groupId,actorId:ownerId,action:'dismiss',outcome:'completed',duringOwnerTurn:true},{effectId:m.groupId,ownerId,dismissActors:[ownerId]}),paid);
 }
 
 /** A fixed-duration effect can have a special Sustain benefit without a

@@ -15,7 +15,7 @@ import {derivedSpeedFraction} from '../src/lib/rules/combat/derivedSpeeds';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
 import {ownedRuleSenseRange} from '../src/lib/rules/imports/ownedSenseRules';
-import {ownedStrikeDamageModifiers,ownedStrikeDice} from '../src/lib/rules/imports/ownedStrikeRules';
+import {ownedStrikeDamageModifiers,ownedStrikeDice,ownedStrikeFacts} from '../src/lib/rules/imports/ownedStrikeRules';
 import {projectWornFundamentalMirror} from '../src/lib/rules/integration/handwrapsRunes';
 import {reconcileMutagenWeapons} from '../src/lib/rules/integration/mutagenWeapons';
 import type {SourceDoc} from './compile-entries';
@@ -70,6 +70,7 @@ const plainRow:Readonly<Record<string,string>>={'weapon-attack-roll':'to hit wit
 const plainly=['weapon-attack-roll','unarmed-attack-roll','weapon-damage','unarmed-damage','spell-attack','spell-dc'];
 export const isPublished=(r:Rule):boolean=>lendsMartial(r)||r.key==='FlatModifier'&&[r.selector].flat().every(s=>plainly.includes(s))||['ItemAlteration','DamageDice','Strike','TempHP'].includes(r.key)||r.key==='Sense'&&!['darkvision','greater-darkvision'].includes(r.selector)||
  r.key==='BaseSpeed'&&r.selector==='swim'||r.key==='FlatModifier'&&(r.predicate!==undefined||r.selector==='damage')||
+ r.key==='AdjustStrike'&&r.mode==='add'&&r.property==='traits'&&(r.value==='holy'||r.value==='unholy')||
  r.key==='RollOption'&&r.option==='self:condition:off-guard:ignore:flanking'||
  r.key==='AdjustDegreeOfSuccess'&&[r.selector].flat().includes('perception')&&JSON.stringify(r.predicate)==='["action:seek"]';
 
@@ -107,6 +108,8 @@ export function publishedChanges(actor:Combatant,before:Combatant,clock?:Compile
    rows[strikeRow(w)]=(rows[strikeRow(w)]??0)+1;
    const on=w.id==='sword'?'sword':w.id==='fist'?'fist':'new';
    rows['damage bonus '+on]=[...ownedStrikeDamageModifiers(armed,w),...runningModifiers(armed,on==='sword'?'weapon-damage':'unarmed-damage')].reduce((n,m)=>n+m.value,0);
+   const sanct=ownedStrikeFacts(armed,w).sanctification;
+   if(sanct)rows['strike '+on+' '+sanct]=1;
    for(const d of ownedStrikeDice(armed,target,w,w.damageDie))rows[diceRow(on,d)]=1;
   }
   return rows;
@@ -115,8 +118,9 @@ export function publishedChanges(actor:Combatant,before:Combatant,clock?:Compile
  return Object.fromEntries([...new Set([...Object.keys(a),...Object.keys(b)])].map(k=>['published '+k,(a[k]??0)-(b[k]??0)] as const).filter(([,v])=>v));
 }
 /** What the pinned rules of one option must change, or undefined for a rule this file cannot state. */
-export function publishedExpected(rules:readonly Rule[],rank:number,level:number,land:number,text:string):Rows|undefined{
+export function publishedExpected(rules:readonly Rule[],rank:number,level:number,land:number,text:string,originTraits:readonly string[]=[]):Rows|undefined{
  const rows:Rows={},put=(k:string,v:number)=>{if(v)rows['published '+k]=Math.max(rows['published '+k]??0,v);},add=(k:string,v:number)=>{rows['published '+k]=(rows['published '+k]??0)+v;},base=fist(level);
+ const originSet=new Set(originTraits.map(t=>t.toLowerCase()));
  const alter=rules.filter(r=>r.key==='ItemAlteration'),amount=(property:string)=>Math.max(0,...alter.filter(r=>r.property===property).map(r=>number(r.value,rank,level,land)));
  const own=rules.filter(r=>r.key==='Strike'),everyUnarmed=alter.some(r=>r.predicate&&JSON.stringify(r.predicate)==='["item:category:unarmed"]'),potency=amount('runes-potency'),striking=amount('runes-striking');
  if(everyUnarmed){add(strikeRow(base),-1);add(strikeRow({...base,damageDice:1+striking,attackBonus:base.attackBonus+potency}),1);add('to hit with fist',potency);}
@@ -133,6 +137,12 @@ export function publishedExpected(rules:readonly Rule[],rank:number,level:number
   if(!isPublished(r)&&r.key!=='FlatModifier'||r.key==='Strike'||r.key==='ItemAlteration')continue;
   // Darkvision sees everything low-light vision does.
   if(r.key==='Sense'&&r.selector==='low-light-vision'&&rules.some(o=>o.key==='Sense'&&o.selector==='darkvision'))continue;
+  if(r.key==='AdjustStrike'){
+   const preds=Array.isArray(r.predicate)?r.predicate:r.predicate!==undefined?[r.predicate]:[];
+   if(preds.every(p=>{const t=typeof p==='string'?/^parent:origin:trait:([a-z-]+)$/.exec(p)?.[1]:undefined;return !t||originSet.has(t);}))
+    for(const on of ['fist','sword'])put('strike '+on+' '+r.value,1);
+   continue;
+  }
   if(r.key==='RollOption'&&r.option==='self:condition:off-guard:ignore:flanking'){put('not flanked',1);continue;}
   if(r.key==='AdjustDegreeOfSuccess'){
    const adj=r.adjustment??r.adjusment;

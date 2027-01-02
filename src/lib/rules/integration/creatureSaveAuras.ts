@@ -46,7 +46,7 @@ export type AuraMoment='enter'|'start'|'end';
 export const AURA_MET='aura.met';
 type Geometry=SaveAbilityGeometry;
 /** `mark`: what remembers that this creature has been asked, and for how long. */
-type Definition=ReviewedSaveAbility&{aura:{readonly id:string};grips?:true;mark?:{sourceId:string;scope:'same-caster';seconds?:number};penalties?:Readonly<Partial<Record<DegreeOfSuccess,readonly SavePenalty[]>>>;entangles?:number;jinx?:AttackMisfortune};
+type Definition=ReviewedSaveAbility&{aura:{readonly id:string};grips?:true;confusedSparesOrigin?:true;suppressesSpiritsense?:true;mark?:{sourceId:string;scope:'same-caster';seconds?:number};penalties?:Readonly<Partial<Record<DegreeOfSuccess,readonly SavePenalty[]>>>;entangles?:number;slowsInArea?:number;jinx?:AttackMisfortune};
 type CreatureAura=Definition&{aura:SaveAura;mark:object};
 const familyId=(family:string)=>'aura:'+family;
 
@@ -93,8 +93,8 @@ function spellAreas(state:readonly Combatant[],recipient:Combatant,moment:AuraMo
   if(m.immunity&&temporaryImmunityActivity(effects,{sourceId:id,scope:m.immunity.scope},recipient.id,owner.id,clock)!==false)return [];
   if(explicitEffectTraitImmunities(recipient,traits,'area',owner).length||traits.includes('auditory')&&!traits.includes('visual')&&hasCondition(recipient,'Deafened')||follows&&traits.includes('visual')&&!visualOriginVisible(recipient,owner,state,g))return [];
   const told=moment==='sustain'&&rank.again||rank.outcomes,outcomes=rank.escapes&&!m.grips?escapable(told,rank.escapes):told,damage=rank.damage.map(p=>({...p})),spell:SpellEntry={id,publishedSpellSourceId:id,name,rank:rank.rank,actions:1,tradition:'arcane',targetType:'emanation',rangeFt:rank.sizeFt,ruleStatus:'resolved',saveType:m.save,saveOutcomes:outcomes,description:'',...(damage[0]?{damageType:damage[0].type}:{}),traits};
-  const aura:Definition={aura:{id},...(mark?{mark}:{}),...(rank.penalties?{penalties:rank.penalties}:{}),...(m.entangles?{entangles:m.entangles}:{}),...(m.grips?{grips:true as const}:{}),...(rank.jinx?{jinx:rank.jinx}:{}),id,source:{id,kind,name,origin:'archive@'+creatureRevision,edition:'remaster'},revision:id,fingerprint:zone.id,creatureId:owner.id,nativeAbility:kind==='creature'?{name,type:'manual',actions:2,description:'',traits}:{name,type:'spell',actions:1,description:'',traits,spell},review:'complete',frequency:'unlimited',actions:1,traits,
-   save:m.save,dc:zone.saveDC!,magical:true,damage,outcomes,...(m.immunity?{immunity:{...m.immunity}}:{}),target:{kind:'area',shape:m.target.shape,rangeFt:rank.sizeFt,sizeFt:rank.sizeFt,includeOrigin:!m.excludeCaster}};
+  const aura:Definition={aura:{id},...(mark?{mark}:{}),...(rank.penalties?{penalties:rank.penalties}:{}),...(m.entangles?{entangles:m.entangles}:{}),...(m.slowsInArea?{slowsInArea:m.slowsInArea}:{}),...(m.grips?{grips:true as const}:{}),...(m.confusedSparesOrigin?{confusedSparesOrigin:true as const}:{}),...(m.suppressesSpiritsense?{suppressesSpiritsense:true as const}:{}),...(rank.jinx?{jinx:rank.jinx}:{}),id,source:{id,kind,name,origin:'archive@'+creatureRevision,edition:'remaster'},revision:id,fingerprint:zone.id,creatureId:owner.id,nativeAbility:kind==='creature'?{name,type:'manual',actions:2,description:'',traits}:{name,type:'spell',actions:1,description:'',traits,spell},review:'complete',frequency:'unlimited',actions:1,traits,
+    save:m.save,dc:zone.saveDC!,magical:true,damage,outcomes,...(m.immunity?{immunity:{...m.immunity}}:{}),target:{kind:'area',shape:m.target.shape,rangeFt:rank.sizeFt,sizeFt:rank.sizeFt,includeOrigin:!m.excludeCaster}};
   return [{ownerId:owner.id,recipientId:recipient.id,aura,...(m.draws&&zone.place?{center:{x:zone.place.x,y:zone.place.y}}:{})}];
  });
 }
@@ -127,6 +127,15 @@ function entangle(state:Combatant[],recipientId:string,ownerId:string,id:string,
   return {...grown.actor,conditions:grown.conditions};
  });
 }
+/** Slower while it stays in the area without an Escape option (e.g. Sea of Thought). */
+function slowInArea(state:Combatant[],recipientId:string,ownerId:string,zoneId:string,feet:number,nowSeconds?:number):Combatant[]{
+ return state.map(c=>{
+  if(c.id!==recipientId||c.defeated)return c;
+  const own=c.conditions.filter(k=>k.name!=='Speed Penalty'||!k.endsOutsideArea||k.sourceId!==ownerId||k.applicationId!==zoneId);
+  const grown=projectCombatConditionGrants(c,[{name:'Speed Penalty',sourceId:ownerId,applicationId:zoneId,conditionSpeedPenaltyFt:-feet,penalizesAllSpeeds:true,endsOutsideArea:true}],undefined,own,nowSeconds);
+  return {...grown.actor,conditions:grown.conditions};
+ });
+}
 export interface AuraContact {readonly ownerId:string;readonly recipientId:string;readonly aura:Definition;/** The center of the area, where a result moves creatures there. */readonly center?:{readonly x:number;readonly y:number}}
 /** Whose auras this creature meets now. `from` is the square a mover left. */
 export function auraContacts(state:readonly Combatant[],recipient:Combatant,moment:AuraMoment,g:Geometry,from?:Footprint):AuraContact[]{
@@ -154,7 +163,7 @@ const onceHeld=(c:Combatant):Combatant=>c.conditions.some((k,i)=>c.conditions.sl
  * is the damage already rolled for everyone in an area. */
 export function settleAuraContact(state:readonly Combatant[],contact:AuraContact,g:Geometry,id:string,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>,shared?:readonly DamagePacket[]){
  const {aura:d,ownerId,recipientId}=contact,origin=state.find(c=>c.id===ownerId)!,target=state.find(c=>c.id===recipientId)!;
- const putOff=d.penalties||d.entangles||d.grips||d.jinx?undefined:putOffEffectOf(d,id);
+ const putOff=d.penalties||d.entangles||d.slowsInArea||d.grips||d.jinx?undefined:putOffEffectOf(d,id);
  const context={save:d.save,traits:d.traits,magical:d.magical,turnOwnerId:g.turnOwnerId,originId:ownerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),inflicts:movementSaveContext(d.outcomes).inflictedConditions,...(putOff?{putOff}:{}),...(d.source.kind==='spell'?{spell:true}:{})},clock=combatEffectClock(state,g);
  const cover=d.save==='reflex'&&d.source.kind!=='spell'?getAreaCoverBonus(target,origin.x,origin.y,g.tileMap):0;
  const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveAbilitySave(state,d,origin,subject,natural,cover,extra,g,clock),natural,dc:d.dc}),roll,windows,!!windows,state,g.tileMap);
@@ -162,9 +171,10 @@ export function settleAuraContact(state:readonly Combatant[],contact:AuraContact
  const base=(shared?shared.map(p=>({...p})):d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}))).filter((_,i)=>ofKind(target,(d.damage[i] as AreaDamage).recipientTrait));
  const result=settleReviewedSaveAbilityOutcome(paid,d,{id,actorId:ownerId,actionId:d.id,targetIds:[],...(contact.center?{choices:{aimX:contact.center.x,aimY:contact.center.y}}:{})},recipientId,check.degree,base,g,roll,windows);
  const left=d.penalties?.[check.degree]?applySavePenalties(result.state,d.penalties[check.degree]!,d.source,{id,originId:ownerId,recipientId,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}):result.state;
- const failed=check.degree==='failure'||check.degree==='criticalFailure',caught=d.entangles&&failed?entangle(left,recipientId,ownerId,id,d.fingerprint,d.entangles,d.dc,g.nowSeconds):d.grips?grip(left,recipientId,ownerId,id,d.fingerprint,d.dc):d.jinx&&failed?settleCombatConditionGrants(left,recipientId,[{name:'Jinxed Attack',sourceId:ownerId,applicationId:d.source.id,attackMisfortune:{...d.jinx},durationRounds:1,expiresOnId:recipientId,expiresAt:'start'}]):left;
- const next=caught.map(c=>c.id===recipientId?onceHeld(c):c).map(c=>d.mark&&c.id===recipientId&&!c.defeated?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],d.mark,recipientId,ownerId,d.mark.seconds&&g.nowSeconds!==undefined?{kind:'elapsed',expiresAtSeconds:g.nowSeconds+d.mark.seconds}:{kind:'encounter',encounterId:g.encounter.id},{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})}:c);
- const label=origin.name+': '+d.source.name,gained=[...result.outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)),...savePenaltyNames(d.penalties?.[check.degree]??[],origin.level),...(caught===left||!d.jinx?[]:['the lower of two rolls on its next attack']),...(caught===left||!d.entangles?[]:['-'+d.entangles+' ft Speed'])];
+ const failed=check.degree==='failure'||check.degree==='criticalFailure',caught=d.entangles&&failed?entangle(left,recipientId,ownerId,id,d.fingerprint,d.entangles,d.dc,g.nowSeconds):d.slowsInArea&&failed?slowInArea(left,recipientId,ownerId,d.fingerprint,d.slowsInArea,g.nowSeconds):d.grips?grip(left,recipientId,ownerId,id,d.fingerprint,d.dc):d.jinx&&failed?settleCombatConditionGrants(left,recipientId,[{name:'Jinxed Attack',sourceId:ownerId,applicationId:d.source.id,attackMisfortune:{...d.jinx},durationRounds:1,expiresOnId:recipientId,expiresAt:'start'}]):left;
+ const spared=d.confusedSparesOrigin||d.suppressesSpiritsense&&failed?caught.map(c=>c.id===recipientId?{...c,conditions:c.conditions.map(k=>k.applicationId===id?(d.confusedSparesOrigin&&k.name==='Confused'?{...k,sparesOrigin:true as const}:d.suppressesSpiritsense&&failed&&k.name==='Dazzled'?{...k,suppressesSpiritsense:true as const}:k):k)}:c):caught;
+ const next=spared.map(c=>c.id===recipientId?onceHeld(c):c).map(c=>d.mark&&c.id===recipientId&&!c.defeated?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],d.mark,recipientId,ownerId,d.mark.seconds&&g.nowSeconds!==undefined?{kind:'elapsed',expiresAtSeconds:g.nowSeconds+d.mark.seconds}:{kind:'encounter',encounterId:g.encounter.id},{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})}:c);
+ const label=origin.name+': '+d.source.name,gained=[...result.outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)),...savePenaltyNames(d.penalties?.[check.degree]??[],origin.level),...(caught===left||!d.jinx?[]:['the lower of two rolls on its next attack']),...(caught===left||!d.entangles&&!d.slowsInArea?[]:['-'+(d.entangles??d.slowsInArea)+' ft Speed'])];
  return {state:next,degree:check.degree,facts:{
   save:{degree:check.degree,natural:check.natural,total:check.rollTotal,dc:d.dc,saveType:d.save,label,aura:d.aura.id,...(gained.length?{gained:gained.join(', ')}:{}),...saveResponseData(check)},
   ...(base.length?{damage:{amount:result.damage,hpLost:result.hpDamage,damageType:base[0].type,label}}:{})}};

@@ -117,7 +117,7 @@ function heightenedBy(line:string,height:Heightening|undefined,base:number,told:
  // "The piercing damage increases by 2d4, and the persistent bleed damage by 1."
  const raise=new Set<string>(said.match(/\d+(?:d\d+)?(?:\+\d+)?/g)??[]);
  // "... and the area increases by 5 feet", which the data gives as its area.
- const wide=every!==undefined&&height?.area?/^(.*?)(?:,? and )?the area increases by (\d+) feet(?: \(to an? [^()]*\))?$/i.exec(said):undefined;
+ const wide=every!==undefined&&height?.area?/^(.*?)(?:,? and )?the (?:radius of the spell['’]s )?area increases by (\d+) feet(?: \(to an? [^()]*\))?$/i.exec(said):undefined;
  if(wide&&Number(wide[2])===height!.area&&!/\barea\b/.test(wide[1])){
   const rest=wide[1]?heightenedBy('Heightened (+'+every+') '+wide[1]+'.',{...height!,area:0},base,told):amounts.size?undefined:{upTo:10};
   return rest?.upTo===10&&!rest.targets?{upTo:10,wider:{every:every!,by:height!.area}}:{upTo};
@@ -178,6 +178,12 @@ function takePenalties(line:string,own:PenaltyEnd|undefined):{line:string;penalt
   if(!end||!DAMAGE_TYPES.has(damageType)||tale&&!story(tale)){lost=true;return all;}
   penalties.push({kind:'weakness',damageType,value:half?'half-level':'level',until:end});return both(said,at);
  });
+ const lockSpeeds=/ During this time, it can['’]t benefit from bonuses to its Speeds or take other penalties to its Speeds\./;
+ if(lockSpeeds.test(left)){
+  const speedPen=penalties.find(p=>p.kind==='modifier'&&p.selector==='all Speeds'&&p.value<0);
+  if(speedPen){left=left.replace(lockSpeeds,'');(speedPen as {lockSpeeds?:true}).lockSpeeds=true;}
+  else lost=true;
+ }
  if(lost)return;
  left=left.replace(/^((?:Critical )?(?:Success|Failure) (?:The (?:target|creature)|It))\.$/,'$1 is unaffected.').replace(/^((?:Critical )?(?:Success|Failure) The (?:target|creature)) and (?=(?:is|becomes) )/,'$1 ');
  return {line:left,penalties};

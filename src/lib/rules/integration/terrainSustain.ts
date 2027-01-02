@@ -13,7 +13,7 @@ import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {isAirborne} from '../combat/groundContact';
 import {boundSpellArea} from '../imports/compiledSpellAreas';
-import {areaMoves,areaReach,combatTerrainRoster,planTemporaryTerrainDamage,renewTerrainSustain,TERRAIN_SUSTAIN_CHANGE,terrainGround,terrainLabel,type TerrainMove,type TemporaryTerrainGrant,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
+import {areaMoves,areaReach,combatTerrainRoster,planTemporaryTerrainDamage,renewTerrainSustain,TERRAIN_DISMISS_CHANGE,TERRAIN_SUSTAIN_CHANGE,terrainGround,terrainLabel,type TerrainMove,type TemporaryTerrainGrant,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {terrainContactDamageContext,terrainContactImmune} from './terrainContactResolution';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {canSustainCombatEffect} from './combatSustain';
@@ -205,5 +205,54 @@ export function createSustainTerrainHandler(geometry:GroundGeometry|undefined):E
    const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
    if(saved?.kind!==PHASE||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions)||decision.transactionId!==requestOf(i).id)throw Error('Invalid Sustain continuation');
    return damagePhase(PHASE,random,(rng,decisions)=>run(state,i,rng,decisions),saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}]);
+  }};
+}
+/** Dismiss a cast area whose text permits it (1 action, concentrate). */
+export const DISMISS_TERRAIN='basic:dismiss-terrain';
+export {TERRAIN_DISMISS_CHANGE};
+const dismissSource:RuleSource={id:DISMISS_TERRAIN,kind:'basic',name:'Dismiss'};
+export const dismissTerrainDefinition:ActionDefinition={
+ id:DISMISS_TERRAIN,source:dismissSource,automation:'automated',traits:{action:[{id:'concentrate'}]},
+ costs:[{id:DISMISS_TERRAIN+':action',resource:'actions',amount:1}],
+ target:{min:0,max:0,kind:'self'},
+ effects:[{id:DISMISS_TERRAIN+':effect',type:DISMISS_TERRAIN,data:{}}],
+};
+export function dismissTerrainRequest(id:string,actorId:string,grantId:string):ActionRequest{
+ return {id,actorId,actionId:DISMISS_TERRAIN,targetIds:[],choices:{grantId}};
+}
+export function dismissibleTerrain(state:readonly Combatant[],board:Board,ownerId:string):TemporaryTerrainGrant[]{
+ if(!state.some(a=>a.temporaryTerrain?.some(g=>g.dismissible)))return [];
+ return combatTerrainRoster(state,board).filter(g=>g.originId===ownerId&&g.dismissible===true);
+}
+function dismissIssue(state:readonly Combatant[],g:GroundGeometry|undefined,actorId:string,grantId:unknown):string|undefined{
+ const turn=g?.strike?.turnOwnerId,actor=state.find(a=>a.id===actorId);
+ if(!g||!turn||!actor)return 'Dismiss requires battlefield geometry and an active turn';
+ if(!canSustainCombatEffect(actor,turn,'dismiss'))return 'You cannot Dismiss right now';
+ let grant:TemporaryTerrainGrant|undefined;
+ try{grant=typeof grantId==='string'?dismissibleTerrain(state,g.encounter,actorId).find(z=>z.id===grantId):undefined;}catch(e){return String(e);}
+ if(!grant)return 'No dismissible area of yours to Dismiss';
+}
+export function applyTerrainDismiss(state:readonly Combatant[],change:StateChange,g:GroundGeometry|undefined):Combatant[]{
+ const d=change.data;
+ if(change.type!==TERRAIN_DISMISS_CHANGE||!g||!isRecord(d)||Object.keys(d).length!==1||typeof d.grantId!=='string'||!change.id.endsWith(':dismiss'))throw Error('Invalid terrain dismiss');
+ const grant=dismissibleTerrain(state,g.encounter,change.entityId).find(z=>z.id===d.grantId);
+ if(!grant)throw Error('No dismissible area of yours to Dismiss');
+ return state.map(a=>{
+  if(a.id!==change.entityId)return a;
+  const left=(a.temporaryTerrain??[]).filter(z=>z.id!==d.grantId);
+  return {...a,temporaryTerrain:left.length?left:undefined};
+ });
+}
+export function createDismissTerrainHandler(geometry:GroundGeometry|undefined):EffectHandler<Combatant[]>{
+ const grantOf=(i:EffectInvocation)=>i.action.context.facts['dismiss.grantId'];
+ return {type:DISMISS_TERRAIN,
+  validate(state,i):RuleIssue[]{
+   const message=dismissIssue(state,geometry,i.action.context.actorId,grantOf(i));
+   return message?[{code:'dismiss-terrain-unavailable',ruleId:DISMISS_TERRAIN,message,source:dismissSource}]:[];
+  },
+  begin(state,i){
+   const actorId=i.action.context.actorId,grantId=grantOf(i),why=dismissIssue(state,geometry,actorId,grantId);
+   if(why)throw Error(why);
+   return {status:'continue',changes:[{id:i.action.context.instance!.rootId+':dismiss',type:TERRAIN_DISMISS_CHANGE,entityId:actorId,source:dismissSource,data:{grantId:String(grantId)}}],events:[],trace:[]};
   }};
 }
