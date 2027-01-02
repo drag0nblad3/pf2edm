@@ -42,6 +42,19 @@ export function championCauseGrant(subclass: string): string[] {
 }
 export const CHAMPION_DEDICATION_ID = 'feats:0YjetnLVIUz9zQt5';
 export const CHAMPIONS_REACTION_ARCHETYPE_ID = 'feats:7wk6yVM3OJdc4LEU';
+/** Devout Blessing (feats:lix0Utu4g8mQ0ZtI): the Champion archetype's blessing of the devoted at level 6. */
+export const DEVOUT_BLESSING_ID = 'feats:lix0Utu4g8mQ0ZtI';
+type BlessingOwner = Partial<Pick<CharacterSheet, 'className'>> & Pick<CharacterSheet, 'level'> & {
+  feats?: readonly Pick<CharacterSheet['feats'][number], 'level' | 'name' | 'category' | 'publishedFeatSourceId'>[] };
+/** Who can hold a blessing: a level 3 champion, or anyone with Devout Blessing. */
+export function ownsDevotedBlessing(pc: BlessingOwner): boolean {
+  return pc.className === 'Champion' ? pc.level >= 3 : pc.level >= 6 &&
+    !!pc.feats?.some((f) => f.publishedFeatSourceId === DEVOUT_BLESSING_ID) && !!pc.feats.some((f) => f.publishedFeatSourceId === CHAMPION_DEDICATION_ID);
+}
+/** The chosen blessing's own row, from the class feature or from Devout Blessing. */
+const blessingRow = (pc: BlessingOwner, name: string, source: string) => ownsDevotedBlessing(pc) && !!pc.feats?.some((f) =>
+  f.category === 'Feature' && (pc.className === 'Champion' ? f.level === 3 : f.level >= 6 && f.level <= pc.level) && normalize(f.name) === name &&
+  (!f.publishedFeatSourceId || f.publishedFeatSourceId === source));
 export function ownsArchetypeChampionsReaction(pc: Pick<CharacterSheet, 'level' | 'feats'>): boolean {
   return pc.level >= 6
     && pc.feats.some((f) => f.publishedFeatSourceId === CHAMPIONS_REACTION_ARCHETYPE_ID || normalize(f.name) === "champion's reaction")
@@ -234,7 +247,7 @@ export function withoutBlessing(shield:ShieldProfile):ShieldProfile{
  return base?{...physical,hardness:base.hardness,maxHp:base.maxHp,brokenThreshold:base.brokenThreshold,currentHp:keptDamage(shield,base.maxHp)}:shield;
 }
 export function ownsBlessedShield(pc:Pick<CharacterSheet,'className'|'level'|'championBlessing'|'feats'>):boolean{
- return pc.className==='Champion'&&pc.level>=3&&pc.championBlessing?.kind==='shield'&&pc.feats.some(f=>f.category==='Feature'&&f.level===3&&normalize(f.name)==='blessed shield'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId==='class-features:QQP0mu0cyWIwNUh9'));
+ return pc.championBlessing?.kind==='shield'&&blessingRow(pc,'blessed shield','class-features:QQP0mu0cyWIwNUh9');
 }
 /** Existing old native shields can be recognized from the exact old projected
  * stats; opaque imported totals are not treated as unreinforced. */
@@ -263,9 +276,8 @@ export function blessedArmamentFromNativeBase(weapon:WeaponAttack,rune:ChampionA
 }
 function ownsChampionBlessingFeature(actor:Combatant,kind:'armament'|'swiftness'):boolean{
  const [name,source]=kind==='armament'?['blessed armament','class-features:EtltLdiy9kNfHU0c']:['blessed swiftness','class-features:Z6E1O8X7CFcyczB1'];
- return actor.side==='pc'&&actor.className==='Champion'&&!actor.masterCombatantId&&actor.level>=3&&
-  actor.championBlessing?.kind===kind&&!!actor.feats?.some(f=>f.category==='Feature'&&f.level===3&&normalize(f.name)===name&&
-    (!f.publishedFeatSourceId||f.publishedFeatSourceId===source));
+ return actor.side==='pc'&&!actor.masterCombatantId&&
+  actor.championBlessing?.kind===kind&&blessingRow(actor,name,source);
 }
 export function blessedArmamentCritical(actor:Combatant,weaponId:string):boolean{
  return ownsChampionBlessingFeature(actor,'armament')&&actor.championBlessing?.kind==='armament'&&
