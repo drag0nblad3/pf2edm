@@ -26,7 +26,7 @@ import {counteract} from '../effects/counteract';
 import {ownsReactionItem} from './reactionItems';
 import {applyCombatDamage} from './combatDamage';
 import {classOrSpellDC,resolveRolledEffectSave} from '../combat/statistics';
-import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,applySpellSurvivor,hasSpentAncestryDailyUse,ownsAncestryAbility,bolsterUnwaveringResilience,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
+import {isMagicalSaveEffect,ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,applySpellSurvivor,hasSpentAncestryDailyUse,ownsAncestryAbility,bolsterUnwaveringResilience,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 import {bloodRisingChoices,settleBloodRising} from './sorcererBloodMagic';
 import {formationTraining} from '../../ancestryCombatPassives';
@@ -134,7 +134,9 @@ interface SavePreparation {id:string;name:string;text:string;traits:readonly str
  item?:true;
  /** Attempts to counteract the spell that targets its owner. */
  counteracts?:{rank:number;modifier:number};
- against?:string;bonus?:Omit<NumericModifier,'source'>;twice?:true;
+ against?:string;magical?:true;
+ /** What the bonus becomes against a curse. */
+ curse?:number;bonus?:Omit<NumericModifier,'source'>;twice?:true;
  /** Roll with the best modifier among adjacent allies. A fortune effect, so nothing rerolls the result. */
  borrows?:true;
  leaves?(actor:Combatant):ConditionInstance[]}
@@ -146,6 +148,7 @@ export const SAVE_PREPARATIONS:readonly SavePreparation[]=[
   leaves:a=>[{name:'Frightened',value:1,sourceId:a.id}]},
  {id:'feats:j0mlvJcuYGFuMG2S',name:"Ally's Shelter",text:'use an adjacent ally’s modifier for this save (once per day)',traits:['fortune','kobold'],per:'day',borrows:true},
  {id:'feats:s1swBWSqtfrXTJHK',name:'Guided by the Stars',text:'roll twice and keep the better (free, once per day)',traits:['fortune','lizardfolk'],free:true,per:'day',twice:true},
+ {id:'actions:7pdG8l9POMK76Lf2',name:'Warding Sign',text:'+2 to this save, or +3 against a curse (once per minute)',traits:['concentrate'],per:60,magical:true,curse:3,bonus:{type:'circumstance',value:2}},
  // The 10-foot Stride after a success is not played.
  {id:'feats:F6ZAceuDpiM9bUiF',classFeat:true,name:'Nimble Roll',text:'+2 to this Reflex save (Nimble Dodge)',traits:['rogue'],save:'reflex',bonus:{type:'circumstance',value:2}},
 ];
@@ -155,7 +158,7 @@ export const savePreparation=(actionId:string)=>SAVE_PREPARATIONS.find(p=>PREPAR
 const shelterers=(a:Combatant,save:SaveKey,around:readonly Combatant[])=>around.filter(o=>o.id!==a.id&&o.side===a.side&&!o.defeated&&o.currentHp>0&&Number.isFinite(o.saves?.[save])&&isNear(a,o,5));
 /** `around` is missing where only the possibility matters. */
 const preparations=(a:Combatant,c:SaveResponseContext,around?:readonly Combatant[])=>a.side!=='pc'||a.masterCombatantId||a.defeated?[]:SAVE_PREPARATIONS.filter(p=>
- (!p.borrows||!around||shelterers(a,c.save,around).length>0)&&(!p.against||c.traits.some(t=>t.trim().toLowerCase()===p.against))&&(!p.counteracts||c.spell===true&&c.targeted===true)&&(p.item?ownsReactionItem(a,p.id):ownsPublishedFeat(a,p.id,p.classFeat?['Class','Archetype']:['Ancestry']))&&(!p.save||p.save===c.save)&&(!p.classFeat||!hasCondition(a,'Encumbered'))&&
+ (!p.borrows||!around||shelterers(a,c.save,around).length>0)&&(!p.against||c.traits.some(t=>t.trim().toLowerCase()===p.against))&&(!p.magical||isMagicalSaveEffect(c.traits,c.magical===true||c.spell===true))&&(!p.counteracts||c.spell===true&&c.targeted===true)&&(p.item?ownsReactionItem(a,p.id):ownsPublishedFeat(a,p.id,p.classFeat?['Class','Archetype']:['Ancestry','Feature']))&&(!p.save||p.save===c.save)&&(!p.classFeat||!hasCondition(a,'Encumbered'))&&
  (p.free?!cannotAct(a):combatReactionEligible(a,{id:p.id,traits:[...p.traits],reaction:true}))&&canConcentrateWhileRaging(a,p.traits,p.id)&&
  (!p.per||(p.per==='day'?!a.daily?.classFeatureDailyUses?.includes(p.id):c.nowSeconds!==undefined&&absoluteActionReady(a.daily,p.spends??p.id,c.nowSeconds,p.per))));
 /** The price of a preparation. What it leaves behind comes after the save, so it cannot weigh on that save. */
@@ -324,7 +327,7 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
   const prepared=selected?savePreparation(selected):undefined;
   if(prepared){
    actor=payPreparation(actor,prepared,context);receipt.savePrepared=prepared.id;
-   if(prepared.bonus)extra.push({source:prepared.id,...prepared.bonus});
+   if(prepared.bonus)extra.push({source:prepared.id,...prepared.bonus,...(prepared.curse&&context.traits.some(t=>t.trim().toLowerCase()==='curse')?{value:prepared.curse}:{})});
    twice=prepared.twice===true;
    if(prepared.borrows){
     const own=resolve(actor,10,extra).rollTotal,best=Math.max(...shelterers(actor,context.save,around).map(o=>resolve(o,10,[]).rollTotal));

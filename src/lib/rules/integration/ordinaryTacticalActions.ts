@@ -1,4 +1,5 @@
 import {checkDegreeFor} from '../combat/unhurriedCheck';
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import { combatImmunityClock } from './combatSourceImmunity';
 import { SQUAWK, SQUAWK_REACTION, settleSquawk } from './squawk';
 import { ampedGuidanceBonus, ampedGuidanceCasters, guidedChoices, payAmpedGuidance } from './ampedGuidance';
@@ -516,7 +517,7 @@ export function applyOrdinaryTacticalChange(
       return state.map((c) =>
         c.id === actor.id
           ? {
-              ...c,
+              ...spendCheckMisfortune(c),
               sourceScopedEffects: refreshScopedEffect(
                 c.sourceScopedEffects ?? [],
                 { ownerId: c.id, targetId, sourceId: RECALL_SCOPED_SOURCE, option: 'attempted' },
@@ -711,7 +712,7 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
         const plan = socialPlanFor(state, c, kind, actor, target, g, () => checkedDie(roll, 20));
         if (!plan) throw Error('Unavailable ' + kind);
         if (plan.fixed) return socialResult(i, plan, null, undefined);
-        const natural = checkedDie(roll, 20);
+        const natural = rollSkillDie(actor, (sides) => checkedDie(roll, sides));
         const options = g.outcomeWindows ? socialFortuneOptions(plan, socialDegree(plan, natural), combatImmunityClock(g)) : [];
         if (!options.length) return conclude(state, i, plan, natural, undefined);
         const event = socialEvent(i, plan, natural, ':check', 'hero');
@@ -800,7 +801,7 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
       // recall-knowledge
       if (!target) throw Error('Missing Recall Knowledge target');
       const best = bestKnowledgeSkillForActor(actor)!;
-      const natural = checkedDie(roll, 20);
+      const natural = rollSkillDie(actor, (sides) => checkedDie(roll, sides));
       const dc = 14 + Math.max(0, target.level);
       const total = natural + best.modifier;
       const degree = checkDegreeFor(actor, natural, total, dc);

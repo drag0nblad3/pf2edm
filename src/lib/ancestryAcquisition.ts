@@ -4,7 +4,7 @@ import {normalizeRulesName} from './pf2eRulesCompendium';
 import fixedLoreCatalog from '../data/compendium/ancestry-fixed-lore-grants.json';
 import {isDniFeat} from './compendium/contentDni';
 import {publishedSkillValueChoices} from './rules/imports/ownedValueChoices';
-import {BUILDER_BACKGROUNDS} from '../data/characterBuilder/backgrounds';
+import {BUILDER_BACKGROUNDS,resolveBuilderBackground} from '../data/characterBuilder/backgrounds';
 
 /** Native builder grants require an assigned ancestry acquisition. No source
  * approval is inferred from a display name on an arbitrary imported sheet. */
@@ -114,7 +114,9 @@ export function resolveFreeHeartBackground(feats:readonly ImportedFeat[],level:n
   const root=ownedFixedAncestrySource(feats,level,{feat:'Free Heart',sourceId:'feats:hTdf9tpuImptkZLM'},fixedLoreCatalog.revision);
   if(!root)return undefined;
   const bg=BUILDER_BACKGROUNDS.find(b=>b.name.toLowerCase()===bgName.trim().toLowerCase());
-  return bg?{name:bg.name,trainedSkill:bg.trainedSkill,loreName:bg.loreName,bonusFeat:bg.bonusFeat}:undefined;
+  if(!bg||bg.rarity)return undefined;
+  const {name,trainedSkills,loreName,bonusFeat}=resolveBuilderBackground({backgroundName:bg.name});
+  return {name,trainedSkill:trainedSkills[0],loreName,bonusFeat};
 }
 export function ancestralLinguisticsLanguage(feats:readonly ImportedFeat[],level:number,language?:string):string|undefined{
   const clean=language?.trim();

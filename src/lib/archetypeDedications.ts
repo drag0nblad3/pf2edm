@@ -24,6 +24,9 @@ export interface DedicationChoice {
   tradition?: SpellTradition;
   ability?: AttributeKey;
   cantrips?: string[];
+  /** Ranked spells learned with its Basic, Expert and Master Spellcasting feats, by rank. */
+  spells?: Record<number, string[]>;
+  signatures?: string[];
   /** Bonus skill feat (Rogue Dedication). */
   feat?: string;
 }

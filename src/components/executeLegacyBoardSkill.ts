@@ -1,3 +1,5 @@
+import {checkDegreeFor} from '../lib/rules/combat/unhurriedCheck';
+import {rollSkillDie} from '../lib/rules/combat/attackMisfortune';
 import { wallBetween } from '../lib/rules/combat/gridGeometry';
 import {markToppled,markShove} from '../lib/rules/integration/conditionResponses';
 import {brutalBullyDamage} from '../lib/rules/combat/levelSixClassFeats';
@@ -208,12 +210,12 @@ export function executeLegacyBoardSkill(ports:Ports,
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
       const escapeDegreeOf = (n: number) => {
-        const raw=fixed?.degree??evaluateDegreeOfSuccess(n,n + mod,escapeDc);
+        const raw=fixed?.degree??checkDegreeFor(escapee,n,n + mod,escapeDc);
         const inherited=inheritedActionCheckDegree(escapee,'escape',escapeSkill,raw).degree;
         return inherited!==raw||fixed?inherited:ancestryEscapeDegree(escapee,raw);
       };
       if(fixed)finishEscape(10);
-      else runChecksWithHeroPoints([{pc:escapee,luckContext:{kind:'skill',skill:escapeSkill},label:'Escape',dc:escapeDc,nat:rollD20(),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape,
+      else runChecksWithHeroPoints([{pc:escapee,luckContext:{kind:'skill',skill:escapeSkill},label:'Escape',dc:escapeDc,nat:rollSkillDie(escapee,rollD20),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape,
         guided:{gain:bonus=>escapeRolledStatistic(escapee,choice.condition,combatants,escapeSkill,[bonus]).total-selected.total,add:gain=>{mod+=gain;}}}]);
       function finishEscape(nat:number){
       const activeCombatant = escapee;
@@ -473,7 +475,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
     const rolledDegreeOf=(n:number)=>{
-      const raw=evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc);
+      const raw=checkDegreeFor(maneuverActor,n,n+effectiveMod,skillMap.dc);
       const degree=temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,raw);
       const native=kind==='shove'&&raw==='success'?heritageAthleticsDegree(maneuverActor,kind,degree):degree;
       return ownedSkillDegree(maneuverActor,maneuverSkill,kind,raw,native,target);
@@ -484,7 +486,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       luckContext:{kind:'skill',skill:maneuverSkill},
       label: `${skillMap.label} vs ${target.name}`,
       dc: skillMap.dc,
-      nat: rollD20(),
+      nat: rollSkillDie(maneuverActor,rollD20),
       totalOf: (n) => n + effectiveMod,
       degreeOf: rolledDegreeOf,
       apply: (n) => finishManeuver(n),

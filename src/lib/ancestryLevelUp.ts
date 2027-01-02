@@ -1,7 +1,7 @@
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey} from '../types/pf2e';
 import {atRank} from './skillRank';
 import {ALL_SKILLS} from './pf2eRules';
-import {BUILDER_BACKGROUNDS} from '../data/characterBuilder/backgrounds';
+import {BUILDER_BACKGROUNDS,isPlainBackground} from '../data/characterBuilder/backgrounds';
 import {searchEquipment} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
 import {listCompendiumSpells,lookupCompendiumFeat,normalizeRulesName,type CompendiumFeat} from './pf2eRulesCompendium';
@@ -69,7 +69,7 @@ const specs:Readonly<Record<string,ChoiceSpec>>={
  'feats:AAYN41WtyMZaLV1N':one(['fresh','salt'],a=>({nativeWaters:a as Choices['nativeWaters']})),
  'feats:mmYAiK3x0UMcgiNv':two(['air','earth','fire','water'],a=>({dualbornElements:a as Choices['dualbornElements']})),
  'feats:qvxHGcOUYVG7Tqt4':two(['Engineering Lore','Explosive Lore','Firearm Lore'],a=>({dongunLores:a as Choices['dongunLores']})),
- 'feats:hTdf9tpuImptkZLM':{parts:[pc=>BUILDER_BACKGROUNDS.filter(b=>b.name!==pc.background&&!b.loreChoice).map(b=>b.name).sort()],save:([a])=>({freeHeartBackground:a})},
+ 'feats:hTdf9tpuImptkZLM':{parts:[pc=>BUILDER_BACKGROUNDS.filter(b=>b.name!==pc.background&&isPlainBackground(b)).map(b=>b.name).sort()],save:([a])=>({freeHeartBackground:a})},
  'feats:49mBVNF4SK6iYdJm':{parts:[()=>unconventional()],save:([a])=>({unconventionalWeapon:a})},
  'feats:mI6dFvu28r66SfY0':{
   parts:[(pc,feat)=>allowedExemplars(previous(pc,feat)).filter(e=>!pc.versatileChoices?.exemplar||e.dragon===pc.versatileChoices.exemplar).map(e=>e.dragon),

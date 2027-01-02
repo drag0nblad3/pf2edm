@@ -1,3 +1,5 @@
+import {checkDegreeFor} from '../combat/unhurriedCheck';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import type {Combatant,DegreeOfSuccess,ConsumableItem,ConditionName,ConditionInstance} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {publishedBombItem} from '../../alchemistClass';
@@ -18,7 +20,7 @@ import {clericDeityBenefits} from './clericDomains';
 import {computeReachableCells} from '../combat/reachability';
 import {jumpLandSpeed} from '../combat/jumping';
 import {absorbMagic} from './livingNexus';
-import {ABSORB_MAGIC,ASSISTED_RECOVERY,COMFORTING_PRESENCE,VOICE_COLD_AS_DEATH,SNAP_OUT_OF_IT_AGENT,CHROMOTHERAPY,COMICAL_RECOVERY,ROLLING_LANDING,SANCTIFY_WATER,SPIT_TAKE,SPIT_TAKE_DRINK,TRICK_MAGIC_ITEM} from './skillFeatIds';
+import {FEYS_FORTUNE,ABSORB_MAGIC,ASSISTED_RECOVERY,COMFORTING_PRESENCE,VOICE_COLD_AS_DEATH,SNAP_OUT_OF_IT_AGENT,CHROMOTHERAPY,COMICAL_RECOVERY,ROLLING_LANDING,SANCTIFY_WATER,SPIT_TAKE,SPIT_TAKE_DRINK,TRICK_MAGIC_ITEM} from './skillFeatIds';
 import {trickedItem} from '../spellcasting/itemActivators';
 import {scrollCastOptions,wandCastOptions,wandUseKey} from '../spellcasting/scrollCasting';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
@@ -30,7 +32,7 @@ import {getConditionValue,hasCondition,reduceLiveCondition,removeCondition} from
 import {ordinaryDemoralizeTarget,settleDemoralize,type DemoralizePolicy} from './combatDemoralize';
 import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
 import {validCounteractTarget} from '../effects/counteract';
-import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
+import {rollSkillDie,skillFortune,spendCheckMisfortune} from '../combat/attackMisfortune';
 
 /** What an action of the shared table (l4ClassFeatActions.ts) hands over to run. */
 interface Run {
@@ -163,7 +165,7 @@ const trickMagicItem:SkillFeatAction={
   if(!ownsLowLevelSource(r.actor,TRICK_MAGIC_ITEM,1,'Skill'))return 'Trick Magic Item is not acquired';
   const item=trickable(r.actor).find(t=>trickKey(t)===r.mode);
   if(!item)return 'Hold a scroll or wand you cannot normally cast from, with a trained skill for its magic';
-  const dc=getLevelDC(item.level),natural=r.roll(20),total=natural+resolveCombatSkillCheck(r.actor,item.skill,[],'rolled-skill').total,degree=evaluateCheckDegree(natural,total,dc);
+  const dc=getLevelDC(item.level),natural=r.roll(20),total=natural+resolveCombatSkillCheck(r.actor,item.skill,[],'rolled-skill').total,degree=checkDegreeFor(r.actor,natural,total,dc);
   r.note({detail:item.skill[0].toUpperCase()+item.skill.slice(1)+' '+total+' vs DC '+dc+(won(degree)?': you can cast '+item.spell+' from it until the end of your turn':degree==='criticalFailure'?': no more tries on it today':': try again next turn'),degree});
   if(won(degree))return patch(r.state,r.actor.id,c=>({...c,spellcasters:[...c.spellcasters??[],trickedItem(c,item.kind,item.id,effectiveCombatSkillRank(c,item.skill)??0)]}));
   const [option,duration]:[string,EffectDuration]=degree==='criticalFailure'?['day:'+item.id,{kind:'daily-preparations',actorId:r.actor.id}]:['turn:'+item.id,{kind:'turns',actorId:r.actor.id,boundary:'end',remaining:1}];
@@ -230,6 +232,17 @@ const absorb:SkillFeatAction={
   if(r.mode==='skip')return patch(r.state,actor.id,()=>actor);
   r.note({detail:'Overflowing for up to 1 minute',targetId:mark.targetId});
   return patch(r.state,actor.id,()=>absorbMagic(actor,mark.targetId,mark.option==='magic'?undefined:mark.option,r.g.nowSeconds));
+ },
+};
+// ---- Fey's Fortune (Feybound)
+const feysFortune:SkillFeatAction={
+ run(r){
+  const a=r.actor;
+  if(!ownsPublishedFeat(a,FEYS_FORTUNE,['Feature']))return "Requires the Feybound background";
+  if(a.daily?.classFeatureDailyUses?.includes(FEYS_FORTUNE))return "Fey's Fortune is spent for today";
+  if(skillFortune(a))return 'Your next skill check already has a fortune effect';
+  r.note({detail:'Your next skill check is rolled twice for the better result'});
+  return patch(r.state,a.id,c=>({...c,daily:{...c.daily,classFeatureDailyUses:[...c.daily?.classFeatureDailyUses??[],FEYS_FORTUNE]},conditions:[...c.conditions,{name:"Fey's Fortune",sourceId:c.id}]}));
  },
 };
 /** Source-owned archetype skill activities retain their dedication and proficiency gates. */
@@ -305,7 +318,7 @@ export function conditionRemedy(id:string,dedication:string,names:readonly Condi
   const remedy=remedyChoices(t,names).find(c=>c.name===r.mode);
   if(!remedy)return 'The actual effect DC is unavailable or the condition is not eligible';
   const {name,dc}=remedy,natural=rollSkillDie(r.actor,r.roll),total=natural+resolveCombatSkillCheck(r.actor,'medicine',[],'rolled-skill','snap-out-of-it').total;
-  const degree=evaluateCheckDegree(natural,total,dc);
+  const degree=checkDegreeFor(r.actor,natural,total,dc);
   let conditions=t.conditions;
   if(won(degree))conditions=name==='Fascinated'?removeCondition(conditions,name):reduceLiveCondition(conditions,name,degree==='criticalSuccess'?2:1,t);
   if(degree==='criticalFailure')conditions=conditions.map(c=>c.name!==name?c:name==='Fascinated'?{...c,durationRounds:c.durationRounds!+1}:{...c,value:(c.value??1)+1});
@@ -318,5 +331,5 @@ export const SKILL_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [COMFORTING_PRESENCE]:conditionTransfer(COMFORTING_PRESENCE,['Frightened','Stupefied']),
  [VOICE_COLD_AS_DEATH]:vocalThreat(VOICE_COLD_AS_DEATH,'feats:H86VNC6cNWhBI8Ed'),
  [SNAP_OUT_OF_IT_AGENT]:conditionRemedy(SNAP_OUT_OF_IT_AGENT,'feats:QnB5ArlO4wlRXQ2E',['Fascinated','Frightened','Stunned','Stupefied']),
- [CHROMOTHERAPY]:chromotherapy,[SPIT_TAKE]:spitTake,[SPIT_TAKE_DRINK]:spitDrink,[SANCTIFY_WATER]:sanctifyWater,[TRICK_MAGIC_ITEM]:trickMagicItem,[COMICAL_RECOVERY]:comicalRecovery,[ROLLING_LANDING]:rollingLanding,[ABSORB_MAGIC]:absorb,
+ [CHROMOTHERAPY]:chromotherapy,[SPIT_TAKE]:spitTake,[SPIT_TAKE_DRINK]:spitDrink,[SANCTIFY_WATER]:sanctifyWater,[TRICK_MAGIC_ITEM]:trickMagicItem,[COMICAL_RECOVERY]:comicalRecovery,[ROLLING_LANDING]:rollingLanding,[ABSORB_MAGIC]:absorb,[FEYS_FORTUNE]:feysFortune,
 };

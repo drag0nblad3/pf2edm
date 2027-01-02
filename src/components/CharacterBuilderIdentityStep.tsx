@@ -1,12 +1,12 @@
 import { supportMark } from '../lib/optionSupport';
-import { BUILDER_BACKGROUNDS } from '../lib/pf2eBuilderData';
+import { BackgroundChoiceFields } from './BackgroundChoiceFields';
 import { ANCESTRY_FILTERS, ANCESTRY_PICKS, HERITAGE_FILTERS, heritagePicks } from '../lib/builderPickerOptions';
 import { FilterPicker } from './FilterPicker';
 import { AncestryNaturalChoiceFields } from './AncestryNaturalChoiceFields';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilderViewContext}) {
-  const { draft, setDraft, selectedAncestry, selectedBackground, heritageMagic, heritageTradition, heritageCantrips, handleAncestryChange, handleBackgroundChange } = context;
+  const { draft, setDraft, selectedAncestry, heritageMagic, heritageTradition, heritageCantrips, handleAncestryChange } = context;
   return (
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -66,21 +66,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Background</label>
-                <select
-                  value={draft.backgroundName}
-                  onChange={(e) => handleBackgroundChange(e.target.value)}
-                  className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
-                >
-                  {[...BUILDER_BACKGROUNDS].sort((a, b) => a.name.localeCompare(b.name)).map((b) => (
-                    <option key={b.name} value={b.name}>
-                      {supportMark('background',b.name)}{b.name} — {b.trainedSkill.toUpperCase()} &amp; {b.bonusFeat}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-[#9CA3AF] mt-1">
-                  {selectedBackground.summary} Grants Trained in {selectedBackground.trainedSkill}, {selectedBackground.loreName}, and {selectedBackground.bonusFeat}.
-                </p>
+                <BackgroundChoiceFields context={context} />
               </div>
 
             </div>

@@ -46,7 +46,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
   const prog = getClassProgressionProfile(cls.name);
   const slots = auditClassFeatSlots(draft);
   const contextAt = (level:number, accepted:readonly ArchetypePick[]=[]): CharacterFilterContext => {
-    const owned = new Set([bg.bonusFeat,draft.subclassName,...subclassFeatGrants(cls.name,draft.subclassName),
+    const owned = new Set([bg.bonusFeat,bg.generalFeat??'',draft.subclassName,...subclassFeatGrants(cls.name,draft.subclassName),
       ...cls.autoFeats.filter(n=>n!=='Shield Block'&&(n!=='Bravery'||level>=3))].map(canonicalFeatName));
     if(classGrantsShieldBlock(cls.name,level)||reviewedDoctrineShieldGrant(draft.className,draft.subclassName,level)) owned.add('shield block');
     for(const [index,name] of draft.selectedFeats.entries()){
@@ -72,7 +72,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
     if(dedications.martialWeapons)weaponRanks.martial=Math.max(weaponRanks.martial??0,2) as ProficiencyRank;
     if(dedications.unarmedTrained)weaponRanks.unarmed=Math.max(weaponRanks.unarmed??0,2) as ProficiencyRank;
     return {level,className:cls.name,ancestry:anc.name,heritage:heritage.name,owned,skills,weaponRanks,
-      lores:[{name:bg.loreName,rank:2 as ProficiencyRank},...dedications.lores.map(name=>({name,rank:2 as ProficiencyRank}))],attributes,
+      lores:[...(bg.loreName?[{name:bg.loreName,rank:2 as ProficiencyRank}]:[]),...dedications.lores.map(name=>({name,rank:2 as ProficiencyRank}))],attributes,
       vision:heritage.visionOverride??anc.vision,hasFocusPool:!!cls.defaultFocusSpells?.length||dedications.focusSpells.length>0,
       hasSpellSlots:!!cls.castingType};
   };
@@ -131,7 +131,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     keyAbility: key,
     freeBoostsLvl1: lvl1Boosts,
     freeBoostsLvl5: lvl5Boosts,
-    trainedSkills: Array.from(new Set([...(cls.name==='Summoner'?nativeEidolonPreset(cls.subclasses[0])?.summonerSkills??[]:cls.autoSkills), bg.trainedSkill])),
+    trainedSkills: Array.from(new Set([...(cls.name==='Summoner'?nativeEidolonPreset(cls.subclasses[0])?.summonerSkills??[]:cls.autoSkills), ...bg.trainedSkills])),
     ...(cls.name==='Rogue'?{rogueMastermindSkill:'arcana' as const,rogueSkillIncreases:['stealth','thievery'].slice(0,Math.max(0,level-1)) as SkillKey[]}:{}),
     ...(initialPatron?{witchInitialHex:'Patron’s Puppet' as const}:{}),
     selectedFeats: cls.recommendedFeats.filter(name => {
@@ -178,7 +178,7 @@ export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
   const prog=getClassProgressionProfile(draft.className, draft.subclassName);
   const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
   const bg = resolveBuilderBackground(draft);
-  const trained=new Set<SkillKey>([...(isAdditionalClass(cls.name)||cls.name==='Summoner'?builderLockedSkills(draft):[...cls.autoSkills,bg.trainedSkill]),...draft.trainedSkills]);
+  const trained=new Set<SkillKey>([...(isAdditionalClass(cls.name)||cls.name==='Summoner'?builderLockedSkills(draft):[...cls.autoSkills,...bg.trainedSkills]),...draft.trainedSkills]);
   const rankAt=(start:ProficiencyRank,bumps:number[]):ProficiencyRank=>
     Math.min(8,start+2*bumps.filter(b=>b<=lvl).length) as ProficiencyRank;
   const skills={} as Record<SkillKey,ProficiencyRank>;

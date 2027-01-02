@@ -137,11 +137,13 @@ export function ancestryFeatCantripOptions(feat:AncestryMagicFeat,ancestry:strin
  return options.filter(s=>(!row||!('options' in row)||row.options.some(n=>normalizeRulesName(n)===normalizeRulesName(s.n)))&&
    (!row||!('damageOnly' in row)||!!s.dm?.some(d=>d.t!=='healing'))).map(s=>({...s,spellName:s.n,tradition}));
 }
-export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry:string,heritage:string,choices:AncestryMagicChoices|undefined,heritageChoice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank,versatileChoices?:VersatileChoices):SpellcasterProfile[]{
- const profile=(feat:string,spell:string|string[],tradition:Tradition):SpellcasterProfile=>{
+/** Cantrips cast at will as innate spells, with Charisma. */
+export function innateCantripCaster(feat:string,spell:string|string[],tradition:Tradition,level:number,cha:number,rank:ProficiencyRank):SpellcasterProfile{
    const attackBonus=level+Math.max(2,rank)+cha;
    return {name:feat+' (Innate)',tradition,castingType:'innate',ability:'cha',proficiencyRank:Math.max(2,rank) as ProficiencyRank,attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:(typeof spell==='string'?[spell]:spell).map(name=>resolveSpellEntry(name,0,tradition,level,false,true))};
- };
+ }
+export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry:string,heritage:string,choices:AncestryMagicChoices|undefined,heritageChoice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank,versatileChoices?:VersatileChoices):SpellcasterProfile[]{
+ const profile=(feat:string,spell:string|string[],tradition:Tradition)=>innateCantripCaster(feat,spell,tradition,level,cha,rank);
  const fixed=[{feat:'Moon May',spell:'Guidance'},{feat:'Virga May',spell:'Electric Arc'}]
    .filter(r=>ancestryIdentity(heritage)==='changeling'&&hasNativeAncestryFeat(feats,r.feat))
    .map(r=>profile(r.feat,r.spell,'occult'));

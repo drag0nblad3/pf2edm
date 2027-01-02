@@ -48,7 +48,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                 onSelectPc={setSelectedPcId}
                 hubTravel
                 onAdvanceTime={advanceExplorationTime} shownCost={shownCost} segmentTime={segmentTime}
-                comebackPlace={comebackPlace}
+                comebackPlace={comebackPlace} skillDice={context.skillDice}
                 onComeback={recordComeback}
                 onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
                 inlineOptionResults={inlineDialogueResults} setInlineOptionResults={setInlineDialogueResults}
