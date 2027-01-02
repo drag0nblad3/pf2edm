@@ -4,7 +4,7 @@ import type {ReactionChoice,StateChange} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
 import {isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
-import {isPsychicMainCaster,ownsPsiCantrip} from '../spellcasting/psychicCantrips';
+import {ampsPsiCantrips,ownsPsiCantrip} from '../spellcasting/psychicCantrips';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 
 /** Guidance's amp (The Infinite Eye): a reaction and 1 Focus Point when an ally within
@@ -18,7 +18,7 @@ export const failed=(degree:string)=>degree==='failure'||degree==='criticalFailu
 const action={id:AMPED_GUIDANCE,traits:['cantrip','concentrate'],reaction:true};
 const focusLeft=(a:Combatant)=>(a.focusPointsCurrent??0)-(a.daily?.graveFocusRestricted?1:0)-(a.daily?.restrictedFocus?1:0);
 const ready=(a:Combatant,ally:Combatant)=>a.side==='pc'&&ally.side===a.side&&a.id!==ally.id&&!a.masterCombatantId&&!a.defeated&&a.currentHp>0&&focusLeft(a)>0&&
- !!a.spellcasters?.some(sc=>isPsychicMainCaster(a,sc)&&sc.spells.some(s=>s.name==='Guidance'&&ownsPsiCantrip(a,sc,s)))&&
+ !!a.spellcasters?.some(sc=>ampsPsiCantrips(a,sc)&&sc.spells.some(s=>s.name==='Guidance'&&ownsPsiCantrip(a,sc,s)))&&
  combatReactionEligible(a,action)&&isNear(a,ally,120);
 /** Every psychic who could still save this ally's roll. */
 export const ampedGuidanceCasters=(state:readonly Combatant[],allyId:string,tileMap:ReadonlyMap<string,GridTile>):Combatant[]=>{

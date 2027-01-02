@@ -1,3 +1,4 @@
+import {cushionLanding} from './ridingOrders';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {reviewedFlySpeed} from '../combat/reachability';
 import {getEffectiveSave,getEffectiveSkill} from '../combat/statistics';
@@ -166,10 +167,20 @@ function grabEdge(state:readonly Combatant[],c:Combatant,feet:number):{held?:Com
  const held=state.map(a=>a.id===c.id?fallNote(spendCombatReaction(a,EDGE),{feet:0,damage:0,saved:'edge',check}):a);
  return {check,held:ladder||mantels?held:settleCombatConditionGrants(held,c.id,[{name:'Prone'}])};
 }
+/** Rider and mount each take what is left of the fall, and neither lands prone. */
+const hurtInSaddle=(state:readonly Combatant[],ids:readonly string[],feet:number,turnOwnerId:string|undefined,roll:DieRoller,nowSeconds?:number):Combatant[]=>ids.reduce<Combatant[]>((next,id)=>{
+ const c=next.find(a=>a.id===id)!,raw=feet>0?ancestryFallingDamage(c,feet):0;
+ return raw>0?applyCombatDamage(next,{targetId:id,rawDamage:raw,damageType:'bludgeoning',isCrit:false,extra:{nowSeconds}},turnOwnerId,roll).state:next;
+},[...state]);
 /** What a fall does once the creature is down: damage by the height it fell, less whatever its feats take off, and prone if any got through. */
 export function hurtByFall(state:readonly Combatant[],id:string,feet:number,turnOwnerId?:string,roll:DieRoller=()=>1,nowSeconds?:number,missed?:FallCheck):Combatant[]{
  const c=state.find(a=>a.id===id);
  if(!c||c.defeated||feet<=0)return [...state];
+ const caught=cushionLanding(state,id,feet);
+ if(caught){
+  const left=feet-15,upright=hurtInSaddle(caught.state,[id,caught.mountId],left,turnOwnerId,roll,nowSeconds);
+  return upright.map(a=>a.id===id?fallNote(a,{feet:left,damage:Math.max(0,c.currentHp+c.tempHp-a.currentHp-a.tempHp)}):a);
+ }
  const raw=ancestryFallingDamage(c,feet);
  // Arrest a Fall, for whoever can Fly and has a reaction left.
  const wings=raw>0&&c.currentHp>0&&reviewedFlySpeed(c,nowSeconds)!==undefined&&combatReactionEligible(c,ARREST)&&!c.conditions.some(k=>['Paralyzed','Unconscious'].includes(k.name))?fallCheck(state,c,feet,15):undefined;

@@ -252,6 +252,8 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:R7c4PyTNkZb0yvoT', name: 'Dread Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
   { id: 'feats:pKNnFOuHBkJEvmS1', name: 'Haft Striker Stance', target: 'self', traits: ['fighter', 'ranger', 'rogue', 'stance'] },
   { id: 'feats:OqqytsF2RIjB0EPR', name: "Devrin's Cunning Stance", target: 'self', traits: ['archetype', 'stance'] },
+  // Cavalier
+  { id: 'feats:ks47UekSCM8gek6M', name: 'Reckless Riding Lunge', target: 'self', traits: ['archetype'] },
   // Bellflower Tiller
   { id: 'feats:dPOH2iZ6ZT1jwpz9', name: 'Quick Harvest', target: 'creature', ally: true, traits: ['archetype'] },
   // Chronoskimmer

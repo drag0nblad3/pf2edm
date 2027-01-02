@@ -14,7 +14,7 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {projectCombatConditions} from './combatConditionProjection';
 import {spokenDiversionEligible,rollSpokenDiversion,createDiversionBinding} from './createDiversion';
 import {resolvePaidSkillDefenseChild} from './skillDefenseEffects';
-import {RACONTEUR_DEMORALIZE,raconteurDemoralizeChange} from './gunslingerReloadDemoralize';
+import {RACONTEUR_DEMORALIZE,isReloadDemoralize,raconteurDemoralizeChange} from './gunslingerReloadDemoralize';
 import {COVERED_RELOAD,hasCoveredReload,LIGHTNING_SWAP,planLightningSwap,swapSource,planEquipmentAction,applyEquipmentChange,raconteurObservers,CROSSBOW_ACE_DIVERSION,isRelease,isCoverReload,type EquipmentActionId,type EquipmentSelection} from './equipmentActionPlan';
 
 export * from './equipmentActionPlan';
@@ -59,14 +59,14 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
    }
    const reload:StateChange={id:invocation.occurrenceId,type:'equipment.change',entityId:actor.id,source:context.source,data:{actionId:context.actionId,...plan.selection,name:plan.name}};
    changes.push(reload);
-   if(context.actionId===RACONTEUR_DEMORALIZE&&geometry&&plan.selection.kind==='weapon'){
+   if(isReloadDemoralize(context.actionId)&&geometry&&plan.selection.kind==='weapon'){
      const after=applyEquipmentChange(working,reload),targetId=plan.selection.diversionTargetId;
      if(plan.selection.diversionMode==='diversion'&&geometry.strike){
        const child=resolvePaidSkillDefenseChild(after,context.instance,createDiversionBinding,raconteurObservers(plan.selection),geometry.strike,random,invocation.occurrenceId+':diversion');
        return {status:'continue',changes:[...changes,...child.changes??[]],events:[...events,...child.events??[]],trace:[...trace,...child.trace??[]]};
      }
      if(!targetId)throw Error('Missing Demoralize target');
-     const result=raconteurDemoralizeChange(after,actor.id,targetId,geometry.tileMap,invocation.occurrenceId+':demoralize',dieRollerFromRandom(random));
+     const result=raconteurDemoralizeChange(after,actor.id,targetId,geometry.tileMap,invocation.occurrenceId+':demoralize',dieRollerFromRandom(random),context.actionId);
      if(result){changes.push(result.change);events.push({id:result.change.id+':check',type:'check.after',transactionId:context.instance.rootId,actorId:actor.id,actionId:context.actionId,targetIds:[targetId],instance:context.instance,data:{kind:'skill',skill:'intimidation',degree:result.check.degree}});}
    }
    return {status:'continue',changes,events,trace};

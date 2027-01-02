@@ -1,3 +1,4 @@
+import {ridingFeat} from './mountedCombat';
 import type {Combatant,CombatEncounterData,GridTile,DarknessZone} from '../../../types/pf2e';
 import {creatureDistanceFt,getPf2eDistanceFt,getTileElevationFt,footprintWidth,tileKey} from '../combat/gridGeometry';
 import {checkCreatureLine,isWall} from '../combat/visibility';
@@ -45,6 +46,7 @@ export function buildBoardEffectAreas(actors:readonly Combatant[],encounter:Comb
    // Reuse its owner predicates; never create or renew any rule effect here.
    const derived=[
     ...(isMarshal(actor)?[{id:'marshal',label:'Marshal Aura',radius:marshalAuraRadiusFt(actor)}]:[]),
+    ...(ridingFeat(actor,"Cavalier's Banner")&&actor.mountedOnId?[{id:'cavalier',label:"Cavalier's Banner",radius:30}]:[]),
     ...(championAuraActive(actor)?[{id:'champion',label:"Champion's Aura",radius:15}]:[]),
    ];
    for(const aura of derived)result.push({id:actor.id+':derived:'+aura.id,label:aura.label,kind:'aura',origin:actor,cells:auraCells(actor,aura.radius,encounter,tiles),radiusFt:aura.radius,sourceName:actor.name});

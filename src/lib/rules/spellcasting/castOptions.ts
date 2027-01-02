@@ -18,7 +18,7 @@ import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import { extraSlotOf,extraSlotSpent,projectSorcererEvolutionSpells } from './extraSlotCasting';
 import {witchHex} from '../integration/witchPatrons';
-import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpFeats, psiAmpSpell } from './psychicCantrips';
+import { ampsPsiCantrips,ownsPsiCantrip, psiBaseSpell, psiAmpFeats, psiAmpSpell } from './psychicCantrips';
 import {psiFormOf} from '../../compendium/psiForms';
 import {energyShifts} from './energyConservation';
 import {shiftSpellEnergy} from './spellEnergy';
@@ -198,7 +198,7 @@ export function buildCastOptions(pc: CasterLike,includeDmInterpreted=false): Cas
         usable: true,
       });
       // Psychic Dedication does not permit amps until Psi Development (level 6).
-      if(psi&&isPsychicMainCaster(pc,sc)){
+      if(psi&&ampsPsiCantrips(pc,sc)){
         const fp=Math.max(0,(pc.focusPointsCurrent??0)-(pc.daily?.graveFocusRestricted?1:0)-(pc.daily?.restrictedFocus?1:0));
         out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
         for(const amp of psiAmpFeats(pc,refreshed,pc.level))out.push({key:`c${ci}-${sp.id}:amp-${amp.key}`,kind:'cantrip',casterIndex:ci,spell:amp.spell,ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true,ampFeat:amp.label,...(amp.balm?{balm:true as const}:{})});

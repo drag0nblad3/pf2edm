@@ -19,6 +19,6 @@ export function commandAnimal(owner:Combatant,m:Combatant,die:unknown,gallop=fal
  const rolled=ride?'success':evaluateCheckDegree(die,die+getEffectiveSkill(owner,'nature'),10+getEffectiveSave(m,'will'));
  const result=!ride&&(effectiveCombatSkillRank(owner,'nature')??0)>=6&&ownedArchetypeGrant(owner,'insistentCommand')?ownedSkillDegree(owner,'nature','command-an-animal',rolled,rolled,m):rolled;
  const ok=result==='success'||result==='criticalSuccess';
- return {...m,chargeStrides:false,galloping:ok&&gallop,actionsRemaining:ok?(gallop?2:1):0,commandedThisTurn:ok,commandOutcome:result,
+ return {...m,chargeStrides:false,barrelsThroughIds:undefined,galloping:ok&&gallop,actionsRemaining:ok?(gallop?2:1):0,commandedThisTurn:ok,commandOutcome:result,
   conditions:ok?m.conditions.filter(k=>k.name!=='Fleeing'||k.sourceId!==panicSource):m.conditions};
 }

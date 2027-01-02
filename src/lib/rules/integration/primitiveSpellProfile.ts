@@ -18,7 +18,7 @@ import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendi
 import {effectiveSpellRank} from './spellChecks';
 import type {ProjectileRule} from './spellAllocation';
 import {isPsiProgram,psiFormOf,psiCantripName} from '../../compendium/psiForms';
-import {ownsPsiCantrip,isPsychicMainCaster} from '../spellcasting/psychicCantrips';
+import {ownsPsiCantrip,ampsPsiCantrips} from '../spellcasting/psychicCantrips';
 import {lowerWeaponAreaSteps,lowerWeaponStrikeSteps} from './weaponStrikeProgram';
 import {parseReviewedMultiAreaLayout} from './atomicSpellTargetPlan';
 import {isMindGift} from '../spellcasting/energyConservation';
@@ -76,7 +76,7 @@ function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,program
  if(spell.isInnate&&(!innate||!spell.saveOutcomes||activation||!caster.spellcasters?.some(sc=>sc.castingType==='innate'&&sc.spells.some(s=>s.id===spell.id&&s.name===spell.name&&s.isInnate&&s.rank===spell.rank&&(!s.publishedSpellSourceId||s.publishedSpellSourceId===spell.publishedSpellSourceId)))))return;
  if(activation&&!itemActivationBound(spell,row,caster))return;
  const psiForm=row&&psiFormOf(row.sourceId),cantrip=row&&psiCantripName(row.name);
- const grantOwned=!!row&&isPsiProgram(row)&&caster.spellcasters?.some(sc=>ownsPsiCantrip(caster,sc,{...spell,name:cantrip!})&&(psiForm!=='amp'||isPsychicMainCaster(caster,sc))&&sc.spells.some(s=>(s.publishedSpellSourceId??row.sourceId.split('#')[0])===row.sourceId.split('#')[0]&&s.isCantrip&&s.name===cantrip));
+ const grantOwned=!!row&&isPsiProgram(row)&&caster.spellcasters?.some(sc=>ownsPsiCantrip(caster,sc,{...spell,name:cantrip!})&&(psiForm!=='amp'||ampsPsiCantrips(caster,sc))&&sc.spells.some(s=>(s.publishedSpellSourceId??row.sourceId.split('#')[0])===row.sourceId.split('#')[0]&&s.isCantrip&&s.name===cantrip));
  if(psiForm&&!grantOwned)return;
  // A class can grant a spell from another tradition's list (an animist's apparitions); it is then read from its own list.
  const native=row&&!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&caster.spellcasters?.some(sc=>sc.castingSource==='class'&&sc.tradition===spell.tradition&&sc.spells.some(s=>s.publishedSpellSourceId===row.sourceId))?(row.traditions as readonly SpellEntry['tradition'][])[0]:undefined;
