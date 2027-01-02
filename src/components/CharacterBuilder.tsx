@@ -15,6 +15,7 @@ import {resolveVersatileChoices} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson} from '../lib/rules/integration/witchPatrons';
 import { SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../lib/characterBuilderChoices';
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { backgroundIssue, resolveBuilderBackground, type BackgroundChoices } from '../data/characterBuilder/backgrounds';
 import { builderSteps, suggestedAncestryBoosts, suggestedBackgroundBoosts, type BuilderIssue, type BuilderStep, type FeatTab } from '../lib/characterBuilderSteps';
 import {
   ChevronLeft,
@@ -31,7 +32,6 @@ import { ownsMakeshiftStaff, validMakeshiftSpells } from '../lib/rules/spellcast
 import { wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
 import {
   BUILDER_ANCESTRIES,
-  BUILDER_BACKGROUNDS,
   BUILDER_CLASSES,
   CharacterBuilderDraft,
   buildCharacterSheetFromDraft,
@@ -129,8 +129,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     [draft.ancestryName]
   );
   const selectedBackground = useMemo(
-    () => BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0],
-    [draft.backgroundName]
+    () => resolveBuilderBackground(draft),
+    [draft.backgroundName, draft.backgroundLore, draft.backgroundAdditionalLore, draft.backgroundTraining, draft.backgroundFeatOption, draft.backgroundDeityId]
   );
   const selectedClass = useMemo(
     () => BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0],
@@ -187,7 +187,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       .map((f) => f.n)
       .sort();
   }, [dedicationPreview, builderCtx, draft.level,interpreted]);
-  const auditGeneral = (selectedFeats:string[]) => auditGeneralFeatSlots({...draft,selectedFeats,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[selectedBackground.loreName],intelligence:liveMods.int},livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&(!f.slot||f.slot==='Background grant')).map(f=>f.name));
+  const auditGeneral = (selectedFeats:string[]) => auditGeneralFeatSlots({...draft,selectedFeats,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:selectedBackground.loreName?[selectedBackground.loreName]:[],intelligence:liveMods.int},livePreview.feats.filter(f=>f.category==='Feature'||f.slot==='Background grant'||f.category==='Skill'&&!f.slot).map(f=>f.name));
   const generalAudit = useMemo(() => auditGeneral(draft.selectedFeats),[draft,livePreview,selectedBackground,liveMods]);
   const hasParagon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
   const ancestryAudit = useMemo(() => auditAncestryFeatSlots(draft,hasParagon),[draft,hasParagon]);
@@ -225,7 +225,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
 
   const handleClassChange = (newClassName: string) => {
     const rec = createRecommendedDraft(newClassName, draft.level);
-    const recSkill = BUILDER_BACKGROUNDS.find((b) => b.name === rec.backgroundName)?.trainedSkill;
+    const recSkills = resolveBuilderBackground(rec).trainedSkills;
     const background = suggestedBackgroundBoosts(selectedBackground.boostOptions, rec.keyAbility);
     // Ancestry and background were chosen a step earlier, so they stay; only the suggestions built on the class change.
     setDraft((prev) => ({
@@ -235,9 +235,12 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       backgroundLore: prev.backgroundLore,
       backgroundAdditionalLore: prev.backgroundAdditionalLore,
       backgroundTraining: prev.backgroundTraining,
+      backgroundFeatOption: prev.backgroundFeatOption,
+      backgroundDeityId: prev.backgroundDeityId,
+      backgroundThirdBoost: undefined,
       backgroundFixedBoost: background.fixed,
       backgroundFreeBoost: background.free,
-      trainedSkills: Array.from(new Set([...rec.trainedSkills.filter((k) => k !== recSkill), selectedBackground.trainedSkill])),
+      trainedSkills: Array.from(new Set([...rec.trainedSkills.filter((k) => !recSkills.includes(k)), ...selectedBackground.trainedSkills])),
       name: prev.name,
       level: prev.level,
       faction: prev.faction,
@@ -284,16 +287,20 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   };
 
   const handleBackgroundChange = (bgName: string) => {
-    const bg = BUILDER_BACKGROUNDS.find((b) => b.name === bgName) ?? BUILDER_BACKGROUNDS[0];
-    const {fixed, free} = suggestedBackgroundBoosts(bg.boostOptions, draft.keyAbility);
-    setDraft((prev) => ({
-      ...prev,
-      backgroundName: bg.name,
-      backgroundFixedBoost: fixed,
-      backgroundFreeBoost: free,
-      // The old background's skill was a grant, not one of the free picks.
-      trainedSkills: Array.from(new Set([...prev.trainedSkills.filter((k) => k !== selectedBackground.trainedSkill), bg.trainedSkill])),
-    }));
+    updateBackground({ backgroundName: bgName, backgroundLore: undefined, backgroundAdditionalLore: undefined, backgroundTraining: undefined, backgroundFeatOption: undefined, backgroundDeityId: undefined, backgroundThirdBoost: undefined });
+  };
+  /** The background, or one of its choices. Its boosts and skills follow. */
+  const updateBackground = (change: Partial<BackgroundChoices> & { backgroundThirdBoost?: undefined }) => {
+    setDraft((prev) => {
+      const before = resolveBuilderBackground(prev), next = { ...prev, ...change }, bg = resolveBuilderBackground(next);
+      const boosts = change.backgroundName === undefined && bg.boostOptions.includes(prev.backgroundFixedBoost) ? undefined : suggestedBackgroundBoosts(bg.boostOptions, prev.keyAbility);
+      return {
+        ...next,
+        ...(boosts ? { backgroundFixedBoost: boosts.fixed, backgroundFreeBoost: boosts.free } : {}),
+        // The old background's skills were grants, not free picks.
+        trainedSkills: Array.from(new Set([...prev.trainedSkills.filter((k) => !before.trainedSkills.includes(k)), ...bg.trainedSkills])),
+      };
+    });
   };
 
   const toggleInList = <T,>(list: T[], item: T, max: number): T[] => {
@@ -330,7 +337,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       const skill=assuranceSkill(name);
       const lore=loreAssuranceChoice(name);
       if(!skill&&!lore)return 'Choose a trained skill in the Assurance selector.';
-      if(skill&&(!draft.trainedSkills.includes(skill)&&!selectedClass.autoSkills.includes(skill)&&selectedBackground.trainedSkill!==skill)||lore&&lore!==loreIdentity(selectedBackground.loreName))return 'Assurance requires an independently trained skill or background Lore.';
+      if(skill&&(!draft.trainedSkills.includes(skill)&&!selectedClass.autoSkills.includes(skill)&&!selectedBackground.trainedSkills.includes(skill))||lore&&lore!==loreIdentity(selectedBackground.loreName))return 'Assurance requires an independently trained skill or background Lore.';
       if(draft.selectedFeats.some(f=>generalSkillFeatIdentity(f)===generalSkillFeatIdentity(name)))return 'Assurance already selected for '+(skill??lore)+'.';
     }
     if(canonicalFeatName(name)==='additional lore'){
@@ -489,6 +496,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     const champion = draft.className === 'Champion';
     const identity = validateBuilderIdentityAndBoosts(draft);
     if (identity) found.push(identity);
+    const background = backgroundIssue(draft);
+    if (background) need(true, 'ancestry', background);
     need(!resolveHeritageMagic(draft.ancestryName, draft.heritageName, draft.heritageMagic).complete, 'ancestry', 'Choose an eligible heritage innate cantrip.');
     need(champion && (!selectedChampionDeity(draft.className, draft.subclassName, draft.championDeity) || !championDevotionSpell(draft, draft.level)), 'class', 'Choose a legal Champion deity, sanctification, skill and devotion spell.');
     need(!validTaggedConstructionChoices(draft.className, draft.level, draft.taggedClassChoices ?? []) && identity?.step !== 'class', 'class', 'Complete the mandatory class choices.');
@@ -562,6 +571,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   if (formulasLeft > 0) openPicks.push({ step: 'gear', message: `${formulasLeft} formula${formulasLeft === 1 ? '' : 's'} to choose` });
   if (increasesLeft > 0) openPicks.unshift({ step: 'skills', message: `${increasesLeft} skill increase${increasesLeft === 1 ? '' : 's'} to choose` });
 
+  if (selectedBackground.bonusFeat === 'Additional Lore') openPicks.unshift({ step: 'ancestry', message: 'A subject for Additional Lore from your background' });
+
   const goTo = (next: BuilderStep, tab?: FeatTab) => {
     setFeatError(null);
     setFeatPrompt(undefined);
@@ -600,7 +611,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     onCreate(baseSheet);
   };
 
-  return { editing, pcSpriteState, skipSpriteArt, setSkipSpriteArt, proficientOnly, setProficientOnly, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, featTab, featPrompt, setFeatPrompt, featSlots, classArchetypeFeats, recommendedFeats, issues, openPicks, goTo, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, splinter, domainFeatPicks, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, startingSkills, heritageExpertSkill, skillIncreaseSlots, featError, pickFeat, removeFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
+  return { editing, pcSpriteState, skipSpriteArt, setSkipSpriteArt, proficientOnly, setProficientOnly, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, featTab, featPrompt, setFeatPrompt, featSlots, classArchetypeFeats, recommendedFeats, issues, openPicks, goTo, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, splinter, domainFeatPicks, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, updateBackground, toggleInList, toggleSkill, startingSkills, heritageExpertSkill, skillIncreaseSlots, featError, pickFeat, removeFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
 }
 
 export type CharacterBuilderViewContext = ReturnType<typeof useCharacterBuilderController>;

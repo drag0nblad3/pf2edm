@@ -16,6 +16,7 @@ import {historyLines,newChronicle,remember} from './chronicle';
 import {strangerSpeech} from './speech';
 import {applyDmRequests,newTavern,settleFight,settleRoll,type PendingFight,type TavernState} from './referee';
 import type {Activity,ActivityResult} from './activities';
+import type {SlashCustomCommand} from './slashCommands';
 import {dmTurns,tavernTurn,type DmTurn} from './dmPrompt';
 
 export function canChooseActivity(pc:CharacterSheet,choice:ExplorationActivity,party:readonly CharacterSheet[]=[]){
@@ -86,6 +87,11 @@ export interface LiveGame<S extends TavernState> {
   /** The party's big decisions. The player can take back one the DM got wrong. */
   decisions?(state:S):{id:string;text:string}[];undecide?(state:S,id:string):S;
   journal?(state:S):{id:string;title:string;text:string;detail:string;pinned:boolean}[];
+  /** Local player reminders stored without calling the AI. */
+  addReminder?(state:S,text:string):{state:S;ok:boolean;message:string};
+  closeReminder?(state:S,query:string):{state:S;ok:boolean;message:string};
+  /** Optional campaign-specific engine slash commands. */
+  slashCommands?():readonly SlashCustomCommand<S>[];
 }
 /** The tavern keeps the same record as a campaign; it has one scene and no notebook. */
 function kept(before:TavernState,after:TavernState):TavernState {
@@ -101,5 +107,17 @@ export const TAVERN_GAME:LiveGame<TavernState>={
   facts:s=>CLUES.filter(c=>s.clues.includes(c.id)).map(c=>c.known),
   wantsFollowUp:s=>!!(s.interpretationReply||s.settled),turns:dmTurns,apply:(s,r,after)=>kept(s,applyDmRequests(s,r,after)),settleRoll:s=>kept(s,settleRoll(s)),settleFight:(s,p)=>kept(s,settleFight(s,p)),
   history:s=>historyLines(s.chronicle),
+  addReminder:(s,text)=>{
+    const clean=text.trim();
+    if(!clean)return {state:s,ok:false,message:'A reminder needs text.'};
+    return {state:{...s,notes:[...s.notes,clean].slice(-14)},ok:true,message:`Saved reminder: ${clean}`};
+  },
+  closeReminder:(s,query)=>{
+    const q=query.trim(),idx=/^\d+$/.test(q)?Number(q)-1:-1;
+    const hit=idx>=0&&idx<s.notes.length?idx:s.notes.findIndex(n=>n.toLowerCase().includes(q.toLowerCase()));
+    if(hit<0)return {state:s,ok:false,message:`No reminder matches "${q}". Type /tasks to see reminders.`};
+    const removed=s.notes[hit];
+    return {state:{...s,notes:s.notes.filter((_,i)=>i!==hit)},ok:true,message:`Closed: ${removed}`};
+  },
   buildFight:(_,f,level)=>withStakes(buildTavernFight(f.id,f.foes,level,f.reason),f,level),
 };

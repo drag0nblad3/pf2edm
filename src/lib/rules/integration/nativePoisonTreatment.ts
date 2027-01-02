@@ -1,3 +1,4 @@
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {consumeSkillGuidance} from '../../playerRules';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
@@ -54,7 +55,7 @@ export function createPoisonTreatmentHandler(geometry?:GroundGeometry):EffectHan
   if(!p||!ctx.instance)return {status:'disrupted',changes:[],events:[],trace:[]};
   const roll=dieRollerFromRandom(random),flat=actionDisruption(projectCombatConditions(p.actor),{id:TREAT_POISON,traits:['manipulate']});
   if(flat&&!resolveFlatCheck(flat.dc,roll).success)return {status:'disrupted',changes:[],events:[],trace:[]};
-  const natural=p.assured?10:checkedDie(roll,20),initial=p.plan(natural);
+  const natural=p.assured?10:rollSkillDie(p.actor,s=>checkedDie(roll,s)),initial=p.plan(natural);
   if(!initial)throw Error('Invalid poison treatment');
   const performerNatural=p.needsFollowUp(initial.treatment.degree)?checkedDie(roll,20):undefined;
   const result=performerNatural===undefined?initial:p.plan(natural,performerNatural);
@@ -73,7 +74,7 @@ export function applyPoisonTreatmentChange(state:readonly Combatant[],change:Sta
  if(!result||d.total!==result.treatment.total||d.degree!==result.treatment.degree||d.value!==result.treatment.value)throw Error('Poison treatment replay mismatch');
  return state.map(c=>{
   const conditions=c.id===p.target.id?result.conditions:c.conditions;
-  const settled=c.id===p.actor.id&&!p.assured?consumeSkillGuidance(conditions):conditions;
+  const settled=c.id===p.actor.id&&!p.assured?consumeSkillGuidance(spendCheckMisfortune({conditions}).conditions):conditions;
   return settled===c.conditions?c:{...c,conditions:settled};
  });
 }

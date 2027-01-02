@@ -1,3 +1,4 @@
+import { plainSkillDice, type SkillDiceFor } from '../lib/campaigns/sessionFortune';
 import { ReadMore } from './ReadMore';
 import {StoryText} from './StoryText';
 import {challengePointDelta,quarryObstacle,settleChaseCheck} from '../lib/campaigns/socialChallengeProgress';
@@ -31,6 +32,7 @@ import { ResolvedArtImg } from './ResolvedArtImg';
 interface ChaseSubsystemProps {
   scene: ChaseScene;
   party: CharacterSheet[];
+  skillDice?: SkillDiceFor;
   storageKey?: string;
   onComplete: (result: { won: boolean; flagEarned: string; summary: string; heroPointsByPc: Record<string, number> }) => void;
 }
@@ -59,6 +61,7 @@ interface SavedChaseState {
 export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   scene,
   party,
+  skillDice = plainSkillDice,
   storageKey,
   onComplete,
 }) => {
@@ -115,7 +118,9 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     if (!isReroll && (actedIds.includes(pc.id) || pendingReroll)) return;
 
     if(isReroll&&(!pendingReroll||pendingReroll.pcId!==pc.id||pendingReroll.approachId&&pendingReroll.approachId!==approach.id||(heroPoints[pc.id]??0)<=0))return;
-    const check=rollChaseApproach(approach,party,unactedParty.map(p=>p.id),pc.id,()=>rollD20(),isReroll&&pendingReroll?.securedAnchor===true);
+    // A thrown hook comes before its climb, and the throw is an attack roll.
+    const dice=(isReroll||approach.ropeClimb?.anchor.kind==='thrown-hook'?plainSkillDice:skillDice)(pc.id);
+    const check=rollChaseApproach(approach,party,unactedParty.map(p=>p.id),pc.id,dice.roll,isReroll&&pendingReroll?.securedAnchor===true);
     if(!check)return;
     const {degree:deg}=check;
     if(isReroll)setHeroPoints(prev=>({...prev,[pc.id]:Math.max(0,(prev[pc.id]??0)-1)}));
@@ -135,7 +140,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
       ...prev,
     ]);
 
-    if (!isReroll && check.kind==='skill' && pts <= 0 && (heroPoints[pc.id] ?? 0) > 0) {
+    if (!isReroll && !dice.lucky && check.kind==='skill' && pts <= 0 && (heroPoints[pc.id] ?? 0) > 0) {
       setPendingReroll({ pcId: pc.id, label: approach.label, skill: check.skill, dc: approach.dc, points:pts,approachId:approach.id,securedAnchor:check.securedAnchor });
     } else {
       setPendingReroll(null);

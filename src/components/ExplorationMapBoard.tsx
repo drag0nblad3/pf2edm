@@ -1,3 +1,4 @@
+import { plainSkillDice, type SkillDiceFor } from '../lib/campaigns/sessionFortune';
 import type {CheckPlace} from '../lib/rules/exploration/courteousComeback';
 import { Sheet, useMediaQuery } from './Sheet';
 import {StoryText} from './StoryText';
@@ -65,6 +66,7 @@ interface ExplorationMapBoardProps {
   /** Hub leads: a number of time segments in hours. */
   segmentTime?: (segments:number)=>string;
   comebackPlace?: () => CheckPlace | undefined;
+  skillDice?: SkillDiceFor;
   onComeback?: (actorId: string, place: CheckPlace) => void;
   hubTravel?:boolean;
   // Exploration hotspots (optional)
@@ -121,6 +123,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   shownCost,
   segmentTime,
   comebackPlace,
+  skillDice = plainSkillDice,
   onComeback,
   hubTravel=false,
   hotspots = [],
@@ -359,7 +362,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     if(!actor)return;
     const key=inlineDialogueKey(sceneId,marker.id,opt,actor);
     if(handledInline.current.has(key))return;
-    const result=resolveInlineDialogue(opt,eligible,actor.id,rollD20,comebackPlace?.());
+    const dice=(opt.skill?skillDice:plainSkillDice)(actor.id);
+    const result=resolveInlineDialogue(opt,eligible,actor.id,dice.roll,dice.lucky?undefined:comebackPlace?.());
     if(!result)return;
     if(result.comeback)onComeback?.(actor.id,result.comeback);
     handledInline.current.add(key);

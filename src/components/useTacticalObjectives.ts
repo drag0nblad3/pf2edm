@@ -1,3 +1,4 @@
+import {rollSkillDie} from '../lib/rules/combat/attackMisfortune';
 import {encounterOutcome} from '../lib/rules/combat/encounterOutcome';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {useEffect,type Dispatch,type SetStateAction} from 'react';
@@ -56,7 +57,7 @@ export function useTacticalObjectives({unsettled,encounter,combatants,battleOutc
   const handleAttemptObjective = (obj: CombatObjective) => {
     if (!activeCombatant || battleOutcome !== 'active') return;
     if (objectiveAttemptIssue(obj, activeCombatant, combatants, round, completedObjectiveIds)) return;
-    const attempt = rollObjective(obj, activeCombatant, objectiveProgress[obj.id] ?? 0, rollD20(), round);
+    const attempt = rollObjective(obj, activeCombatant, objectiveProgress[obj.id] ?? 0, rollSkillDie(activeCombatant, rollD20), round);
     const {skill:chosenSkill,total,dc,degree:deg,gain,progress:nextProg,required:req,complete:nowComplete} = attempt;
     setCombatants((prev) => applyObjectiveAttempt(prev, obj, activeCombatant.id, nowComplete, round, gain));
 

@@ -117,20 +117,21 @@ export function CharacterBuilderAttributesStep({context}: {context:CharacterBuil
                       ))}
                     </select>
                   </div>
-                  <div>
+                  {(['backgroundFreeBoost','backgroundThirdBoost'] as const).slice(0,(selectedBackground.boosts??2)-1).map((slot,i)=><div key={slot}>
                     <label className="block text-[11px] text-[#9CA3AF] mb-1">
-                      Background Boost 2 (Free, must differ)
+                      Background Boost {i+2} (Free, must differ)
                     </label>
                     <select
-                      value={draft.backgroundFreeBoost}
-                      onChange={(e) => setDraft({ ...draft, backgroundFreeBoost: e.target.value as AttributeKey })}
+                      value={draft[slot]??''}
+                      onChange={(e) => setDraft({ ...draft, [slot]: e.target.value as AttributeKey })}
                       className="w-full px-2.5 py-2 min-h-[42px] rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6] uppercase"
                     >
-                      {ATTRS.filter((a) => a.key !== draft.backgroundFixedBoost).map((a) => (
+                      {!draft[slot]&&<option value="" disabled>Choose</option>}
+                      {ATTRS.filter((a) => a.key !== draft.backgroundFixedBoost && a.key !== draft[slot==='backgroundFreeBoost'?'backgroundThirdBoost':'backgroundFreeBoost']).map((a) => (
                         <option key={a.key} value={a.key}>{a.label}</option>
                       ))}
                     </select>
-                  </div>
+                  </div>)}
                 </div>
                 <div className="space-y-1.5">
                   <div className="text-[11px] text-[#9CA3AF]">
