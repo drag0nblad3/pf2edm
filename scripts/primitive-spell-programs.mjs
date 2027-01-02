@@ -264,7 +264,7 @@ const manifest=JSON.parse(read('../data/pf2e-source/manifest.json'));
 requireThat(manifest.revision===reviews.archiveRevision,'Pinned archive changed');
 const index=xs=>new Map(xs.map(x=>[x.id,x]));
 const generated=generatePrimitiveSpellPrograms(index(archive('../data/pf2e-source/spells-001.jsonl')),index(archive('../data/pf2e-source/spell-effects-001.jsonl')),reviews,JSON.parse(read('../src/data/compendium/compiled-entries.json')),index(archive('../data/pf2e-source/conditions-001.jsonl')),new Set(JSON.parse(read('../src/data/compendium/content-dni.json')).entries.map(e=>e.id)),new Map([...archive('../data/pf2e-source/class-features-001.jsonl'),...archive('../data/pf2e-source/feats-001.jsonl').filter(x=>x.name==='Homing Beacon')].map(x=>[x.name,x])));
-const destination=new URL('../src/data/compendium/primitive-spell-actions.json',import.meta.url),output=JSON.stringify(generated,null,1)+'\n';
+const destination=new URL('../src/data/compendium/primitive-spell-actions.json',import.meta.url),output=JSON.stringify(generated)+'\n';
 if(process.argv.includes('--check'))requireThat(readFileSync(destination,'utf8')===output,'Published spell programs differ from compiled reviewed source');
 else writeFileSync(destination,output);
 console.log('Declarative primitive spell programs: '+generated.records.length+' roots / '+generated.records.reduce((n,r)=>n+Object.keys(r.profiles).length,0)+' rank profiles.');

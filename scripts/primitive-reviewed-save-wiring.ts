@@ -61,7 +61,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   mkdirSync(out!);
   writeFileSync(join(out!,'report.json'),JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
   if(summary.blocked)throw Error('Review blocked profiles before staging; see report.json');
-  writeFileSync(join(out!,'runtime-spell-save-rules.json'),JSON.stringify(result.catalog,null,2)+'\n',{flag:'wx'});
+  writeFileSync(join(out!,'runtime-spell-save-rules.json'),JSON.stringify(result.catalog)+'\n',{flag:'wx'});
   writeFileSync(join(out!,'reviewed-direct-save-admission.json'),JSON.stringify(result.admissions,null,2)+'\n',{flag:'wx'});
  }
 }

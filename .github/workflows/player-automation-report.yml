@@ -34,7 +34,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           if git fetch -q --no-tags origin automation-reports; then
-            git show FETCH_HEAD:docs/player-verification-state.json > docs/player-verification-state.json || rm -f docs/player-verification-state.json
+            git show FETCH_HEAD:docs/player-verification-state.json > data/player-verification-state.json || rm -f data/player-verification-state.json
           fi
       - name: Test conservative classification and scoped runtime evidence
         run: |

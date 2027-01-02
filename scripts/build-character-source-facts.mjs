@@ -59,7 +59,7 @@ const literalActionGrants=featureRows.flatMap(parent=>(parent.system.rules??[]).
  return [{parentId:parent.id,ruleIndex:index,uuid:rule.uuid,childId:target.id,childName:target.name,childBook:target.publication.title,
   actions:cost,traits:target.system.traits?.value??[]}];
 })).sort((a,b)=>a.parentId.localeCompare(b.parentId)||a.ruleIndex-b.ruleIndex);
-const output=JSON.stringify({revision,ancestries,classes,heritages,subclassGrantFlags,literalActionGrants},null,2)+'\n';
+const output=JSON.stringify({revision,ancestries,classes,heritages,subclassGrantFlags,literalActionGrants})+'\n';
 const path='src/data/compendium/character-source-facts.json';
 if(process.argv.includes('--check')){
  if(read(path)!==output)throw Error('Character source facts are stale; regenerate with node scripts/build-character-source-facts.mjs');

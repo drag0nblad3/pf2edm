@@ -46,7 +46,7 @@ const roots=paths.flatMap(path=>readFileSync(new URL('../data/pf2e-source/'+path
 const records=collectManeuvers(roots);
 const keys=new Set(records.map(r=>JSON.stringify([r.parentId,r.weaponId,r.effect])));
 if(keys.size!==records.length||records.length<20)throw Error('Invalid published maneuver cohort');
-const value=JSON.stringify({revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',records},null,2)+'\n';
+const value=JSON.stringify({revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',records})+'\n';
 const target=fileURLToPath(new URL('../src/data/compendium/runtime-monster-maneuvers.json',import.meta.url));
 if(process.argv.includes('--check')){if(readFileSync(target,'utf8')!==value)throw Error('Published maneuver inventory differs from pinned source');}
 else if(process.argv.includes('--write'))writeFileSync(target,value);
