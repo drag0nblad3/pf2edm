@@ -1,3 +1,4 @@
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {battleMedicineToolkit,combatToolkitCheck} from './combatToolkits';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -36,18 +37,19 @@ export function planBattleMedicine(actor:Combatant,target:Combatant,tileMap:Map<
  const fixed=assured?assuranceResult(actor,'medicine',actor.level,preview.rank):undefined;
  if(assured&&fixed===undefined)return blocked('Medicine Assurance is not owned.');
  const mod=assured?0:combatToolkitCheck(actor,'medicine',preview.kit,[{source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)}],'battle-medicine',{nowSeconds});
- const check=treatWoundsDegree(assured?'assurance':'normal',mod,dc,assured?undefined:checkedDie(roll,20),fixed);
+ const check=treatWoundsDegree(assured?'assurance':'normal',mod,dc,assured?undefined:rollSkillDie(actor,s=>checkedDie(roll,s)),fixed);
  const degree=check.degree,baseDice=degree==='criticalSuccess'?4:degree==='success'?2:0;
  const base=baseDice?Array.from({length:baseDice},()=>checkedDie(roll,8)).reduce((a,b)=>a+b,0)+tier.bonus:0;
  const bonus=medicineHealingBonus(target,degree,medicHealingBonus(actor,dc));
  const heal=forensicMedicineHealing(actor,base)+bonus;
  const hurt=degree==='criticalFailure'?checkedDie(roll,8):0;
- return {ok:true as const,actorId:actor.id,targetId:target.id,tier,check,heal,hurt,medicIncrease:bonus-medicineHealingBonus(target,degree),medicOverride:preview.medicOverride};
+ return {ok:true as const,assured,actorId:actor.id,targetId:target.id,tier,check,heal,hurt,medicIncrease:bonus-medicineHealingBonus(target,degree),medicOverride:preview.medicOverride};
 }
 type Planned=Extract<ReturnType<typeof planBattleMedicine>,{ok:true}>;
 /** Spend only the treatment immunity/override on the current actor, never
  * replace HP or conditions with a stale pre-treatment snapshot. */
 export function settleBattleMedicineUse(actor:Combatant,target:Combatant,plan:Planned,round:number,nowSeconds?:number):Combatant{
  if(actor.id!==plan.actorId||target.id!==plan.targetId)throw Error('Battle Medicine plan identity mismatch');
- return plan.medicOverride?spendMedicImmunityOverride(actor,nowSeconds):{...actor,...recordBattleMedicineImmunity(actor,target,round)};
+ const spent=plan.assured?actor:spendCheckMisfortune(actor);
+ return plan.medicOverride?spendMedicImmunityOverride(spent,nowSeconds):{...spent,...recordBattleMedicineImmunity(actor,target,round)};
 }

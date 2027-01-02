@@ -1,3 +1,4 @@
+import {spendCheckMisfortune} from './rules/combat/attackMisfortune';
 import {updateCombatantsWithEnemyIntel} from './rules/combat/enemyDeduction';
 import {exposedWeakness} from './rules/spellcasting/spellWeakness';
 import {applyCombatConditionGrants} from './rules/integration/combatConditionGrants';
@@ -56,7 +57,7 @@ export function applyObjectiveAttempt(combatants:readonly Combatant[],obj:Combat
  const state=studied?updateCombatantsWithEnemyIntel([...combatants],studied.id,intel=>({...intel,noWeaknessesKnown:!studied.weaknesses?.length,
   knownWeaknesses:(studied.weaknesses??[]).map(w=>({type:w.type,value:w.value,exact:true}))})):combatants;
  return state.map(c=>{
-  let u=c.id===actorId?{...c,actionsRemaining:Math.max(0,c.actionsRemaining-(obj.actions??1)),...(group?{objectiveRounds:{...c.objectiveRounds,[group]:round}}:{})}:c;
+  let u=c.id===actorId?{...spendCheckMisfortune(c),actionsRemaining:Math.max(0,c.actionsRemaining-(obj.actions??1)),...(group?{objectiveRounds:{...c.objectiveRounds,[group]:round}}:{})}:c;
   if(complete)u=applyObjectiveReward(u,obj);
   return u;
  });

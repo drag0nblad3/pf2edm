@@ -10,6 +10,8 @@ export const SPIT_TAKE_DRINK=SPIT_TAKE+':drink';
 export const LIVING_NEXUS='feats:lYiRilGM8JUPo6ws';
 export const INSPIRED_MEMORY='feats:GSDnQyu7KdEx85aK';
 export const ABSORB_MAGIC='actions:hB8AWOWSyHCupV8T';
+/** From the Feybound background. */
+export const FEYS_FORTUNE='actions:TMBXArwICQRJdwT6';
 export const OVERFLOWING_BLADE='actions:dEN2xLWOMXWhjGAF';
 /** One extra recovery check from help each round, whoever gives it. */
 export const ASSISTED_RECOVERY='assisted-recovery:persistent-damage';

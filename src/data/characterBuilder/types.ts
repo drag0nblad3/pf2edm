@@ -17,13 +17,35 @@ export interface AncestryOption {
 
 export interface BackgroundOption {
   name: string;
+  /** Its name in the book, where this game uses another. */
+  published?: string;
+  /** Uncommon and rare backgrounds need the GM's agreement. */
+  rarity?: 'uncommon' | 'rare';
   boostOptions: AttributeKey[]; // Pick 1 from this list + 1 Free
-  trainedSkill: SkillKey;
+  /** Attribute boosts in all when not the usual two: only the listed one, or a second free one. */
+  boosts?: 1 | 3;
+  /** Skills it always trains. Once resolved for a draft, the chosen skill too. */
+  trainedSkills: SkillKey[];
+  /** One more trained skill, picked from these. */
+  skillChoice?: SkillKey[];
+  /** Empty when the background trains no Lore. */
   loreName: string;
-  /** Published background allows an explicit Lore specialty or training choice. */
-  loreChoice?:boolean;
-  martialTrainingChoice?:boolean;
+  /** What the player's own Lore is about, or the only Lores the book allows. */
+  loreChoice?: string | readonly string[];
+  /** Skill feat. Empty when it grants none; an option in brackets is part of the feat. */
   bonusFeat: string;
+  /** The feat's option follows the chosen skill (Assurance), or is picked from these. */
+  featOption?: 'skill' | readonly string[];
+  /** The player takes one of these feats instead of `bonusFeat`. */
+  featChoice?: readonly string[];
+  /** The feat each chosen skill brings instead of `bonusFeat`. */
+  featBySkill?: Partial<Record<SkillKey, string>>;
+  /** A general feat on top. */
+  generalFeat?: string;
+  /** Boost, skill and Lore all come from the chosen deity. */
+  deityChoice?: true;
+  /** What it grants besides feats (backgroundAbilities.ts). */
+  ability?: string;
   summary: string;
 }
 

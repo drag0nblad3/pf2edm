@@ -317,7 +317,8 @@ function passiveRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
   const again=seen.has(record.id);
   if(again&&(!choices||!feat.extra||seen.has(copy)))continue;
   seen.add(record.id).add(copy);
-  if(record.type!=='feat'||record.parentId||record.system.actionType.value!=='passive'||!['ORC','OGL'].includes(record.publication?.license))continue;
+  // A background has no action type: what it gives is always on.
+  if(!(record.type==='feat'&&record.system.actionType.value==='passive'||record.type==='background')||record.parentId||!['ORC','OGL'].includes(record.publication?.license))continue;
   add(record,choices,again);
  }
  for(const record of originRecords(owner)){

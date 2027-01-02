@@ -12,6 +12,7 @@ import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 import {isDniFeat} from '../../compendium/contentDni';
 import featLinks from '../../../data/compendium/feats-source-links.json';
+import {CRAFT_SPECIALTIES} from '../../../data/characterBuilder/craftSpecialties';
 import {canAttemptSkillAction,type SkillActionOwner} from './skillActionAccess';
 
 export const skillTrainingFeatNames={"additionalLore":"Additional Lore","specialtyCrafting":"specialty crafting","terrainExpertise":"terrain expertise","automaticKnowledge":"automatic knowledge","skillTraining":"skill training"} as const;
@@ -23,7 +24,7 @@ function choice(name:string,feat:string,extra?:string):string|undefined{
  return match&&(!e||e===match)?match:undefined;
 }
 // Published Specialty Crafting ChoiceSet; selection is explicit and normalized.
-export const CRAFT_SPECIALTIES=['alchemy','artistry','blacksmithing','bookmaking','glassmaking','leatherworking','pottery','shipbuilding','stonemasonry','tailoring','weaving','woodworking'] as const;
+export {CRAFT_SPECIALTIES};
 export function specialtyCraftingChoice(name:string,extra?:string){
  const selected=choice(name,skillTrainingFeatNames.specialtyCrafting,extra);
  return CRAFT_SPECIALTIES.find(s=>s===selected);

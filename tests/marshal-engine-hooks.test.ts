@@ -1,3 +1,4 @@
+import './archetype-created-spells.cases';
 import './chronoskimmer.cases';
 import './bellflower-tiller.cases';
 import './champion-archetype.cases';

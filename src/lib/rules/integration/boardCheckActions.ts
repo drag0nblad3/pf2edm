@@ -1,3 +1,4 @@
+import {skillFortune,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {ampedGuidanceBonus,ampedGuidanceCasters,failed,payAmpedGuidance} from './ampedGuidance';
 import type {NumericModifier} from '../resolution/modifiers';
 import {planPreparedAid,settlePreparedAid,type AidTask} from './preparedAid';
@@ -81,7 +82,7 @@ export function createBoardCheckActions({ combatants, tileMap = new Map(), setCo
     offerGuidance(t.pc, { label: t.label, previousTotal: t.totalOf(nat), previousNat: nat, dc: t.dc }, turns, (bonus) => {
       if (bonus) lift?.add(lift.gain(bonus));
       let applied=false;
-      const apply=()=>{if(applied)return;applied=true;t.apply(nat);next();};
+      const apply=()=>{if(applied)return;applied=true;if(t.luckContext?.kind==='skill')setCombatants(prev=>prev.map(c=>c.id===t.pc.id?spendCheckMisfortune(c):c));t.apply(nat);next();};
       if(t.beforeApply)t.beforeApply(nat,apply);else apply();
     });
   };
@@ -95,7 +96,7 @@ export function createBoardCheckActions({ combatants, tileMap = new Map(), setCo
         const left = heroLeft.get(t.pc.id) ?? 0;
         const actor=combatants.find(c=>c.id===t.pc.id)??t.pc;
         const luck=ancestryLuckOptions(actor,t.luckContext,deg,t.fortune).filter(n=>!usedLuck.get(actor.id)?.has(n));
-        const heroAvailable=t.pc.side==='pc'&&left>0&&!t.fortune&&!t.fortuneApplied?.()&&(deg==='failure'||deg==='criticalFailure');
+        const heroAvailable=t.pc.side==='pc'&&left>0&&!t.fortune&&!t.fortuneApplied?.()&&!(t.luckContext?.kind==='skill'&&skillFortune(actor))&&(deg==='failure'||deg==='criticalFailure');
         if (heroAvailable||luck.length) {
           let decided=false;
           setPendingHeroReroll({
