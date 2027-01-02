@@ -162,6 +162,10 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:wB1ONG2uO7RnD1iC', name: 'Flying Kick', classes: ['monk'], level: 4, cost: 2, traits: [],
     moves: [{ kind: 'leap', label: 'Leap' }, { kind: 'long-jump', label: 'Long Jump' }], then: { kind: 'strike', unarmed: true, adjacent: true },
     text: 'Leap or Long Jump, then you may Strike an adjacent foe with an unarmed attack.' },
+  // The Strike comes where the jump ends, and the jump keeps its ordinary distance.
+  { id: 'feats:BkKWTt3ufaCN2ZdI', name: 'Sudden Leap', classes: ['barbarian', 'fighter'], level: 8, cost: 2, traits: [],
+    moves: [{ kind: 'leap', label: 'Leap' }, { kind: 'long-jump', label: 'Long Jump' }], then: { kind: 'strike', melee: true },
+    text: 'Leap or Long Jump, then make a melee Strike.' },
   { id: 'feats:to6s7QanfhHukW5r', name: 'Barreling Charge', classes: ['barbarian', 'fighter'], level: 4, cost: 2, traits: ['flourish'],
     moves: [{ kind: 'barrel', label: 'Stride' }], then: { kind: 'strike' },
     text: "Stride through enemies' spaces with one Athletics check against each Fortitude DC, then you may Strike." },

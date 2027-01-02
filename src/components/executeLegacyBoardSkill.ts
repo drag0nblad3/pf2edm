@@ -1,5 +1,6 @@
 import { wallBetween } from '../lib/rules/combat/gridGeometry';
-import {markToppled} from '../lib/rules/integration/conditionResponses';
+import {markToppled,markShove} from '../lib/rules/integration/conditionResponses';
+import {brutalBullyDamage} from '../lib/rules/combat/levelSixClassFeats';
 import type {NumericModifier} from '../lib/rules/resolution/modifiers';
 import {giftPaying,openGift} from '../lib/rules/integration/sustainedGifts';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from '../lib/rules/integration/ancestryRecallRewards';
@@ -580,6 +581,11 @@ export function executeLegacyBoardSkill(ports:Ports,
           extraNote=deg==='criticalSuccess'?' Off-guard against your melee attacks until the end of your next turn.':' Off-guard against your next melee attack against this target this turn.';
         }
         }
+      }
+      if(isAttackManeuver){
+        const bully=brutalBullyDamage(activeCombatant,deg);
+        if(bully){applyDamageToCombatant(target.id,bully,'bludgeoning',false,'Brutal Bully',{attackerId:activeCombatant.id});extraNote+=' Brutal Bully: '+bully+' bludgeoning damage.';}
+        if(kind==='shove')setCombatants(prev=>markShove(prev,activeCombatant.id,target.id));
       }
       if (appliedLabel) spawnFloat(target.x, target.y, appliedLabel, 'condition');
     } else if (deg === 'criticalFailure') {

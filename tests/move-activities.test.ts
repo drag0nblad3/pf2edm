@@ -141,6 +141,14 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   const pauses = (state: Combatant[], s: MoveActivitySelection) => !!dispatchCombatAction(initialCombatantSnapshot(state), moveActivityRequest('past', s), 0, g, rolls(15)).snapshot.pending;
   assert.deepEqual([pauses(ghoul, leap), pauses([hero('Monk', 'Flying Kick'), guard], { ...leap, actionId: row('Flying Kick').id })], [false, true], 'an ordinary leap past it offers a Reactive Strike');
 }
+// Sudden Leap: the same jump, then a melee Strike with a weapon.
+{
+  const id = row('Sudden Leap').id, jumper = hero('Barbarian', 'Sudden Leap', { level: 8 }), state = [jumper, foe({ x: 4, y: 2 })];
+  const leap: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'leap', path: route(state, 'leap', '3,2'), strike: { targetId: 'foe', weaponId: 'sword' } };
+  denied([hero('Barbarian', 'Sudden Leap', { level: 7 }), state[1]], leap);
+  const hit = play(state, leap);
+  assert.deepEqual([hit.hero.x, hit.hero.actionsRemaining, hit.hero.attacksThisTurn], [3, 1, 1]);
+}
 // Interpose: Stride next to an ally, trade places, then an optional melee Strike.
 {
   const id = row('Interpose').id, friend = { ...hero('Monk', 'Flying Kick'), id: 'friend', name: 'Friend', feats: [], x: 5, y: 2 } as Combatant;
