@@ -1,0 +1,153 @@
+{
+  "id": "tree-stump-library",
+  "arc": "first-term",
+  "title": "Tree-Stump Library",
+  "place": "Magaambya Campus · Great Root Archives",
+  "tags": [
+    "library",
+    "scrolls",
+    "scrits",
+    "silverfish",
+    "roots",
+    "ndali"
+  ],
+  "opening": "Carved inside the hollow trunk of an ancient titan-tree, the Tree-Stump Library smells of cedar oil and vellum. Torn scroll ribbons flutter down from the upper gallery while Ndali Whisperbone hurries to meet you at the reading desk.\n[Ndali Whisperbone] \"Something got into the scroll room and the sleeping nook. And the flagstones by the eastern root arch are cold and wet.\"",
+  "setting": "Three separate pest pockets plague the library: four scrit book-raiders in the main stacks, a silverfish swarm and giant silverfish in the scroll room, and two giant silverfish in the quiet sleeping nook. Clearing the stacks reveals a hidden root-breach leading down beneath the island.",
+  "goal": "Clear the pests from the Tree-Stump Library and uncover how they are entering the archives.",
+  "people": [
+    "ndali",
+    "tunde"
+  ],
+  "maxFights": 3,
+  "clues": [
+    {
+      "id": "library-root-breach",
+      "topic": "How pests and gremlins are getting inside the Tree-Stump Library.",
+      "ease": "standard",
+      "skills": [
+        "perception",
+        "crafting",
+        "survival"
+      ],
+      "teller": "ndali",
+      "truth": "Behind a shifted folio cabinet in the lower stacks, a root-choked masonry slab has been pried loose from below—opening a damp stair into old caverns beneath the academy.",
+      "known": "A pried masonry slab behind the library stacks opens onto damp caverns beneath the Magaambya."
+    },
+    {
+      "id": "stone-ghost-rumor",
+      "topic": "What the oldest academy ledgers say about tunnels beneath the Tree-Stump Library.",
+      "ease": "hard",
+      "skills": [
+        "arcana",
+        "occultism",
+        "society"
+      ],
+      "teller": "tunde",
+      "truth": "A centuries-old disciplinary ledger mentions a bitter scholar banished for forbidden stone-shaping rituals who swore to haunt the academy’s foundations—nicknamed the Basalt Shade.",
+      "known": "Old academy ledgers mention a banished stone-shaper known as the Basalt Shade."
+    }
+  ],
+  "loot": [
+    {
+      "id": "library-stack-finds",
+      "where": "A dusty curio shelf beside the scroll room and sleeping nook",
+      "gold": 60,
+      "items": [
+        {
+          "equipment": "equipment:eurAnvH8bK0ZctOR",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:WcuknnE3xYfSdbhm",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:BKdzb8hu3kZtKH3Z",
+          "quantity": 1
+        }
+      ],
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-tree-stump-library",
+  "foes": {
+    "scrit": {
+      "creature": "strength-of-thousands-bestiary:91gGjbogGut3S3pg",
+      "name": "Scrit"
+    },
+    "silverfishSwarm": {
+      "creature": "strength-of-thousands-bestiary:rSCb5qmvljAHZ65d",
+      "name": "Silverfish Swarm"
+    },
+    "giantSilverfish": {
+      "creature": "strength-of-thousands-bestiary:z5hb3oj58QKMfGPk",
+      "name": "Giant Silverfish"
+    }
+  },
+  "encounters": [
+    {
+      "id": "library-raiders",
+      "title": "Tree-Stump Library Book-Raiders",
+      "when": "Four scrits leap from the upper stacks clutching stolen folios.",
+      "authoredEncounterId": "sunbough-b1-library-raiders",
+      "foes": [
+        {
+          "kind": "scrit",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "library-silverfish",
+      "title": "The Scroll Room Swarm",
+      "when": "A silverfish swarm and giant silverfish erupt from the scroll cubbies.",
+      "authoredEncounterId": "sunbough-b1-library-silverfish",
+      "foes": [
+        {
+          "kind": "silverfishSwarm",
+          "count": 1
+        },
+        {
+          "kind": "giantSilverfish",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "library-study",
+      "title": "Hunger in the Sleeping Nook",
+      "when": "Two giant silverfish corner readers in the cushioned sleeping nook.",
+      "authoredEncounterId": "sunbough-b1-library-study",
+      "foes": [
+        {
+          "kind": "giantSilverfish",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "defeat": "Archivists ring the ward bell to drive the vermin back down the hidden root stair, exposing the pried slab.",
+  "defeatClues": [
+    "library-root-breach"
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "return to Spire Dormitory",
+      "travelMinutes": 10
+    },
+    {
+      "to": "dining-hall",
+      "label": "over to the Dining Hall",
+      "travelMinutes": 10
+    },
+    {
+      "to": "cavern-spring",
+      "label": "descend the root-stair into the Under-Library Caverns",
+      "needs": [
+        "masking-survived"
+      ],
+      "travelMinutes": 10
+    }
+  ]
+}

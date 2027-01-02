@@ -1,0 +1,87 @@
+{
+  "id": "keyhole-dais",
+  "arc": "orientation",
+  "title": "Introduction Ceremony on the Keyhole Dais",
+  "place": "Magaambya Campus · Keyhole Mosaic Dais",
+  "tags": [
+    "ceremony",
+    "kurshkin",
+    "sabotage",
+    "dais",
+    "initiation"
+  ],
+  "opening": "Lanterns glow along the keyhole-shaped mosaic plaza as initiates gather in their branch colors. High Sun-Warden Oyambe raises a ceremonial brass staff to welcome the new class—when a shrill metallic chime splits the air and a cackling gremlin swings down from the canopy with a vexgit accomplice!\n[Kurshkin] \"Pretty masks, loud speeches—watch them all trip!\"",
+  "setting": "Kurshkin and a vexgit gremlin have rigged the ceremony dais to humiliate the new initiates and panic the crowd. Stopping or routing Kurshkin wins the cohort full Initiate status.",
+  "goal": "Stop Kurshkin’s sabotage on the Keyhole Dais and uncover who sent her.",
+  "people": [
+    "oyambe",
+    "tunde",
+    "kurshkin"
+  ],
+  "clues": [
+    {
+      "id": "kurshkin-letter",
+      "topic": "Who put Kurshkin up to sabotaging the Introduction Ceremony.",
+      "ease": "easy",
+      "skills": [
+        "intimidation",
+        "diplomacy",
+        "perception"
+      ],
+      "teller": "tunde",
+      "truth": "A crude charcoal tally tucked inside Kurshkin’s snare-chime—and her own panicked boast—points to a master waiting in the tunnels beneath the Tree-Stump Library.",
+      "known": "Kurshkin was acting for a hidden mastermind beneath the Tree-Stump Library."
+    }
+  ],
+  "loot": [
+    {
+      "id": "kurshkin-chime",
+      "where": "Kurshkin’s etched brass snare-chime dropped on the mosaic dais",
+      "gold": 15,
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-introduction-ceremony",
+  "foes": {
+    "kurshkin": {
+      "creature": "strength-of-thousands-bestiary:zgd9SvS7CyWTHlBs",
+      "name": "Kurshkin",
+      "npcId": "kurshkin"
+    },
+    "vexgit": {
+      "creature": "feybound-bestiary:BbIyNJDPkGKLK0Rt",
+      "name": "Vexgit"
+    }
+  },
+  "encounters": [
+    {
+      "id": "intro-sabotage",
+      "title": "Sabotage on the Keyhole Dais",
+      "when": "Kurshkin and her vexgit spring their ambush on the ceremony plaza.",
+      "authoredEncounterId": "sunbough-b1-intro-ceremony",
+      "dangerous": true,
+      "foes": [
+        {
+          "kind": "kurshkin",
+          "count": 1,
+          "npcId": "kurshkin"
+        },
+        {
+          "kind": "vexgit",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "defeat": "Senior faculty rush the dais and drive Kurshkin into the hedges; she drops her brass snare-chime and tally as she flees.",
+  "defeatClues": [
+    "kurshkin-letter"
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "return to Spire Dormitory",
+      "travelMinutes": 10
+    }
+  ]
+}

@@ -5,7 +5,8 @@ import {noticePrompt,queueSceneNotices,finishCoercion} from './socialInterpretat
 import {redrawnBattleMapTerrain} from '../../data/redrawnBattleMapTerrain';
 import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../../data/stapleBattleMaps';
 import {stapleBattleMapTerrain} from '../../data/stapleBattleMapTerrain';
-import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
+import type {CampaignState,CharacterSheet,CombatEncounterData} from '../../types/pf2e';
+import {getLiveCampaignExtension} from './extensions';
 import {compileEncounterSpec} from '../campaigns/apFramework/compiler';
 import {listAdventurePathModules} from '../campaigns/apFramework/registry';
 import {createCampaignState} from '../../data/campaigns/factory';
@@ -682,7 +683,7 @@ const historyStart=(len:number)=>len<=WINDOW?0:Math.floor((len-WINDOW)/WINDOW_ST
 
 export interface PromptSectionSizes {core:number;scene:number;requests:number;history:number;tail:number;total:number}
 
-function buildCampaignPrompt(c:LiveCampaign,run:CampaignRun,after:'player'|'result'):{turns:DmTurn[];sections:PromptSectionSizes} {
+function buildCampaignPrompt(c:LiveCampaign,run:CampaignRun,after:'player'|'result',campaign?:CampaignState):{turns:DmTurn[];sections:PromptSectionSizes} {
   const routeTime=(exit:SceneFile['exits'][number])=>{
     if(!exitOpen(run,exit))return '';
     const total=routeMinutes(run,exit),warning=fatigueAhead(run,total);
@@ -747,12 +748,13 @@ ${list(here.map(n=>`${n.name} (id ${n.id}), ${n.role}${n.tags?.some(t=>['plant',
   const encounterLines=run.fightsDone<world.maxFights&&(scene.encounters??[]).length
     ?(scene.encounters??[]).map(e=>`Encounter ${e.id} ("${e.title}"): ${e.when}\n`).join('')
     :'';
+  const extContext=getLiveCampaignExtension(c.id)?.promptContext?.(campaign,run);
 
   const tail=`RIGHT NOW: ${scene.title}, ${scene.place}
 ${telling?'':`${pacingLine(run.log)}
 ${purposeLine(run,purpose.target,purpose.isGoal)}
 `}Days from rest and downtime: ${run.elapsedDays??0}. Recorded awake time: ${formatDuration(run.restClock?.minutesSinceDailyPrep??0)}.
-${telling?'':`GOALS
+${extContext?extContext+'\n':''}${telling?'':`GOALS
 Long: the central plot above. Next milestones: ${c.milestones.filter(m=>!run.milestones.includes(m.id)).slice(0,2).map(m=>m.title).join('; ')||'none left'}.
 Short: this scene. ${scene.goal}${step?'\n'+step:''}${rhythm?'\n'+rhythm:''}
 YOUR PLANS`}
@@ -778,11 +780,11 @@ ${run.lookup?'Now answer the player using what you found.':after==='result'?run.
   return {turns,sections};
 }
 
-export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'result'):DmTurn[] {
-  return buildCampaignPrompt(c,run,after).turns;
+export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'result',campaign?:CampaignState):DmTurn[] {
+  return buildCampaignPrompt(c,run,after,campaign).turns;
 }
-export function campaignPromptSections(c:LiveCampaign,run:CampaignRun,after:'player'|'result'):PromptSectionSizes {
-  return buildCampaignPrompt(c,run,after).sections;
+export function campaignPromptSections(c:LiveCampaign,run:CampaignRun,after:'player'|'result',campaign?:CampaignState):PromptSectionSizes {
+  return buildCampaignPrompt(c,run,after,campaign).sections;
 }
 
 /** Files what just happened and tidies the plans. Runs after every change to the story, without any AI. */

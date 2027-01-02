@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo} from 'react';
+import {useCallback,useEffect,useMemo,useRef} from 'react';
 import type {CampaignState,CharacterSheet} from '../types/pf2e';
 import {campaignGame} from '../lib/liveDm/campaignGame';
 import {checkCampaign,earnedLevel,type CampaignRun} from '../lib/liveDm/campaign';
@@ -11,8 +11,10 @@ import {PlayBar} from './PlayBar';
 /** Joins a live campaign to its save: wounds, gear, gold and levels are the same ones Home and the Roster show. */
 export function LiveCampaignPlay({campaign,party,onUpdate,onLevelUp,onExit}:{campaign:CampaignState;party:CharacterSheet[];onUpdate:(change:(c:CampaignState)=>CampaignState)=>void;onLevelUp:()=>void;onExit:()=>void}) {
   const story=liveCampaigns().get(campaign.campaignDefinitionId??'');
+  const campaignRef=useRef(campaign);
+  campaignRef.current=campaign;
   const errors=useMemo(()=>story?checkCampaign(story).errors:['This story is not in this version of the game.'],[story]);
-  const game=useMemo(()=>story&&!errors.length?campaignGame(story,campaign.id):null,[story,errors,campaign.id]);
+  const game=useMemo(()=>story&&!errors.length?campaignGame(story,campaign.id,()=>campaignRef.current):null,[story,errors,campaign.id]);
   const saveParty=useCallback((sheets:readonly CharacterSheet[])=>onUpdate(c=>({...c,roster:c.roster.map(p=>sheets.find(s=>s.id===p.id&&s.level===p.level)??p)})),[onUpdate]);
   const settle=useCallback((run:CampaignRun)=>{
     if(!story)return;

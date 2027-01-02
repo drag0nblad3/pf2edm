@@ -1,0 +1,100 @@
+{
+  "id": "gnawed-tunnels",
+  "arc": "under-caverns",
+  "title": "The Gnawed Tunnels & The Wrong Puddle",
+  "place": "Under-Library Caverns · Western Mine Passages",
+  "tags": [
+    "tunnels",
+    "gnagrif",
+    "ooze",
+    "gremlins",
+    "caverns"
+  ],
+  "opening": "Pick-marks and tooth-grooves scar the damp shale walls. Ahead, two hunched gnagrif gremlins argue over a stolen shovel beside a buzzing mining bee, while a suspiciously still, silvery puddle pools across the side alcove.",
+  "setting": "Western cavern approach holding two separate hazards: a patrol of two gnagrifs and a mining bee, and a gray ooze disguised as standing water in the side alcove.",
+  "goal": "Fight or slip past the western tunnel guardians to reach the Timber War Room.",
+  "people": [],
+  "maxFights": 2,
+  "clues": [
+    {
+      "id": "warroom-approach",
+      "topic": "What lies just beyond the western mine tunnels.",
+      "ease": "easy",
+      "skills": [
+        "stealth",
+        "perception"
+      ],
+      "truth": "Torchlight and chattering gremlin voices spill from a timber-braced chamber ahead—their makeshift war room.",
+      "known": "The gremlins’ timber war room lies just beyond the western tunnels."
+    }
+  ],
+  "loot": [
+    {
+      "id": "tunnel-hoard",
+      "where": "A gremlin nest tucked behind cracked mining crates",
+      "gold": 30,
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-infested-caverns",
+  "foes": {
+    "gnagrif": {
+      "creature": "strength-of-thousands-bestiary:u9QNYbml4fF3htyZ",
+      "name": "Gnagrif"
+    },
+    "miningBee": {
+      "creature": "strength-of-thousands-bestiary:U6LMDSZqlzAap72K",
+      "name": "Giant Mining Bee"
+    },
+    "grayOoze": {
+      "creature": "pathfinder-bestiary-2:V6OBYa51VcehPj22",
+      "name": "Gray Ooze"
+    }
+  },
+  "encounters": [
+    {
+      "id": "cavern-mine-gremlins",
+      "title": "The Gnawed Tunnels",
+      "when": "The gnagrif gremlins and their mining bee notice the party in the passage.",
+      "authoredEncounterId": "sunbough-b1-cavern-mine",
+      "foes": [
+        {
+          "kind": "gnagrif",
+          "count": 2
+        },
+        {
+          "kind": "miningBee",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "cavern-ooze-puddle",
+      "title": "The Wrong Puddle",
+      "when": "Someone disturbs the gray ooze pooled across the side alcove.",
+      "authoredEncounterId": "sunbough-b1-cavern-ooze",
+      "foes": [
+        {
+          "kind": "grayOoze",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "defeat": "You pull back to the spring chamber to regroup before pressing westward again.",
+  "defeatClues": [
+    "warroom-approach"
+  ],
+  "exits": [
+    {
+      "to": "cavern-spring",
+      "label": "back to the Luminous Spring",
+      "travelMinutes": 10
+    },
+    {
+      "to": "timber-warroom",
+      "label": "forward to the Timber War Room",
+      "travelMinutes": 5
+    }
+  ]
+}

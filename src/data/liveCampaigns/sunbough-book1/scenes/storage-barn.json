@@ -1,0 +1,99 @@
+{
+  "id": "storage-barn",
+  "arc": "orientation",
+  "title": "Half-Moon Storage Barn",
+  "place": "Magaambya Grounds · North Maintenance Yard",
+  "tags": [
+    "barn",
+    "gremlins",
+    "pugwampi",
+    "perquisite",
+    "bell"
+  ],
+  "opening": "The half-moon timber barn smells of cedar shavings and spilled lamp oil. High along the rafters, four jackal-headed gremlins snicker behind crates of festival lanterns while a faint chalk containment circle glows on the packed-earth floor below.",
+  "setting": "Four pugwampi gremlins have nested on the raised loading platforms. Nonlethal takedowns, rattling them with the Silver Chiming Bell (from the Campus Hub Quartermaster), intimidation, or clever parley can drive them out without bloodshed.",
+  "goal": "Clear the pugwampi gremlins from the Storage Barn and find out how they got onto campus.",
+  "people": [],
+  "clues": [
+    {
+      "id": "barn-gremlin-signs",
+      "topic": "How the pugwampis slipped onto Magaambya Island.",
+      "ease": "standard",
+      "skills": [
+        "survival",
+        "perception",
+        "nature"
+      ],
+      "truth": "Muddy pawprints and gnawed burlap lead from a drainage culvert pointing toward the central campus—someone lured the gremlins here with dried fruit and brass trinkets.",
+      "known": "Someone lured the Storage Barn pugwampis onto campus with fruit and brass trinkets."
+    },
+    {
+      "id": "perquisite-done",
+      "topic": "Completion of your campus Perquisite service.",
+      "ease": "easy",
+      "truth": "Driving off or calming the Storage Barn gremlins (or completing the Rain-Market errand) fulfills your Perquisite for the Introduction Ceremony.",
+      "known": "You fulfilled your Magaambya Perquisite service, clearing the way for the Introduction Ceremony."
+    }
+  ],
+  "loot": [
+    {
+      "id": "barn-handbell",
+      "where": "The gremlins’ nest on the northwest loading platform",
+      "gold": 4,
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-storage-barn",
+  "foes": {
+    "pugwampi": {
+      "creature": "strength-of-thousands-bestiary:gOiaU4B29galdmu2",
+      "name": "Pugwampi"
+    }
+  },
+  "encounters": [
+    {
+      "id": "storage-barn-gremlins",
+      "title": "Storage Barn Gremlins",
+      "when": "The pugwampis scatter traps and attack from the raised timber platforms.",
+      "authoredEncounterId": "sunbough-b1-storage-barn",
+      "dangerous": true,
+      "foes": [
+        {
+          "kind": "pugwampi",
+          "count": 4
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "id": "barn-resolution",
+      "when": "How the party settles the Storage Barn gremlins.",
+      "options": {
+        "peaceful": {
+          "text": "The cohort drove the Storage Barn pugwampis off peacefully without killing them.",
+          "factions": {
+            "verdant-canopy": 1
+          }
+        },
+        "force": {
+          "text": "The cohort cleared the Storage Barn pugwampis by force of arms.",
+          "factions": {
+            "sunstorm-wardens": 1
+          }
+        }
+      }
+    }
+  ],
+  "defeat": "The pugwampis dump a rain of seed sacks over you and bolt out through the eaves, leaving the barn messy but empty.",
+  "defeatClues": [
+    "perquisite-done"
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "return to Spire Dormitory",
+      "travelMinutes": 10
+    }
+  ]
+}

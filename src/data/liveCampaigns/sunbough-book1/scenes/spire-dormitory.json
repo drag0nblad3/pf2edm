@@ -1,0 +1,174 @@
+{
+  "id": "spire-dormitory",
+  "arc": "orientation",
+  "title": "Spire Dormitory",
+  "place": "Magaambya Campus · Initiate Quarters",
+  "tags": [
+    "dormitory",
+    "spire",
+    "peers",
+    "safe",
+    "bathhouse",
+    "campus"
+  ],
+  "opening": "Spire Dormitory rises around a shaded courtyard hung with woven hammocks and drying laundry. A speckled hen patrols the flagstones beside a nervous hyena-kin initiate, while a catfolk lounges across the balustrade and a grinning dwarf waves from the upper terrace.\n[Kess Bonewhisper] \"You must be the new cohort! Welcome to Spire. Fair warning—nobody has used the east bathhouse since yesterday. Something bright is rattling the drain grates.\"",
+  "setting": "The cohort’s home base across Book 1. Safe to rest, recover, and take downtime montages. Peers Kess, Zahir, Amara, Torin, and Ndali come and go between classes. The east bathhouse holds two restless spellskeins left over from an old lesson. Remind the player that Branch study, Peer Favors, Spirit Mask crafting, and House Approach are managed in Home → Campus Hub (or /campus).",
+  "goal": "Settle into Spire Dormitory, clear the east bathhouse spellskeins if you investigate, and use the dorm as your base for Book 1.",
+  "safe": true,
+  "people": [
+    "kess",
+    "zahir",
+    "amara",
+    "torin",
+    "ndali"
+  ],
+  "clues": [
+    {
+      "id": "bathhouse-cleared",
+      "topic": "What was loose in the east bathhouse of Spire Dormitory.",
+      "ease": "easy",
+      "skills": [
+        "arcana",
+        "occultism",
+        "nature"
+      ],
+      "teller": "zahir",
+      "truth": "Two animated spellskeins from a sloppy upperclassman’s lesson were nesting in the bathhouse steam. Clearing or calming them wins the dorm’s instant respect.",
+      "known": "The east bathhouse disturbance was a pair of stray spellskeins from an old lesson."
+    }
+  ],
+  "loot": [
+    {
+      "id": "bathhouse-handwraps",
+      "where": "A forgotten towel hook inside the east bathhouse",
+      "items": [
+        {
+          "equipment": "equipment:FNDq4NFSN0g2HKWO",
+          "quantity": 1
+        }
+      ],
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-spire-dormitory",
+  "foes": {
+    "spellskein": {
+      "creature": "strength-of-thousands-bestiary:TAUFXoZgSrZwQsor",
+      "name": "Spellskein"
+    }
+  },
+  "encounters": [
+    {
+      "id": "dorm-bath",
+      "title": "East Bathhouse Skirmish",
+      "when": "The party enters the steaming east bathhouse and startles the two spellskeins.",
+      "authoredEncounterId": "sunbough-b1-dorm-bath",
+      "foes": [
+        {
+          "kind": "spellskein",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "defeat": "Kess and Torin pull you back from the steam-choked threshold with singed eyebrows; the spellskeins retreat down the drain pipes for now.",
+  "defeatClues": [
+    "bathhouse-cleared"
+  ],
+  "exits": [
+    {
+      "to": "banyan-arcade",
+      "label": "back to Banyan Arcade",
+      "travelMinutes": 5
+    },
+    {
+      "to": "storage-barn",
+      "label": "over to the Storage Barn",
+      "travelMinutes": 10
+    },
+    {
+      "to": "scarlet-clearing",
+      "label": "out to Scarlet Cap Clearing",
+      "travelMinutes": 15,
+      "terrain": "normal"
+    },
+    {
+      "to": "rain-market",
+      "label": "across the canal to Nantambu Rain-Market",
+      "travelMinutes": 20,
+      "terrain": "normal"
+    },
+    {
+      "to": "keyhole-dais",
+      "label": "to the Keyhole Dais for the Introduction Ceremony",
+      "needs": [
+        "perquisite-done"
+      ],
+      "travelMinutes": 10
+    },
+    {
+      "to": "dining-hall",
+      "label": "to the Dining Hall Kitchens",
+      "needs": [
+        "kurshkin-letter"
+      ],
+      "travelMinutes": 5
+    },
+    {
+      "to": "tree-stump-library",
+      "label": "to the Tree-Stump Library",
+      "needs": [
+        "kurshkin-letter"
+      ],
+      "travelMinutes": 10
+    },
+    {
+      "to": "starday-green",
+      "label": "to the Starday Exhibition Sparring Green",
+      "needs": [
+        "kurshkin-letter"
+      ],
+      "travelMinutes": 10
+    },
+    {
+      "to": "masking-hall",
+      "label": "to the Auditorium for the First Masking Ceremony",
+      "needs": [
+        "library-root-breach"
+      ],
+      "travelMinutes": 10
+    },
+    {
+      "to": "cavern-spring",
+      "label": "down the root-stair into the Under-Library Caverns",
+      "needs": [
+        "masking-survived"
+      ],
+      "travelMinutes": 15
+    },
+    {
+      "to": "welcome-walk",
+      "label": "race out to Welcome Walk",
+      "needs": [
+        "stone-ghost-stopped"
+      ],
+      "travelMinutes": 5
+    }
+  ],
+  "variants": [
+    {
+      "if": [
+        "kurshkin-letter"
+      ],
+      "opening": "Mid-term rain patters on the dormitory awning. Amara and Ndali huddle over a stack of chewed library slips near the notice board.",
+      "setting": "First Term is underway. Strange pest outbreaks have hit the Dining Hall and Tree-Stump Library, and Coach Mafika has chalked the Starday Exhibition rings."
+    },
+    {
+      "if": [
+        "masking-survived"
+      ],
+      "opening": "Spire Dormitory is quiet and tense; faculty lanterns burn along the path toward the Tree-Stump Library roots.",
+      "setting": "After the Masking Ceremony ambush, the breach beneath the Tree-Stump Library is open and the cohort is tasked with descending into the caverns."
+    }
+  ]
+}

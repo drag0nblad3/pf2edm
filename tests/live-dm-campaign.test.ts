@@ -20,6 +20,9 @@ import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {flagLevels,giftNamed,improvisedBudget,payRewards,syncDowntimeWindow} from '../src/lib/liveDm/rewards';
 import {liveModule} from '../src/lib/liveDm/register';
+import {SUNBOUGH_BOOK1_ENCOUNTERS} from '../src/data/campaigns/sunbough/encounters';
+import {SILVER_CHIMING_BELL} from '../src/data/campaigns/sunbough/quartermaster';
+import type {SunboughApState} from '../src/data/campaigns/sunbough/types';
 import {registerAdventurePathModule} from '../src/lib/campaigns/apFramework/registry';
 import {attemptHazard,inventActivity,springHazard,type HazardScene} from '../src/lib/liveDm/activities';
 import {simulateChallenge} from '../scripts/campaign-sim/challenges';
@@ -1071,4 +1074,100 @@ test('engine slash commands run locally without entering AI prompts or chronicle
   expect(customHelp.log.at(-1)?.text).toContain('/campus');
   const customOut=runSlashCommand('/campus',{game:customGame,state:run}).state;
   expect(customOut.log.at(-1)?.text).toContain('Cascade Bearers L2');
+});
+
+test('Sunbough Book 1 Live DM preserves printed AP encounters, Campus Hub subsystems, AI awareness, and slash commands',()=>{
+  const sb=readCampaign('sunbough-book1');
+  const checked=checkCampaign(sb);
+  expect(checked.errors).toEqual([]);
+
+  // All 20 printed Book 1 encounters are wired via authoredEncounterId.
+  const wired=new Set(Object.values(sb.scenes).flatMap(s=>(s.encounters??[]).map(e=>e.authoredEncounterId).filter(Boolean)));
+  expect(wired.size).toBe(SUNBOUGH_BOOK1_ENCOUNTERS.length);
+  for(const spec of SUNBOUGH_BOOK1_ENCOUNTERS)expect(wired.has(spec.id)).toBe(true);
+
+  // Module inherits both Live DM and Sunbough Campus Hub subsystems + combined state lifecycle.
+  const mod=liveModule(sb);
+  expect(mod.customModes?.map(m=>m.id)).toEqual(['live-dm','campus-hub']);
+  expect(mod.subsystems?.map(s=>s.id)).toEqual(['academia','peer-bonds','campus-life']);
+  const init=mod.stateLifecycle.createInitialState();
+  expect(mod.stateLifecycle.validateState(init)).toBe(true);
+
+  // Populate live SunboughApState (enrolled branch, mask, House Approach, peer bond, Silver Chiming Bell).
+  const sbState=init as unknown as SunboughApState;
+  const hero0=party[0];
+  const populated:SunboughApState={
+    ...sbState,
+    activeHouseApproach:'cascade-weavers',
+    activeFieldPartnerId:'kess-bonewhisper',
+    characters:{
+      ...sbState.characters,
+      [hero0.id]:{
+        characterId:hero0.id,primaryBranch:'cascade-weavers',secondaryBranch:'chroniclers-hearth',
+        primaryLevel:2,secondaryLevel:1,primaryStarred:false,secondaryStarred:false,
+        remedialSkipNext:false,cramFatiguePending:false,cramFatiguedToday:false,
+        perquisiteCompleted:true,rank:'initiate',grantedMilestones:[],
+        spiritMask:{motif:'Owl of the Banyan',craftedAtMonth:2,dailyUsed:false,tier:1},
+      },
+    },
+    peers:{
+      ...sbState.peers,
+      'kess-bonewhisper':{peerId:'kess-bonewhisper',attitude:'Friendly',completedFavorIds:['favor-lost-hen'],advantageUnlocked:true,specialtyUnlocked:false},
+    },
+  };
+  const campaign={
+    ...createCampaignState(party,sb.id),
+    apModuleState:populated,
+    vaultItems:[{id:'bell-1',name:SILVER_CHIMING_BELL,gpValue:4,description:'Silver bell',originSession:1}],
+  };
+  const game=campaignGame(sb,'sb-live-test',()=>campaign);
+  let run=game.fresh(party,'sb-run');
+
+  // Prompt tail carries compact read-only campus state without polluting Turn 0/1.
+  const turns=game.turns(run,'player');
+  const tail=turns.at(-1)!.content;
+  expect(tail).toContain('MAGAAMBYA CAMPUS STATE');
+  expect(tail).toContain('Cascade Bearers L2');
+  expect(tail).toContain('Owl of the Banyan');
+  expect(tail).toContain('Kess Bonewhisper (Friendly, favor done)');
+  expect(tail).toContain(SILVER_CHIMING_BELL);
+  expect(turns[0].content).not.toContain('Owl of the Banyan');
+
+  // Custom slash commands (/campus, /branches, /peers) appear in /help and run locally.
+  const helpOut=runSlashCommand('/help',{game,state:run}).state;
+  expect(helpOut.log.at(-1)?.text).toContain('/campus');
+  expect(helpOut.log.at(-1)?.text).toContain('/branches');
+  expect(helpOut.log.at(-1)?.text).toContain('/peers');
+  const branchOut=runSlashCommand('/branches',{game,state:run}).state;
+  expect(branchOut.log.at(-1)?.text).toContain('Cascade Bearers L2');
+  expect(branchOut.log.at(-1)?.text).toContain('Owl of the Banyan');
+  const peerOut=runSlashCommand('/peers',{game,state:run}).state;
+  expect(peerOut.log.at(-1)?.text).toContain('Kess Bonewhisper');
+  expect(peerOut.log.at(-1)?.text).toContain('favor done');
+
+  // Storage Barn printed encounter compiles exact objectives + Silver Chiming Bell DC reduction + House Approach buffs.
+  const barnRun={...run,scene:'storage-barn'};
+  const barnPending=applyCampaignRequests(sb,barnRun,[{do:'fight',encounter:'storage-barn-gremlins',reason:'Gremlins scatter traps'}],'player');
+  expect(barnPending.pendingFight?.authoredEncounterId).toBe('sunbough-b1-storage-barn');
+  const barnBuilt=game.buildFight(barnPending,barnPending.pendingFight!,1);
+  expect(barnBuilt.id).toBe(barnPending.pendingFight!.id);
+  const rattleObj=barnBuilt.objectives?.find(o=>o.id==='rattle-gremlins');
+  expect(rattleObj).toBeDefined();
+  expect(rattleObj!.dc).toBe(14); // 16 base - 2 from Silver Chiming Bell
+  expect(barnBuilt.partyStartingConditions?.[hero0.id]?.length).toBeGreaterThan(0);
+
+  // Welcome Walk climax printed encounter automatically brings in allied NPCs (welcomeWalkAllies).
+  const l3Party=party.map(p=>({...p,level:3}));
+  const walkRun={...run,party:l3Party,scene:'welcome-walk',clues:[...run.clues,'stone-ghost-stopped']};
+  const walkPending=applyCampaignRequests(sb,walkRun,[{do:'fight',encounter:'welcome-walk-griffons',reason:'Griffons dive on Welcome Walk'}],'player');
+  expect(walkPending.pendingFight?.authoredEncounterId).toBe('sunbough-b1-welcome-griffons');
+  const walkBuilt=game.buildFight(walkPending,walkPending.pendingFight!,3);
+  expect(walkBuilt.id).toBe(walkPending.pendingFight!.id);
+  expect((walkBuilt.guests??[]).length).toBeGreaterThan(0);
+
+  // Trivial printed bout (Starday First Bout) is allowed to run rather than skipped as trivial.
+  const l2Party=party.map(p=>({...p,level:2}));
+  const boutRun={...run,party:l2Party,scene:'starday-green'};
+  const boutPending=applyCampaignRequests(sb,boutRun,[{do:'fight',encounter:'starday-bout-1',reason:'First bout begins'}],'player');
+  expect(boutPending.pendingFight?.authoredEncounterId).toBe('sunbough-b1-starday-arena');
 });

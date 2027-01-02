@@ -1,0 +1,349 @@
+{
+  "id": "sunbough-book1",
+  "title": "Strength of Thousands — Book 1: Kindled Magic",
+  "levelRange": {
+    "min": 1,
+    "max": 4
+  },
+  "tone": "Warm, scholarly, and grounded. Balance campus camaraderie, curiosity, and pride in Nantambu with creeping subterranean danger beneath the Magaambya.",
+  "improvLevel": "guided",
+  "premise": "You are newly admitted first-year initiates at the Magaambya, the oldest magical academy in the Mwangi Expanse, set on a verdant river-island beside Nantambu. Every initiate chooses a primary and secondary branch among the Five Houses, earns a Perquisite through campus service, carves a Spirit Mask, and studies alongside a cohort in Spire Dormitory.",
+  "plot": "What begins as orientation chores and campus pest outbreaks grows into a coordinated series of sabotages aimed at the academy's ceremonies and archives. Following the pattern leads from Spire Dormitory and the Tree-Stump Library into forgotten caverns beneath the island, where an ancient enemy is organizing gremlins and beasts to strike the Magaambya from below.",
+  "startScene": "banyan-arcade",
+  "advancement": "milestone",
+  "startingGold": 24,
+  "factions": [
+    { "id": "cascade-weavers", "name": "Cascade Bearers", "start": 0 },
+    { "id": "verdant-canopy", "name": "Emerald Boughs", "start": 0 },
+    { "id": "monsoon-scribes", "name": "Rain-Scribes", "start": 0 },
+    { "id": "sunstorm-wardens", "name": "Tempest-Sun Mages", "start": 0 },
+    { "id": "chroniclers-hearth", "name": "Uzunjati", "start": 0 }
+  ],
+  "npcs": [
+    {
+      "id": "tunde",
+      "name": "Lore-Keeper Tunde Osei",
+      "role": "Primary Faculty Mentor & Archivist",
+      "portrait": "sunScholarNefreti",
+      "start": "friendly",
+      "willDc": 21,
+      "perceptionDc": 20,
+      "tags": ["mentor", "faculty", "magaambya", "archive"],
+      "voice": "Patient, ink-stained senior scholar who measures students by kindness and curiosity rather than pedigree. Carries brass spectacles and a worn satchel of orientation charters.",
+      "speech": {
+        "length": "average",
+        "style": "plain",
+        "openness": "open",
+        "mood": "warm",
+        "quirk": "taps his spectacles when thinking",
+        "sample": [
+          "The Magaambya has stood eight thousand years because its students looked after one another.",
+          "Start with your Perquisite, and do not forget to visit the Campus Hub for your branch studies."
+        ]
+      }
+    },
+    {
+      "id": "koride",
+      "name": "Instructor Koride",
+      "role": "Magaambya Insect & Specimen Researcher",
+      "portrait": "ladySelvara",
+      "start": "indifferent",
+      "willDc": 22,
+      "perceptionDc": 21,
+      "tags": ["faculty", "insects", "specimens", "research"],
+      "voice": "Sharp, fast-talking researcher obsessed with rare beetles and subterranean fauna. Dismissive of small talk, briskly generous when someone brings her intact specimens.",
+      "speech": {
+        "length": "clipped",
+        "style": "technical",
+        "openness": "guarded",
+        "mood": "cold",
+        "quirk": "peers through a pocket loupe mid-sentence",
+        "sample": [
+          "Do not crush the thorax. Bring it to my bench intact.",
+          "Pests do not migrate upward without a pressure change below."
+        ]
+      }
+    },
+    {
+      "id": "mafika",
+      "name": "Coach Mafika",
+      "role": "Tempest-Sun Sparring Master",
+      "portrait": "wardenTorren",
+      "start": "indifferent",
+      "willDc": 19,
+      "perceptionDc": 20,
+      "tags": ["sparring", "starday", "tempest-sun", "arena"],
+      "voice": "Broad-shouldered instructor who runs the Starday Exhibition bouts with strict fairness and booming encouragement. Respects nerve and teamwork over flashy spells.",
+      "speech": {
+        "length": "brief",
+        "style": "blunt",
+        "openness": "open",
+        "mood": "cheerful",
+        "quirk": "claps chalk dust from his palms",
+        "sample": [
+          "Step into the chalk ring when you are ready to earn your stripes.",
+          "Good footwork. Keep your shield up on the pivot."
+        ]
+      }
+    },
+    {
+      "id": "oyambe",
+      "name": "High Sun-Warden Oyambe",
+      "role": "Head of the Magaambya",
+      "portrait": "decemvirateEnvoy",
+      "start": "friendly",
+      "willDc": 25,
+      "perceptionDc": 24,
+      "tags": ["warden", "convocation", "welcome-walk", "leader"],
+      "voice": "Dignified elder who presides over campus ceremonies and crises with quiet authority. Never raises her voice; the courtyard goes still anyway.",
+      "speech": {
+        "length": "brief",
+        "style": "formal",
+        "openness": "guarded",
+        "mood": "even",
+        "sample": [
+          "A mask is not a disguise. It is the promise you make to Nantambu.",
+          "Hold the Welcome Walk. The faculty stands beside you."
+        ]
+      }
+    },
+    {
+      "id": "kess",
+      "name": "Kess Bonewhisper",
+      "role": "Spire Dormitory Peer (Rain-Scribes)",
+      "portrait": "trackerYsra",
+      "start": "friendly",
+      "willDc": 16,
+      "perceptionDc": 17,
+      "tags": ["peer", "dormitory", "rain-scribes", "hen"],
+      "voice": "Conscientious hyena-kin initiate carrying her distant savannah clan's hopes. Keeps a protective speckled hen perched on her walking stick to hunt dorm beetles.",
+      "speech": {
+        "length": "brief",
+        "style": "plain",
+        "openness": "open",
+        "mood": "nervous",
+        "quirk": "checks on her hen before answering",
+        "sample": [
+          "Did you hear scratching in the bathhouse pipes too?",
+          "If you need help tracking pests, I can lend a hand."
+        ]
+      }
+    },
+    {
+      "id": "zahir",
+      "name": "Zahir Slypaw",
+      "role": "Spire Dormitory Peer (Cascade Bearers)",
+      "portrait": "freightClerkMarek",
+      "start": "friendly",
+      "willDc": 16,
+      "perceptionDc": 16,
+      "tags": ["peer", "dormitory", "cascade-bearers", "pranks"],
+      "voice": "Relaxed catfolk tinkerer and self-taught arcanist who naps through lectures yet always knows campus gossip and shortcuts.",
+      "speech": {
+        "length": "average",
+        "style": "colourful",
+        "openness": "open",
+        "mood": "deadpan",
+        "quirk": "stretches like a cat before giving advice",
+        "sample": [
+          "Nobody tells initiates about the bathhouse spellskeins until their towels catch fire.",
+          "Half the library's secrets are just misfiled."
+        ]
+      }
+    },
+    {
+      "id": "amara",
+      "name": "Amara Kofi",
+      "role": "Spire Dormitory Peer (Tempest-Sun Mages)",
+      "portrait": "reliefNera",
+      "start": "friendly",
+      "willDc": 17,
+      "perceptionDc": 16,
+      "tags": ["peer", "dormitory", "tempest-sun", "starday"],
+      "voice": "Energetic Nantambu native who organizes study circles and dawn sparring drills, determined to make sure every first-year feels welcome.",
+      "speech": {
+        "length": "average",
+        "style": "plain",
+        "openness": "open",
+        "mood": "cheerful",
+        "sample": [
+          "Coach Mafika's constructs hit hard, so watch the flanks.",
+          "We are all Spire Dormitory. Nobody goes into those tunnels alone."
+        ]
+      }
+    },
+    {
+      "id": "torin",
+      "name": "Torin Skyflame",
+      "role": "Spire Dormitory Peer (Rain-Scribes)",
+      "portrait": "dwarvenArtificer",
+      "start": "friendly",
+      "willDc": 16,
+      "perceptionDc": 16,
+      "tags": ["peer", "dormitory", "rain-scribes", "rooftop"],
+      "voice": "Boisterous dwarf wind-mage who runs footraces in scale mail and treats every hazard as a sporting challenge.",
+      "speech": {
+        "length": "brief",
+        "style": "blunt",
+        "openness": "open",
+        "mood": "cheerful",
+        "sample": [
+          "Gremlins in the barn? Sound the silver bell and watch them bolt.",
+          "Good climb down there. Mind the loose shale."
+        ]
+      }
+    },
+    {
+      "id": "ndali",
+      "name": "Ndali Whisperbone",
+      "role": "Spire Dormitory Peer (Uzunjati)",
+      "portrait": "watchClerkSela",
+      "start": "indifferent",
+      "willDc": 17,
+      "perceptionDc": 17,
+      "tags": ["peer", "dormitory", "uzunjati", "library"],
+      "voice": "Quiet, observant archivist-initiate who notices dates, ink pigments, and missing folios faster than anyone else in the cohort.",
+      "speech": {
+        "length": "clipped",
+        "style": "formal",
+        "openness": "guarded",
+        "mood": "even",
+        "sample": [
+          "Three ledgers from the root cellar are missing.",
+          "Look at the margins, not the cover."
+        ]
+      }
+    },
+    {
+      "id": "kurshkin",
+      "name": "Kurshkin",
+      "role": "Gremlin Saboteur",
+      "portrait": "bargePilotOren",
+      "start": "hostile",
+      "willDc": 18,
+      "perceptionDc": 19,
+      "tags": ["gremlin", "sabotage", "keyhole-dais", "pugwampi"],
+      "voice": "Spiteful, cackling gremlin instigator who delights in ruining solemn ceremonies with brass snare-chimes and bad-luck hexes.",
+      "speech": {
+        "length": "clipped",
+        "style": "blunt",
+        "openness": "evasive",
+        "mood": "sour",
+        "sample": [
+          "Pretty masks, loud speeches—watch them all trip!",
+          "He promised us the whole root-hall when your tower falls!"
+        ]
+      }
+    },
+    {
+      "id": "bracken",
+      "name": "Bracken",
+      "role": "Captured Campus Scout",
+      "portrait": "caravanHalrik",
+      "start": "friendly",
+      "willDc": 17,
+      "perceptionDc": 18,
+      "tags": ["scout", "prisoner", "caverns", "rescue"],
+      "voice": "Bruised but steady Magaambyan groundskeeper scout who kept track of gremlin patrols and the stone-phasing enemy while locked in the cavern pens.",
+      "speech": {
+        "length": "brief",
+        "style": "plain",
+        "openness": "open",
+        "mood": "nervous",
+        "sample": [
+          "Watch the walls ahead. It walks straight through the basalt.",
+          "They are herding griffons toward the Welcome Walk—hurry!"
+        ]
+      }
+    },
+    {
+      "id": "stone-ghost",
+      "name": "The Basalt Shade",
+      "role": "Ancient Stone-Phasing Mastermind",
+      "portrait": "nexianEnvoy",
+      "start": "hostile",
+      "willDc": 23,
+      "perceptionDc": 22,
+      "tags": ["stone-ghost", "basalt-shade", "mastermind", "sanctum"],
+      "voice": "Hollow, grinding voice echoing from living rock. Bitter and ancient, convinced the Magaambya stole a forgotten place beneath its roots and determined to topple the academy from below.",
+      "speech": {
+        "length": "brief",
+        "style": "formal",
+        "openness": "guarded",
+        "mood": "cold",
+        "sample": [
+          "Eight thousand years of chalk and ink cannot silence the stone beneath you.",
+          "Your teachers build on graves they no longer remember."
+        ]
+      }
+    }
+  ],
+  "arcs": [
+    {
+      "id": "orientation",
+      "title": "Chapter 1: Orientation & Branch Perquisites",
+      "levels": { "min": 1, "max": 2 },
+      "goal": "Complete your admission orientation, settle into Spire Dormitory, fulfill your campus Perquisite tasks, and survive the sabotaged Introduction Ceremony.",
+      "stakes": "Saboteurs disrupt the Introduction Ceremony and gain a foothold inside the academy grounds."
+    },
+    {
+      "id": "first-term",
+      "title": "Chapter 2: First Term & The Starday Bouts",
+      "levels": { "min": 2, "max": 3 },
+      "goal": "Investigate escalating pest and gremlin incursions in the Dining Hall and Tree-Stump Library, prove yourselves in the Starday Exhibition bouts, and earn your Spirit Masks.",
+      "stakes": "The Tree-Stump Library archives are breached and the First Masking Ceremony ends in panic."
+    },
+    {
+      "id": "under-caverns",
+      "title": "Chapter 3: Stone-Cast Shadows & Campus Defense",
+      "levels": { "min": 3, "max": 4 },
+      "goal": "Descend into the Under-Library Caverns, rescue captured scouts, confront the Basalt Shade in its sanctum, and defend Welcome Walk from the final griffon assault.",
+      "stakes": "The Basalt Shade's creatures overrun Welcome Walk and shatter the academy's defenses."
+    }
+  ],
+  "threats": [
+    {
+      "id": "campus-sabotage",
+      "title": "Campus Sabotage Escalates",
+      "steps": [
+        "Tools vanish from the maintenance sheds and strange brass chimes turn up in the hedges.",
+        "Students report scratching beneath the dining hall floorboards and chewed scrolls in the library.",
+        "Bold gremlin raids strike during daylight, forcing faculty to lock down the outer quads."
+      ],
+      "stoppedBy": ["kurshkin-letter"],
+      "onRest": true
+    },
+    {
+      "id": "under-library-incursion",
+      "title": "Pressure From Beneath the Roots",
+      "steps": [
+        "Insects and burrowing beasts spill out of cracks around the Tree-Stump Library roots.",
+        "Groundskeepers go missing while inspecting the lower cisterns and root cellars.",
+        "Shrieks echo across the river as agitated griffons circle above Welcome Walk."
+      ],
+      "stoppedBy": ["campus-saved"],
+      "onFight": false,
+      "onRest": true
+    }
+  ],
+  "milestones": [
+    {
+      "id": "milestone-initiate",
+      "title": "Initiates of the Magaambya",
+      "needs": ["kurshkin-letter"],
+      "levelUp": true
+    },
+    {
+      "id": "milestone-masked",
+      "title": "Masked Scholars of the Magaambya",
+      "needs": ["masking-survived"],
+      "levelUp": true
+    },
+    {
+      "id": "milestone-attendant",
+      "title": "Attendants of the Magaambya",
+      "needs": ["campus-saved"],
+      "levelUp": true
+    }
+  ]
+}

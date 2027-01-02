@@ -1,0 +1,82 @@
+{
+  "id": "welcome-walk",
+  "arc": "under-caverns",
+  "title": "Welcome Walk Griffon Defense",
+  "place": "Magaambya Campus · Pillared Welcome Plaza",
+  "tags": [
+    "welcome-walk",
+    "griffons",
+    "finale",
+    "oyambe",
+    "tunde",
+    "allies"
+  ],
+  "opening": "You burst into blinding afternoon sun on the pillared plaza of Welcome Walk. Brass alarm horns wail across the river. High Sun-Warden Oyambe, Lore-Keeper Tunde Osei, and Spire Dormitory defenders form a shimmering line as three furious griffons dive straight toward the courtyard!\n[High Sun-Warden Oyambe] \"Stand with us, initiates! Hold the Welcome Walk!\"",
+  "setting": "Book 1 climax on Welcome Walk. Allied Magaambyan defenders fight beside the cohort automatically via the printed encounter. Driving off or defeating the three griffons saves the campus and earns Attendant rank.",
+  "goal": "Defend Welcome Walk alongside your allies against the three griffons and complete Book 1.",
+  "people": [
+    "oyambe",
+    "tunde",
+    "amara"
+  ],
+  "ending": true,
+  "mustPlay": true,
+  "clues": [
+    {
+      "id": "campus-saved",
+      "topic": "The outcome of the Welcome Walk defense and your promotion.",
+      "ease": "easy",
+      "teller": "oyambe",
+      "truth": "With the griffons defeated or driven off, the Magaambya stands unbroken. High Sun-Warden Oyambe promotes the cohort to Attendants of the Magaambya.",
+      "known": "You defended Welcome Walk and were promoted to Attendants of the Magaambya!"
+    }
+  ],
+  "loot": [
+    {
+      "id": "welcome-commendation",
+      "where": "High Sun-Warden Oyambe’s Collegium Commendation gift",
+      "gold": 40,
+      "items": [
+        {
+          "equipment": "equipment:Epc1e1Q9M9bcwOR0",
+          "quantity": 1
+        }
+      ],
+      "afterFight": true
+    }
+  ],
+  "map": "sunbough-map-welcome-walk",
+  "foes": {
+    "griffon": {
+      "creature": "pathfinder-monster-core:gWgMg7cARqOe82O6",
+      "name": "Griffon"
+    }
+  },
+  "encounters": [
+    {
+      "id": "welcome-walk-griffons",
+      "title": "Welcome Walk Griffon Defense",
+      "when": "The three agitated griffons dive onto Welcome Walk.",
+      "authoredEncounterId": "sunbough-b1-welcome-griffons",
+      "dangerous": true,
+      "climax": true,
+      "foes": [
+        {
+          "kind": "griffon",
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "defeat": "The faculty’s combined wards drive the battered griffons back over the river; bruised but standing, the cohort is still honored for ending the threat beneath the library.",
+  "defeatClues": [
+    "campus-saved"
+  ],
+  "exits": [
+    {
+      "to": "spire-dormitory",
+      "label": "return to Spire Dormitory",
+      "travelMinutes": 5
+    }
+  ]
+}
