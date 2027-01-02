@@ -1,3 +1,5 @@
+import { QUICK_HARVEST, inCrop, ownsTillerFeat } from './bellflowerCrop';
+import { CHRONOSKIMMER_ID as CHRONOSKIMMER } from './initiativeFreeActions';
 import { activeAnimal, ownsBeastmasterFeat } from './beastmasterFeats';
 import { PACK_MOVEMENT, owePackMovement } from './sustainedGifts';
 import {CUTTING_HEAVEN,cuttingHeavenChoices} from './handwrapsRunes';
@@ -43,7 +45,7 @@ import {
   resolveCombatPerceptionCheck,
   resolveCombatPerceptionDC,
   resolveCombatSkillCheck,
-  resolveRolledEffectSave,
+  classOrSpellDC,resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
 } from '../combat/statistics';
 import { footprintFits, occupiesSquare, canPlaceFootprint, creatureDistanceFt, creatureSizeRank, footprintsOverlap, getPf2eDistanceFt3D, getTileElevationFt, withinCreatureReach, isNear } from '../combat/gridGeometry';
@@ -1193,6 +1195,26 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   },
   [INSPIRING_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'inspiring') },
   [DREAD_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'dread') },
+  [QUICK_HARVEST]: {
+    run(r) {
+      const target = targetOf(r);
+      need(ownsTillerFeat(r.actor, QUICK_HARVEST) && r.actor.level >= 6, 'Quick Harvest is not acquired');
+      need(!inCrop(r.actor, target), `${target.name} is already part of your crop`);
+      need(creatureDistanceFt(r.actor, target) <= 30 && !checkCreatureLine(r.actor, target, r.g.tileMap).blocked, 'Choose an ally you can see within 30 feet');
+      r.note({ detail: `${target.name} is part of your crop for 10 minutes`, targetId: target.id });
+      return settleCombatConditionGrants(r.state, target.id, [{ name: 'Crop', durationRounds: 100, expiresOnId: r.actor.id, expiresAt: 'start', sourceId: r.actor.id, applicationId: QUICK_HARVEST }]);
+    },
+  },
+  'feats:Ek1CoyGKxsozDsaD': { run: (r) => guideTimeline(r, 'fortune') },
+  'feats:Ek1CoyGKxsozDsaD:foe': { run: (r) => guideTimeline(r, 'misfortune') },
+  'feats:EoKgJXfNfHwsy2sk': {
+    run(r) {
+      chronoskimmer(r, 8);
+      need(timedActionReady(r.actor, r.spec.id, abilityClock(r), 3600), 'You can call your duplicates once per hour');
+      r.note({ detail: 'You flank every enemy within your reach until your next turn' });
+      return spendOnce(r, settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Time Duplicates', durationRounds: 1, expiresOnId: r.actor.id, expiresAt: 'start', sourceId: r.actor.id, applicationId: r.spec.id }]), 3600);
+    },
+  },
   [PACK_MOVEMENT]: {
     run(r) {
       need(ownsBeastmasterFeat(r.actor, PACK_MOVEMENT) && r.actor.level >= 8, 'Pack Movement is not acquired');
@@ -2171,6 +2193,23 @@ function designateSafe(r: Run, state: Combatant[]): Combatant[] {
     { key: 'none', label: 'Nobody is exempt', value: 'none' },
   ]);
   return designateSafeElements(state, r.actor.id, picked === 'allies' ? allies.map((a) => a.id) : []);
+}
+const chronoskimmer = (r: Run, level: number) => need(ownsPublishedFeat(r.actor, CHRONOSKIMMER, ['Archetype']) && ownsPublishedFeat(r.actor, l4ActionFeatId(r.spec), ['Archetype']) && r.actor.level >= level, `${r.spec.name} is not acquired`);
+/** Guide the Timeline: once per day, one creature rolls its next attack or skill check within a round twice. */
+function guideTimeline(r: Run, kind: 'fortune' | 'misfortune'): Combatant[] {
+  const id = l4ActionFeatId(r.spec), target = targetOf(r);
+  chronoskimmer(r, 6);
+  need(timedActionReady(r.actor, id, abilityClock(r), 86400), 'Guide the Timeline is already used today');
+  need(!checkCreatureLine(r.actor, target, r.g.tileMap).blocked, `No line of effect to ${target.name}`);
+  const spent = patch(r.state, r.actor.id, (c) => spendTimedAction(c, id, abilityClock(r), 86400));
+  if (kind === 'misfortune') {
+    requireSight(r, target, Infinity);
+    const natural = r.roll(20), save = resolveRolledEffectSave(target, 'will', natural, classOrSpellDC(r.actor), r.spec.traits, [], r.actor.traits, { allCombatants: r.state });
+    r.note({ detail: `${target.name}: Will ${save.rollTotal} vs DC ${save.dc}`, degree: save.degree, targetId: target.id });
+    if (succeeded(save.degree)) return spent;
+  }
+  r.note({ detail: `${target.name} rolls its next attack or skill check twice for the ${kind === 'fortune' ? 'better' : 'worse'} result`, targetId: target.id });
+  return settleCombatConditionGrants(spent, target.id, [{ name: 'Guided Timeline', note: kind, durationRounds: 1, expiresOnId: r.actor.id, expiresAt: 'start', sourceId: r.actor.id, applicationId: id }]);
 }
 function marshalStance(r: Run, stance: MarshalStanceKey): Combatant[] {
   const lore = r.actor.lores?.find((l) => /^warfare(?: lore)?$/i.test(l.name.trim()) && (l.profRank ?? 0) >= 2);

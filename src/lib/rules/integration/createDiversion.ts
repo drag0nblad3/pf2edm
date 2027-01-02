@@ -1,3 +1,4 @@
+import {SILO_CROP,inCrop,ownsTillerFeat} from './bellflowerCrop';
 import {shareCreatureLanguage} from '../combat/creatureContextClassFeats';
 import {feyTrackerModifiers} from '../combat/creatureContextClassFeats';
 import {familiarAid} from './familiarAid';
@@ -71,6 +72,20 @@ export const distractingPerformanceBinding:DefenseBinding={definition:distractin
 }};
 export function distractingPerformanceRequest(id:string,actorId:string,allyId:string,observerIds:readonly string[]):ActionRequest{
  return {id,actorId,actionId:DISTRACTING_PERFORMANCE,targetIds:[...observerIds],choices:{observerRecipientId:allyId}};
+}
+
+/** Silo Crop (Bellflower Tiller 6): the same diversion, and one or two of the crop are hidden instead. */
+const siloPolicy:SkillDefensePolicy={...diversionPolicy,observerGrant:{state:'hidden',rounds:1,recipient:'chosen-ally'}};
+const siloDefinition:ActionDefinition={...createDiversionDefinition,id:SILO_CROP,source:{id:SILO_CROP,kind:'feat',name:'Silo Crop (Distracting Words)'},
+ costs:[{id:SILO_CROP+':action',resource:'actions',amount:1}],effects:[defenseEffect(SILO_CROP,siloPolicy)]};
+export const siloCropBinding:DefenseBinding={definition:siloDefinition,admit:(state,c,g)=>{
+ const actor=state.find(x=>x.id===c.actorId),chosen=[c.facts['observerGrant.recipientId'],c.facts['observerGrant.alsoId']].filter(id=>id!==undefined).map(id=>state.find(x=>x.id===id));
+ if(!actor||!ownsTillerFeat(actor,SILO_CROP)||actor.level<6)return 'Silo Crop is not acquired';
+ if(!chosen.length||chosen.some(x=>!x||!inCrop(actor,x))||chosen[0]===chosen[1])return 'Choose one or two of your crop within 60 feet';
+ return createDiversionBinding.admit(state,c,g);
+}};
+export function siloCropRequest(id:string,actorId:string,cropIds:readonly string[],observerIds:readonly string[]):ActionRequest{
+ return {id,actorId,actionId:SILO_CROP,targetIds:[...observerIds],choices:{observerRecipientId:cropIds[0],...(cropIds[1]===undefined?{}:{observerAlsoId:cropIds[1]})}};
 }
 
 /** A paid magical illusion can supply the visual Create a Diversion child. */

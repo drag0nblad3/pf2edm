@@ -1,3 +1,4 @@
+import {GARDEN_PATH,ownsTillerFeat} from '../integration/bellflowerCrop';
 import {detectMagicExplorationRank} from '../exploration/utilitySpellAccess';
 import {isDniMonsterAbility} from '../../monsterSpells';
 import {publishedAutomaticShield} from '../integration/automaticShieldBlock';
@@ -243,11 +244,12 @@ export function applyPostSpawnExploration(
       const modifiers=stackModifiers([...check.trace.map(t=>t.modifier),...items,...proficiency]);
       return {owner,modifier:check.base+modifiers.total};
     });
-    const modifier=quietAlliesGroupModifier(leaderActor,members);
+    // Garden Path: a Bellflower Tiller in the group lends it Quiet Allies, and the group rolls twice for the better die.
+    const path=members.some(m=>ownsTillerFeat(m.owner,GARDEN_PATH)),modifier=quietAlliesGroupModifier(leaderActor,members,path);
     if(modifier!==undefined){
-      const total=(d20??rollD20)()+modifier;
+      const die=d20??rollD20,total=(path?Math.max(die(),die()):die())+modifier;
       for(const m of members)groupTotals.set(m.owner.id,total);
-      explorationLogs.push({actorName:leaderActor.name,summary:'Exploration · Quiet Allies',detail:'One group Stealth check for detection ('+total+'); individual initiative is unchanged.'});
+      explorationLogs.push({actorName:leaderActor.name,summary:'Exploration · '+(path?'Garden Path':'Quiet Allies'),detail:'One group Stealth check for detection ('+total+'); individual initiative is unchanged.'});
     }
   }
 

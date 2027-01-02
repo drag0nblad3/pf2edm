@@ -2,7 +2,7 @@ import {cancellationGrant,CANCEL_MISFORTUNE_ACTION,CANCEL_MISFORTUNE_WINDOW,CANC
 import {guidedChoices,ampedGuidanceBonus,ampedGuidancePayment} from './ampedGuidance';
 import type {NumericModifier} from '../resolution/modifiers';
 import {spendEsotericWarden} from './priorityClassDefenses';
-import {attackMisfortune,spendAttackMisfortune} from '../combat/attackMisfortune';
+import {attackMisfortune,spendAttackMisfortune,nextRollFortune} from '../combat/attackMisfortune';
 import {jinxedAttackChange,jinxedAttackEvent} from './jinxedAttack';
 import {revealed} from '../combat/stealthDetection';
 import {spendFlankingIllusion} from '../combat/defensiveGeometry';
@@ -68,7 +68,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
  }
  /** The settled roll, after what surrounds the target (Trickster's Mirrors) had its say. */
  function finish(state:readonly Combatant[],v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,origin:Combatant,target:Combatant,result:ReturnType<typeof settle>['result'],heroPoint:boolean,events:RuleEvent[],die:DieRoller,cancelMisfortune=false){
-  const jinx=attackMisfortune(origin)&&!hasCondition(origin,'Sure Strike')&&!cancelMisfortune?jinxedAttackChange(v.occurrenceId+':jinxed',origin,result.degree,die):undefined;
+  const jinx=attackMisfortune(origin)&&!hasCondition(origin,'Sure Strike')&&!nextRollFortune(origin)&&!cancelMisfortune?jinxedAttackChange(v.occurrenceId+':jinxed',origin,result.degree,die):undefined;
   const defense=defended&&settleVesselDefense(state,{id:v.occurrenceId,rootId:instance.rootId},origin.id,target.id,result.degree,defended,die,false);
   return {status:'continue' as const,outcome:defense?.intercepted?'failure' as const:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,heroPoint,result.rollTotal,cancelMisfortune),...(defense?.changes??[]),...(jinx?[jinx]:[])],trace:[],events:[...events,...(defense?.events??[]),...(jinx?[jinxedAttackEvent(origin,jinx,instance.rootId)]:[])]};
  }
@@ -98,7 +98,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    const die=dieRollerFromRandom(random),first=checkedDie(die,20);
    // Sure Strike: roll twice and use the better result. It is already a
    // fortune effect, so no Hero Point reroll is offered on top of it.
-   const sure=hasCondition(origin,'Sure Strike'),jinxed=!!attackMisfortune(origin),natural=sure===jinxed?first:(sure?Math.max:Math.min)(first,checkedDie(die,20));
+   const sure=hasCondition(origin,'Sure Strike')||!!nextRollFortune(origin),jinxed=!!attackMisfortune(origin),natural=sure===jinxed?first:(sure?Math.max:Math.min)(first,checkedDie(die,20));
    // A Hero Point reroll is a fortune decision by the caster after seeing the
    // result (Player Core, Hero Points). Offer it before any change commits.
    if(!sure&&!jinxed&&heroPointAvailable(origin)){
