@@ -18,7 +18,11 @@ import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 import {movementAllowanceFt,reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
 import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
-import {brute,field,dice,geo,hero,of,strike} from './level5-ancestry.cases';
+import {openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
+import {applyNativeSaveResponses,resolveNativeSaveResponses,saveResponseData,type SaveResponseContext} from '../src/lib/rules/integration/nativeSaveResponses';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {blast,brute,field,dice,geo,hero,lost,of,offers,strike} from './level5-ancestry.cases';
 
 /** Level 9 ancestry feats (and the last of level 5) played through the same engine as the level 5 cases. */
 export const hero9=(ancestry:string,heritage:string,feats:readonly string[],patch:Partial<Combatant>={}):Combatant=>hero(ancestry,heritage,feats,{level:9,...patch});
@@ -233,5 +237,62 @@ for(const [ancestry,heritage,feat] of [['Athamaru','Coral Athamaru','Sea Swarmer
  assert.deepEqual([speed(brute)-speed(bored.foe),act('Catchy Tune',[fresh(bored.pc),bored.foe]).ok],[0,false],'immune for an hour');
  const dance=did('Alluring Performance',[{...singer(60,'Alluring Performance'),level:20},brute]);
  assert.deepEqual([names(dance.foe).sort(),act('Alluring Performance',[fresh(dance.pc),brute]).ok],[['Dazzled','Fascinated'],false]);
+}
+// Reactions to damage, in the prompt the board shows.
+{
+ const bark=hero9('Human','Ardande',['Pollinate']),dusted=strike([bark],'Pollinate');
+ assert.deepEqual(dusted.pc.conditions.map(c=>[c.name,c.durationRounds,c.expiresAt]),[['Concealed',1,'start']]);
+ assert.ok(!offers(strike([{...bark,feats:[]}],undefined),'Pollinate')&&!offers(blast(0,[bark],undefined,[.5]),'Pollinate'),'bludgeoning only');
+ const shaped=hero9('Human','Nephilim',['Preemptive Reconfiguration']),bare=strike([shaped],undefined),braced=strike([shaped],'Preemptive');
+ assert.equal(lost(bare)-lost(braced),9);
+ assert.ok(!offers(strike([{...braced.pc,reactionAvailable:true}],undefined,[.7],{now:5000,round:9}),'Preemptive'),'once per day');
+ assert.ok(!offers(blast(0,[shaped],undefined,[.5]),'Preemptive'));
+ for(const [ancestry,heritage,name] of [['Dwarf','Rock Dwarf','Stone Bones'],['Jotunborn','Keeper Jotunborn',"Iivlar's Deflection"]] as const){
+  const tough=hero9(ancestry,heritage,[name]),crit=(flat:number,pick:string|undefined)=>strike([tough],pick,[.99,flat]);
+  assert.ok(lost(crit(.9,name))*2<=lost(crit(.9,undefined))+1,name);
+  assert.equal(lost(crit(.5,name)),lost(crit(.5,undefined)),name+' needs a 17');
+  assert.ok(!offers(strike([{...tough,ac:30}],undefined,[.3]),name),'critical hits only');
+ }
+ const drake=hero9('Dragonet','Homing Drake',['Ferocious Will'],{saves:{fortitude:10,reflex:10,will:30}} as never);
+ const mind=(pc:Combatant,c:Partial<SaveResponseContext>={})=>{
+  const context:SaveResponseContext={save:'will',traits:['mental'],magical:true,spell:true,originId:brute.id,turnOwnerId:brute.id,nowSeconds:1000,...c},state=[pc,brute],asked:string[]=[];
+  const windows={chooseSaveBeforeRoll:()=>null,chooseSaveFortuneBeforeRoll:()=>false,chooseSaveAfterRoll:()=>null,chooseSaveReroll:(_r:Combatant,_t:Combatant,_c:unknown,id:string)=>{asked.push(id);return true;}} as unknown as Parameters<typeof resolveNativeSaveResponses>[4];
+  const result=resolveNativeSaveResponses(pc,context,(actor,natural,extra)=>({...resolveRolledEffectSave(actor,'will',natural,30,[],extra),natural,dc:30}),sides=>sides===20?2:3,windows,true,state);
+  const after=applyNativeSaveResponses(state,pc.id,context,saveResponseData(result),true);
+  return {asked:asked.length,pc:of(after,pc.id),foe:of(after,brute.id)};
+ };
+ const back=mind(drake);
+ assert.deepEqual([300-back.foe.currentHp,names(back.foe),back.pc.reactionAvailable],[30,['Slowed'],false],'5d6 doubled by a critical failure');
+ assert.deepEqual([mind({...back.pc,reactionAvailable:true}),mind(drake,{traits:['fire']}),mind(drake,{magical:false,spell:false}),mind({...drake,saves:{fortitude:10,reflex:10,will:0}}as Combatant)].map(r=>r.asked),[0,0,0,0],'once per hour, magical mental effects, successes');
+}
+// Answers to your own deeds.
+{
+ const act=(state:readonly Combatant[],request:Parameters<typeof dispatchCombatAction>[1],rolls:readonly number[],turn='comb-pc-a')=>{
+  const run=dispatchCombatAction(initialCombatantSnapshot([...state]),request,0,geo(turn),dice(rolls));
+  assert.ok(run.snapshot.revision>0&&!run.snapshot.pending,JSON.stringify(run.route,(k,v)=>k==='snapshot'?undefined:v).slice(0,400));
+  return run.snapshot.state as Combatant[];
+ };
+ const open=(s:readonly Combatant[])=>openConditionResponses(s,{encounterId:'field',round:1,nowSeconds:1000});
+ const answer=(s:readonly Combatant[],mode='use')=>{const [o]=open(s);assert.ok(o,'something to answer');return act(s,l4ClassFeatRequest('a',o.actorId,o.actionId,[],{mode}),[.5]);};
+ const frail={...brute,currentHp:3},fell=(party:readonly Combatant[],foe:Combatant=frail)=>act([...party,foe],strikeRequest('h',party[0].id,brute.id,'own'),HIT);
+ const orc=hero9('Orc','Badlands Orc',['Victorious Vigor']);
+ assert.equal(of(answer(fell([orc])),orc.id).tempHp,2);
+ assert.deepEqual([of(answer(fell([orc]),'skip'),orc.id).tempHp,open(fell([orc],brute)).length],[0,0]);
+ const victor=hero9('Human','Versatile Human',[]),herald=(x:number)=>({...hero9('Hobgoblin','Elfbane Hobgoblin',['Pride in Arms']),id:'comb-pc-b',sourceCharacterId:'b',x}) as Combatant;
+ const cheered=answer(fell([victor,herald(1)]));
+ assert.deepEqual([of(cheered,victor.id).tempHp,of(cheered,'comb-pc-b').reactionAvailable,open(fell([victor,herald(11)])).length],[2,false,0]);
+ const scare=(a:Combatant,foe=brute as Combatant,n=.6)=>act([a,foe],{id:'d',actorId:a.id,actionId:'basic:demoralize',targetIds:[brute.id]},[n]);
+ const masked=hero9('Orc','Badlands Orc',['Orc Warmask','Mask of Pain']),pained=answer(scare(masked));
+ assert.ok(of(pained,brute.id).currentHp<300);
+ assert.equal(open(scare({...of(pained,masked.id),reactionAvailable:true,demoralizedTargetIds:[]} as Combatant,of(pained,brute.id))).length,0,'immune for a day');
+ const ghoul=hero9('Human','Dhampir',['Feed on Pain']),hurtMind=applyCombatDamage([ghoul,brute],{targetId:brute.id,rawDamage:15,damageType:'mental',isCrit:false,extra:{attackerId:ghoul.id}},ghoul.id,()=>1).state;
+ assert.equal(of(answer(hurtMind),ghoul.id).tempHp,7);
+ assert.equal(open(applyCombatDamage([ghoul,brute],{targetId:brute.id,rawDamage:15,damageType:'fire',isCrit:false,extra:{attackerId:ghoul.id}},ghoul.id,()=>1).state).length,0);
+ // Unrelenting Terror: immune for a round after a success, for 10 minutes after a failure.
+ const bug=hero9('Bugbear','Towering Bugbear',['Unrelenting Terror']),next=(s:Combatant[])=>of(settleTurnBoundary(s,brute.id,1,new Set([brute.id]),{}).state,bug.id).demoralizedTargetIds;
+ assert.deepEqual([of(scare(bug),bug.id).demoralizedTargetIds,next(scare(bug)),next(scare(bug,brute,.01)),next(scare({...bug,feats:[]}))],[[brute.id],[],[brute.id],[brute.id]]);
+ // Undying Ferocity rides on Orc Ferocity.
+ const doomed=(feats:string[])=>strike([hero9('Orc','Badlands Orc',feats,{currentHp:5})],'Ferocity',[.6]).pc;
+ assert.deepEqual([['Orc Ferocity'],['Orc Ferocity','Undying Ferocity']].map(f=>[doomed(f).currentHp,doomed(f).tempHp]),[[1,0],[1,9]]);
 }
 console.log('Level 9 ancestry feats passed');

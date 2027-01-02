@@ -1,3 +1,4 @@
+import {markUnrelentingTerror} from './unrelentingTerror';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {raisedSkillActivation} from './wornUses';
 /**
@@ -201,7 +202,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
   if(explicitConditionImmunity(target,frightened))return next;
   const grants=skillActionContributions(actor,{action:'demoralize',skill,physicalMenace:plan.physicalMenace,targetLevel:target.level,degree}).grants.map(k=>({...k,expiresOnId:target.id}));
   next=settleCombatConditionGrants(next,target.id,[frightened,...grants],{sourceId:actor.id,applicationId});
-  next=markDeed(applyAntagonize(next,actor.id,target.id),'demoralizes',actor.id,target.id);
+  next=markDeed(applyAntagonize(next,actor.id,target.id),'demoralizes',actor.id,target.id).map(c=>c.id===actor.id?markUnrelentingTerror(c,target.id):c);
   return next.map(c=>c.id===actor.id?recordTerrifyingResistance(c,target,degree,nowSeconds):c);
  }
  const activation=plan.choice.raisedItemActivation?raisedSkillActivation(actor,kind):undefined;

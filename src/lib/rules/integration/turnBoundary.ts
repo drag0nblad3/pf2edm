@@ -1,3 +1,4 @@
+import {renewTerror} from './unrelentingTerror';
 import {mountedTurnCost} from '../combat/mountedPair';
 import {stalkPrey} from './rangerTerrain';
 import {reconcileForgedWeapons} from './flashforge';
@@ -141,6 +142,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
 
         // Start of nextActor's turn
         if (idx === nextIdx) {
+          updated=renewTerror(updated);
           updated=expireQuickAlchemy(updated,'start',wrapped?round+1:round);
           const conds = [...removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike').filter(k=>k.name!==TURN_START_TRIGGER),...turnStartTriggerConditions(updated,wrapped?round+1:round,prev)];
           return {

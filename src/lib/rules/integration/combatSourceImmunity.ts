@@ -28,6 +28,7 @@ const policies:ReadonlyMap<string,{seconds:number;ancestry?:string;name:string;s
  [WARPED_REFLECTION_IMMUNITY,{seconds:86400,ancestry:'reflection',name:'Warped Reflection'}],
  [EMPATHETIC_PLEA_IMMUNITY,{seconds:86400,ancestry:'gnome',name:'Empathetic Plea'}],
  [SQUAWK_IMMUNITY,{seconds:86400,ancestry:'tengu',name:'Squawk!'}],
+ ['feats:ByqxxJkJiNFtjghh',{seconds:86400,ancestry:'orc',name:'Mask of Pain'}],
  [REASSURING_PRESENCE,{seconds:3600,ancestry:'anadi',name:'Reassuring Presence'}],
  [SUDDEN_TERROR_IMMUNITY,{seconds:86400,ancestry:'poppet',name:'Sudden Terror'}],
  [DANCE_OF_THE_MOUSEDEER_IMMUNITY,{seconds:86400,ancestry:'wayang',name:'Dance of the Mousedeer'}],

@@ -12,7 +12,7 @@ import { consumeSkillGuidance } from '../../playerRules';
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
-import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
+import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, FEED_ON_PAIN, MASK_OF_PAIN, PRIDE_IN_ARMS, VICTORIOUS_VIGOR, fedOn, maskDice, vigor, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
 import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
 import { GRACEFUL_GUIDANCE, prepareSaveAid } from './preparedAid';
 import { ABLATION_ENERGY } from './spellshapes';
@@ -124,6 +124,7 @@ import { danceSeason, MASQUERADE_STANCE, masqueradeResistances, SEASON_TRAITS } 
 import { grantedMoveOptions, playGrantedMove } from './delegatedTacticMovement';
 import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
+import { rollFormula } from '../../pf2eRules';
 import { SKILL_FEAT_ACTIONS } from './skillFeatActions';
 import { ANCESTRY_FEAT_ACTIONS, CHAMELEON, chameleonGrant, ownsChameleon } from './ancestryFeatActions';
 import { TIMED_ANCESTRY_ACTIONS } from './ancestryTimedActions';
@@ -276,6 +277,11 @@ function respond(r: Run, trigger: string) {
 }
 const useOrSkip = (use: string) => () => [{ key: 'use', label: use }, { key: 'skip', label: 'Do not use it' }];
 /** Temporary Hit Points from the caster's own magic, until the end of their next turn. */
+/** Temporary Hit Points equal to this creature's Constitution modifier until the end of its next turn. */
+const vigorFor = (r: Run, state: readonly Combatant[], id: string, source: string): Combatant[] => patch(state, id, (c) => {
+  r.note({ detail: `${vigor(c)} temporary Hit Points until the end of their next turn`, targetId: id });
+  return grantCombatTemporaryHp(c, vigor(c), source, undefined, undefined, undefined, { kind: 'turns', actorId: id, boundary: 'end', remaining: r.g.turnOwnerId === id ? 2 : 1 });
+});
 const castMending: Behaviour = {
   modes: useOrSkip('Use the reaction'),
   run(r) {
@@ -1004,6 +1010,44 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const calm = patch(state, foe!.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => k !== fear)));
       r.note({ detail: `${foe!.name} is sickened ${value} instead of frightened`, targetId: foe!.id });
       return settleCombatConditionGrants(calm, foe!.id, [{ name: 'Sickened', value, spellDC: 10 + getEffectiveSkill(actor, 'intimidation'), sourceId: actor.id, applicationId: THOUSAND_YEAR_GRUDGE }]);
+    },
+  },
+  [MASK_OF_PAIN]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Mask of Pain answers your own Demoralize');
+      const state = patch(r.state, actor.id, () => actor), foe = state.find((c) => c.id === given.targetId);
+      if (r.mode === 'skip') return state;
+      need(foe && !foe.defeated, 'The creature is gone');
+      const dice = maskDice(actor), amount = rollFormula(`${dice}d6`, r.roll).total;
+      r.note({ detail: `${dice}d6 mental damage: ${amount}`, targetId: foe!.id });
+      const marked = applySourceImmunity(state, sourceImmunityChange(`${actor.id}:mask-of-pain:${foe!.id}`, { id: MASK_OF_PAIN, kind: 'feat', name: 'Mask of Pain' }, actor.id, foe!.id, combatImmunityClock(r.g)));
+      return applyCombatDamage(marked, { targetId: foe!.id, rawDamage: amount, damageType: 'mental', isCrit: false, extra: { attackerId: actor.id, damageSource: { magical: false } } }, r.g.turnOwnerId ?? actor.id, r.roll).state;
+    },
+  },
+  [VICTORIOUS_VIGOR]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor } = respond(r, 'Victorious Vigor answers bringing a foe to 0 Hit Points');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      return vigorFor(r, patch(r.state, actor.id, () => actor), actor.id, VICTORIOUS_VIGOR);
+    },
+  },
+  [PRIDE_IN_ARMS]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Pride in Arms answers an ally within 30 feet bringing an enemy to 0 Hit Points');
+      const state = patch(r.state, actor.id, () => actor);
+      return r.mode === 'skip' ? state : vigorFor(r, state, given.targetId, PRIDE_IN_ARMS);
+    },
+  },
+  [FEED_ON_PAIN]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Feed on Pain answers mental damage you deal');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      r.note({ detail: `${fedOn(given)} temporary Hit Points for 1 minute` });
+      return patch(r.state, actor.id, () => grantCombatTemporaryHp(actor, fedOn(given), FEED_ON_PAIN, undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'start', remaining: 10 }));
     },
   },
   [HASTY_CELEBRATION]: {

@@ -46,12 +46,16 @@ export const VOMIT_STOMACH='feats:MFcsGkzPYaWxwW4d';
 export const THOUSAND_YEAR_GRUDGE='feats:TXWxuF8O44zNTUz8';
 export const HASTY_CELEBRATION='feats:Rb3ndqSyDUa6KvOL';
 export const VOLCANIC_ESCAPE='feats:7zFdE4RHd9QJTWig';
+export const VICTORIOUS_VIGOR='feats:YeVDITJplindA27l';
+export const PRIDE_IN_ARMS='feats:CCY6VsGjp5fdmM6K';
+export const FEED_ON_PAIN='feats:48crF8lpg78fRdhJ';
+export const MASK_OF_PAIN='feats:ByqxxJkJiNFtjghh';
 type Mark=Pick<SourceScopedEffect,'targetId'|'option'>;
 interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
  /** The feat that gives it, when the action has an id of its own. */
  feat?:string;
- on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'escapes'|'foe-escapes'|'missed'|'blocks'|'intercepts';
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'fells'|'ally-fells'|'hurts-mind'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'escapes'|'foe-escapes'|'missed'|'blocks'|'intercepts';
  conditions?:readonly ConditionName[];
  /** A reaction to becoming afflicted, rather than increasing an existing value. */
  newOnly?:true;
@@ -91,6 +95,10 @@ export const savoredHp=(actor:Pick<Combatant,'level'>)=>Math.max(1,Math.ceil(act
 /** Temporary Hit Points from an innate or occult cast. */
 export const castHp=(actor:Pick<Combatant,'level'>)=>Math.max(1,Math.floor(actor.level/2));
 export const brokenAt=(s:NonNullable<Combatant['shield']>)=>s.brokenThreshold??Math.floor(s.maxHp/2);
+/** Temporary Hit Points equal to the Constitution modifier. */
+export const vigor=(actor:Pick<Combatant,'playerAttributes'>)=>Math.max(0,actor.playerAttributes?.con??0);
+export const fedOn=(mark:Pick<Mark,'option'>)=>Math.floor(Number(mark.option)/2);
+export const maskDice=(actor:Combatant)=>(effectiveCombatSkillRank(actor,'intimidation')??0)>=8?4:2;
 /** An innate spell that a heritage or ancestry feat with this trait gave; its caster carries that name. */
 function innateFrom(actor:Combatant,trait:string,caster:SpellcasterProfile|undefined):boolean{
  if(caster?.castingType!=='innate'||!caster.name.endsWith(' (Innate)'))return false;
@@ -175,6 +183,17 @@ const RESPONSES:readonly ConditionResponse[]=[
   text:a=>a.name+' became sickened '+getConditionValue(a,'Sickened')+'. Reduce it by 2? You are off-guard for 1 round.'},
  {id:THOUSAND_YEAR_GRUDGE,name:'Thousand-Year Grudge',on:'demoralizes',traits:['occult','samsaran'],per:'day',owns:ancestryFeat(THOUSAND_YEAR_GRUDGE),
   text:(_a,m,s)=>named(s,m.targetId)+' is demoralized. Make it sickened instead of frightened, with the same value?'},
+ {id:MASK_OF_PAIN,name:'Mask of Pain',on:'demoralizes',traits:['orc'],immunity:true,
+  owns:a=>ownsPublishedFeat(a,MASK_OF_PAIN,['Ancestry'])&&ownsPublishedFeat(a,'feats:1HsH8hE79MDsi8kK',['Ancestry']), // Orc Warmask
+  text:(a,m,s)=>'You demoralized '+named(s,m.targetId)+'. Release your pain through your warmask for '+maskDice(a)+'d6 mental damage?'},
+ {id:VICTORIOUS_VIGOR,name:'Victorious Vigor',on:'fells',traits:['orc'],owns:ancestryFeat(VICTORIOUS_VIGOR),
+  requires:a=>vigor(a)>a.tempHp,
+  text:(a,m,s)=>a.name+' brought down '+named(s,m.targetId)+'. Gain '+vigor(a)+' temporary Hit Points until the end of your next turn?'},
+ {id:PRIDE_IN_ARMS,name:'Pride in Arms',on:'ally-fells',traits:['auditory','hobgoblin'],within:30,owns:ancestryFeat(PRIDE_IN_ARMS),
+  text:(_a,m,s)=>{const ally=s.find(c=>c.id===m.targetId);return named(s,m.targetId)+' brought down an enemy. Give them '+(ally?vigor(ally):0)+' temporary Hit Points until the end of their next turn?';}},
+ {id:FEED_ON_PAIN,name:'Feed on Pain',on:'hurts-mind',traits:['dhampir'],per:'hour',owns:ancestryFeat(FEED_ON_PAIN),
+  requires:(a,m)=>!m||fedOn(m)>a.tempHp,
+  text:(a,m,s)=>a.name+' dealt '+m.option+' mental damage to '+named(s,m.targetId)+'. Gain '+fedOn(m)+' temporary Hit Points for 1 minute?'},
  {id:HASTY_CELEBRATION,name:'Hasty Celebration',on:'crits',traits:['emotion','tanuki','visual'],per:'hour',owns:ancestryFeat(HASTY_CELEBRATION),
   offer:(a,s)=>celebrants(a,s).length>0,
   text:(_a,m,s)=>'You critically hit '+named(s,m.targetId)+'. Give allies within 60 feet +2 to attack and damage rolls until the end of your next turn, and be off-guard as long?'},
@@ -300,6 +319,17 @@ export function markFallenAllies<S extends readonly Combatant[]>(before:readonly
   const fallen=after.find(c=>c.id!==owner.id&&c.side===owner.side&&near(owner,c,r)&&r.fallen?.(c)!==false&&c.currentHp<=0&&(before.find(o=>o.id===c.id)?.currentHp??0)>0&&sees(owner,c));
   return fallen&&{targetId:fallen.id,option:'fallen'};
  });
+}
+/** Marks whoever just brought an enemy to 0 Hit Points, and their allies who can cheer it. */
+export function markFells<S extends readonly Combatant[]>(before:readonly Combatant[],after:S,attackerId:string|undefined):S|Combatant[]{
+ const victor=after.find(c=>c.id===attackerId),fallen=victor&&after.find(c=>c.side!==victor.side&&c.currentHp<=0&&(before.find(o=>o.id===c.id)?.currentHp??0)>0);
+ if(!victor||!fallen)return after;
+ return answerers(answerers(after,'fells',owner=>owner.id===victor.id?{targetId:fallen.id,option:'felled'}:undefined),'ally-fells',(owner,r)=>
+  owner.id!==victor.id&&owner.side===victor.side&&near(owner,victor,r)&&!hasCondition(victor,'Deafened')&&vigor(victor)>victor.tempHp?{targetId:victor.id,option:'felled'}:undefined);
+}
+/** Marks whoever just did mental damage. One effect on many counts the creature hurt most. */
+export function markMindHurt<S extends readonly Combatant[]>(state:S,targetId:string,attackerId:string|undefined,mental:number):S|Combatant[]{
+ return mental<=0||attackerId===targetId?state:answerers(state,'hurts-mind',(owner,r)=>owner.id===attackerId&&Number(markOf(owner,r)?.option??0)<mental?{targetId,option:String(mental)}:undefined);
 }
 function answerers<S extends readonly Combatant[]>(state:S,on:ConditionResponse['on'],find:(owner:Combatant,r:ConditionResponse)=>Mark|undefined):S|Combatant[]{
  if(!state.some(mayAnswer))return state;

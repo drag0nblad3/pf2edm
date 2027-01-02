@@ -109,6 +109,10 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:pQQhrcj1u6hUUc8L', name: 'Keep up Appearances', target: 'self', traits: ['human'], cost: 0, triggered: true },
   { id: 'feats:MXkklchuimVSHZyd', name: 'Theoretical Acumen', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
   { id: 'feats:MFcsGkzPYaWxwW4d', name: 'Vomit Stomach', target: 'self', traits: ['tripkee'], cost: 0, triggered: true },
+  { id: 'feats:ByqxxJkJiNFtjghh', name: 'Mask of Pain', target: 'self', traits: ['orc'], cost: 0, triggered: true },
+  { id: 'feats:YeVDITJplindA27l', name: 'Victorious Vigor', target: 'self', traits: ['orc'], cost: 0, triggered: true },
+  { id: 'feats:CCY6VsGjp5fdmM6K', name: 'Pride in Arms', target: 'self', traits: ['auditory', 'hobgoblin'], cost: 0, triggered: true },
+  { id: 'feats:48crF8lpg78fRdhJ', name: 'Feed on Pain', target: 'self', traits: ['dhampir'], cost: 0, triggered: true },
   { id: 'feats:TXWxuF8O44zNTUz8', name: 'Thousand-Year Grudge', target: 'self', traits: ['occult', 'samsaran'], cost: 0, triggered: true },
   { id: 'feats:Rb3ndqSyDUa6KvOL', name: 'Hasty Celebration', target: 'self', traits: ['emotion', 'tanuki', 'visual'], cost: 0, triggered: true },
   // Reactions to your own skill check, pressed just before it (skillSurge.ts)
