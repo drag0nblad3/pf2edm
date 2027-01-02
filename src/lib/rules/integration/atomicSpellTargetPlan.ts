@@ -26,7 +26,7 @@ export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string
  if(new Set(state.map(c=>c.id)).size!==state.length)return fail('Duplicate actor identity');
  const standing=state.find(c=>c.id===casterId),caster=standing&&warpedCaster(standing,origin,tileMap);
  if(!caster||caster.defeated)return fail('Missing or defeated caster');
- if(!spell.saveType||spell.isSpellAttack||spell.manualOnly)return fail('Unsupported saving-throw spell');
+ if(!spell.saveType&&!(choice.kind==='area'&&primitiveAreaLimits(spell).automatic)||spell.isSpellAttack||spell.manualOnly)return fail('Unsupported saving-throw spell');
  const countIssue=validateSpellTargetCount(spell);
  if(countIssue)return fail(countIssue);
  if(!Number.isFinite(spell.rangeFt)||spell.rangeFt<0)return fail('Invalid spell range');

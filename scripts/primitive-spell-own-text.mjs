@@ -62,17 +62,19 @@ export function repeatedAttackRows(sources,excluded,fingerprint,checkProgram){
  });
 }
 
-/** Loose Time's Arrow: an extra action for its targets, for the named actions only. */
+/** An extra action for its targets, for the named actions only: until the caster's
+ * next turn ends (Loose Time's Arrow) or for a minute (Haste). */
 export function quickeningRows(sources,excluded,fingerprint,checkProgram){
- const said=/^<p>[^.]+\. All affected targets are @UUID\[[^\]]+\.Quickened\]\. They can use the extra action only to (Step|Stride|Strike) or (Step|Stride|Strike)\.<\/p>$/;
- return own(sources,excluded,'They can use the extra action only to').map(s=>{
-  const sys=s.system,m=said.exec(sys.description.value),many=/^up to ([2-9]) creatures$/.exec(sys.target.value),profiles={};
-  if(!m||!many||sys.area||sys.defense||sys.requirements||Object.keys(sys.damage??{}).length||sys.heightening||!/^\d+ feet$/.test(sys.range.value)||sys.duration.value!=='until the end of your next turn'||sys.duration.sustained)throw Error('Unread quickening spell '+s.id);
+ const act='(Step|Stride|Strike)',brief=new RegExp('^<p>[^.]+\\. All affected targets are @UUID\\[[^\\]]+\\.Quickened\\]\\. They can use the extra action only to '+act+' or '+act+'\\.<\\/p>$');
+ const long=new RegExp('^<p>[^.]+\\. It gains the @UUID\\[[^\\]]+\\.Quickened\\] condition and can use the extra action each round only for '+act+' and '+act+' actions\\.<\\/p>\\s*<hr \\/>\\s*<p><strong>Heightened \\((\\d)th\\)<\\/strong> You can target up to ([2-9]) creatures\\.<\\/p>\\s*<p>@UUID\\[[^\\]]+\\]<\\/p>$');
+ return [...own(sources,excluded,'They can use the extra action only to'),...own(sources,excluded,'condition and can use the extra action each round only for')].map(s=>{
+  const sys=s.system,html=sys.description.value,now=brief.exec(html),m=now??long.exec(html),many=now?/^up to ([2-9]) creatures$/.exec(sys.target.value):sys.target.value==='1 creature'?m:null,profiles={},targetRanks={};
+  if(!m||!many||sys.area||sys.defense||sys.requirements||Object.keys(sys.damage??{}).length||now&&sys.heightening||!/^\d+ feet$/.test(sys.range.value)||sys.duration.value!==(now?'until the end of your next turn':'1 minute')||sys.duration.sustained)throw Error('Unread quickening spell '+s.id);
   for(let rank=sys.level.value;rank<=10;rank++){
-   const steps=[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:nlCjDvLMf2EkV2dl',name:'Quickened',value:null,extraActions:m.slice(1).map(a=>a.toLowerCase()),duration:{boundary:'end',owner:'origin',turn:'next'}}}];
-   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+   const steps=[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:nlCjDvLMf2EkV2dl',name:'Quickened',value:null,extraActions:m.slice(1,3).map(a=>a.toLowerCase()),duration:now?{boundary:'end',owner:'origin',turn:'next'}:{value:10,unit:'round'}}}];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;targetRanks[String(rank)]=now?Number(many[1]):rank>=Number(m[3])?Number(m[4]):1;
   }
-  return row(s,fingerprint,{target:'ally',targetText:sys.target.value,profiles,directCondition:true,targetRanks:Object.fromEntries(Object.keys(profiles).map(r=>[r,Number(many[1])]))});
+  return row(s,fingerprint,{target:'ally',targetText:sys.target.value,profiles,directCondition:true,targetRanks});
  });
 }
 

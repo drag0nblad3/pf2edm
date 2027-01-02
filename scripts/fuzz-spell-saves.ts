@@ -81,6 +81,8 @@ const scale=(formula:string,by:string|undefined,times:number)=>{
  return [...sum].filter(([,n])=>n).map(([die,n])=>die?n+'d'+die:String(n)).join('+');
 };
 /** What the pinned spell does at a rank. */
+/** "Creatures in the area don't attempt a saving throw and instead automatically take 20 force damage." */
+const automatic=(doc:SourceDoc)=>/don['’]t attempt a saving throw and instead automatically take/.test(words(doc.system.description.value));
 export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank{
  const {system}=doc,html=String(system.description.value),base=Number(system.level.value),height=system.heightening,times=height?.type==='interval'?Math.floor((rank-base)/height.interval):0;
  const inline=(raw:string)=>[...raw.matchAll(/@Damage\[(\(.*?\)|\d+)(d\d+)?\[([a-z, ]+)\]\]/g)].map(([,amount,die,types])=>{const n=resolveFoundryFormula(amount,{'item:rank':rank,'item:level':rank});return {fixed:!amount.includes('@'),formula:(n.ok?n.value:NaN)+(die??''),types:types.split(',').map(t=>t.trim())};});
@@ -95,7 +97,7 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
  const plainly=words(html),step=/Heightened \(\+(\d+)\)[^(]*?weakness[^.(]*? increases by (\d+)/.exec(plainly),longest=system.duration?.sustained&&!system.area?({'':100,'1 minute':10,'10 minutes':100} as Record<string,number>)[String(system.duration.value??'')]:undefined,rise=step?Number(step[2])*Math.floor((rank-base)/Number(step[1])):0,span=/^(\d+) (round|minute)/.exec(String(system.duration?.value??'')),length=longest?'sustained':span?String(Number(span[1])*(span[2]==='minute'?10:1)):'no stated end';
  const grows=/Heightened \(\+(\d+)\)[^(]*?persistent \w+ damage[^.(]* increases by (\d+d\d+)/.exec(plainly);
  const degrees=labels.map((label,i):Degree=>{
-  const basic=[4,2,1,0][i];
+  const basic=automatic(doc)?2:[4,2,1,0][i];
   if(!graded){
    // "... are pushed 10 feet (or 20 feet on a critical failure)": the words in brackets are the critical failure's.
    const said=prose.split(/(?<=\.) /).filter(s=>i===0&&/^On a (?:critical )?failure/.test(s)||i===1&&/^On a failure/.test(s)||i===0&&/\b(?:critically )?fails? (?:its|their) saves?\b/.test(s)||i===1&&/(?<!critically )\bfails? (?:its|their) saves?\b/.test(s)||i<=1&&/\bthat fail\b/.test(s)||i===0&&/\band (?:are|become) [^.]+\bon a critical failure\./i.test(s)).map(s=>{const worse=/ \((?:or )?(.+?) on a critical failure\)/.exec(s);return !worse?s:i?s.replace(worse[0],''):s.replace(/((?:pushed|knocked back) )\d+ feet/,'$1'+worse[1]).replace(worse[0],'').replace(/\b(\w+) \d\b/,(all,name)=>worse[1].startsWith(name)?worse[1]:all);}).join(' ');
@@ -111,6 +113,11 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
  for(const [,at,n] of words(html).matchAll(/Heightened \((\d+)\w\w\) You can target up to (\w+) creatures/g))if(rank>=Number(at))targets=Number(n)||counts.indexOf(n)+1;
  for(const [,every,n] of words(html).matchAll(/Heightened \(\+(\d+)\) You can target (\w+) additional creatures?/g))targets+=Math.floor((rank-base)/Number(every))*(Number(n)||counts.indexOf(n)+1);
  return {damage,...(own?{more:{who:added![1]??added![5]??added![7],packet:[own.formula,kind(own)] as const}}:{}),...(silver?{silver}:{}),...(longest?{sustained:longest}:{}),degrees,targets,...(always?{always}:{})};
+}
+/** "A target wearing metal armor or made of metal takes a –1 ... to its save, and if damaged by the spell is Clumsy 1 for 1 round." */
+function metalSaid(doc:SourceDoc){
+ const said=/wearing metal armor or made of metal takes a [–-](\d) circumstance \w+ to its save, and if damaged by the spell is ([^.]*)\./.exec(words(doc.system.description.value));
+ return said?{worse:Number(said[1]),conditions:conditionsIn(said[2])}:undefined;
 }
 export const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
 /** What the engine holds on a creature, in the words of `penalties`. */
@@ -135,7 +142,7 @@ export function countedDocs(doc:SourceDoc):SourceDoc[]{
   const dice=/This spell deals (\d+d\d+) ([a-z]+) damage/.exec(text);
   for(const [id,part] of Object.entries(damage) as [string,Record<string,unknown>][])if(n>first&&dice&&own.damage?.[id]&&own.damage[id].formula===undefined&&part.type===dice[2])damage[id]={...part,formula:dice[1]};
   const single=!area&&/damage to a single (enemy|creature),/.exec(text)?.[1];
-  return {...doc,system:{...system,time:{value:String(n)},area,damage,heightening:own.heightening||system.heightening?{...system.heightening,...own.heightening,damage:rise}:undefined,range:{value:own.range?.value??(area&&area.type!=='burst'?'':system.range.value)},target:{value:single?'1 '+single:own.target?.value??system.target.value},traits:{...system.traits,value:own.traits?.value??system.traits.value},description:{value:text.replace(/@Damage\[[^\]]*\]\]/g,'')}}};
+  return {...doc,system:{...system,time:{value:String(n)},area,damage,heightening:own.heightening||system.heightening?{...system.heightening,...own.heightening,damage:rise}:undefined,range:{value:own.range?.value??(area&&!['burst','square'].includes(area.type)?'':system.range.value)},target:{value:single?'1 '+single:own.target?.value??system.target.value},traits:{...system.traits,value:own.traits?.value??system.traits.value},description:{value:text.replace(/@Damage\[[^\]]*\]\]/g,'')}}};
  });
 }
 /** What is so of the caster or the target when a spell deals its larger dice; nobody chooses it. */
@@ -233,7 +240,7 @@ export function checkSpellSaveEntry(entry:CompiledEntry,printed:SourceDoc,random
 }
 function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials:number,counted:boolean,choice?:string,fact?:Fact):ReactionResult{
  const {system}=doc,base=Number(system.level.value),traits:string[]=system.traits.value,focus=traits.includes('focus'),cantrip=traits.includes('cantrip'),listed=system.traits.traditions as string[]|undefined,tradition=(listed?.[0]??'occult') as 'occult';
- const cost=Number(system.time.value),area=system.area as {type:string;value:number}|null,reach=system.range.value==='touch'?5:parseInt(system.range.value,10)||0,tall=tallOf(doc),burst=area?.type==='burst'||area?.type==='cube'&&area.value===5||!!tall,save=system.defense.save.statistic as 'fortitude'|'reflex'|'will';
+ const cost=Number(system.time.value),area=system.area as {type:string;value:number}|null,reach=system.range.value==='touch'?5:parseInt(system.range.value,10)||0,tall=tallOf(doc),burst=area?.type==='burst'||area?.type==='cube'&&area.value===5||area?.type==='square'||!!tall,save=system.defense.save.statistic as 'fortitude'|'reflex'|'will';
  const text=words(system.description.value),living=/\bliving\b/.test(system.target.value),undeadOnly=/\b(?:all |each )?undead creatures? in the area/i.test(text),chases=/with a land Speed greater than yours/.test(system.target.value),foes=/(?<!\ban )\benem(?:y|ies) (?:with)?in the area/i.test(text),grounded=/on solid ground|^Terrestrial creatures | Terrestrial creatures /.test(text),wider=Number(system.heightening?.area??0),dc=30;
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:120,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600} as unknown as StrikeGeometry;
@@ -253,7 +260,7 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
   /* A change at one rank that is listed as not played ends the ranks the game offers. */ceiling=Math.min(11,...entry.unresolvedClauses.flatMap(c=>/^Not played: Heightened \((\d+)(?:st|nd|rd|th)\)/.exec(c)?.[1]??[]).map(Number));
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
-  const roll=(n:number)=>Math.floor(random.next()*n),span=ceiling-base,rank=base+trial%span,wanted=Math.floor(trial/span)%4,level=rank*2-(psi?0:1),face=roll(20),natural=face+1,bonus=dc-10+[-15,-5,5,15][wanted]-roll(3);
+  const roll=(n:number)=>Math.floor(random.next()*n),span=ceiling-base,rank=base+trial%span,wanted=Math.floor(trial/span)%4,level=rank*2-(psi?0:1),face=roll(20),natural=face+1,metal=metalSaid(doc),clad=!!metal&&trial%8<4,bonus=clad&&trial%8===1?/* One short of the DC with the penalty. */dc-natural:dc-10+[-15,-5,5,15][wanted]-roll(3);
   const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1,squares=((area?.value??0)+(wider?wider*Math.floor((rank-base)/system.heightening.interval):0))/5,want=published(doc,rank),/* The game refuses to push a flier. */flies=!!area&&!foes&&!want.degrees.some(d=>d.pushed||d.drawn)&&!roll(3),spares=flies&&grounded||(living||undeadOnly)&&!!area&&trial%3===0;
   const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!area&&!roll(6),slow=chases&&!roll(6),kin=spared&&!roll(5)?1+(spared[2]?roll(2):0):0,calm=!!also&&!kin&&!roll(5),spent=!cantrip&&!roll(8),higher=!roll(4),split=want.damage.length>1&&!roll(3),/* Poison is a whole effect one can be immune to. */kept=want.damage[1]?.[1]==='poison'?1:0,sort=want.more&&roll(3)?want.more.who==='living'?roll(2)?'undead':'construct':want.more.who:undefined,/* Void damage does nothing to the undead. */lifeless=split&&want.damage[1][1]==='void'&&!roll(2),soft=!!(want.silver||want.more)&&!roll(3),undecided=choice!==undefined&&!roll(8),crowd=area?1:roll(want.targets>1?3:8)?1+roll(want.targets):want.targets+1;
   const label=entry.sourceId+(counted?' for '+cost:'')+' #'+trial+' rank '+rank+', '+natural+'+'+bonus+(actions<3?', '+actions+' actions':'')+(far?', far':'')+(undead?', undead':'')+(slow?', no faster':'')+(spent?', nothing left to cast with':'')+(crowd>1?', '+crowd+' targets':'');
@@ -270,8 +277,8 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
    // A burst lands clear of its caster; a cone, line or emanation starts beside them; a lone target may stand at the very end of the range.
    // Any other area holds its last square, and nobody one square further.
    const pushes=want.degrees.some(d=>d.pushed),draws=want.degrees.some(d=>d.drawn),above=!!tall&&!draws&&!roll(2),edge=!!area&&!burst&&squares>2&&!roll(2),near=burst?Math.min(reach/5,squares+2):edge?squares:area||crowd>1||roll(2)?1:reach/5,x=5+(far?reach/5+(burst?squares:0)+2:near),saves={fortitude:-50,reflex:-50,will:-50,[save]:bonus} as Combatant['saves'];
-   const body=(id:string,side:'pc'|'enemy',over:Partial<Combatant>)=>person({id,name:id,side,level:higher?rank*2+1:rank*2,currentHp:health,maxHp:health,traits:['humanoid'],saves,x,y:20,...over} as Partial<Combatant>);
-   const hit=Array.from({length:crowd},(_,i)=>body('foe-'+i,'enemy',{y:20+(i%2?-1:1)*Math.ceil(i/2),...(crowd>1&&!far?{x:Math.min(x,5+Math.max(1,reach/5-6))}:{}),...(undead||undeadOnly?{traits:['undead']}:{}),...(kin===1?{traits:[spared![1]]}:kin?{monsterSaveRoot:{parentId:kindOf(spared![2])}} as unknown as Partial<Combatant>:{}),...(chases&&!slow?{speedFt:40}:{}),...(fact?.of==='target'&&(fact.met||trial%2)?casts(fact.met?'divine':'primal'):{}),...(calm?{immunities:[also!]}:{}),...(lifeless?{traits:['undead']}:split?{immunities:[want.damage[1-kept][1]]}:{}),...(sort?{traits:[sort]}:{}),...(soft?{weaknesses:[{type:'silver',value:7}]}:{})})),ally=body('ally','pc',{...(flies?{conditions:[{name:'Flying'}]}:{}),...(spares&&living||sap&&roll(2)||undeadOnly&&!spares?{traits:['undead']}:{}),x:area?.type==='emanation'?/* Behind the caster, so a push is a straight line. */pushes?4:x:burst?x+squares-1:area?.type==='line'&&pushes&&!edge?Math.min(5+squares,x+4):edge?x-1:x+1,y:area?.type==='line'||burst||pushes&&area?.type==='emanation'?20:21}),outside=body('outside','enemy',{x:burst?x+squares:area?6+squares:Math.min(119,x+4),y:pushes?19:20});
+   const body=(id:string,side:'pc'|'enemy',over:Partial<Combatant>)=>person({id,name:id,side,level:higher?rank*2+1:rank*2,currentHp:health,maxHp:health,traits:clad?['humanoid','metal']:['humanoid'],saves,x,y:20,...over} as Partial<Combatant>);
+   const hit=Array.from({length:crowd},(_,i)=>body('foe-'+i,'enemy',{y:20+(i%2?-1:1)*Math.ceil(i/2),...(crowd>1&&!far?{x:Math.min(x,5+Math.max(1,reach/5-6))}:{}),...(undead||undeadOnly?{traits:['undead']}:{}),...(kin===1?{traits:[spared![1]]}:kin?{monsterSaveRoot:{parentId:kindOf(spared![2])}} as unknown as Partial<Combatant>:{}),...(chases&&!slow?{speedFt:40}:{}),...(fact?.of==='target'&&(fact.met||trial%2)?casts(fact.met?'divine':'primal'):{}),...(calm?{immunities:[also!]}:{}),...(lifeless?{traits:['undead']}:split?{immunities:[want.damage[1-kept][1]]}:{}),...(sort?{traits:[sort]}:{}),...(soft?{weaknesses:[{type:'silver',value:7}]}:{})})),ally=body('ally','pc',{...(flies?{conditions:[{name:'Flying'}]}:{}),...(spares&&living||sap&&roll(2)||undeadOnly&&!spares?{traits:['undead']}:{}),x:area?.type==='emanation'?/* Behind the caster, so a push is a straight line. */pushes?4:x:burst?x+squares-(area?.type==='square'?0:1):area?.type==='line'&&pushes&&!edge?Math.min(5+squares,x+4):edge?x-1:x+1,y:area?.type==='line'||burst||pushes&&area?.type==='emanation'?20:21}),outside=body('outside','enemy',{x:burst?x+squares+(area?.type==='square'?1:0):area?6+squares:Math.min(119,x+4),y:pushes?19:20});
    // One nearer to the center than the ally, who comes later in the order; or one at the top of a cylinder, or just over it.
    const more=draws?[body('nearer','enemy',{x:x+squares-2})]:tall?[body('high','enemy',{y:19,zFt:above?tall:tall-5})]:kin&&!spared![2]?/* The spell needs someone it can reach. */[body('beside','enemy',{x:6,y:19})]:[],met=above?[]:more.map(c=>c.id);
    const owner=caster({}),people=[owner,...hit,ally,...more,outside],known=fact?.of==='caster'&&fact.met?noteDealtDamage(people,owner.id,hit[0],owner.id):people,start=initialCombatantSnapshot(known),option=buildCastOptions(caster({focusPointsCurrent:focus?2:0})).find(o=>o.spell.name===doc.name);
@@ -286,12 +293,15 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
    accepted++;
    const state=result.snapshot.state as Combatant[],find=(id:string)=>state.find(c=>c.id===id)!,paid=find(owner.id),untouched=(c:Combatant)=>c.currentHp===health&&!c.conditions.some(k=>k.name!=='Flying')&&c.x===people.find(p=>p.id===c.id)!.x;
    if(paid.actionsRemaining!==actions-cost)throw Error('action cost is wrong');
+   if(automatic(doc)===result.receipt.events.some(e=>e.type==='check.degree'))throw Error(automatic(doc)?'it asked for a save':'it asked for no save');
    if(focus?paid.focusPointsCurrent!==1:cantrip?Object.values(paid.spellcasters![0].slotsUsed).some(Boolean):paid.spellcasters![0].slotsUsed[rank]!==1)throw Error('the spell was not paid for');
-   const degree=Math.min(3,degreeOf(natural,natural+bonus,dc)+(traits.includes('incapacitation')&&higher?1:0)),table=want.degrees[degree];
+   const degree=Math.min(3,degreeOf(natural,natural+bonus-(clad?metal!.worse:0),dc)+(traits.includes('incapacitation')&&higher?1:0)),table=want.degrees[degree];
    if(!untouched(find('outside')))throw Error('it reached a creature it was not cast at');
    if(above&&!untouched(find('high')))throw Error('it reached a creature above it');
    if(tall&&!draws)seen.add(above?'over its top':'at its top');
-   if((!area||foes)&&!untouched(find('ally')))throw Error('it affected an ally');
+   // One square holds one creature.
+   const lone=area?.type==='square';
+   if((!area||foes||lone)&&!untouched(find('ally')))throw Error('it affected an ally');
    if(spares&&(find('ally').currentHp!==health||find('ally').conditions.length!==(flies?1:0)))throw Error('it reached a creature it passes over');
    if(spares)seen.add(living?'not living':'in the air');
    const struck=(id:string)=>hit.some(h=>h.id===id),sum=(formula:string)=>formula.split('+').reduce((m,t)=>{const [a,b]=t.split('d').map(Number);return m+(b?a*rolled(b):a);},0),common=want.damage.reduce((n,[formula])=>n+sum(formula),0),wholeFor=(id:string)=>{const c=people.find(p=>p.id===id)!,total=common+(want.more&&isKind(c,want.more.who)?sum(want.more.packet[0]):0);if(want.more&&total)seen.add(total>common?'the kind':'another kind');const dealt=!total||!table.half?0:table.half===1?Math.max(1,Math.floor(total/2)):total*table.half/2;if(dealt&&soft&&want.silver&&struck(id))seen.add('weak to silver');return dealt+(dealt&&soft&&want.silver&&struck(id)?7:0);};
@@ -306,7 +316,7 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
    if(paid.tempHp&&show(paid.temporaryHpTurnDuration)!==show({kind:'turns',actorId:owner.id,boundary:'start',remaining:feeds}))throw Error('the temporary HP last '+show(paid.temporaryHpTurnDuration));
    const ends=draws?drawnAlong(new Map(people.map(c=>[c.id,c.x])),x,id=>[...hit.map(h=>h.id),'ally','nearer'].includes(id)?table.drawn:0):undefined;
    if(ends&&table.drawn){seen.add('drawn');if(people.some(c=>ends.get(c.id)!==c.x&&Math.abs(ends.get(c.id)!-c.x)*5<table.drawn))seen.add('no room at the center');}
-   for(const id of [...hit.map(h=>h.id),...met,...(area&&!foes&&!spares?['ally']:[])]){
+   for(const id of [...hit.map(h=>h.id),...met,...(area&&!foes&&!spares&&!lone?['ally']:[])]){
     // One immune to one type loses what the other does; a half of an odd roll may round either way.
     const whole=wholeFor(id),first=split?sum(want.damage[kept][0])*table.half/2:0,lost=health-find(id).currentHp,caught=sickness&&degree<2?sickness.stages[sickness.starts[degree]-1]:undefined,sting=(want.always?sum(want.always[0]):0)+(caught?.dice?caught.dice[0]*rolled(caught.dice[1]):0),dealt=!split||!struck(id)?whole+sting:lost===Math.ceil(first)?lost:Math.floor(first);
     if(split&&struck(id))seen.add('immune to one type');
@@ -323,7 +333,8 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
     const shields=now.sourceScopedEffects??[],lasting=degree===3?sickness?.immuneSeconds:undefined;
     if(sickness&&(shields.length!==(lasting?1:0)||lasting&&!(shields[0].duration.kind==='elapsed'&&shields[0].duration.expiresAtSeconds===600+lasting)))throw Error(labels[degree]+' left the wrong immunity');
     if(!sickness&&everySave&&tempImmuneSeconds&&(shields.length!==1||!(shields[0].duration.kind==='turns'&&shields[0].duration.remaining===tempImmuneSeconds/6)))throw Error(labels[degree]+' left the wrong immunity');
-    const owes={...table.conditions,...(caught?Object.fromEntries([...Object.entries(caught.conditions),...Object.entries(caught.lasting)].map(([n,v])=>[n,(v||'')+'/'+(n==='Blinded'&&'Blinded' in caught.lasting?10:'')])):{})};
+    if(metal)seen.add(clad?natural+bonus>=dc&&natural+bonus-metal.worse<dc?'metal made the difference':'of metal':'not of metal');
+    const owes={...table.conditions,...(clad&&dealt?metal!.conditions:{}),...(caught?Object.fromEntries([...Object.entries(caught.conditions),...Object.entries(caught.lasting)].map(([n,v])=>[n,(v||'')+'/'+(n==='Blinded'&&'Blinded' in caught.lasting?10:'')])):{})};
     const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&c.name!=='Affliction'&&!c.conditionFloor&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:c.sustainClock?'sustained':lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
     if(sorted(got)!==sorted(owes))throw Error(labels[degree]+' gave '+id+' '+sorted(got)+', published '+sorted(owes));
     for(const c of now.conditions)if(!!c.escapeBound!==!!table.held?.includes(c.name)||c.escapeBound&&c.spellDC!==dc)throw Error(labels[degree]+' left '+id+' '+c.name+(c.escapeBound?' that an Escape ends at '+c.spellDC:' that no Escape ends'));
@@ -342,7 +353,7 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
    seen.add('rank '+rank);seen.add(labels[degree]);if(crowd>1)seen.add('several targets');
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...Array.from({length:ceiling-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,...(cost>1||!counted?['too few actions']:[]),...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(chases?['not faster']:[]),...(grounded?['in the air']:[]),...(published(doc,base).damage.length>1?['immune to one type']:[]),...(sickness?['the whole course']:[]),...(published(doc,base).degrees.some(d=>d.drawn)?['drawn','no room at the center']:tall?['at its top','over its top']:[]),...(published(doc,base).more?['the kind','another kind']:[]),...(published(doc,base).silver?['weak to silver']:[]),...(choice!==undefined?[fact?'a choice nobody has':'no choice made']:[]),...(spared?['immune by trait',...(spared[2]?['immune by kind']:[])]:[]),...(also?['immune to '+also]:[]),...(sap?['one that does not live']:[]),...(drain?['nothing to drain']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets',...(published(doc,base).sustained?['one Sustain for several']:[])]:[]),...(published(doc,base).sustained?labels.map(l=>'sustained after '+l):[])];
+ const must=[...Array.from({length:ceiling-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,...(metalSaid(doc)?['of metal','not of metal','metal made the difference']:[]),...(cost>1||!counted?['too few actions']:[]),...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(chases?['not faster']:[]),...(grounded?['in the air']:[]),...(published(doc,base).damage.length>1?['immune to one type']:[]),...(sickness?['the whole course']:[]),...(published(doc,base).degrees.some(d=>d.drawn)?['drawn','no room at the center']:tall?['at its top','over its top']:[]),...(published(doc,base).more?['the kind','another kind']:[]),...(published(doc,base).silver?['weak to silver']:[]),...(choice!==undefined?[fact?'a choice nobody has':'no choice made']:[]),...(spared?['immune by trait',...(spared[2]?['immune by kind']:[])]:[]),...(also?['immune to '+also]:[]),...(sap?['one that does not live']:[]),...(drain?['nothing to drain']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets',...(published(doc,base).sustained?['one Sustain for several']:[])]:[]),...(published(doc,base).sustained?labels.map(l=>'sustained after '+l):[])];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }
 
@@ -421,6 +432,14 @@ export function checkSpellUtilityEntry(entry:CompiledEntry,doc:SourceDoc):Reacti
     const {actor,request}=setup(base,tradition),foe=person({id:'utility-foe',side:'enemy',x:1}),snapshot=initialCombatantSnapshot([actor,foe]),cast=executeCompiledEffectSpell(snapshot,request(caseName,actor.id,choice),snapshot.revision,geometry,{next:()=>.9});
     if(want){if(cast.status!=='completed')throw Error('Cast '+cast.status+' '+JSON.stringify('issues' in cast?cast.issues:[]));const a=cast.snapshot.state[0];check(a.x===Number(choice?.split(',')[0])&&a.actionsRemaining===1&&a.spellcasters?.[0].slotsUsed[base]===1,'Incorrect placement or slot debit');}
     else check(cast.status==='rejected'&&JSON.stringify(cast.snapshot.state)===JSON.stringify(snapshot.state),'Illegal teleport changed state');
+   });
+   // Held by a foe, it can still leave; with a creature along, the slot is gone and nobody moves.
+   const along=/would bring another creature with you[^.]*the spell is lost/.test(text);check(along,'Unread loss');
+   for(const [caseName,moves,over,foe] of [['while grabbed',true,{conditions:[{name:'Grabbed',sourceId:'utility-foe'}]},{}],['with a rider',false,{mountedRiderId:'utility-foe'},{mountedOnId:'comb-pc-utility',x:0}]] as const)run(tradition+' '+caseName,()=>{
+    const {actor,request}=setup(base,tradition),other=person({id:'utility-foe',side:moves?'enemy':'pc',x:1,...foe} as Partial<Combatant>),snapshot=initialCombatantSnapshot([{...actor,...over} as Combatant,other]),cast=executeCompiledEffectSpell(snapshot,request(caseName,actor.id,'6,0'),snapshot.revision,geometry,{next:()=>.9});
+    if(cast.status!=='completed')throw Error('Cast '+cast.status+' '+JSON.stringify('issues' in cast?cast.issues:[]));
+    const [a,b]=cast.snapshot.state;
+    check(a.x===(moves?6:0)&&b.x===(moves?1:0),'Incorrect placement');check(a.actionsRemaining===1&&a.spellcasters?.[0].slotsUsed[base]===1,'Incorrect slot debit');check(!a.conditions.some(c=>c.name==='Grabbed'),'Still held from afar');
    });
   }
  }

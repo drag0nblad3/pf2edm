@@ -13,7 +13,7 @@ export interface SpellArea extends SpellSave {
  readonly on:readonly AuraMoment[];
  /** It also asks everyone inside when the spell is cast. */readonly initial:boolean;
  readonly rounds:number;readonly sustained?:true;
- /** "Only once per turn", or round, or "the first time it enters each round". */readonly once?:'turn'|'round'|'entry';
+ /** "Only once per turn", or round, or "the first time it enters each round". */readonly once?:'turn'|'round'|'entry'|'damage';
  readonly difficult?:true;readonly concealment?:true;readonly excludeCaster?:true;
  /** Damage without a save for whoever is there at that moment: the amounts are `lingers` of each rank. */readonly lingering?:'start-turn'|'end-turn';
  /** Who has an immunity to this damage type is left alone. */readonly unlessImmune?:string;
@@ -132,6 +132,8 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  const moved=again?undefined:readAreaMoves(html,area.value);
  if(moved&&'refused' in moved)return moved;
  if(moved)html=moved.html;
+ const square=area.type==='square';
+ if(square&&(area.value!==5||!moved?.moves.flies))return {refused:'area'};
  // "Any creature that ends its turn in the storm takes 2 cold damage", beside a save asked only at the cast.
  const stay=take(lingers),raise=stay&&lingersMore.exec(html);
  if(raise)html=html.replace(raise[2],'.');
@@ -157,7 +159,7 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  const told=stay||moved||again||briefTerrain?['','creature','',moved&&!moved.initial?'':'when it’s created',''] as const:met.exec(html);
  if(!told)return {refused:'no meeting with the area'};
  const [whole,who,apart,when,first]=told,on=moments(when),initial=!!stay||!!again||!!briefTerrain||!!moved?.initial||/ when /.test(when);
- let once:SpellArea['once']=/^the first time/i.test(whole)&&/ each round/.test(when+(first??''))?'entry':undefined;
+ let once:SpellArea['once']=moved?.once??(/^the first time/i.test(whole)&&/ each round/.test(when+(first??''))?'entry':undefined);
  if(!on.length&&!stay&&!moved&&!again&&!briefTerrain||!!first&&!once)return {refused:'timing'};
  const stands=!!stay||!!moved||!!again||!!briefTerrain,enemy=/^(?:enem|foe)/i.test(who),capital=/^[A-Z]/.test(whole);
  const each=(/^living/i.test(who)?'living ':'')+(enemy?'enemy':'creature')+' in the area';
@@ -185,7 +187,7 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  if(heavy?.[1])unplayed.push('It can '+heavy[1]+'.');
  const dismiss=take(/ ?You can Dismiss (?:the|this) \w+\./);
  const sparesOrigin=take(/ ?While confused by this effect, the creature['’]s confused actions never include harming you\./);
- const read=readSpellSave({...spell,system:{...system,...(grip||jinx?{damage:{},heightening:undefined}:{}),...(rider||critical?{defense:{save:{...system.defense?.save,basic:false}}}:{}),traits:{...system.traits,value:(system.traits?.value??[]).filter((t:string)=>t!=='aura'&&t!=='composition'&&!(jinx&&t==='misfortune'))},duration:{value:'',sustained:false},area:{type:area.type,value:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})},description:{...system.description,value:html}}},flavor,left,effects,grip||jinx?'held':true);
+ const read=readSpellSave({...spell,system:{...system,...(grip||jinx?{damage:{},heightening:undefined}:{}),...(rider||critical?{defense:{save:{...system.defense?.save,basic:false}}}:{}),traits:{...system.traits,value:(system.traits?.value??[]).filter((t:string)=>t!=='aura'&&t!=='composition'&&!(jinx&&t==='misfortune'))},duration:{value:'',sustained:false},area:{type:square?'cube':area.type,value:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})},description:{...system.description,value:html}}},flavor,left,effects,grip||jinx?'held':true);
  if('refused' in read)return read;
  if(!again&&read.data.ranks.some(r=>r.escapes||on.length&&r.damage.length>1||r.penalties&&initial))return {refused:'a result the area cannot give yet'};
  if(grip&&read.data.ranks.some(r=>r.damage.length||Object.values(r.outcomes as unknown as Record<string,{conditions:{name:string}[]}>).some(o=>o.conditions.length)))return {refused:'a hold beside other results'};

@@ -87,6 +87,14 @@ Deleted (do not recreate):
 ## Active Handoff Block
 Max 3, newest first. Older: docs/archive/ENGINE_CONSOLIDATION_HANDOFF_LOG.md.
 
+### 4.2 Highest-rated spells of rank 4 and below, part 1 (2027-01-02, user: "Work on the highest priority rank 4 and below spells")
+Finished: Thunderstrike, Loose Time's Arrow, Floating Flame, Haste, Force Rain, Translocate, Vision of Death. Order: docs/SPELL_PRIORITY.md. Cases: `tests/rules-atomic-strike.priority-spells.cases.ts`.
+- Shared: flying area (`moves.flies` in `spell.area`: every Sustain moves it and asks whoever it passes) that hurts a creature once per round (`once:'damage'`, also set by the cast's own damage); area damage without a save (`automatic`); condition only if the damage got through, or only on metal (`ifDamaged`, `ifMetal`); save modifier `self:metal`.
+- `metal` in `creature-facts`: creature wears chain, plate or armor of a named metal, or is a construct named for a metal. Read by `metalClad`, so kineticist metal abilities and runes against metal now affect those creatures too.
+- Translocate: works while Grabbed and ends the hold; lost if a rider, clinging creature, merged familiar or creature inside comes along. Rank 5 version = off-map travel: clause DNI.
+- `spellGreenlight.ts` probes spells for several allies on an ally, not an enemy. Certified entries may keep `Excluded clause (DNI)` (`isRecordedClause`).
+- Next: Gust of Wind, Lose the Path, Dispel Magic, Dimensional Drop, Containment, Draw the Lightning.
+
 ### Ancestry fixes found by the tracker check (2027-01-02, user: "Fix first")
 Rules written but inert now work: Spell Survivor, Friendly Nudge, Noble Bloom, Elven Persistence, Know Your Own, Aeonbound, Internal Cohesion; light of Darklands Light, Firefly Sprite, Radiant Circuitry, Crystal Luminescence; terrain feats of Deep Orc, Roaming Minotaur, Stalker Minotaur; Wellspring Gnome's tradition on every gnome feat. Cases: `published-reactions`, `level1-ancestry-rules`, `live-dm-tavern`, `rules-recall-assurance`, `character-lifecycle`.
 - Shared: damage kept from landing at all (`prevented` in `DamageSacrifice`, `protectorsSacrifice.ts`) beside damage taken for another; `killsOutright` in `survivalReaction.ts`; fixed result replacing a failed roll (`persistentNatural`), not a fortune effect; `ancestryNaturalLightRadii` feeds map lights; heritage gives a skill feat with a printed terrain via `TERRAIN_GIFTS`.
@@ -100,9 +108,3 @@ Shame the Sin, Demonblood Frenzy, Defensive Needles, Ageless Patience, Defiance 
 - Ageless Patience as built: spend 1 action first, then the next single action is the careful one. Not covered outside fights.
 - Orc Warmask now asks for its source, which trains a skill and sets the tradition. Mask of Rejection still has only an unused helper; it can use the same choice.
 - Next: batch 2 of docs/ANCESTRY_PRIORITY.md.
-
-### 4.4 Ancestry batch 1: start of a fight (2027-01-02, user: "Do batch 1")
-Recognize Ambush, Scurry!, Scurry! (Gremlin), Sense for Trouble play from the prompt before initiative (`initiativeFreeActions.ts`). Cases: end of `tests/shared-ancestry-rules.cases.ts`.
-- Shared: move into cover before anyone acts (`openingStride.ts`; player says what matters, map not shown yet); free draw replacing what is in hand (`instead` in `INITIATIVE_DEEDS`); reroll chosen as "a die this low or lower" (`initiativeRerollLimit`), usable by Halfling Luck and similar if a feat ever allows it.
-- An exemplar's automatic ikon shift no longer replaces an initiative action the player chose.
-- Next: batch 2 of docs/ANCESTRY_PRIORITY.md. Batch 21 is lowest priority (user).

@@ -8,13 +8,13 @@ export type SavePenalty={readonly until:{readonly rounds:number}|{readonly turn:
 /** A spell whose area stays and asks its save of whoever meets it later. */
 export interface SpellArea {
  readonly save:SaveKey;readonly basic:boolean;
- readonly target:{readonly kind:'area';readonly shape:'burst'|'cone'|'line'|'emanation';readonly rangeFt:number;/** A cylinder: how tall it stands. */readonly heightFt?:number};
+ readonly target:{readonly kind:'area';readonly shape:'burst'|'cone'|'line'|'emanation';readonly rangeFt:number;/** A cylinder: how tall it stands. */readonly heightFt?:number;/** The aimed square alone. */readonly square?:true};
  readonly hostileOnly?:true;readonly livingOnly?:true;readonly groundedOnly?:true;readonly excludeCaster?:true;
  readonly immunity?:{readonly seconds:number;readonly scope:'all-casters'|'same-caster';readonly degrees:readonly (keyof SpellSaveOutcomes)[]};
  readonly on:readonly ('enter'|'start'|'end')[];
  /** It also asks everyone inside as it is cast. */readonly initial:boolean;
  readonly rounds:number;readonly sustained?:true;
- /** Asked once in a turn or a round, or for entering once in a round. */readonly once?:'turn'|'round'|'entry';
+ /** Asked once in a turn or a round, or for entering once in a round; or asked until it has done damage in the round. */readonly once?:'turn'|'round'|'entry'|'damage';
  readonly difficult?:true;readonly concealment?:true;/** The cloud is smoke, which some creatures see through. */readonly smoke?:true;
  /** Damage without a save, `lingers` of each rank, for whoever is there at that moment. */readonly lingering?:'start-turn'|'end-turn';
  /** Leaves alone who is immune to this damage type. */readonly unlessImmune?:string;
@@ -40,6 +40,7 @@ export interface AreaMoves {
  /** The save it asks again of everyone where it now is: whenever it's moved, or only when its caster wants. */readonly asks?:'moved'|'chosen';
  /** Creatures above the ground are asked then, though the cast spares them. */readonly everyone?:true;
  /** Already in the round it's cast. */readonly soon?:true;
+ /** It flies there: whoever it passes is asked too, and every Sustain moves it, not only the first. */readonly flies?:true;
 }
 /** Which spell and rank a lasting area on the board belongs to. */
 export interface SpellAreaBinding {readonly entry:string;readonly rank:number;/** What its caster chose. */readonly choice?:string}

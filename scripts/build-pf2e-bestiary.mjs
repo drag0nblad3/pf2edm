@@ -54,9 +54,15 @@ function creatureShield(source){
   return {equipmentSourceId:shields[0].id,name:shields[0].name,acBonus:s.acBonus,hardness:s.hardness,maxHp:s.hp.max};
 }
 /** The whole creature-facts record of one archived creature. */
+const METAL=/^(?:iron|steel|adamantine|orichalcum|cold[ -]iron|silver|dawnsilver|brass|bronze|copper|gold|tin|metal)$/i;
+/** "Wearing metal armor or made of metal": plate, chain, or armor of a named metal; or a construct named for its metal. */
+function ofMetal(source){
+ const worn=(source.items??[]).some(i=>i.type==='armor'&&(['chain','plate'].includes(i.system.group)&&!i.system.material?.type||METAL.test(i.system.material?.type??'')));
+ return worn||list(source.system.traits?.value).includes('construct')&&source.name.split(/[\s,()]+/).some(word=>METAL.test(word));
+}
 export function creatureFacts(source){
   const shield=creatureShield(source);
-  return {...creatureMechanicalFacts({system:source.system}),...(shield?{shield}:{})};
+  return {...creatureMechanicalFacts({system:source.system}),...(shield?{shield}:{}),...(ofMetal(source)?{metal:true}:{})};
 }
 /** Source-only recovery for an explicit trait range on an otherwise range-less
  * thrown Strike. Do not infer range from the weapon's name or collapse two

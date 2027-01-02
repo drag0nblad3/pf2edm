@@ -18,7 +18,7 @@ import {checkUseEntry} from './fuzz-use-entries';
 import {checkSpellheartEntry} from './fuzz-spellheart-entries';
 import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import {playsWhileWorn} from '../src/lib/rules/imports/wornRules';
-import { archiveDocs, archiveGlossary, awaitingVerification, compileDocs, isExcluded, hasOwnBonuses, plain, playsConstantly, runtimeEntries, runtimeFile, serializeEntries, sourceKind, type EntryOverrides, type SourceDoc, isUnplayedClause } from './compile-entries';
+import { archiveDocs, archiveGlossary, awaitingVerification, compileDocs, isExcluded, hasOwnBonuses, plain, playsConstantly, runtimeEntries, runtimeFile, serializeEntries, sourceKind, type EntryOverrides, type SourceDoc, isRecordedClause } from './compile-entries';
 import {checkWeaponEntry} from './fuzz-weapon-entries';
 import {isWeaponEntry} from '../src/lib/rules/effects/weaponDamage';
 import {checkBombEntry} from './fuzz-bomb-entries';
@@ -274,7 +274,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   if(kinds.has('harness'))failures.push(e.sourceId+': not checked in full: '+open.filter(g=>gapKind(g)==='harness').join('; '));
   // Only the missing headless run may still be open.
   if(!r.failures.length&&!r.gaps.length&&e.unresolvedClauses.every(c=>c===awaitingVerification))verified.add(e.sourceId);
-  else if(!r.failures.length&&!r.gaps.length&&e.unresolvedClauses.every(c=>c===awaitingVerification||isUnplayedClause(c)))partly.add(e.sourceId);
+  else if(!r.failures.length&&!r.gaps.length&&e.unresolvedClauses.every(c=>c===awaitingVerification||isRecordedClause(c)))partly.add(e.sourceId);
   if(!r.failures.length&&!kinds.has('harness'))dispositions[verified.has(e.sourceId)?'verified':kinds.has('data')?'data':kinds.has('engine')?'engine':'text']++;
  };
  for(const d of docs){
@@ -309,7 +309,7 @@ export function certify(entries:readonly CompiledEntry[],report:Pick<FuzzReport,
   if(!verified.has(e.sourceId))throw Error('Not certified: '+e.sourceId+' is live but unverified');
   // A worn item's bonuses play, but the rest of its text does not.
   if(e.worn)return e;
-  if(partly.has(e.sourceId))return {...e,unresolvedClauses:e.unresolvedClauses.filter(isUnplayedClause)};
+  if(partly.has(e.sourceId))return {...e,unresolvedClauses:e.unresolvedClauses.filter(isRecordedClause)};
   return {...e,status:'automated' as const,unresolvedClauses:[]};
  });
 }

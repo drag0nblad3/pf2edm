@@ -21755,6 +21755,13 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Keep the +2 status bonus to saves against poisons already in a creature. User decision, 2027-01-02."
+    },
+    {
+      "id": "spells:VlNcjmYyu95vOUe8",
+      "clause": "The rank 5 version: up to a mile, to a place out of sight, with an hour of immunity after it",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Off-map travel (AGENTS.md section 3). Keep the 120-foot teleport to a visible space."
     }
   ],
   "rareAllowed": [

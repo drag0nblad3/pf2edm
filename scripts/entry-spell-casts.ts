@@ -5,7 +5,7 @@
 // number the text and the data disagree on refuses the whole spell.
 import type {LinkedSource} from './entry-linked-effect';
 
-export interface ActionCast {readonly actions:1|2|3;readonly spell:LinkedSource}
+export interface ActionCast {readonly actions:1|2|3;readonly spell:LinkedSource;/** Whoever is in the area takes the damage without a save. */readonly automatic?:true}
 type Fields=Record<string,any>;
 /** The pinned change laid over the spell. A null field is left out of it. */
 function laid(base:Fields,over:Fields):Fields{
@@ -48,7 +48,11 @@ export function spellCasts(spell:LinkedSource):{casts:readonly ActionCast[];unpl
   if(single)plain.target={...plain.target,value:'1 '+single[1]};
   // The range is that of the counts with a target; an area around the caster has none.
   if(area&&!system.area&&shaped!=='burst')plain.range={...plain.range,value:''};
-  let lost='',square=false,grows=Number(plain.heightening?.area??0);
+  // "Creatures in the area don't attempt a saving throw and instead automatically take 20 force damage."
+  const unsaved=/ Creatures in the area don['’]t attempt a saving throw and instead automatically take (?:@Damage\[)?(\d+(?:d\d+)?)(?:\[[a-z]+\]\])? ([a-z]+) damage\./.exec(own.get(actions)??'');
+  if(!!unsaved!==(!!system.defense&&!plain.defense))return {refused:'a save differs from its data'};
+  if(unsaved)plain.defense=system.defense;
+  let lost='',square=shaped==='square',grows=Number(plain.heightening?.area??0);
   const parts=Object.entries((plain.damage??{}) as Record<string,{formula:string;type:string}>),raise=(plain.heightening?.damage??{}) as Record<string,string>;
   const each=(said:string)=>parts.length>0&&parts.every(([id])=>raise[id]===said);
   const sized=(said:string,shape?:string)=>{if(sizeFt!==Number(said)||shape&&shape!==shaped)lost='the area differs from its data';return '';};
@@ -91,8 +95,11 @@ export function spellCasts(spell:LinkedSource):{casts:readonly ActionCast[];unpl
    if(own.has(actions)&&everyone&&area)s=s.replace(/\bThe target takes /,'Each '+(everyone[1]??'')+everyone[2]+' in the area takes ');
    if(mine){
     const template=(_:string,shape:string,feet:string)=>{sized(feet,shape);return ' the area';};
+    if(unsaved){if(!area||Object.values((plain.damage??{}) as Record<string,{formula:string;type:string}>).map(p=>p.formula+' '+p.type).join()!==unsaved[1]+' '+unsaved[2])lost='damage differs from its data';s=s.replace(/^<p>(?:The \w+ home in on creatures\.)?/,'<p>').replace(unsaved[0],' The spell deals '+unsaved[1]+' '+unsaved[2]+' damage.');}
+    s=s.replace(/^<p>\s*This spell affects a single (\d+)-foot square and deals /,(_,feet)=>{sized(feet,'square');return '<p>The spell deals ';});
     s=s.replace(/ (?:an? )?@Template\[(?:type:)?(\w+)\|distance:(\d+)\](?:\{[^}]*\})?/g,template)
      .replace(single?.[0]??/$^/,' to the target')
+     .replace(/^<p>\s*This spell affects all squares in the area(?: and deals |\.\s*The spell deals )/,'<p>The spell deals ')
      .replace(/^<p>The spell is the area\.\s*/,'<p>').replace(/^<p>The line is (\d+) feet long\.\s*/,(_,feet)=>{sized(feet,'line');return '<p>';})
      .replace(/^<p>This spell is an? (\d+)-foot (\w+), dealing /,(_,feet,shape)=>{sized(feet,shape);return '<p>The spell deals ';})
      .replace(/^<p>This spell deals ([^,.]+), and its area is an? (\d+)-foot (\w+)\./,(_,dealt,feet,shape)=>{
@@ -116,7 +123,7 @@ export function spellCasts(spell:LinkedSource):{casts:readonly ActionCast[];unpl
   }).filter(l=>l.replace(/<[^>]+>/g,'').trim());
   if(lost)return {refused:lost};
   if(area&&!Number.isSafeInteger(sizeFt))return {refused:'area'};
-  casts.push({actions,spell:{...spell,system:{...plain,time:{...plain.time,value:String(actions)},...(area?{area:{type:square?'cube':shaped,value:sizeFt}}:{}),description:{...plain.description,value:text.join('\n')}}} as LinkedSource});
+  casts.push({actions,...(unsaved?{automatic:true as const}:{}),spell:{...spell,system:{...plain,time:{...plain.time,value:String(actions)},...(area?{area:{type:square?'cube':shaped,value:sizeFt}}:{}),description:{...plain.description,value:text.join('\n')}}} as LinkedSource});
  }
  return {casts,unplayed:longer.map(l=>l.replace(/@Template\[(?:type:)?(\w+)\|distance:(\d+)\]/g,'$2-foot $1').replace(/@Damage\[(\d+d\d+)\[([a-z,]+)\][^\]]*\]/g,'$1 $2').replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,n,label)=>label??n).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim())};
 }

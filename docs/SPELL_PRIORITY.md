@@ -1,15 +1,14 @@
 # Spell priority list
-Spells not finished in PF2EDM, by how highly player guides rate them. Proposed by Claude 2027-01-02, not confirmed by the user. Status from `main` at `556b373`. `*` = nothing in play uses the spell yet; no mark = works in part. Left out: finished, DNI, rituals.
+Spells not finished in PF2EDM, by how highly player guides rate them. Order accepted by the user 2027-01-02 ("Work on the highest priority rank 4 and below spells"). Status from `main` at `556b373`, less spells finished since. `*` = nothing in play uses the spell yet; no mark = works in part. Left out: finished, DNI, rituals.
 
 Says which spells matter; docs/SPELL_COMPLETION_TRACKER.md groups partial ones by shared code: take the groups holding the highest spells here first. Within a tier, lower ranks first (more characters reach them). ORC before OGL (user, 2026-12-24). Recheck before starting: `node scripts/option-support/generate.mjs --all` gives every spell's current mark.
 
 ## Tier 1: highest rated
-43 to do, 26 finished.
+36 to do, 33 finished.
 
-- Rank 1: Gust of Wind, Lose the Path*, Thunderstrike
-- Rank 2: Loose Time's Arrow, Dispel Magic, Floating Flame, Dimensional Drop*
-- Rank 3: Haste
-- Rank 4: Containment*, Draw the Lightning, Force Rain*, Translocate, Vision of Death
+- Rank 1: Gust of Wind, Lose the Path*
+- Rank 2: Dispel Magic, Dimensional Drop*
+- Rank 4: Containment*, Draw the Lightning
 - Rank 5: Synesthesia*, Wall of Stone*, Slither, Drop Dead*, Tree of Life and Death*
 - Rank 6: Blessed Boundary, Chain Lightning, Suspended Retribution, Wall of Force*
 - Rank 7: True Target*, Energy Aegis*, Devouring Void, Fiery Body*, Frigid Flurry*, Spell Riposte*, Sunburst

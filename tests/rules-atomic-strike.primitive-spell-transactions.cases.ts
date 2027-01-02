@@ -257,6 +257,7 @@ import './rules-atomic-strike.rank-four-spells.cases';
 import './rules-atomic-strike.occult-spells.cases';
 import './rules-atomic-strike.reaction-spells.cases';
 import './rules-atomic-strike.quickening-spell.cases';
+import './rules-atomic-strike.priority-spells.cases';
 import './rules-atomic-strike.repeated-attacks.cases';
 import './rules-atomic-strike.primitive-spell-vitality.cases';
 import './rules-atomic-strike.vitality-riders.cases';

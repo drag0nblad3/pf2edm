@@ -46,7 +46,7 @@ export type AuraMoment='enter'|'start'|'end';
 export const AURA_MET='aura.met';
 type Geometry=SaveAbilityGeometry;
 /** `mark`: what remembers that this creature has been asked, and for how long. */
-type Definition=ReviewedSaveAbility&{aura:{readonly id:string};grips?:true;confusedSparesOrigin?:true;suppressesSpiritsense?:true;mark?:{sourceId:string;scope:'same-caster';seconds?:number};penalties?:Readonly<Partial<Record<DegreeOfSuccess,readonly SavePenalty[]>>>;entangles?:number;slowsInArea?:number;jinx?:AttackMisfortune};
+type Definition=ReviewedSaveAbility&{aura:{readonly id:string};grips?:true;confusedSparesOrigin?:true;suppressesSpiritsense?:true;mark?:{sourceId:string;scope:'same-caster';seconds?:number;/** Set only by damage. */damaged?:true};penalties?:Readonly<Partial<Record<DegreeOfSuccess,readonly SavePenalty[]>>>;entangles?:number;slowsInArea?:number;jinx?:AttackMisfortune};
 type CreatureAura=Definition&{aura:SaveAura;mark:object};
 const familyId=(family:string)=>'aura:'+family;
 
@@ -73,6 +73,16 @@ export function creatureSaveAuras(owner:Combatant,g:Pick<Geometry,'encounter'>):
  * aura". Those are allies of the same stat block, or that give off the same aura. */
 const accustomed=(owner:Combatant,ally:Combatant,aura:SaveAura)=>publishedRoot(ally)===publishedRoot(owner)||!!ally.abilities?.some(a=>a.type==='passive'&&a.name===aura.name);
 const reaches=(owner:Combatant,c:Combatant,aura:SaveAura)=>owner.id!==c.id&&(owner.side!==c.side||!aura.mechanics.hostileOnly&&!accustomed(owner,c,aura));
+/** What remembers that one area hurt a creature this round, whichever moment it was. */
+const areaHitMark=(zoneId:string)=>({sourceId:'area-met:'+zoneId,scope:'same-caster' as const,seconds:6,damaged:true as const});
+/** The cast itself can be what hurt it ("can take damage from it only once per round"). */
+export function rememberAreaHit(state:readonly Combatant[],zoneId:string,ownerId:string,recipientId:string,g:{readonly encounterId:string;readonly nowSeconds?:number}):Combatant[]{
+ return state.map(c=>{
+  if(c.id!==recipientId||c.defeated||g.nowSeconds===undefined)return c;
+  const {damaged:_,seconds,...mark}=areaHitMark(zoneId);
+  return {...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],mark,recipientId,ownerId,{kind:'elapsed',expiresAtSeconds:g.nowSeconds+seconds},g)};
+ });
+}
 /** The lasting areas of spells that this creature meets now; `sustain` when its caster turns one on whoever is there. */
 function spellAreas(state:readonly Combatant[],recipient:Combatant,moment:AuraMoment|'sustain',g:Geometry,from?:Footprint):AuraContact[]{
  if(!state.some(a=>a.temporaryTerrain?.some(z=>z.contact)))return [];
@@ -88,7 +98,7 @@ function spellAreas(state:readonly Combatant[],recipient:Combatant,moment:AuraMo
   if(!inside(recipient)||moment==='enter'&&(!from||inside({...recipient,...from})))return [];
   const id=zone.sourceId,effects=recipient.sourceScopedEffects??[],clock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
   // Everyone has one turn in the six seconds of a round, so a turn is known by its owner.
-  const mark=moment==='sustain'||!m.once||m.once==='entry'&&moment!=='enter'?undefined:{sourceId:'area-met:'+zone.id+(m.once==='turn'?':'+g.turnOwnerId:''),scope:'same-caster' as const,seconds:6};
+  const mark=m.once==='damage'?areaHitMark(zone.id):moment==='sustain'||!m.once||m.once==='entry'&&moment!=='enter'?undefined:{sourceId:'area-met:'+zone.id+(m.once==='turn'?':'+g.turnOwnerId:''),scope:'same-caster' as const,seconds:6};
   if(mark&&hasTemporaryImmunity(effects,mark,recipient.id,owner.id,clock))return [];
   if(m.immunity&&temporaryImmunityActivity(effects,{sourceId:id,scope:m.immunity.scope},recipient.id,owner.id,clock)!==false)return [];
   if(explicitEffectTraitImmunities(recipient,traits,'area',owner).length||traits.includes('auditory')&&!traits.includes('visual')&&hasCondition(recipient,'Deafened')||follows&&traits.includes('visual')&&!visualOriginVisible(recipient,owner,state,g))return [];
@@ -173,7 +183,7 @@ export function settleAuraContact(state:readonly Combatant[],contact:AuraContact
  const left=d.penalties?.[check.degree]?applySavePenalties(result.state,d.penalties[check.degree]!,d.source,{id,originId:ownerId,recipientId,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}):result.state;
  const failed=check.degree==='failure'||check.degree==='criticalFailure',caught=d.entangles&&failed?entangle(left,recipientId,ownerId,id,d.fingerprint,d.entangles,d.dc,g.nowSeconds):d.slowsInArea&&failed?slowInArea(left,recipientId,ownerId,d.fingerprint,d.slowsInArea,g.nowSeconds):d.grips?grip(left,recipientId,ownerId,id,d.fingerprint,d.dc):d.jinx&&failed?settleCombatConditionGrants(left,recipientId,[{name:'Jinxed Attack',sourceId:ownerId,applicationId:d.source.id,attackMisfortune:{...d.jinx},durationRounds:1,expiresOnId:recipientId,expiresAt:'start'}]):left;
  const spared=d.confusedSparesOrigin||d.suppressesSpiritsense&&failed?caught.map(c=>c.id===recipientId?{...c,conditions:c.conditions.map(k=>k.applicationId===id?(d.confusedSparesOrigin&&k.name==='Confused'?{...k,sparesOrigin:true as const}:d.suppressesSpiritsense&&failed&&k.name==='Dazzled'?{...k,suppressesSpiritsense:true as const}:k):k)}:c):caught;
- const next=spared.map(c=>c.id===recipientId?onceHeld(c):c).map(c=>d.mark&&c.id===recipientId&&!c.defeated?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],d.mark,recipientId,ownerId,d.mark.seconds&&g.nowSeconds!==undefined?{kind:'elapsed',expiresAtSeconds:g.nowSeconds+d.mark.seconds}:{kind:'encounter',encounterId:g.encounter.id},{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})}:c);
+ const next=spared.map(c=>c.id===recipientId?onceHeld(c):c).map(c=>d.mark&&(!d.mark.damaged||result.damage>0)&&c.id===recipientId&&!c.defeated?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],d.mark,recipientId,ownerId,d.mark.seconds&&g.nowSeconds!==undefined?{kind:'elapsed',expiresAtSeconds:g.nowSeconds+d.mark.seconds}:{kind:'encounter',encounterId:g.encounter.id},{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})}:c);
  const label=origin.name+': '+d.source.name,gained=[...result.outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)),...savePenaltyNames(d.penalties?.[check.degree]??[],origin.level),...(caught===left||!d.jinx?[]:['the lower of two rolls on its next attack']),...(caught===left||!d.entangles&&!d.slowsInArea?[]:['-'+(d.entangles??d.slowsInArea)+' ft Speed'])];
  return {state:next,degree:check.degree,facts:{
   save:{degree:check.degree,natural:check.natural,total:check.rollTotal,dc:d.dc,saveType:d.save,label,aura:d.aura.id,...(gained.length?{gained:gained.join(', ')}:{}),...saveResponseData(check)},

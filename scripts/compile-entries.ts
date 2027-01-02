@@ -97,6 +97,8 @@ export const awaitingVerification='Headless execution not verified';
 const notPlayed='Not played: ';
 /** Known mechanics left out of an entry that otherwise ran in full. */
 export const isUnplayedClause=(clause:string)=>clause.startsWith(notPlayed);
+/** Left out on purpose or known to be missing: the rest of the entry ran in full. */
+export const isRecordedClause=(clause:string)=>isUnplayedClause(clause)||clause.startsWith('Excluded clause (DNI): ');
 
 const itemTypes=new Set(['equipment','consumable','weapon','armor','shield','ammo','treasure','backpack','kit','book']);
 export function sourceKind(d:SourceDoc):SourceKind|undefined{
@@ -225,8 +227,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  if(benefit)return {...base,...benefit};
  const strikes=d.type==='spell'&&!override&&!clauses.has(d.id)?readGradedAttackCasts(d):undefined;
  if(strikes)return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...(strikes.some(c=>c.pull)?[notPlayed+'Pull distance is selected before the attack rather than after its outcome.']:[])],actions:strikes.map(({cost,...data})=>({id:d.id+'/action:'+cost,source,traits:{action:[...new Set<string>(system.traits.value)].sort().map(id=>({id}))},costs:[{id:d.id+'/cost:'+cost,resource:'actions',amount:cost}],target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/attack:'+cost,type:'spell.attack',data:data as unknown as EffectDefinition['data']}],automation:'automated'}))};
- const utility=d.type==='spell'&&!override&&!clauses.has(d.id)?readVigorRecovery(d)??readVisibleTeleport(d):undefined;
- if(utility){const vigor='recoveryTypes' in utility;return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...(vigor?[]:[notPlayed+'Rank '+utility.higherRank+' off-map travel and its immunity are not offered.']),...(!vigor?[notPlayed+'Teleporting with a carried creature is refused before spending the spell rather than losing it.']:[])],actions:[{id:d.id+'/action:2',source,traits:{action:[...new Set<string>(system.traits.value)].sort().map(id=>({id}))},costs:[{id:d.id+'/cost:2',resource:'actions',amount:2}],target:vigor?{min:1,max:1,kind:'creature'}:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/utility',type:vigor?'spell.vigor-recovery':'spell.visible-teleport',data:utility as unknown as EffectDefinition['data']}],automation:'automated'}]};}
+ const utility=d.type==='spell'&&!override?clauses.has(d.id)?readVisibleTeleport(d):readVigorRecovery(d)??readVisibleTeleport(d):undefined;
+ if(utility){const vigor='recoveryTypes' in utility;return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...clauses.has(d.id)?clauses.get(d.id)!.map(c=>'Excluded clause (DNI): '+c):vigor?[]:[notPlayed+'Rank '+utility.higherRank+' off-map travel and its immunity are not offered.']],actions:[{id:d.id+'/action:2',source,traits:{action:[...new Set<string>(system.traits.value)].sort().map(id=>({id}))},costs:[{id:d.id+'/cost:2',resource:'actions',amount:2}],target:vigor?{min:1,max:1,kind:'creature'}:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/utility',type:vigor?'spell.vigor-recovery':'spell.visible-teleport',data:utility as unknown as EffectDefinition['data']}],automation:'automated'}]};}
  const weaponEndTurn=d.type==='spell'&&!override&&!clauses.has(d.id)?readWeaponEndTurnDamage(d):undefined;
  if(weaponEndTurn)return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,notPlayed+'Unattended or transferred weapons are not offered.'],actions:[{id:d.id+'/action:2',source,traits:{action:[...new Set<string>(system.traits.value)].sort().map(id=>({id}))},costs:[{id:d.id+'/cost:2',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},effects:[{id:d.id+'/weapon',type:'spell.weapon-end-turn-damage',data:weaponEndTurn as unknown as EffectDefinition['data']}],automation:'automated'}]};
  const shield=d.type==='spell'&&!override&&!clauses.has(d.id)?readRenewableShield(d):undefined;
@@ -752,10 +754,10 @@ function reactionSpell(d:SourceDoc,linked:SourceDoc,source:RuleSource,override:E
 function countedSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
  const read=spellCasts(d);
  if(!read||'refused' in read)return;
- const each=read.casts.map(c=>({actions:c.actions,entry:onceSpell(c.spell as SourceDoc,source,override,excludedClauses,effects)})),kind=each[0].entry?.actions[0].effects[0].type;
+ const each=read.casts.map(c=>({actions:c.actions,automatic:c.automatic,entry:onceSpell(c.spell as SourceDoc,source,override,excludedClauses,effects)})),kind=each[0].entry?.actions[0].effects[0].type;
  if(!['spell.save','spell.area'].includes(kind??'')||each.some(({entry})=>entry?.actions[0].effects[0].type!==kind))return;
  return {...each[0].entry!,unresolvedClauses:[...new Set([...each.flatMap(({entry})=>entry!.unresolvedClauses),...read.unplayed.map(c=>notPlayed+c)])],
-  actions:each.map(({actions,entry})=>{const {id,costs,effects:done,...action}=entry!.actions[0];return {...action,id:id+':'+actions,costs:costs.map(c=>({...c,id:c.id+':'+actions})),effects:done.map(e=>({...e,id:e.id+':'+actions}))};})};
+  actions:each.map(({actions,automatic,entry})=>{const {id,costs,effects:done,...action}=entry!.actions[0];return {...action,id:id+':'+actions,costs:costs.map(c=>({...c,id:c.id+':'+actions})),effects:done.map(e=>({...e,id:e.id+':'+actions,...(automatic?{data:{...e.data,automatic}}:{})}))};})};
 }
 /** A spell whose caster chooses what it does: one action of the entry for each choice. */
 function chosenSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{

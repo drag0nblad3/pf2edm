@@ -42,7 +42,7 @@ function riders({conditions,forcedMovement},conditionIds,penalties=[],escapes=[]
  const apply=(c,extra={})=>{
   const held=grips&&escapes.includes(c.name),time=held?{}:lifetime(c,endless.has(c.name)),conditionId=conditionIds.get(c.name)??nativeConditions[c.name];
   if(!time||!conditionId)throw Error('No program for '+JSON.stringify(c));
-  return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra,...(c.triggersManipulateOnTurnStart?{triggersManipulateOnTurnStart:true}:{}),...(escapes.includes(c.name)?{escapeDC:'spell-dc',...(held?{heldBy:'cast-area'}:{})}:{}),...(interacts.includes(c.name)?{interactRecovery:'self'}:{})}};
+  return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra,...(c.triggersManipulateOnTurnStart?{triggersManipulateOnTurnStart:true}:{}),...(escapes.includes(c.name)?{escapeDC:'spell-dc',...(held?{heldBy:'cast-area'}:{})}:{}),...(interacts.includes(c.name)?{interactRecovery:'self'}:{}),...(c.ifDamaged?{valueBinding:'prior-damage',...(c.ifMetal?{recipientMetal:true}:{})}:{})},...(c.ifDamaged?{using:'settled'}:{})};
  };
  const leaves=conditions.map(c=>{
   const lead=c.expiresWhileCondition;
@@ -76,30 +76,36 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
  // Each action of the entry is the spell cast with that many actions.
  const cast=(entry,action)=>{
   const effect=action.effects[0],stays=effect.type==='spell.area';
-  const {choice,save,basic,target,hostileOnly,groundedOnly,livingOnly,undeadOnly,requiresPerceivingOrigin,draws,grips,ranks,initial,rounds,sustained,difficult,concealment,affliction,first,gain,spares,effectTraits,immunity,saveModifiers}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
+  const {choice,save,basic,target,hostileOnly,groundedOnly,livingOnly,undeadOnly,requiresPerceivingOrigin,draws,grips,ranks,initial,rounds,sustained,difficult,concealment,affliction,first,gain,spares,effectTraits,immunity,saveModifiers,automatic}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
   const allImmune=immunity?.scope==='all-casters'&&immunity.degrees?.length===4&&immunity.seconds>0?(immunity.seconds%3600===0?{value:immunity.seconds/3600,unit:'hour'}:immunity.seconds%60===0?{value:immunity.seconds/60,unit:'minute'}:{value:immunity.seconds/6,unit:'round'}):undefined;
   // A failed save starts the spell's affliction; its result is the first stage.
   const catches=!affliction?[]:['failure','criticalFailure',...(affliction.immuneSeconds?['criticalSuccess']:[])],expose=d=>catches.includes(d)?[{primitive:'affliction.expose',input:{recipient:'recipient',affliction:entry.sourceId+(choice?'/'+choice.key:''),degree:d}}]:[];
   const hurts=ranks.some(r=>r.damage.length),lasting=ranks.some(r=>degrees.some(d=>r.outcomes[d].persistent)),check={primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save,actor:'recipient',basic}};
   // One basic packet, or none, leaves only conditions to tell apart by degree.
-  const conditionsOnly=!hurts&&!lasting,plain=!inArea&&basic&&!lasting&&ranks.every(r=>r.damage.length===1);
+  const conditionsOnly=!hurts&&!lasting,plain=!automatic&&!inArea&&basic&&!lasting&&ranks.every(r=>r.damage.length===1);
   for(const {rank,damage,outcomes,penalties,escapes,interacts} of ranks){
    // Only a shared roll of an area says who takes a part of it, or what it is made of.
    if(damage.some(p=>p.recipientTrait||p.material)&&(!inArea||damage.length<2||damage.slice(1).some(p=>p.material)))throw Error('No program for this damage: '+entry.sourceId);
    const after=Object.fromEntries(degrees.map(d=>[d,riders(outcomes[d],conditionIds,stays&&!initial?undefined:penalties?.[d],escapes?.[d],grips,interacts?.[d]).concat(expose(d))])),steps=[];
    // What the caster gains from the damage of one type follows that damage.
    const drains=!gain?.damageType?hit=>hit:hit=>hit.length?[{...hit[0],result:'settled'},{primitive:'vitality.temporary-hp',using:'settled',input:{recipient:'origin',valueBinding:'prior-damage',damageType:gain.damageType,duration:{value:gain.rounds,unit:'round'}}}]:hit;
+   // A condition that needs the damage to get through reads what it came to.
+   const settles=(d,hit)=>!outcomes[d].conditions.some(c=>c.ifDamaged)?hit:!hit.length||gain?.damageType?(()=>{throw Error('No damage to go by: '+entry.sourceId);})():[{...hit[0],result:'settled'},...hit.slice(1)];
    if(gain?.damageType&&(inArea||conditionsOnly||plain))throw Error('No program for what the caster gains: '+entry.sourceId);
    if(first&&(inArea||degrees.some(d=>outcomes[d].damageMultiplier>1||outcomes[d].damageMultiplier===.5||outcomes[d].persistent)))throw Error('No program for damage before the save');
    if(conditionsOnly||plain){
     steps.push(check,...degrees.filter(d=>after[d].length).map(d=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree:d},then:after[d]}})));
     if(plain)steps.push({primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',...damage[0],multiplierBinding:'basic-save-degree'}});
+   }else if(automatic){
+    // One roll, or a fixed amount, that everyone in the area takes in full.
+    if(!inArea||damage.length!==1||damage[0].material||damage[0].recipientTrait||degrees.some(d=>after[d].length||outcomes[d].persistent))throw Error('No program for damage without a save: '+entry.sourceId);
+    steps.push({primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula:damage[0].formula,rollPolicy:'shared-action'}},{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:damage[0].type,multiplier:1,valueBinding:'prior-shared-roll'}});
    }else{
     const shared=inArea&&hurts,kinds=damage.some(p=>p.recipientTrait)?{recipientTraits:damage.map(p=>p.recipientTrait??null)}:{},silver=damage[0]?.material?{materials:[damage[0].material]}:{},hit=({damageMultiplier:multiplier,persistent})=>first?[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[first,...(multiplier?damage:[])],multiplier:1,rounding:'whole-roll'}}]:!multiplier&&!persistent?[]:[shared
      ?{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',...(damage.length>1?{types:damage.map(p=>p.type),...kinds,...silver}:{type:damage[0].type}),multiplier,valueBinding:'prior-shared-roll',...lingering(persistent)}}
      :{primitive:'damage.combat-application',input:{recipient:'recipient',packets:multiplier?damage:[],multiplier:multiplier||1,rounding:'whole-roll',...lingering(persistent)}}];
     if(shared)steps.push({primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',...(damage.length>1?{formulas:damage.map(p=>p.formula)}:{formula:damage[0].formula}),rollPolicy:'shared-action'}});
-    steps.push(check,{primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries(degrees.map(d=>[d,[...drains(hit(outcomes[d])),...after[d]]]))}});
+    steps.push(check,{primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries(degrees.map(d=>[d,[...settles(d,drains(hit(outcomes[d]))),...after[d]]]))}});
     if(undeadOnly&&shared){const inner=steps.splice(1);steps.push({primitive:'composition.branch',input:{when:{recipient:{trait:'undead-trait'}},then:inner}});}
    }
    if(gain?.per)steps.push({primitive:'vitality.temporary-hp',input:{recipient:'origin',formula:gain.formula,per:'living-target',duration:{value:gain.rounds,unit:'round'}}});
@@ -112,7 +118,7 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
    checkProgram(steps,entry.sourceId,rank);profiles[String(rank)]=steps;
   }
   const counts=ranks.filter(r=>r.targets).map(r=>[r.rank,r.targets]),raisedAt=counts[0]?.[0]>sys.level.value&&counts.every(([,n])=>n===counts[0][1])?{targetHeightening:{rank:counts[0][0],max:counts[0][1]}}:counts.length?{targetRanks:Object.fromEntries(ranks.map(r=>[String(r.rank),r.targets??1]))}:{};
-  return {cost:action.costs[0].amount,rangeFt:target.rangeFt,...(entry.actions.length>1?{traits:[...new Set([...traits,...action.traits.action.map(t=>t.id)])]}:{}),...(effectTraits?{castTraits:effectTraits}:{}),...(allImmune?{allDegreeImmunity:true}:{}),...(saveModifiers?.length?{saveModifiers}:{}),...(!inArea&&livingOnly?{livingRecipientOnly:true}:{}),...(!inArea&&requiresPerceivingOrigin?{requiresPerceivingOrigin:true}:{}),target:inArea?'area':'enemy',targetText:inArea&&!sys.area?'':sys.target.value,profiles,...(!inArea&&sys.range.value&&sys.range.value!==target.rangeFt+' feet'?{rangeText:sys.range.value}:{}),...(target.heightFt?{rangeText:sys.range.value}:{}),...(inArea?{area:{type:target.shape,value:entry.actions.length>1?ranks[0].sizeFt:sys.area.value,...(target.heightFt?{heightFt:target.heightFt}:{})},...(target.square?{areaSquare:true}:{}),...(!stays?{}:{areaTerrain:true,...(!initial?{delayedAreaSaves:true}:conditionsOnly?{}:{areaTerrainDamage:true})}),...(conditionsOnly&&(!stays||initial)?{areaConditionOnly:true}:{}),...(hostileOnly?{areaRecipients:'enemies'}:{}),...(groundedOnly?{areaGroundedOnly:true}:{}),...(livingOnly?{areaSparesNonliving:true}:{}),...(undeadOnly?{areaUndeadOnly:true}:{}),...(spares?{areaSparesTrait:spares}:{}),...(draws?{areaDrawsIn:true}:{}),...grown(ranks)}:raisedAt)};
+  return {cost:action.costs[0].amount,rangeFt:target.rangeFt,...(entry.actions.length>1?{traits:[...new Set([...traits,...action.traits.action.map(t=>t.id)])]}:{}),...(effectTraits?{castTraits:effectTraits}:{}),...(allImmune?{allDegreeImmunity:true}:{}),...(saveModifiers?.length?{saveModifiers}:{}),...(!inArea&&livingOnly?{livingRecipientOnly:true}:{}),...(!inArea&&requiresPerceivingOrigin?{requiresPerceivingOrigin:true}:{}),target:inArea?'area':'enemy',targetText:inArea&&!sys.area?'':sys.target.value,profiles,...(!inArea&&sys.range.value&&sys.range.value!==target.rangeFt+' feet'?{rangeText:sys.range.value}:{}),...(target.heightFt?{rangeText:sys.range.value}:{}),...(inArea?{area:{type:target.shape,value:entry.actions.length>1?ranks[0].sizeFt:sys.area.value,...(target.heightFt?{heightFt:target.heightFt}:{})},...(target.square?{areaSquare:true}:{}),...(automatic?{areaAutomatic:true}:{}),...(!stays?{}:{areaTerrain:true,...(!initial?{delayedAreaSaves:true}:conditionsOnly?{}:{areaTerrainDamage:true})}),...(conditionsOnly&&(!stays||initial)?{areaConditionOnly:true}:{}),...(hostileOnly?{areaRecipients:'enemies'}:{}),...(groundedOnly?{areaGroundedOnly:true}:{}),...(livingOnly?{areaSparesNonliving:true}:{}),...(undeadOnly?{areaUndeadOnly:true}:{}),...(spares?{areaSparesTrait:spares}:{}),...(draws?{areaDrawsIn:true}:{}),...grown(ranks)}:raisedAt)};
  };
  return entries.flatMap(entry=>{
   if(!['spell.save','spell.area'].includes(entry.actions?.[0]?.effects[0]?.type))return [];

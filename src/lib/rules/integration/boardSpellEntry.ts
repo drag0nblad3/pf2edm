@@ -1,5 +1,5 @@
 import {requiresPrimitiveTeleportDestination} from '../../compendium/primitiveSpellDisplay';
-import {visibleTeleportSquares} from './nativePrimitiveTeleport';
+import {bringsAnother,visibleTeleportSquares} from './nativePrimitiveTeleport';
 import {deliverySpellEligible,deliveryPlacementChoices,ownsExpansiveSpellstrike,type DeliveryPlacement} from './weaponDeliveredSave';
 import {spellAreaShape} from './spellTargeting';
 import {requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
@@ -259,7 +259,7 @@ export function initiateBoardSpellCast({ shaped, activeCombatant, selectedTarget
       const g=strikeGeometry?.(),pending=castChoiceRef.current;
       const squares=g?visibleTeleportSquares(activeCombatant,combatants,g,spell.rangeFt):[];
       if(!pickSquare||!pending||!squares.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'No legal visible teleport destination.'});return;}
-      pickSquare(spell.name+': choose an unoccupied visible square','Teleport',squares,p=>{
+      pickSquare(spell.name+(bringsAnother(activeCombatant,combatants)?': the spell will be lost, because another creature would come along':': choose an unoccupied visible square'),'Teleport',squares,p=>{
         castChoiceRef.current={...pending,programChoice:p.x+','+p.y};
         setMoveMode('none');setRunicTargetId(null);setMultiSpellTargetIds([]);setSpellHoverTile(null);
         setPendingSpellCast({spell,actionCost:cost});

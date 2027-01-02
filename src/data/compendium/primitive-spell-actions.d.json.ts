@@ -8,7 +8,7 @@ interface Step {
 }
 
 /** What a spell does when it is cast with one count of actions. */
-export type ActionCast = Pick<Program, 'cost' | 'rangeFt' | 'target' | 'targetText' | 'traits' | 'profiles'> & Partial<Pick<Program, 'sharedTargets' | 'area' | 'areaTerrain' | 'areaConditionOnly' | 'areaDrawsIn' | 'areaGroundedOnly' | 'areaSparesNonliving' | 'areaSparesTrait' | 'areaHeightening' | 'areaRecipients' | 'targetHeightening' | 'targetRanks' | 'exactTargets'>>;
+export type ActionCast = Pick<Program, 'cost' | 'rangeFt' | 'target' | 'targetText' | 'traits' | 'profiles'> & Partial<Pick<Program, 'sharedTargets' | 'area' | 'areaTerrain' | 'areaAutomatic' | 'areaConditionOnly' | 'areaDrawsIn' | 'areaGroundedOnly' | 'areaSparesNonliving' | 'areaSparesTrait' | 'areaHeightening' | 'areaRecipients' | 'targetHeightening' | 'targetRanks' | 'exactTargets'>>;
 
 export interface Program {
   /** The caster chooses how many actions to spend; the row itself shows the first count. */
@@ -20,6 +20,8 @@ export interface Program {
   areaBreathingOnly?: boolean;
   /** Its text names a special material, so what its damage is made of is not settled here. */
   namesMaterial?: boolean;
+  /** Whoever is in the area takes the damage in full, without a save. */
+  areaAutomatic?: boolean;
   areaConditionOnly?: boolean;
   /** Some result moves creatures toward the center, the nearer first. */
   areaDrawsIn?: boolean;

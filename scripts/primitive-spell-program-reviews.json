@@ -5976,39 +5976,6 @@
       ]
     },
     {
-      "sourceId": "spells:zDJS8E66UI0himqV",
-      "sourceFingerprint": "95204e101347b25cb03092d41af7864f1242d5be2f4fb22402473fde739b07eb",
-      "target": "enemy",
-      "basicSaveBranches": true,
-      "damageBranches": {
-        "criticalFailure": {
-          "packets": [
-            "6aFqAhfOSz7ukuwr",
-            "K00cW8XZuHvutOhE"
-          ],
-          "multiplier": 2
-        },
-        "failure": {
-          "packets": [
-            "6aFqAhfOSz7ukuwr",
-            "K00cW8XZuHvutOhE"
-          ],
-          "multiplier": 1
-        },
-        "success": {
-          "packets": [
-            "6aFqAhfOSz7ukuwr",
-            "K00cW8XZuHvutOhE"
-          ],
-          "multiplier": 0.5
-        },
-        "criticalSuccess": null
-      },
-      "manualFollowups": [
-        "The mixed electricity and sonic damage is bound. Metal armor or metal-body save penalty and damage-dependent Clumsy require authoritative equipment/material facts; adjudicate those riders manually."
-      ]
-    },
-    {
       "sourceId": "spells:L37RTc7K79OUpZ7X",
       "sourceFingerprint": "8e77660e35f61988f61539d12ede83371a3da2340e8f314fc96d2ba3d09975b8",
       "target": "enemy",

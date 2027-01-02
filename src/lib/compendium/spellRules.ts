@@ -19,9 +19,9 @@ function actionCastSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEnt
   const row=hit&&programs.records.find(r=>r.sourceId===hit.sourceId&&r.actionCasts);
   if(!hit||!row||isInnate||isFocus!==row.focus||rank===0!==row.cantrip||!Object.hasOwn(row.profiles,String(effectiveRank)))return;
   const identity={id:`${tradition}-${rank}-${hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_')}`,name:hit.n,rank:isFocus&&rank!==0?effectiveRank:rank,tradition:isFocus?'focus' as const:tradition,isFocus,isCantrip:row.cantrip,isInnate:false};
-  const casts=row.actionCasts!.map(cast=>{const at=spellAtCost(hit,cast,effectiveRank);return projectPrimitiveSaveSpell(spellFromCompendium(at,identity,effectiveRank),at,effectiveRank);});
+  const casts=row.actionCasts!.map(cast=>{const at=spellAtCost(hit,cast,effectiveRank),spell=projectPrimitiveSaveSpell(spellFromCompendium(at,identity,effectiveRank),at,effectiveRank);return cast.areaAutomatic?{...spell,manualOnly:false}:spell;});
   // Ground that only slows asks for no roll at all.
-  if(casts.some((c,i)=>c.manualOnly||!c.saveOutcomes&&!c.isSpellAttack&&!row.actionCasts![i].areaTerrain))return;
+  if(casts.some((c,i)=>c.manualOnly||!c.saveOutcomes&&!c.isSpellAttack&&!row.actionCasts![i].areaTerrain&&!row.actionCasts![i].areaAutomatic))return;
   const variants=casts.map(({actions,targetType,targetCount,rangeFt,areaRadiusFt,areaSquare,isSpellAttack,saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,saveImmunity,traits})=>JSON.parse(JSON.stringify({actions,targetType,targetCount,rangeFt,areaRadiusFt,areaSquare,...(isSpellAttack?{isSpellAttack}:{}),saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,saveImmunity,traits})) as SpellCastVariant);
   return {...casts[0],actions:'variable',traits:hit.t,castVariants:{rank:effectiveRank,variants}};
 }
@@ -282,9 +282,6 @@ function resolveSpellDisplay(
       if (reviewed.saveOutcomes) return reviewed;
     }
     return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 10, saveType: 'fortitude', damageFormula: `${effRank + 1}d10`, damageType: 'sonic', description: `10-ft burst dealing ${effRank + 1}d10 sonic damage (basic Fortitude).` };
-  }
-  if (norm === 'thunderstrike') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 120, saveType: 'reflex', damageFormula: `${effRank}d12`, damageComponents:[{formula:`${effRank}d12`,type:'electricity'},{formula:`${effRank}d4`,type:'sonic'}], damageType: 'electricity', description: `Calls down lightning for ${effRank}d12 electricity + ${effRank}d4 sonic (basic Reflex).` };
   }
   if (norm === 'hydraulic push') {
     return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,isSpellAttack:true,damageFormula:`${effRank*2+1}d6`,damageType:'bludgeoning',description:compendiumHit?.d??'Spell attack and push.'};
