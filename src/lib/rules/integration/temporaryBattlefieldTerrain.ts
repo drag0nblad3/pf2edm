@@ -50,6 +50,8 @@ export interface TemporaryTerrainPolicy {
  readonly duration:{readonly boundary:'start'|'end';readonly owner:'origin'|'recipient';readonly turn:'next'}|{readonly value:number;readonly unit:'round'};
  /** Sustained cast area: the round value is the spell's cap and the zone also needs Sustain. */
  readonly sustained?:true;
+ /** The caster can spend 1 action (concentrate) to Dismiss the area. */
+ readonly dismissible?:true;
 }
 /** Remaster Sustain window for a cast area: it lasts until the end of the
  * owner's next turn unless Sustained; spent marks this round's repeat as used. */
@@ -76,6 +78,7 @@ export interface TemporaryTerrainGrant {
  readonly sourceTraits?:readonly string[];
  readonly duration:TurnDuration;
  readonly sustain?:TerrainSustainWindow;
+ readonly dismissible?:true;
  readonly heightFt?:number;
  readonly snow?:true;
  /** Where an area its caster can move was aimed last. `used`: moved this round, for one that needs no Sustain to last. */
@@ -86,6 +89,7 @@ const BOOMERANG='kineticist:aerial-boomerang';
 /** The action that brings an Aerial Boomerang back. */
 export const BOOMERANG_RETURN='feats:jSSN8WF65RqNcZhF:return';
 export const TERRAIN_SUSTAIN_CHANGE='terrain.sustain';
+export const TERRAIN_DISMISS_CHANGE='terrain.dismiss';
 /** An Interact that clears one square, of debris or of a spell's barriers. */
 export const DEBRIS_CLEAR_CHANGE='battlefield.clear-debris';
 /** What a creature's own save activity leaves in its area. */
@@ -143,9 +147,9 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  board:Board,tiles:Map<string,GridTile>,cells:readonly {x:number;y:number}[],context:DurationBindingContext):TemporaryTerrainGrant{
  if(!validId(owner.id)||!validId(owner.sourceId)||!validTraits(owner.sourceTraits)||!validId(board.id)||!int(board.gridWidth)||!int(board.gridHeight)||board.gridWidth<1||board.gridHeight<1||
   context.clock.kind!=='combat'||context.clock.encounterId!==board.id||!validId(context.originId)||!['target-space','target-and-adjacent','cast-area'].includes(policy.anchor)||typeof policy.difficult!=='boolean'||
-  !policy.difficult&&!policy.damage&&!policy.balance&&!policy.contact&&!policy.lens&&policy.concealment!==true&&policy.darkness!==true||!validContact(policy.contact,owner.sourceId)||(policy.contact||policy.lens)&&policy.anchor!=='cast-area'||policy.concealment!==undefined&&policy.concealment!==true||!validDamage(policy.damage)||!validBalance(policy.balance)||policy.barriers!==undefined&&(!validBarriers(policy.barriers)||!policy.difficult)||policy.ignites!==undefined&&(!validIgnites(policy.ignites)||!policy.difficult)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
-  !cells.length||cells.length>512||cells.some(c=>!inside(c,board)||tiles.get(tileKey(c.x,c.y))?.terrain==='wall')||
-  new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
+   !policy.difficult&&!policy.damage&&!policy.balance&&!policy.contact&&!policy.lens&&policy.concealment!==true&&policy.darkness!==true||!validContact(policy.contact,owner.sourceId)||(policy.contact||policy.lens)&&policy.anchor!=='cast-area'||policy.concealment!==undefined&&policy.concealment!==true||policy.dismissible!==undefined&&(policy.dismissible!==true||policy.anchor!=='cast-area')||!validDamage(policy.damage)||!validBalance(policy.balance)||policy.barriers!==undefined&&(!validBarriers(policy.barriers)||!policy.difficult)||policy.ignites!==undefined&&(!validIgnites(policy.ignites)||!policy.difficult)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
+   !cells.length||cells.length>512||cells.some(c=>!inside(c,board)||tiles.get(tileKey(c.x,c.y))?.terrain==='wall')||
+   new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
  if(policy.anchor==='cast-area'&&'owner' in policy.duration&&policy.duration.owner!=='origin')throw Error('Area clock requires origin or separately reviewed recipient');
  // Cast on the owner's turn: the window runs to the end of their next turn, and this round's repeat is the cast itself.
  const sustain:TerrainSustainWindow|undefined=policy.sustained===true?{remainingEnds:2,spent:!(areaMoves(policy)?.soon||policy.contact&&boundSpellArea(policy.contact)?.data.repeats==='soon'||policy.contact&&boundSpellArea(policy.contact)?.rank.squeezes)}:undefined;
@@ -157,7 +161,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  const ground=terrainGround(cells,tiles),place=keepsPlace(policy)&&owner.place?{place:{x:owner.place.x,y:owner.place.y}}:{};
  if(!validPlace({...policy,...place,cells:ground}))throw Error('The area needs the point it was aimed at');
  return {id:owner.id,sourceId:owner.sourceId,originId:context.originId,encounterId:board.id,cells:ground,difficult:policy.difficult,
-  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(policy.darkness?{darkness:true as const}:{}),...(policy.contact?{contact:{...policy.contact}}:{}),...(policy.lens?{lens:{...policy.lens}}:{}),...(policy.barriers?{barriers:{...policy.barriers}}:{}),...(policy.ignites?{ignites:{by:policy.ignites.by,persistent:{...policy.ignites.persistent}}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{}),...place};
+  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(policy.darkness?{darkness:true as const}:{}),...(policy.contact?{contact:{...policy.contact}}:{}),...(policy.lens?{lens:{...policy.lens}}:{}),...(policy.barriers?{barriers:{...policy.barriers}}:{}),...(policy.ignites?{ignites:{by:policy.ignites.by,persistent:{...policy.ignites.persistent}}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{}),...(policy.dismissible?{dismissible:true as const}:{}),...place};
 }
 /** The cells of an area as they lie, in reading order. */
 export function terrainGround(cells:readonly {x:number;y:number}[],tiles:Map<string,GridTile>):TemporaryTerrainCell[]{
@@ -167,7 +171,7 @@ export function terrainGround(cells:readonly {x:number;y:number}[],tiles:Map<str
 }
 function validateRoster(grants:readonly TemporaryTerrainGrant[],board:Board){
  if(new Set(grants.map(g=>g.id)).size!==grants.length||grants.some(g=>!validId(g.id)||!validId(g.sourceId)||!validId(g.originId)||g.encounterId!==board.id||
-   !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance&&!g.contact&&!g.lens&&g.concealment!==true&&g.darkness!==true||g.darkness!==undefined&&g.darkness!==true||!validContact(g.contact,g.sourceId)||g.concealment!==undefined&&g.concealment!==true||
+   !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance&&!g.contact&&!g.lens&&g.concealment!==true&&g.darkness!==true||g.darkness!==undefined&&g.darkness!==true||!validContact(g.contact,g.sourceId)||g.concealment!==undefined&&g.concealment!==true||g.dismissible!==undefined&&g.dismissible!==true||
    !validDamage(g.damage)||!validBalance(g.balance)||g.ignites!==undefined&&(!validIgnites(g.ignites)||!g.difficult)||g.barriers!==undefined&&(!validBarriers(g.barriers)||!g.difficult)||!validSustain(g)||!validPlace(g)||g.heightFt!==undefined&&(g.sourceId!=='kineticist:scorching-column'||g.heightFt!==30)||g.snow!==undefined&&(g.snow!==true||g.sourceId!=='kineticist:winters-clutch'||!g.difficult||!!g.damage)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
    g.cells.some(c=>!inside(c,board)||!Number.isFinite(c.elevationFt))||new Set(g.cells.map(c=>tileKey(c.x,c.y))).size!==g.cells.length))
   throw Error('Invalid temporary terrain roster');
@@ -341,7 +345,7 @@ const laidGrounds=(v:unknown):TemporaryTerrainGrant[]=>Array.isArray(v)?v.flatMa
  * turn receipts may only retain, decrement or expire those applications.
  * Pending damage windows cannot publish a terrain change. */
 export function validateCombatTerrainHistory(state:readonly Combatant[],receipts:readonly TransactionReceipt[],board:Board|undefined,pending?:readonly Combatant[]){
- const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||c.type===TERRAIN_SUSTAIN_CHANGE||Object.hasOwn(c.data,'terrainAfter')||Object.hasOwn(c.data,'terrainGrant')||Object.hasOwn(c.data,'laidGround')));
+ const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||c.type===TERRAIN_SUSTAIN_CHANGE||c.type===TERRAIN_DISMISS_CHANGE||Object.hasOwn(c.data,'terrainAfter')||Object.hasOwn(c.data,'terrainGrant')||Object.hasOwn(c.data,'laidGround')));
  if(!relevant)return;
  if(!board)throw Error('Terrain checkpoint requires authoritative battlefield');
  let active:TemporaryTerrainGrant[]=[];
@@ -441,6 +445,10 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
    if(receipt.status!=='completed'||!prior||!prior.sustain&&!prior.place||prior.originId!==change.entityId||change.entityId!==receipt.request.actorId||!exactKeys(change.data,['grantId','tape','decisions',...(move?['move']:[]),...(change.data.asks!==undefined?['asks']:[])])||
     move&&(!exactKeys(move,['to','cells'])||!same(move.to,receipt.request.choices?.to)||far!==undefined&&creatureDistanceFt({...prior.place!,zFt:0},{...move.to,zFt:0})>far))throw Error('Invalid terrain sustain history');
    active=active.map(g=>g===prior?renewTerrainSustain(g,move):g);validateRoster(active,board);
+  }else if(change.type===TERRAIN_DISMISS_CHANGE){
+   const prior=active.find(g=>g.id===change.data.grantId);
+   if(receipt.status!=='completed'||!prior||!prior.dismissible||prior.originId!==change.entityId||change.entityId!==receipt.request.actorId||!exactKeys(change.data,['grantId']))throw Error('Invalid terrain dismiss history');
+   active=active.filter(g=>g!==prior);validateRoster(active,board);
   }else if(Object.hasOwn(change.data,'terrainAfter'))throw Error('Foreign terrain boundary evidence');
  }
  // Any fire may have burned igniting ground away since the last turn ended; nothing brings it back.

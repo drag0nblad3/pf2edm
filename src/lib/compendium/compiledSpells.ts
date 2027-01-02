@@ -3,7 +3,7 @@ import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SaveKey,SpellEntry,SpellRankProfile} from '../../types/pf2e';
 import type {Json} from '../rules/core/contracts';
 import type {CompiledDefenseMember} from '../rules/effects/compiledDamageDefenses';
-import {TARGETING_CONCEALMENT_DC,PUBLISHED_RULE,baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,DEXTERITY_CAP,UNARMORED_DEFENSE,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
+import {TARGETING_CONCEALMENT_DC,PUBLISHED_RULE,baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,DEXTERITY_CAP,UNARMORED_DEFENSE,CANNOT_DROP_WEAPON,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
 import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecurringHealing';
 import {findCompiledEntry} from '../rules/imports/compiledEntries';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
@@ -21,6 +21,7 @@ export type TimedGrant=
  /** The most Dexterity adds to Armor Class, and whose proficiency Armor Class uses. */
  |{readonly kind:'dexterity-cap';readonly value:number}
  |{readonly kind:'armor-proficiency';readonly proficiency:'unarmored'}
+ |{readonly kind:'cannot-drop-weapon'}
  |{readonly kind:'fast-healing';readonly value:number;readonly heals:CompiledRecurringHealingMember['eligibility']}
  /** A rule of the published effect, played by the readers of owned feat rules. */
  |{readonly kind:'rule';readonly rule:Readonly<Record<string,unknown>>};
@@ -82,6 +83,7 @@ export function membersOf(sourceId:string,grant:TimedGrant,index:number,rank?:nu
  if(grant.kind==='sense')return [fact(DARKVISION_GRANT)];
  if(grant.kind==='dexterity-cap')return [fact(DEXTERITY_CAP,grant.value)];
  if(grant.kind==='armor-proficiency')return [fact(UNARMORED_DEFENSE)];
+ if(grant.kind==='cannot-drop-weapon')return [fact(CANNOT_DROP_WEAPON)];
  // Whichever is greater: the movement owner takes the best of the two.
  if(grant.kind==='speed'&&grant.atMost)return [fact(landSpeedShareSelector(grant.movement),Number(grant.feet))];
  if(grant.kind==='speed')return [...(grant.feet==='land-speed'?[]:[fact(baseSpeedSelector(grant.movement),grant.feet)]),...(grant.feet==='land-speed'||grant.atLeast?[fact(landSpeedShareSelector(grant.movement))]:[])];

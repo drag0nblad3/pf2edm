@@ -223,6 +223,7 @@ function besideRules(text:string):{text:string;wears?:SpellGrant;grants:readonly
   .replace(/ ?Each time the target takes damage to which (?:the spell|[a-z ]+) grants resistance(?: or weakness)?, reduce the duration(?: of the spell)? by (\d+) minutes?\./,(_,n:string)=>{wears={on:'damage',seconds:Number(n)*60};return '';})
   .replace(/The target becomes Concealed, has no scent, and can['’]t bleed\. They gain/,()=>{grants.push({kind:'concealed'},{kind:'damage-defense',defense:'immunity',damageType:'bleed',value:1});unplayed.push('The target has no scent.');return 'The target gains';})
   .replace(/, has no scent, and can['’]t bleed\./,()=>{grants.push({kind:'damage-defense',defense:'immunity',damageType:'bleed',value:1});unplayed.push('The target has no scent.');return '.';})
+  .replace(/ ?You can['’]t drop your weapon\./,()=>{grants.push({kind:'cannot-drop-weapon'});return '';})
   .replace(/\bThe resistances and weaknesses (increase by \d+)\./,'The resistances $1, and the weaknesses $1.');
  return {text:left,...(wears?{wears}:{}),grants,unplayed};
 }
@@ -257,7 +258,7 @@ export function grantsOf({predicate,fromEquipment,...rule}:Readonly<Record<strin
 /** Statistics whose conditional bonuses the owned check reader adds. */
 const checks=[...saves,...saves.map(s=>s+'-dc'),'saving-throw','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','lore-skill-check','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
 /** Whether every fact a predicate asks for is one those readers can know. */
-const knowable=(p:unknown):boolean=>typeof p==='string'?/^(?:action|item:trait|inflicts):[a-z-]+$|^(?:unarmed|item:category:unarmed|check:type:saving-throw)$/.test(p):
+const knowable=(p:unknown):boolean=>typeof p==='string'?/^(?:action|item:trait|inflicts|parent:origin:trait):[a-z-]+$|^(?:unarmed|item:category:unarmed|check:type:saving-throw)$/.test(p):
  Array.isArray(p)?p.every(knowable):!!p&&typeof p==='object'&&Object.entries(p).every(([op,x])=>['or','and','not','nor'].includes(op)&&knowable(x));
 /** Statistics the readers of running spells' plain modifiers add. */
 const running=['weapon-attack-roll','unarmed-attack-roll','weapon-damage','unarmed-damage','spell-attack','spell-dc'];
@@ -269,6 +270,7 @@ function playedAsPublished(rule:Rule):boolean{
  const {key,value,predicate,type}=rule,to=[rule.selector].flat().map(String);
  if(key==='ItemAlteration')return alters.includes(String(rule.property))&&(rule.itemId==='xxxxxxFISTxxxxxx'||rule.itemId==='{item|id}'||['["item:category:unarmed"]','["item:slug:xxxxxxFISTxxxxxx"]'].includes(JSON.stringify(predicate)));
  if(predicate!==undefined&&!knowable(predicate))return false;
+ if(key==='AdjustStrike')return rule.mode==='add'&&rule.property==='traits'&&(value==='holy'||value==='unholy');
  if(key==='RollOption')return predicate===undefined&&rule.option==='self:condition:off-guard:ignore:flanking';
  if(key==='AdjustDegreeOfSuccess')return to.every(s=>checks.includes(s))&&!!rule.adjustment&&typeof rule.adjustment==='object'&&!Array.isArray(rule.adjustment);
  if(key==='Sense')return ['scent','tremorsense'].includes(to[0])?typeof rule.range==='number'&&rule.acuity==='imprecise':rule.range===undefined&&['low-light-vision','greater-darkvision'].includes(to[0]);

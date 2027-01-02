@@ -3236,14 +3236,12 @@
     "You empower attacks with vital energy.",
     "(This damage typically damages only undead)."
    ],
-   "unplayed": [
-    "If you have the holy trait, you can add that trait to this spell and to the Strikes affected by the spell."
-   ],
    "printed": [
     "{\"damageType\":\"vitality\",\"diceNumber\":\"ternary(gte(@item.level,5),3,ternary(gte(@item.level,3),2,1))\",\"dieSize\":\"d4\",\"key\":\"DamageDice\",\"selector\":\"strike-damage\"}",
+    "{\"key\":\"AdjustStrike\",\"mode\":\"add\",\"predicate\":[\"parent:origin:trait:holy\"],\"property\":\"traits\",\"value\":\"holy\"}",
     "says: the number of you is equal to the number of actions you spent casting this spell.",
     "says: your unarmed and weapon strikes deal an extra 1d4 vitality damage.",
-    "left out: {\"key\":\"AdjustStrike\",\"mode\":\"add\",\"predicate\":[\"parent:origin:trait:holy\"],\"property\":\"traits\",\"value\":\"holy\"}"
+    "says: if you have the holy trait, you can add that trait to this spell and to the strikes affected by the spell."
    ]
   },
   "spells:GYD0XZ4t3tQq6shc": {
@@ -3313,9 +3311,6 @@
   "spells:Z2oSFY2fT8zLkK4P": {
    "flavor": [
     "You level the field between yourself and another creature, hampering its movements if it's quicker than you."
-   ],
-   "unplayed": [
-    "During this time, it can't benefit from bonuses to its Speeds or take other penalties to its Speeds."
    ]
   },
   "spells:7ZinJNzxq0XF0oMx": {
@@ -3412,11 +3407,6 @@
    "unplayed": [
     "The crystals scatter and refract light; if a light effect enters diamond dust's area, any creatures targeted by that effect gain a +2 status bonus to AC and saves against it.",
     "While the spell persists, you can activate or deactivate this aura by Sustaining the spell."
-   ]
-  },
-  "spells:SAmyaiVKTDrUNjot": {
-   "unplayed": [
-    "While confused by this effect, the creature's confused actions never include harming you."
    ]
   },
   "spells:yy2K51kK3a60rRIe": {
@@ -4045,9 +4035,6 @@
   "spells:wsTUiEOkYIrKSFBY": {
    "flavor": [
     "You call forth the metal that flows through your veins, welding it together with the weapon you wield."
-   ],
-   "unplayed": [
-    "You can't drop your weapon."
    ],
    "printed": [
     "says: you gain a your against attempts to you."

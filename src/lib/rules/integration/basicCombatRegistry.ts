@@ -47,7 +47,7 @@ import { l4ClassFeatActionDefinitions } from './l4ClassFeatActions';
 import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {disturbingKnowledgeDefinition,bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition,noCauseForAlarmDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
-import {sustainTerrainDefinition} from './terrainSustain';
+import {dismissTerrainDefinition,sustainTerrainDefinition} from './terrainSustain';
 import {deathBlastDefinition} from './deathBlast';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition, ancestryDefenseDefinitions, invigoratingMelodyDefinition, planeSteppingDashDefinition, elementalAssaultDefinition, howlingAspectDefinition, warpedReflectionDefinition, oniFormDefinition, radiantCircuitryDefinition, crystalLuminescenceDefinition, emitDefensiveOdorDefinition, suddenTerrorDefinition, terrifyingCroakDefinition, playDeadDefinition, decomposeDefinition, askTheBonesDefinition, danceOfTheMousedeerDefinition } from './ancestryActions';
 import { batchAncestryActionDefinitions } from './ancestryActionsBatch';
@@ -402,6 +402,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  for(const definition of ancestryDefenseDefinitions)registry.registerAction(definition);
  for(const definition of batchAncestryActionDefinitions)registry.registerAction(definition);
  registry.registerAction(sustainTerrainDefinition);
+ registry.registerAction(dismissTerrainDefinition);
  registry.registerAction(deathBlastDefinition);
 
  registry.registerAction(drenchDefinition);

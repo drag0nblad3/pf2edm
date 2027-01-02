@@ -423,6 +423,8 @@ export interface ConditionInstance {
   bleedRecoveryIncrease?: number;
   /** The printed type of an Escape-bound Speed penalty; circumstance when absent. */
   speedPenaltyType?: 'status';
+  /** While Confused by this effect, the creature's confused actions never include harming `sourceId`. */
+  sparesOrigin?: true;
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;
   /** Level of the creature behind it, for an incapacitation effect that is saved against again. */

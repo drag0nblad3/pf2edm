@@ -14,9 +14,9 @@ export function savePenaltySteps(penalties,level){
    if(value>0)steps.push({primitive:'effect.damage-defense',input:{recipient:'recipient',defenses:[{defense:'weakness',damageType:p.damageType,value}],duration}});
    continue;
   }
-  const same=steps.find(s=>s.primitive==='effect.check-modifier'&&s.input.type===p.type&&s.input.value===p.value&&JSON.stringify(s.input.duration)===JSON.stringify(duration));
+  const same=steps.find(s=>s.primitive==='effect.check-modifier'&&s.input.type===p.type&&s.input.value===p.value&&Boolean(s.input.lockSpeeds)===Boolean(p.lockSpeeds)&&JSON.stringify(s.input.duration)===JSON.stringify(duration));
   if(same)same.input.selector=[same.input.selector,p.selector].flat();
-  else steps.push({primitive:'effect.check-modifier',input:{recipient:'recipient',value:p.value,type:p.type,selector:p.selector,duration}});
+  else steps.push({primitive:'effect.check-modifier',input:{recipient:'recipient',value:p.value,type:p.type,selector:p.selector,...(p.lockSpeeds?{lockSpeeds:true}:{}),duration}});
  }
  return steps;
 }

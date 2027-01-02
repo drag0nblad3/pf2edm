@@ -64,7 +64,9 @@ export const PUBLISHED_RULE='published-rule';
 /** The most Dexterity adds to Armor Class, and Armor Class by unarmored proficiency. `integration/stagedEquipmentModifiers.ts` asks. */
 export const DEXTERITY_CAP='dexterity-cap';
 export const UNARMORED_DEFENSE='unarmored-defense';
-export const grantedFactSelectors=[...(['fly','climb','swim'] as const).map(landSpeedShareSelector),DARKVISION_GRANT,PUBLISHED_RULE,DEXTERITY_CAP,UNARMORED_DEFENSE];
+export const CANNOT_DROP_WEAPON='cannot-drop-weapon';
+export const SPEED_MODIFIERS_LOCKED='speed-modifiers-locked';
+export const grantedFactSelectors=[...(['fly','climb','swim'] as const).map(landSpeedShareSelector),DARKVISION_GRANT,PUBLISHED_RULE,DEXTERITY_CAP,UNARMORED_DEFENSE,CANNOT_DROP_WEAPON,SPEED_MODIFIERS_LOCKED];
 const concrete=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,...baseSpeedSelectors,...grantedFactSelectors,'ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
 const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','auditory','detection','revelation','scrying','illusion']);

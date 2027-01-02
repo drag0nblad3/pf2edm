@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {type ConditionEffect,conditionModifiers,effectiveConditions,conditionRestrictions} from '../src/lib/rules/effects/conditions';
 import {actionDisruption,targetingRequirement,sensoryConsequences,resolveConfusionRecovery,breakFascination} from '../src/lib/rules/effects/conditionChecks';
-import {compulsionRestrictions,confusedTarget} from '../src/lib/rules/effects/compulsion';
+import {compulsionRestrictions,confusedExcludedOriginIds,confusedTarget} from '../src/lib/rules/effects/compulsion';
 import {recoverResourcePools} from '../src/lib/rules/resolution/resources';
 import {finishRest,clearWounded} from '../src/lib/rules/effects/vitality';
 const e=(name:string,value?:number):ConditionEffect=>({id:name,name,sourceId:'source',duration:{kind:'until-removed'},value});
@@ -25,6 +25,8 @@ assert.equal(breakFascination([e('fascinated')],true).length,0);
 assert.equal(compulsionRestrictions([e('fleeing')],{id:'open-door',facilitatesEscape:true}).length,0);
 assert.equal(compulsionRestrictions([e('confused')],{id:'react',reaction:true}).length,1);
 assert.equal(confusedTarget(['a','b'],'self',()=>0.9).targetId,'b');
+assert.equal(confusedTarget(['caster','b'],'self',()=>0,confusedExcludedOriginIds([{name:'Confused',sourceId:'caster',sparesOrigin:true}])).targetId,'b');
+assert.equal(confusedTarget(['caster'],'self',()=>0,confusedExcludedOriginIds([{name:'Confused',sourceId:'caster',sparesOrigin:true}])).automaticHit,true);
 assert.equal(confusedTarget([],'self',()=>0).automaticHit,true);
 const restored=recoverResourcePools({focus:{current:0,maximum:3},daily:{current:0,maximum:2}},[{id:'focus',amount:1}]);
 assert.ok(restored.ok);

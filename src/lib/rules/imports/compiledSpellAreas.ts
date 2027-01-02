@@ -4,7 +4,7 @@ import type {AttackMisfortune} from '../combat/attackMisfortune';
 import {findCompiledEntry} from './compiledEntries';
 
 /** A penalty or weakness one result of the save leaves behind (scripts/entry-spell-save.ts). */
-export type SavePenalty={readonly until:{readonly rounds:number}|{readonly turn:'origin-end'|'recipient-start'}}&({readonly kind:'modifier';readonly selector:string;readonly type:'status'|'circumstance';readonly value:number}|{readonly kind:'weakness';readonly damageType:string;readonly value:number|'level'|'half-level'});
+export type SavePenalty={readonly until:{readonly rounds:number}|{readonly turn:'origin-end'|'recipient-start'}}&({readonly kind:'modifier';readonly selector:string;readonly type:'status'|'circumstance';readonly value:number;readonly lockSpeeds?:true}|{readonly kind:'weakness';readonly damageType:string;readonly value:number|'level'|'half-level'});
 /** A spell whose area stays and asks its save of whoever meets it later. */
 export interface SpellArea {
  readonly save:SaveKey;readonly basic:boolean;
@@ -23,6 +23,8 @@ export interface SpellArea {
  readonly moves?:AreaMoves;
  /** Whom its save grabs or restrains, it holds until it ends or they Escape. */readonly grips?:true;
  /** Some result moves creatures toward the center. */readonly draws?:true;
+ /** The caster can spend 1 action (concentrate) to Dismiss the area. */readonly dismissible?:true;
+ /** Creatures confused by this area never harm its caster. */readonly confusedSparesOrigin?:true;
  /** What its caster chose, where the entry has an action for each choice. */readonly choice?:{readonly key:string;readonly label:string};
  readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;/** Whoever fails rolls the first attack of the round twice for the lower result, and takes this much if it fails. */readonly jinx?:AttackMisfortune;/** What Sustaining it does to those it holds, the first time each round. */readonly squeezes?:Readonly<Record<'Grabbed'|'Restrained',{readonly formula:string;readonly type:string}>>;readonly damage:readonly {readonly formula:string;readonly type:string;/** Dealt to such creatures only. */readonly recipientTrait?:string}[];/** Conditions of a result that an Escape against the spell's DC ends. */readonly escapes?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly string[]>>>;readonly outcomes:SpellSaveOutcomes;
   readonly penalties?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly SavePenalty[]>>>;readonly lingers?:{readonly formula:string;readonly type:string};/** The results of a save asked when it moves, if they differ. */readonly again?:SpellSaveOutcomes}[];

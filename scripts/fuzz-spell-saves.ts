@@ -65,10 +65,13 @@ function penaltiesIn(text:string,length:string,rise:number,level=NaN):string[]{
   if(!m||/^(?:while|for as)/.test(m[0]))return /until the start of your next turn/.test(text)?'1':length;
   return m[1]?String(Number(m[1])*(m[2]==='minute'?10:1)):m[4]==='your'?m[3]==='start'?'1':'the end of the next turn':'its own turn';
  };
- return [...[...text.matchAll(/[–-](\d+)(?:-foot)? (status|circumstance) penalty to ([a-z ]+?)(?: (?=for |until |while )|(?=[,.]))/gi)].map(m=>{
+ const mods=[...text.matchAll(/[–-](\d+)(?:-foot)? (status|circumstance) penalty to ([a-z ]+?)(?: (?=for |until |while )|(?=[,.]))/gi)].map(m=>{
   const to=penalized[m[3].toLowerCase()];if(!to)throw Error('No oracle for a penalty to '+m[3]);
-  return to.join()+' '+m[2]+' -'+m[1]+' until '+end(text.slice(m.index+m[0].length));
- }),...[...text.matchAll(/weakness (?:(\d+) to (\w+)|to (\w+) (\d+)) ?/g)].map(m=>'weakness '+(m[2]??m[3])+' '+(Number(m[1]??m[4])+rise)+' until '+end(text.slice(m.index+m[0].length))),
+  const until=end(text.slice(m.index+m[0].length));
+  return {key:to.join()+' '+m[2]+' -'+m[1]+' until '+until,to,until};
+ });
+ const lock=/During this time, it can['’]t benefit from bonuses to its Speeds or take other penalties to its Speeds\./.test(text)?mods.filter(m=>m.to.length===1&&m.to[0]==='all-speeds').map(m=>'speed-modifiers-locked untyped 1 until '+m.until):[];
+ return [...mods.map(m=>m.key),...lock,...[...text.matchAll(/weakness (?:(\d+) to (\w+)|to (\w+) (\d+)) ?/g)].map(m=>'weakness '+(m[2]??m[3])+' '+(Number(m[1]??m[4])+rise)+' until '+end(text.slice(m.index+m[0].length))),
   ...[...text.matchAll(/weakness to (\w+) damage equal to (half )?your level /g)].map(m=>'weakness '+m[1]+' '+(m[2]&&!/the weakness is equal to your level/.test(text)?Math.floor(level/2):level)+' until '+end(text.slice(m.index+m[0].length)))].sort();
 }
 const scale=(formula:string,by:string|undefined,times:number)=>{

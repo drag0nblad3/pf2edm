@@ -15,7 +15,8 @@ import {isTimedBuffSource} from '../../compendium/compiledSpells';
 import {reactionSpellOf} from '../../compendium/reactionSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
-import {baseSpeedSelector,baseSpeedSelectors,grantedFactSelectors,isCompiledGrantedFactMember,isCompiledItemDefenseMember,DEXTERITY_CAP,UNARMORED_DEFENSE,landSpeedShareSelector,DARKVISION_GRANT,type GrantedMovement,removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentPenaltyGroup,independentWeaknessGroup,independentRelativeAttackGroup,isCompiledRelativeAttackMember,independentTimedPropertyGroup,isCompiledTimedPropertyMember,timedPropertySelectors,type TimedProperty,emptyCompiledEffects,validateCompiledEffect,chosenEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext,isCompiledSpellEventValueMember,INVISIBILITY_SIGHT,MAGIC_HIDE_SOURCE,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC} from '../effects/compiledEffects';
+import {publishedRule} from '../imports/liveEffectRules';
+import {baseSpeedSelector,baseSpeedSelectors,grantedFactSelectors,isCompiledGrantedFactMember,isCompiledItemDefenseMember,DEXTERITY_CAP,UNARMORED_DEFENSE,PUBLISHED_RULE,landSpeedShareSelector,DARKVISION_GRANT,type GrantedMovement,removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentPenaltyGroup,independentWeaknessGroup,independentRelativeAttackGroup,isCompiledRelativeAttackMember,independentTimedPropertyGroup,isCompiledTimedPropertyMember,timedPropertySelectors,type TimedProperty,emptyCompiledEffects,validateCompiledEffect,chosenEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext,isCompiledSpellEventValueMember,INVISIBILITY_SIGHT,MAGIC_HIDE_SOURCE,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC} from '../effects/compiledEffects';
 import {validCompiledRegenerationSuppression} from '../effects/compiledRecurringHealing';
 import {validateEffectGroups} from '../effects/effectGroups';
 import {advanceScopedEffects} from '../effects/sourceScopedEffects';
@@ -103,7 +104,15 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  if((definition.source.kind==='item'||isTimedBuffSource(definition.source.id)||reactionSpellOf(definition.source.id)||application.originId===application.recipientId&&definition.members.length===1&&isCompiledBaseSpeedMember(definition.members[0]))&&!application.appendApplication){
   for(const group of state.groups.filter(g=>!g.auraParent&&g.sourceId===definition.source.id))state=removeCompiledEffect(state,group.id,group.ownerId).state;
  }
- const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,...(application.offTurn?{offTurn:true as const}:{}),clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',...(definition.duration.kind==='origin-start-or-elapsed'&&application.nowSeconds!==undefined?{nowSeconds:application.nowSeconds}:{turnCapOnly:true})}},application.appendApplication===true,application.independentPenalty===true);
+ const originTraits=new Set((origin.traits??[]).map(t=>t.toLowerCase()));
+ const filteredMembers=definition.members.filter(m=>{
+  if(m.kind!=='modifier'||m.selectors[0]!==PUBLISHED_RULE)return true;
+  const index=Number(new RegExp('/rule:(\\d+)/'+PUBLISHED_RULE+'$').exec(m.id)?.[1]),rule=Number.isSafeInteger(index)?publishedRule(definition.source.id,m.value,index):undefined;
+  const preds=Array.isArray(rule?.predicate)?rule.predicate:rule?.predicate!==undefined?[rule.predicate]:[];
+  return preds.every(p=>{const t=typeof p==='string'?/^parent:origin:trait:([a-z-]+)$/.exec(p)?.[1]:undefined;return !t||originTraits.has(t);});
+ });
+ const settledDef=filteredMembers.length===definition.members.length?definition:{...definition,members:filteredMembers};
+ const next=activateCompiledEffect(state,settledDef,{id:application.id,originId:origin.id,recipientId:recipient.id,...(application.offTurn?{offTurn:true as const}:{}),clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',...(definition.duration.kind==='origin-start-or-elapsed'&&application.nowSeconds!==undefined?{nowSeconds:application.nowSeconds}:{turnCapOnly:true})}},application.appendApplication===true,application.independentPenalty===true);
  // Each caster can maintain only one blessing. Remove the old owned group
  // from any other recipient, without touching their temporary immunity.
  const priorRemoved=bitOfLuck?actors.map(a=>{
@@ -135,6 +144,7 @@ export const liveSpeedEqualsLand=(actor:Granted,mode:GrantedMovement,nowSeconds?
 /** The most feet a live spell's share of the land Speed may give. */
 export const liveSpeedShareCap=(actor:Granted,mode:GrantedMovement,nowSeconds?:number):number=>Math.max(...granted(actor,landSpeedShareSelector(mode),nowSeconds).map(v=>v>1?v:Infinity));
 export const hasLiveDarkvision=(actor:Granted):boolean=>granted(actor,DARKVISION_GRANT).length>0;
+export const hasCannotDropWeapon=(actor:Granted,nowSeconds?:number):boolean=>granted(actor,'cannot-drop-weapon',nowSeconds).length>0;
 /** What live spells do to Armor Class beside a plain bonus: the most Dexterity
  * may add, whose proficiency counts, and whether an item bonus must compete
  * with the armor's own. Undefined when they do none of these. */
@@ -144,6 +154,12 @@ export function liveArmorChanges(actor:Pick<Combatant,'id'|'compiledEffects'>,cl
 }
 export function hasLiveTimedProperty(actor:{id?:string;compiledEffects?:CompiledEffectState},property:TimedProperty,clock?:CompiledEffectClockContext):boolean{
  return !!actor.id&&liveCompiledModifiers({id:actor.id,compiledEffects:actor.compiledEffects},property,undefined,clock).some(m=>m.applicable!==false&&m.value===1);
+}
+export function liveSpeedLockPenalty(actor:Pick<Combatant,'id'|'compiledEffects'>,clock?:CompiledEffectClockContext):number|undefined{
+ if(!actor.compiledEffects||!liveCompiledModifiers(actor,'speed-modifiers-locked',undefined,clock).some(m=>m.applicable!==false&&m.value===1))return;
+ const lockedGroups=new Set(actor.compiledEffects.modifiers.filter(m=>m.recipientId===actor.id&&m.member.selectors.includes('speed-modifiers-locked')).map(m=>m.groupId));
+ const penalties=actor.compiledEffects.modifiers.filter(m=>m.recipientId===actor.id&&lockedGroups.has(m.groupId)&&m.member.selectors.includes('all-speeds')&&m.member.value<0).map(m=>-m.member.value);
+ return penalties.length?Math.max(...penalties):0;
 }
 function advanceLiveCompiledEvent(actor:Combatant,event:DurationEvent):Combatant{
  if(!actor.compiledEffects)return actor;

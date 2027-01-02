@@ -107,7 +107,7 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
    if(stays){
     if(!initial)steps.length=0;
     const hasContact=effect.data.on?.length||sustained||effect.data.lingering||effect.data.moves||effect.data.repeats;
-    steps.unshift({primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:difficult===true,...(concealment?{concealment:true}:{}),...(hasContact?{contact:{entry:entry.sourceId,rank,...(choice?{choice:choice.key}:{})}}:{}),duration:{...(sustained?{sustained:true}:{}),value:rounds,unit:'round'}}});
+    steps.unshift({primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:difficult===true,...(concealment?{concealment:true}:{}),...(effect.data.dismissible?{dismissible:true}:{}),...(hasContact?{contact:{entry:entry.sourceId,rank,...(choice?{choice:choice.key}:{})}}:{}),duration:{...(sustained?{sustained:true}:{}),value:rounds,unit:'round'}}});
    }
    checkProgram(steps,entry.sourceId,rank);profiles[String(rank)]=steps;
   }
@@ -126,9 +126,9 @@ export function compiledGroundRows(entries,sources,fingerprint,checkProgram){
  return entries.flatMap(entry=>{
   const effect=entry.actions?.[0]?.effects[0];
   if(effect?.type!=='spell.ground')return [];
-  const {target,rounds,difficult,concealment,damage,ranks}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,profiles={};
+  const {target,rounds,difficult,concealment,dismissible,damage,ranks}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,profiles={};
   for(const {rank,formula} of ranks){
-   const steps=[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:difficult===true,...(concealment?{concealment:true}:{}),...(damage?{damage:{formula,...damage}}:{}),duration:{value:rounds,unit:'round'}}}];
+   const steps=[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:difficult===true,...(concealment?{concealment:true}:{}),...(dismissible?{dismissible:true}:{}),...(damage?{damage:{formula,...damage}}:{}),duration:{value:rounds,unit:'round'}}}];
    checkProgram(steps,entry.sourceId,rank);profiles[String(rank)]=steps;
   }
   const followups=entry.unresolvedClauses.filter(c=>c.startsWith('Not played: ')).map(c=>c.slice(12));

@@ -143,6 +143,10 @@ function ruleText(r:Data):string{
    const shifts=Object.entries(r.adjustment??{}).map(([from,dir])=>words(from)+' becomes '+words(String(dir)));
    return 'On '+list([r.selector].flat().map(words))+to+', '+list(shifts);
   }
+  case 'AdjustStrike':{
+   const needs=[r.predicate??[]].flat().map((p:unknown)=>typeof p==='string'&&/^parent:origin:trait:([a-z-]+)$/.exec(p)?.[1]).filter(Boolean);
+   return 'Affected Strikes gain the '+r.value+' trait'+(needs.length?' if the caster has the '+list(needs as string[],'and')+' trait':'');
+  }
   default:return upper(words(r.key));
  }
 }
@@ -196,10 +200,11 @@ const grants:Record<string,(g:Data)=>string|string[]>={
  'bulk-limit-decrease':g=>'You are encumbered at '+g.encumbered+' less Bulk and carry at most '+g.maximum+' less',
  'action':g=>'You can use '+upper(words(g.action))+(g.ends?', which ends the effect':''),
  'spell-effect':g=>'The effect of '+upper(words(g.spell))+(g.rank?' (rank '+g.rank+')':''),
+ 'cannot-drop-weapon':()=>'You cannot drop your weapon',
 };
 /** A penalty or weakness that a failed save leaves for a while. */
 const penalty=(p:Data)=>(p.kind==='weakness'?'weakness '+(p.value==='level'?'equal to the caster’s level':p.value==='half-level'?'equal to half the caster’s level':p.value)+' to '+words(p.damageType):amount(p.type,p.value)+' to '+p.selector)+' '+
- (p.until.sustained?'while sustained'+(p.until.sustained<100?', up to '+spanText(p.until.sustained*6):''):p.until.rounds?'for '+spanText(p.until.rounds*6):p.until.turn==='recipient-start'?'until the start of its next turn':'until the end of the user’s next turn');
+ (p.until.sustained?'while sustained'+(p.until.sustained<100?', up to '+spanText(p.until.sustained*6):''):p.until.rounds?'for '+spanText(p.until.rounds*6):p.until.turn==='recipient-start'?'until the start of its next turn':'until the end of the user’s next turn')+(p.lockSpeeds?'; cannot benefit from Speed bonuses or take other Speed penalties':'');
 const penaltyLines=(r:Data):string[]=>Object.keys(degrees).filter(k=>r.penalties?.[k]?.length).map(k=>upper(degrees[k])+': '+r.penalties[k].map(penalty).join(', '));
 const grantLines=(gs:readonly Data[]):string[]=>[...new Set(gs.flatMap(g=>(grants[g.kind]??(()=>upper(words(g.kind))))(g)))];
 
@@ -263,11 +268,11 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
   const r=atRank(d.ranks,rank),when=[...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),d.initial&&'is there when it is cast'].filter(Boolean);
   return ['Rank '+r.rank+' · stays '+(d.sustained?'while sustained, up to ':'')+spanText(d.rounds*6),choiceLine(d),...leaves(d),when.length>0&&'Saves when a creature '+list(when,'or')+(d.once?', '+({turn:'once per turn',round:'once per round',entry:'entering counts once per round'} as Record<string,string>)[d.once]:''),...moveLines(d.moves),d.repeats&&'Everyone in it saves again the first time each round you Sustain it, '+(d.repeats==='soon'?'even in the round you cast it':'from your next turn on'),
    ...saveLines({save:d.save,target:{...d.target,sizeFt:r.sizeFt},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),...penaltyLines(r),...escapeLines(r),d.draws&&'Those nearer to the center move first',...(r.again?['Once it has moved, instead',...outcomes(r.again,r.damage)]:[]),
-   r.lingers&&r.lingers.formula+' '+r.lingers.type+' damage to a creature that '+(d.lingering==='end-turn'?'ends':'starts')+' its turn there',d.unlessImmune&&'No effect on creatures immune to '+d.unlessImmune+' damage',d.entangles&&'Whoever fails has -'+d.entangles+' ft Speed until it leaves the area. An Escape against the spell DC ends it, and Immobilized',d.grips&&'It holds whoever it grabs or restrains until it ends or they Escape against the spell DC',r.squeezes&&'The first time each round you Sustain it, '+r.squeezes.Grabbed.formula+' '+r.squeezes.Grabbed.type+' damage to each creature it has Grabbed and '+r.squeezes.Restrained.formula+' '+r.squeezes.Restrained.type+' to each it has Restrained',r.jinx&&'Whoever fails rolls its first attack that round twice and takes the lower result. If that attack fails, it takes '+r.jinx.formula+' '+r.jinx.type+' damage',d.excludeCaster&&'Not you',d.basic&&!r.damage.length&&'Basic save'];
+   r.lingers&&r.lingers.formula+' '+r.lingers.type+' damage to a creature that '+(d.lingering==='end-turn'?'ends':'starts')+' its turn there',d.unlessImmune&&'No effect on creatures immune to '+d.unlessImmune+' damage',d.entangles&&'Whoever fails has -'+d.entangles+' ft Speed until it leaves the area. An Escape against the spell DC ends it, and Immobilized',d.grips&&'It holds whoever it grabs or restrains until it ends or they Escape against the spell DC',r.squeezes&&'The first time each round you Sustain it, '+r.squeezes.Grabbed.formula+' '+r.squeezes.Grabbed.type+' damage to each creature it has Grabbed and '+r.squeezes.Restrained.formula+' '+r.squeezes.Restrained.type+' to each it has Restrained',r.jinx&&'Whoever fails rolls its first attack that round twice and takes the lower result. If that attack fails, it takes '+r.jinx.formula+' '+r.jinx.type+' damage',d.excludeCaster&&'Not you',d.dismissible&&'You can Dismiss it',d.confusedSparesOrigin&&'Confused targets never harm you',d.basic&&!r.damage.length&&'Basic save'];
  },
  'spell.ground':(d,rank)=>{
   const r=atRank(d.ranks,rank);
-  return ['Rank '+r.rank+' · '+area({...d.target,sizeFt:r.sizeFt})+' · stays '+spanText(d.rounds*6),...leaves(d),
+  return ['Rank '+r.rank+' · '+area({...d.target,sizeFt:r.sizeFt})+' · stays '+spanText(d.rounds*6),...leaves(d),d.dismissible&&'You can Dismiss it',
    d.damage&&r.formula+' '+d.damage.type+' damage to a creature that '+({'start-turn':'starts its turn there','end-turn':'ends its turn there','enter-area-or-start-turn':'enters or starts its turn there'} as Record<string,string>)[d.damage.trigger]];
  },
  'spell.timed-benefit':(d,rank)=>{

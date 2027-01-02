@@ -21,6 +21,8 @@ export interface SpellArea extends SpellSave {
  /** Whoever fails is slowed by this many feet until it leaves the area or Escapes; a critical failure also holds it. */readonly entangles?:number;
  /** What Sustaining it does to the area. */readonly moves?:AreaMoves;
  /** Whom its save grabs or restrains, it holds until it ends or they Escape. */readonly grips?:true;
+ /** The caster can spend 1 action (concentrate) to Dismiss the area. */readonly dismissible?:true;
+ /** Creatures confused by this area never harm its caster. */readonly confusedSparesOrigin?:true;
  readonly ranks:readonly (SpellSaveRank&{/** Whoever fails rolls the first attack of the round twice for the lower result, and takes this much if it fails. */readonly jinx?:{readonly formula:string;readonly type:string};/** What Sustaining it does to those it holds, the first time each round. */readonly squeezes?:Readonly<Record<'Grabbed'|'Restrained',{readonly formula:string;readonly type:string}>>;/** At this rank. */readonly lingers?:{readonly formula:string;readonly type:string};/** A save asked when it moves has these results. */readonly again?:SpellSaveRank['outcomes']})[];
 }
 /** "When you Cast the Spell and the first time you Sustain it each turn on subsequent rounds, each creature in the area ..." */
@@ -166,7 +168,8 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  if(limit){if(once)return {refused:'two limits'};once=limit[1] as 'turn'|'round';}
  const heavy=take(/ ?(?:The|This) (?:spell['’]s )?area(?: they fill)? is difficult terrain\./i)??take(/ ?All squares in the \w+ are difficult terrain\./)??take(/ ?[^.<>@\d]*(?:, making| make) the area difficult terrain(?: and (extinguish non-magical fires))?\./),difficult=!!heavy,concealment=!!mist||!!take(concealing);
  if(heavy?.[1])unplayed.push('It can '+heavy[1]+'.');
- for(const said of [take(/ ?You can Dismiss (?:the|this) \w+\./)])if(said)unplayed.push(said[0].trim());
+ const dismiss=take(/ ?You can Dismiss (?:the|this) \w+\./);
+ const sparesOrigin=take(/ ?While confused by this effect, the creature['’]s confused actions never include harming you\./);
  const read=readSpellSave({...spell,system:{...system,...(grip||jinx?{damage:{},heightening:undefined}:{}),...(rider||critical?{defense:{save:{...system.defense?.save,basic:false}}}:{}),traits:{...system.traits,value:(system.traits?.value??[]).filter((t:string)=>t!=='aura'&&t!=='composition'&&!(jinx&&t==='misfortune'))},duration:{value:'',sustained:false},area:{type:area.type,value:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})},description:{...system.description,value:html}}},flavor,left,effects,grip||jinx?'held':true);
  if('refused' in read)return read;
  if(!again&&read.data.ranks.some(r=>r.escapes||on.length&&r.damage.length>1||r.penalties&&initial))return {refused:'a result the area cannot give yet'};
@@ -175,7 +178,7 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  const base=read.data.ranks[0].rank,ranks=stay?read.data.ranks.map(r=>({...r,lingers:lingersAt(stay,r.rank)})):jinx?read.data.ranks.map(r=>({...r,jinx:jinx.at(r.rank)})):grip?read.data.ranks.map(r=>({...r,outcomes:caught(r),escapes:grip.holds,squeezes:grip.at(r.rank)})):read.data.ranks;
  // What stays grows with the formula its text gives; the Heightened line has to say the same.
  if(ranks.some(r=>'lingers' in r&&!r.lingers)||stay&&read.data.ranks.length>1&&(!raise||'lingers' in ranks[0]&&Number((ranks.find(r=>r.rank===base+Number(raise[1])) as {lingers?:{formula:string}}|undefined)?.lingers?.formula)-Number((ranks[0] as {lingers:{formula:string}}).lingers.formula)!==Number(raise[3])))return {refused:'damage that stays'};
- return {unplayed:[...unplayed,...read.unplayed],data:{...read.data,...(rider||critical?{basic:!!system.defense?.save?.basic}:{}),ranks:(moved?.spares?ranks.map(r=>({...r,again:without(r.outcomes,moved.spares!)})):ranks) as SpellArea['ranks'],...(again?{repeats:later?'later' as const:'soon' as const}:{}),...(moved||free?{moves:moved?.moves??free}:{}),on,initial,rounds:length?Number(length[1])*(length[2]==='minute'?10:1):1,...(system.duration.sustained?{sustained:true as const}:{}),
+ return {unplayed:[...unplayed,...read.unplayed],data:{...read.data,...(rider||critical?{basic:!!system.defense?.save?.basic}:{}),ranks:(moved?.spares?ranks.map(r=>({...r,again:without(r.outcomes,moved.spares!)})):ranks) as SpellArea['ranks'],...(again?{repeats:later?'later' as const:'soon' as const}:{}),...(moved||free?{moves:moved?.moves??free}:{}),on,initial,rounds:length?Number(length[1])*(length[2]==='minute'?10:1):1,...(system.duration.sustained?{sustained:true as const}:{}),...(dismiss?{dismissible:true as const}:{}),...(sparesOrigin?{confusedSparesOrigin:true as const}:{}),
   ...(once?{once}:{}),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),...(apart||jinx?{excludeCaster:true as const}:{}),...(stay?{lingering:/^ ?\w+ creature that end/.test(stay[0])?'end-turn' as const:'start-turn' as const}:{}),...(unless?{unlessImmune:unless}:{}),...(held?{entangles:Number(held[1])}:{}),...(grip?{grips:true as const}:{})}};
 }
 
@@ -183,7 +186,7 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  * damage for whoever is there. The engine's own terrain plays all three. */
 export interface SpellGround {
  readonly target:{readonly kind:'area';readonly shape:'burst';readonly rangeFt:number};
- readonly rounds:number;readonly difficult?:true;readonly concealment?:true;
+ readonly rounds:number;readonly difficult?:true;readonly concealment?:true;readonly dismissible?:true;
  readonly damage?:{readonly type:string;readonly trigger:'start-turn'|'end-turn'|'enter-area-or-start-turn'};
  readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;readonly formula?:string}[];
 }
@@ -209,7 +212,7 @@ export function readSpellGround(spell:LinkedSource,flavor:readonly string[]=[],l
  if(rest&&!rest.split(/(?<=[.!?]) /).every(story))return {refused:'unread-sentence: '+rest};
  if(!concealment&&!difficult&&!hurt)return {refused:'nothing stays'};
  const base=Number(system.level.value);
- return {unplayed:dismiss?[dismiss[0].trim()]:[],data:{target:{kind:'area',shape:'burst',rangeFt:Number(range[1])},rounds:Number(length[1])*(length[2]==='minute'?10:1),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),
+ return {unplayed:[],data:{target:{kind:'area',shape:'burst',rangeFt:Number(range[1])},rounds:Number(length[1])*(length[2]==='minute'?10:1),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),...(dismiss?{dismissible:true as const}:{}),
   ...(hurt?{damage:{type:hurt[4],trigger:hurt[1]==='starting'?'start-turn' as const:hurt[1]==='ending'?'end-turn' as const:'enter-area-or-start-turn' as const}}:{}),
   ranks:Array.from({length:11-base},(_,i)=>({rank:base+i,sizeFt:area.value,...(hurt?{formula:(Number(hurt[2])+(every?Math.floor(i/every)*more:0))+'d'+hurt[3]}:{})}))}};
 }

@@ -31058,6 +31058,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -31136,6 +31137,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -31214,6 +31216,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -31292,6 +31295,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -31370,6 +31374,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -31448,6 +31453,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -31526,6 +31532,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -31604,6 +31611,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -31682,10 +31690,7 @@
     "value": 20
    },
    "areaTerrain": true,
-   "areaTerrainDamage": true,
-   "manualFollowups": [
-    "Dismiss the terrain early at the caster’s choice."
-   ]
+   "areaTerrainDamage": true
   },
   {
    "sourceId": "spells:oCdcZ8EqoC1K0Drq",
@@ -182218,10 +182223,7 @@
    },
    "areaTerrain": true,
    "delayedAreaSaves": true,
-   "areaRecipients": "enemies",
-   "manualFollowups": [
-    "While confused by this effect, the creature's confused actions never include harming you."
-   ]
+   "areaRecipients": "enemies"
   },
   {
    "sourceId": "spells:Shiuhdb2nO6Qgk3k",
@@ -190092,6 +190094,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190129,6 +190132,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190217,6 +190221,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190254,6 +190259,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190342,6 +190348,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190379,6 +190386,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190467,6 +190475,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190504,6 +190513,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190592,6 +190602,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190629,6 +190640,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190717,6 +190729,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190754,6 +190767,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190842,6 +190856,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190879,6 +190894,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -190967,6 +190983,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -191004,6 +191021,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -191092,6 +191110,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -191129,6 +191148,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -191217,6 +191237,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -191254,6 +191275,7 @@
           "value": -15,
           "type": "status",
           "selector": "all Speeds",
+          "lockSpeeds": true,
           "duration": {
            "value": 10,
            "unit": "round"
@@ -191303,10 +191325,7 @@
       }
      }
     ]
-   },
-   "manualFollowups": [
-    "During this time, it can't benefit from bonuses to its Speeds or take other penalties to its Speeds."
-   ]
+   }
   },
   {
    "sourceId": "spells:Z4X5whSqSvgiiJ05",
@@ -218418,6 +218437,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:lQbfgAu9uVJQC7x4",
         "rank": 2
@@ -218435,6 +218455,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:lQbfgAu9uVJQC7x4",
         "rank": 3
@@ -218452,6 +218473,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:lQbfgAu9uVJQC7x4",
         "rank": 4
@@ -218469,6 +218491,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:lQbfgAu9uVJQC7x4",
         "rank": 5
@@ -218486,6 +218509,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:lQbfgAu9uVJQC7x4",
         "rank": 6
@@ -218503,6 +218527,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:lQbfgAu9uVJQC7x4",
         "rank": 7
@@ -218520,6 +218545,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:lQbfgAu9uVJQC7x4",
         "rank": 8
@@ -218537,6 +218563,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:lQbfgAu9uVJQC7x4",
         "rank": 9
@@ -218554,6 +218581,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:lQbfgAu9uVJQC7x4",
         "rank": 10
@@ -218573,7 +218601,6 @@
    "areaTerrain": true,
    "delayedAreaSaves": true,
    "manualFollowups": [
-    "You can Dismiss the veil.",
     "A creature with spiritsense can't use that imprecise sense while it's dazzled in this way."
    ]
   },
@@ -234158,6 +234185,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:wjJW9hWY5CkkMvY5",
         "rank": 4
@@ -234175,6 +234203,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:wjJW9hWY5CkkMvY5",
         "rank": 5
@@ -234192,6 +234221,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:wjJW9hWY5CkkMvY5",
         "rank": 6
@@ -234209,6 +234239,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:wjJW9hWY5CkkMvY5",
         "rank": 7
@@ -234226,6 +234257,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:wjJW9hWY5CkkMvY5",
         "rank": 8
@@ -234243,6 +234275,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:wjJW9hWY5CkkMvY5",
         "rank": 9
@@ -234260,6 +234293,7 @@
       "input": {
        "anchor": "cast-area",
        "difficult": false,
+       "dismissible": true,
        "contact": {
         "entry": "spells:wjJW9hWY5CkkMvY5",
         "rank": 10
@@ -234279,7 +234313,6 @@
    "areaTerrain": true,
    "delayedAreaSaves": true,
    "manualFollowups": [
-    "You can Dismiss this spell.",
     "The crystals scatter and refract light; if a light effect enters diamond dust's area, any creatures targeted by that effect gain a +2 status bonus to AC and saves against it.",
     "While the spell persists, you can activate or deactivate this aura by Sustaining the spell."
    ]
@@ -237973,6 +238006,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "contact": {
         "entry": "spells:yy2K51kK3a60rRIe",
         "rank": 4
@@ -237991,6 +238025,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "contact": {
         "entry": "spells:yy2K51kK3a60rRIe",
         "rank": 5
@@ -238009,6 +238044,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "contact": {
         "entry": "spells:yy2K51kK3a60rRIe",
         "rank": 6
@@ -238027,6 +238063,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "contact": {
         "entry": "spells:yy2K51kK3a60rRIe",
         "rank": 7
@@ -238045,6 +238082,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "contact": {
         "entry": "spells:yy2K51kK3a60rRIe",
         "rank": 8
@@ -238063,6 +238101,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "contact": {
         "entry": "spells:yy2K51kK3a60rRIe",
         "rank": 9
@@ -238081,6 +238120,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "contact": {
         "entry": "spells:yy2K51kK3a60rRIe",
         "rank": 10
@@ -238100,7 +238140,6 @@
    "areaTerrain": true,
    "delayedAreaSaves": true,
    "manualFollowups": [
-    "You can Dismiss the cloud.",
     "When a metal creature takes damage from the cloud, the cloud's area increases by 5 feet (to a maximum of a @Template[burst|distance:40]), and the creature starts to rust, taking @Damage[(floor(@item.level/2)-1)d4[persistent,slashing]] damage."
    ]
   },
@@ -239610,6 +239649,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239624,6 +239664,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239638,6 +239679,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239652,6 +239694,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239666,6 +239709,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239680,6 +239724,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239694,6 +239739,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239708,6 +239754,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239722,6 +239769,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239734,10 +239782,7 @@
     "type": "burst",
     "value": 20
    },
-   "areaTerrain": true,
-   "manualFollowups": [
-    "You can Dismiss the cloud."
-   ]
+   "areaTerrain": true
   },
   {
    "sourceId": "spells:K1wmI4qPmRhFczmy",
@@ -239932,6 +239977,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239946,6 +239992,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239960,6 +240007,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239974,6 +240022,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -239988,6 +240037,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -240002,6 +240052,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -240016,6 +240067,7 @@
        "anchor": "cast-area",
        "difficult": false,
        "concealment": true,
+       "dismissible": true,
        "duration": {
         "value": 10,
         "unit": "round"
@@ -240030,7 +240082,6 @@
    },
    "areaTerrain": true,
    "manualFollowups": [
-    "You can Dismiss the fog.",
     "All breathing creatures within the fog must hold their breath or begin to suffocate."
    ]
   },

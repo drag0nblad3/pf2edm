@@ -178,6 +178,12 @@ function takePenalties(line:string,own:PenaltyEnd|undefined):{line:string;penalt
   if(!end||!DAMAGE_TYPES.has(damageType)||tale&&!story(tale)){lost=true;return all;}
   penalties.push({kind:'weakness',damageType,value:half?'half-level':'level',until:end});return both(said,at);
  });
+ const lockSpeeds=/ During this time, it can['’]t benefit from bonuses to its Speeds or take other penalties to its Speeds\./;
+ if(lockSpeeds.test(left)){
+  const speedPen=penalties.find(p=>p.kind==='modifier'&&p.selector==='all Speeds'&&p.value<0);
+  if(speedPen){left=left.replace(lockSpeeds,'');(speedPen as {lockSpeeds?:true}).lockSpeeds=true;}
+  else lost=true;
+ }
  if(lost)return;
  left=left.replace(/^((?:Critical )?(?:Success|Failure) (?:The (?:target|creature)|It))\.$/,'$1 is unaffected.').replace(/^((?:Critical )?(?:Success|Failure) The (?:target|creature)) and (?=(?:is|becomes) )/,'$1 ');
  return {line:left,penalties};

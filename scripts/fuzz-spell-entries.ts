@@ -194,7 +194,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    const caster=(over:Partial<Combatant>)=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:0,y:2,speedFt:land,actionsRemaining:actions,freeHands:2,attacksThisTurn:0,...dressed('caster'),
     spellcasters:[{name:'Fuzz',tradition:tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus||cantrip?{}:{[rank]:2},slotsUsed:spent&&!focus?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],
     focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[],...over});
-   const body=undead?{traits:['undead']}:{},owner=caster(toSelf?body:{}),ally=person({...dressed('ally'),id:'comb-pc-ally',sourceCharacterId:'ally',side:'pc',level,x:far?reach/5+2:1,y:2,speedFt:land,...(toSelf?{}:body),...bond});
+   const body=undead?{traits:['undead']}:{},holyCaster=trial%2===1?{traits:[...(toSelf&&undead?['undead']:[]),'holy']}:{},owner=caster({... (toSelf?body:{}),...holyCaster}),ally=person({...dressed('ally'),id:'comb-pc-ally',sourceCharacterId:'ally',side:'pc',level,x:far?reach/5+2:1,y:2,speedFt:land,...(toSelf?{}:body),...bond});
    const others2=Array.from({length:crowd?max:count-1},(_,i)=>person({...fighter(level),id:'comb-pc-more'+i,sourceCharacterId:'more'+i,side:'pc',level,x:1+i%8,y:i<8?1:3,speedFt:land,...body}));
    // Around the caster stand an ally's animal companion, a foe, and an ally just outside.
    const bystanders=around?[person({...fighter(level),id:'comb-comp-wolf',name:'Wolf',side:'pc',level,x:2,y:3,speedFt:land,companionKind:'animal_companion',masterCombatantId:'comb-pc-ally'}),person({...fighter(level),id:'foe',side:'enemy',level,x:2,y:1,speedFt:land}),person({...fighter(level),id:'comb-pc-outside',sourceCharacterId:'outside',side:'pc',level,x:around/5+1,y:4,speedFt:land})]:[];
@@ -212,7 +212,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    const state=result.snapshot.state as Combatant[],after=find(state,before.id),paid=find(state,owner.id);
    if(paid.actionsRemaining!==actions-price)throw Error('action cost is wrong');
    if(focus?paid.focusPointsCurrent!==1:(paid.spellcasters![0].slotsUsed[rank]??0)!==(cantrip?0:1))throw Error('the spell was not paid for');
-   const plainly=pinned(picked,rank,land),published=publishedExpected(picked.rules,rank,level,land,words),want=plainly&&published&&{table:{...plainly.table,...published},healing:plainly.healing};
+   const plainly=pinned(picked,rank,land),published=publishedExpected(picked.rules,rank,level,land,words,owner.traits??[]),want=plainly&&published&&{table:{...plainly.table,...published},healing:plainly.healing};
    if(!want)throw Error('no oracle for the pinned effect');
    const differs=(actor:Combatant,table:Table,clock?:CompiledEffectClockContext)=>same({...measured(actor,before,clock,[everySpeed]),...publishedChanges(actor,before,clock)},table);
    let wrong:string[]=[];
