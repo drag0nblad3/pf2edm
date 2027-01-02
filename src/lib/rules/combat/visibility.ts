@@ -209,7 +209,7 @@ function scentSuppressedInArea(state:readonly Combatant[],actor:Footprint):boole
   return zone.cells.some(c=>cells.some(p=>c.x===p.x&&c.y===p.y&&z>=c.elevationFt&&z<c.elevationFt+h));
  }));
 }
-function scentReaches(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>,state?:readonly Combatant[]):boolean{
+export function scentReaches(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>,state?:readonly Combatant[]):boolean{
  const native=ancestryScentRange(observer,target);
  const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
  const baseline=Math.max(native??0,draconic??0,ownedRuleSenseRange(observer,'scent')??0)||undefined;

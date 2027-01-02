@@ -9,7 +9,9 @@ import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
 import {ownedCommanderTacticNames,commanderTacticChoices} from '../../commanderTactics';
 import {characterSourceRevision} from '../../characterSourceFacts';
 import {isDniFeat} from '../../compendium/contentDni';
-import {applyRecallResult,getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge,RECALL_QUESTIONS} from '../combat/recallKnowledge';
+import {applyRecallResult,getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge} from '../combat/recallKnowledge';
+// From its own file: this list is read as the module loads, when recallKnowledge may not have.
+import {RECALL_QUESTIONS} from '../combat/recallQuestions';
 import type {RecallRandomPorts} from '../combat/recallKnowledge';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';

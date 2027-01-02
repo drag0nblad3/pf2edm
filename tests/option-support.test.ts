@@ -1,8 +1,12 @@
 /** The marks beside options (docs: README "Option status"): evidence rules, known answers, and where the legend shows. */
 import assert from 'node:assert/strict';
+import {mkdtempSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
+import {BUILDER_CLASSES} from '../src/lib/pf2eBuilderData';
 import {liveCode} from '../scripts/option-support/live-code';
 import {SupportDot, SupportLegend} from '../src/components/SupportMark';
 import {detailForRef, detailForText, inspectRef} from '../src/components/inspectLookup';
@@ -33,7 +37,11 @@ assert.ok(live.keyed('Braggart') && live.heritageWord('Pearl') && !live.keyed('F
 
 // Nothing is marked until the data is installed.
 assert.equal(supportMark('feat', 'Toughness'), '');
-installOptionSupport(JSON.parse(execFileSync('node', ['scripts/option-support/generate.mjs'], {encoding: 'utf8', maxBuffer: 2 ** 24})) as SupportData);
+const marks = execFileSync('node', ['scripts/option-support/generate.mjs', '--all'], {encoding: 'utf8', maxBuffer: 2 ** 24});
+installOptionSupport(JSON.parse(marks).support as SupportData);
+// The queries below read these marks instead of working them out again each time.
+process.env.OPTION_SUPPORT_FILE = join(mkdtempSync(join(tmpdir(), 'option-support-')), 'marks.json');
+writeFileSync(process.env.OPTION_SUPPORT_FILE, marks);
 const expected: [SupportKind, string, SupportStatus][] = [
   ['feat', 'Toughness', 'complete'],
   ['feat', 'Fleet', 'complete'],
@@ -96,3 +104,19 @@ assert.equal(feat('Jalmeri Heavenseeker','Skyseeker')?.level,8,'a prerequisite w
 assert.equal(feat('Beastmaster','Pack Takedown')?.level,20,'a chain of prerequisites');
 assert.equal(feat('Wizard','Basic Wizard Spellcasting')?.status,'partial','a recorded finding outranks the mark');
 assert.throws(()=>execFileSync('node',['scripts/query-archetypes.mjs','--set','No Such Feat','--status','done'],{stdio:'pipe'}));
+
+// The class tracker does the same for a class's features, subclasses and feats.
+const classes=(...args:string[])=>execFileSync('node',['scripts/query-classes.mjs',...args],{encoding:'utf8'}).trim().split('\n');
+assert.equal(classes('--max-level','8').length,BUILDER_CLASSES.length,'one line per class');
+const rogue=classes('--name','Rogue').map(line=>JSON.parse(line)),option=(name:string)=>rogue.find(row=>row.option===name);
+assert.deepEqual([option('Rogue: Sneak Attack')?.status,option('Rogue: Thief Racket')?.level,option('Tactical Entry')?.status],['done',1,'done']);
+assert.match(option('Mug')?.note,/Steal/,'a missing feat says what it needs');
+assert.ok(classes('--name','Rogue','--only','missing').every(line=>JSON.parse(line).status==='missing'));
+assert.throws(()=>execFileSync('node',['scripts/query-classes.mjs','--set','Sneak Attack','--status','done'],{stdio:'pipe'}),'a feature needs its class');
+
+// Everything else a player can pick.
+const others=(...args:string[])=>execFileSync('node',['scripts/query-player-options.mjs',...args],{encoding:'utf8'}).trim().split('\n');
+const summary=others();
+assert.ok(['General feats','Skill feats','Backgrounds','Weapons','Familiar abilities'].every(name=>summary.some(line=>line.startsWith(name+': '))));
+assert.equal(others('--name','Weapons','--only','done','--limit','1').length,2,'one row, and how many more');
+assert.deepEqual(others('--name','Backgrounds','--only','unchecked').map(line=>JSON.parse(line).option.split(': ')[0]).filter(kind=>kind!=='Background'),[]);

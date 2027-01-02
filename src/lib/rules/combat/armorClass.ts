@@ -1,3 +1,5 @@
+import {nextAttackAcPenalty} from './nextAttack';
+import {animalSkinAC} from './levelSixClassFeats';
 import {fixedAreaACModifiers} from './classFeatPassives';
 import {runningSpellRank} from '../imports/liveEffectRules';
 import {RIVER} from '../integration/sustainedGifts';
@@ -62,7 +64,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { strikeWeapon?:import('../../../types/pf2e').WeaponAttack; spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; movementReaction?:boolean; reactionOrFreeAction?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; effectTraits?:readonly string[]; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
+  opts?: { strikeWeapon?:import('../../../types/pf2e').WeaponAttack; spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; movementReaction?:boolean; reactionOrFreeAction?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean;/** Bullseye: lesser and standard cover do nothing, and greater cover counts as standard. */reducesCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; effectTraits?:readonly string[]; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area,opts?.strikeWeapon);
   const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
@@ -76,12 +78,14 @@ export function getEffectiveAC(
     ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
     ...oracleCurseACModifiers(target,Boolean(opts?.movementReaction||opts?.reactionOrFreeAction)),
-    ...worn.candidates,...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...lavaShellAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),...fixedAreaACModifiers(target,allCombatants,tileMap),
+    ...worn.candidates,...animalSkinAC(target),...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...lavaShellAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),...fixedAreaACModifiers(target,allCombatants,tileMap),
     ...(target.side==='enemy'?ownedCheckModifiers(target,{kind:'ac',statistic:'ac',originTraits:opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,effectTraits:opts?.trapAttack===true?['trap']:opts?.effectTraits}):[]),
     ...spatialCreatureCheckModifiers(target,{kind:'ac',statistic:'ac'},allCombatants,(a,b)=>!checkCreatureLine(a,b,tileMap).blocked),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock).filter(m=>m.type!=='item'||!!known),
     ...(opts?.ranged&&!opts.spell&&!opts.area?guardAgainstRanged(target,opts.strikeWeapon):[]),
+    ...(attacker&&!opts?.area?nextAttackAcPenalty(target,attacker,allCombatants,opts?.ranged===false,opts?.strikeWeapon):[]),
+    {source:'Current Spell',type:'circumstance',value:opts?.ranged&&!opts.area&&target.conditions.some(c=>c.applicationId==='feats:ajesR7y0jWzqjAgc')?2:0},
     // Lesser cover against ranged attacks, spells among them.
     {source:'River Carving Mountains (lesser cover)',type:'circumstance',value:opts?.ranged&&!opts.area&&!opts.ignoreLesserCover&&runningSpellRank(target,RIVER)!==undefined?1:0},
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
@@ -151,6 +155,7 @@ export function getEffectiveAC(
   }
   if(attacker&&!opts?.area&&(opts?.shootingStar||shootingStarTrailActive(allCombatants,target.id)))coverBonus=shootingStarCover(coverBonus);
   if(opts?.ignoreLesserCover&&coverBonus===1)coverBonus=0;
+  if(opts?.reducesCover)coverBonus=coverBonus>=4?2:0;
   if(attacker&&opts?.ranged&&!opts.area&&opts.bombSourceId){
     const bomb=lookupEquipment(opts.bombSourceId);
     if(isPublishedBomb(bomb)&&bomb.t.includes('alchemical')){

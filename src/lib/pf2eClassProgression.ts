@@ -579,7 +579,7 @@ export function getClassWeaponRank(
  * range. Does not include ancestry familiarity, archetype, deity or item grants. */
 export function getReviewedClassWeaponTraining(className:string,level:number,selectedGroup?:WeaponGroup,subclass?:string) {
   const name=className.trim().toLowerCase();
-  if(!Number.isSafeInteger(level)||level<1||level>5||!classSourceFacts(name)||
+  if(!Number.isSafeInteger(level)||level<1||level>8||!classSourceFacts(name)||
     (name!=='fighter'&&!reviewedWeaponProgression.has(name)))return undefined;
   if(name==='cleric'&&subclass!=='Warpriest'&&subclass!=='Cloistered Cleric')return undefined;
   const categories=['unarmed','simple','martial','advanced'] as const;

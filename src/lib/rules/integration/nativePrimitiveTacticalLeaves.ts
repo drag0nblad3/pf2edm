@@ -11,7 +11,9 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {checkCreatureLine} from '../combat/visibility';
 import {getEnemyKnowledge} from '../combat/enemyDeduction';
-import {applyRecallResult,getRecallEscalationInfo,getRecallSkillOptions,RECALL_QUESTIONS,resolveOrganizedPlayRecallKnowledge} from '../combat/recallKnowledge';
+import {applyRecallResult,getRecallEscalationInfo,getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge} from '../combat/recallKnowledge';
+// From its own file: this list is read as the module loads, when recallKnowledge may not have.
+import {RECALL_QUESTIONS} from '../combat/recallQuestions';
 import {checkMisfortune,rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 
 export const GRANTED_ESCAPE='escape.granted-reaction',GRANTED_ESCAPE_CHANGE='primitive.native-granted-escape';

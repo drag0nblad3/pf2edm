@@ -1,3 +1,4 @@
+import {pinnedToSurface} from '../lib/rules/integration/criticalSpecialization';
 import {packStrikeIssue} from '../lib/rules/integration/beastmasterFeats';
 import {visualOriginVisible} from '../lib/rules/integration/visualAreaRecipients';
 import {attackMisfortune,spendAttackMisfortune,nextRollFortune} from '../lib/rules/combat/attackMisfortune';
@@ -82,7 +83,7 @@ import {
   vfxColorForDamageType,
 } from './CombatVfxLayer';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
-type Ports = Pick<TacticalBoardViewContext,"encounter"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"resolverPending"|"combatants"|"round"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"pendingReaction"|"setPendingReaction"|"pendingHeroReroll"|"setPendingHeroReroll"|"turnOwner"|"pushLog"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"spawnFloat"|"spawnVfx"|"showResultBanner"|"recordEnemyAcDeduction"|"recordEnemySaveOrPercDeduction"|"isWallTile"|"forcedMoveAway"|"applyDamageToCombatant"|"spendActions"|"resolvePreparedAid"|"triggerReactiveStrikes"|"executeStrike">;
+type Ports = Pick<TacticalBoardViewContext,"encounter"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"resolverPending"|"combatants"|"round"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"pendingReaction"|"setPendingReaction"|"pendingHeroReroll"|"setPendingHeroReroll"|"turnOwner"|"pushLog"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"spawnFloat"|"spawnVfx"|"showResultBanner"|"recordEnemyAcDeduction"|"recordEnemySaveOrPercDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"spendActions"|"resolvePreparedAid"|"triggerReactiveStrikes"|"executeStrike">;
 export function executeLegacyBoardStrike(ports:Ports,
     attacker: Combatant,
     target: Combatant,
@@ -118,7 +119,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       nonlethal?: boolean;
     }
   ): boolean {
-  const { encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants:initialCombatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog:writeLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike } = ports;
+  const { encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants:initialCombatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog:writeLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike } = ports;
     // Tell the board who is attacking whom.
     const pushLog:typeof writeLog=entry=>writeLog(entry.actorName===attacker.name?{actorId:attacker.id,targetIds:[target.id],...entry}:entry);
     if(resolverPending||pilotBusyRef.current)return false;
@@ -475,8 +476,7 @@ export function executeLegacyBoardStrike(ports:Ports,
         baseDmg += spec.extraDamagePerDie * weapon.damageDice;
       }
       const nearSurface =
-        !spec.needsAdjacentSurface ||
-        [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => (dx || dy) && isWallTile(target.x + dx, target.y + dy)));
+        !spec.needsAdjacentSurface || !!pinnedToSurface(target, tileMap, attacker.id);
       if (spec.condition && !saved && nearSurface) {
         const timing =
           spec.until === 'startOfYourNextTurn'
@@ -487,7 +487,7 @@ export function executeLegacyBoardStrike(ports:Ports,
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === target.id
-              ? applyCombatConditionGrants(c,[{name:spec.condition!,value:spec.conditionValue,sourceId:spec.needsAdjacentSurface?'pinned-missile':attacker.id,...timing}])
+              ? applyCombatConditionGrants(c,[spec.needsAdjacentSurface?pinnedToSurface(target,tileMap,attacker.id)!:{name:spec.condition!,value:spec.conditionValue,sourceId:attacker.id,...timing}])
               : c
           )
         );

@@ -1,4 +1,4 @@
-import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,SpellEntry} from '../../../types/pf2e';
 import type {RuleSource} from '../core/contracts';
 import {lookupCompendiumFeat,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {ownsSpellshape,spellshapeRange,applyWidenSpell,applyConcealSpell,type SpellshapeFeatName,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
@@ -23,11 +23,11 @@ import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEf
  * shape action and the cast are one native transaction, so "if your next
  * action is to Cast a Spell" holds by construction: the shape's action is
  * debited first, then the shaped spell is cast. */
-export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','heroic-recovery','defensive-recovery','martyr','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','harmonize','fortissimo','extend-boost','grasping-spirits','split-shot','elaborate-flourish','safeguard'] as const;
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','heroic-recovery','defensive-recovery','martyr','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','harmonize','fortissimo','extend-boost','grasping-spirits','split-shot','elaborate-flourish','safeguard','current','knockback'] as const;
 export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
 export const VAMPIRIC_SPELL_TEMP_HP='spell.vampiric-temp-hp';
-const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down','heroic-recovery':'Heroic Recovery','defensive-recovery':'Defensive Recovery',martyr:'Martyr',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',harmonize:'Harmonize',fortissimo:'Fortissimo Composition',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell','split-shot':'Split Shot','elaborate-flourish':'Elaborate Flourish',safeguard:'Safeguard Spell'};
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down','heroic-recovery':'Heroic Recovery','defensive-recovery':'Defensive Recovery',martyr:'Martyr',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',harmonize:'Harmonize',fortissimo:'Fortissimo Composition',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell','split-shot':'Split Shot','elaborate-flourish':'Elaborate Flourish',safeguard:'Safeguard Spell',current:'Current Spell',knockback:'Knockback Spell'};
 /** Another class's feat with the same rules as a shape above. */
 const SAME_SHAPE:Partial<Record<SpellshapeKind,SpellshapeFeatName>>={widen:'Spiritual Expansion Spell'};
 const KNOWLEDGE_OF_SHAPES='Knowledge of Shapes';
@@ -114,6 +114,13 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
  if(kind==='energy-ablation')return spellEnergies(spell).length?spell:undefined;
  // Elemental Defense leaves the spell unchanged; it needs at least one element trait.
  if(kind==='elemental-defense')return spellElementTraits(spell).length?spell:undefined;
+ // Current Spell leaves the spell unchanged; it needs air or water to spin off.
+ if(kind==='current')return currentTraits(spell).length?spell:undefined;
+ // Knockback Spell: an area with no duration and a Reflex or Fortitude save.
+ if(kind==='knockback'){
+  const shape=spellAreaShape(spell),source=lookupCompendiumSpell(spell.name);
+  return shape&&['burst','cone','emanation','line'].includes(shape)&&(spell.saveType==='reflex'||spell.saveType==='fortitude')&&!source?.du?.trim()&&!source?.su?spell:undefined;
+ }
  // Vampiric Spell leaves the spell unchanged; it needs a spell that deals damage.
  if(kind==='vampiric-spell')return hasDamage(spell)?spell:undefined;
  // Split Shot (PC2, feats:DS0XlHfi3ztb3ET7): ranged single-target spell attack without duration.
@@ -159,6 +166,8 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
  if(!hasDamage(spell)||traits.has('death')||traits.has('void')||traits.has('nonlethal'))return;
  return {...spell,traits:[...(spell.traits??[]),'nonlethal']};
 }
+/** What Current Spell's barrier is made of. */
+export const currentTraits=(spell:SpellEntry)=>spellElementTraits(spell).filter(t=>t==='air'||t==='water');
 /** Whether this apparition can expand one of its animist's emanations. */
 export const canDedicate=(caster:Combatant,apparitionId:string):boolean=>ownsSpellshape(caster,'Spiritual Expansion Spell')&&!!caster.animistApparitions?.includes(apparitionId);
 /** The primary apparition Spiritual Expansion Spell dedicates to a lasting emanation. */
@@ -216,6 +225,15 @@ export function payForSpellshape(state:readonly Combatant[],actorId:string,choic
    {kind:'turns',actorId:a.id,boundary:'start',remaining:1},
   )});
  }
+ if(kind==='current'){
+  const made=spell?currentTraits(spell):[];
+  if(!made.length)throw Error('Invalid Current Spell receipt');
+  const against={type:'circumstance' as const,value:1,anyEffectTraits:made},source=spellshapeSource(kind).id;
+  // Against ranged attacks the barrier gives +2 (armorClass.ts).
+  const barrier:ConditionInstance={name:'Item Effect',note:'Current Spell',sourceId:actorId,applicationId:source,durationRounds:1,expiresOnId:actorId,expiresAt:'start',
+   checkModifiers:[{kind:'dc',selector:'ac',type:'circumstance',value:1},{kind:'check',selector:'save',...against},{kind:'check',selector:'reflex',...against}]};
+  return paid.map(a=>a.id!==actorId?a:{...a,conditions:[...a.conditions.filter(c=>c.applicationId!==source),barrier]});
+ }
  if(kind!=='energy-ablation')return paid;
  const energy=spell&&ablationEnergy(choice,spell);
  if(!energy||!Number.isSafeInteger(rank)||rank!<1)throw Error('Invalid Energy Ablation receipt');
@@ -244,7 +262,7 @@ export function elementalDefenseResistances(actor:Combatant):{type:string;value:
 /** A bound primitive spell program as the shape changes it: range (Reach),
  * area (Widen) or the cast's traits (Conceal's subtle, Nonlethal). */
 export function shapePrimitiveProfile<P extends {rangeFt:number;row:{rangeFt:number;traits:readonly string[]};area?:{type:string;value:number}|undefined}>(profile:P,shaped:SpellEntry,kind:SpellshapeKind):P{
- if(kind==='safeguard'||kind==='energy-ablation'||kind==='elemental-defense'||kind==='vampiric-spell'||kind==='divine-infusion'||kind==='cast-down'||kind==='heroic-recovery'||kind==='defensive-recovery'||kind==='snowdrift'||kind==='in-tune'||kind==='tender-ministrations')return profile;
+ if(kind==='safeguard'||kind==='current'||kind==='knockback'||kind==='energy-ablation'||kind==='elemental-defense'||kind==='vampiric-spell'||kind==='divine-infusion'||kind==='cast-down'||kind==='heroic-recovery'||kind==='defensive-recovery'||kind==='snowdrift'||kind==='in-tune'||kind==='tender-ministrations')return profile;
  if(extendsRange(kind))return {...profile,rangeFt:shaped.rangeFt,row:{...profile.row,rangeFt:shaped.rangeFt}};
  if(kind==='widen'){
   if(!profile.area)return profile;

@@ -9,6 +9,8 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 - **DNI & integrability scan:** `node scripts/query-dni.mjs --name "<name>" --scan` and `--add-entry <json>`
 - **Ancestry progress:** `node scripts/query-ancestries.mjs`, used like the archetype query; `--batch all` or `--batch <number>` for the shared rules to build next
 - **Archetype progress:** `node scripts/query-archetypes.mjs` in priority order, `--name "<archetype>"` for its feats; record each finding with `--set "<feat>" --status done|partial|missing --note "<what is missing>"`
+- **Class progress:** `node scripts/query-classes.mjs` for every class, `--name "<class>"` for its features, subclasses and feats; record each finding with `--set "<feat>"` or `--set "<Class>: <feature>"` as for archetypes, in the same PR as the work
+- **Other player content:** `node scripts/query-player-options.mjs` the same way, for general, skill and mythic feats, backgrounds, equipment, companions, familiars, tactics and choices inside a class
 - **Runtime/review catalogs:** `node scripts/query-compendium.mjs --list` or `--catalog <name> --name "<term>"` (includes `ir-overrides`)
 - **Edit `ir-overrides.json` or spell reviews:** `node scripts/edit-content-registry.mjs --registry ir-overrides --section entries --id <id> --set '<json>'` (or `--remove`); `--registry spell-reviews --id <id> --remove`
 - **Compiled entries:** `bun scripts/compile-entries.ts --only <id-or-substring>` previews without writing; `bun run compile:content` rebuilds compiled entries and spell programs, then certify with `bun scripts/fuzz-compiled-content.ts --certify`

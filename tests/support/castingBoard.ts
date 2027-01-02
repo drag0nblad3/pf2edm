@@ -1,3 +1,4 @@
+import { pendingCombatPrompt } from '../../src/lib/rules/integration/combatPrompt';
 import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile } from '../../src/types/pf2e';
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../../src/lib/pf2eBuilderData';
@@ -55,6 +56,7 @@ export function cast(state: Combatant[], spellName: string, targetIds: string[],
   let done = executeCompiledEffectSpell(start, shaped, 0, g, rolls(...[o.d20 ?? 12].flat()), variant.spell);
   for (let i = 0; o.answer && done.snapshot.pending && i < 20; i++) {
     const { windowId, choices } = done.snapshot.pending;
+    readable(done.snapshot);
     done = resumeCompiledEffectSpell(done.snapshot, { id: 'answer:' + i, transactionId: request.id, windowId, choiceId: o.answer(choices) }, done.snapshot.revision, g, rolls(...[o.d20 ?? 12].flat()));
   }
   assert.equal(done.status, 'completed', `${spellName}: ${JSON.stringify((done as { issues?: unknown }).issues ?? done.snapshot.pending)}`);
@@ -63,11 +65,15 @@ export function cast(state: Combatant[], spellName: string, targetIds: string[],
   return { snapshot: done.snapshot, state: next, me, option, at: (id: string) => next.find((c) => c.id === id)!, lost: (id: string) => state.find((c) => c.id === id)!.currentHp - next.find((c) => c.id === id)!.currentHp };
 }
 
+/** Every choice a player is offered must read as words, never as an internal ID. */
+const readable = (snapshot: Parameters<typeof pendingCombatPrompt>[0]) => { for (const c of pendingCombatPrompt(snapshot)!.choices) assert.doesNotMatch(c.label, /^[a-z-]+:|feats:|[[\]{}]/, 'prompt label: ' + c.label); };
+
 /** Take any other action to its end. `answer` picks a prompt's choice; otherwise each one is declined. */
 export function act(state: Combatant[], request: ActionRequest, o: { d20?: number | number[]; round?: number; turnOwnerId?: string; windows?: boolean; answer?: (choices: readonly { id: string }[]) => string | null } = {}) {
   const actor = state.find((c) => c.id === request.actorId)!, g = geometry(o.turnOwnerId ?? actor.masterCombatantId ?? actor.id, o.round, !!o.windows), dice = [o.d20 ?? 12].flat();
   let done = dispatchCombatAction(initialCombatantSnapshot(state), request, 0, g, rolls(...dice));
   for (let i = 0; done.snapshot.pending && i < 20; i++) {
+    readable(done.snapshot);
     const pending = done.snapshot.pending, choiceId = o.answer?.(pending.choices) ?? null;
     done = resumeCombatAction(done.snapshot, { id: 'answer:' + i, transactionId: request.id, windowId: pending.windowId, choiceId }, done.snapshot.revision, g, rolls(...dice));
   }

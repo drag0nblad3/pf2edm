@@ -46,7 +46,7 @@ type Board=GroundGeometry['encounter'];
  * keeps a spell's area and moves it as far as it goes, so it isn't offered twice. */
 export function sustainableTerrain(state:readonly Combatant[],board:Board,ownerId:string):TemporaryTerrainGrant[]{
  if(!state.some(a=>a.temporaryTerrain?.some(g=>g.sustain||g.place)))return [];
- return combatTerrainRoster(state,board).filter(g=>g.originId===ownerId&&(g.sustain?!((g.contact||g.lens)&&g.sustain.spent):g.place&&!g.place.used));
+ return combatTerrainRoster(state,board).filter(g=>g.originId===ownerId&&(g.sustain?!((g.contact||g.lens||g.ward)&&g.sustain.spent):g.place&&!g.place.used));
 }
 function owned(state:readonly Combatant[],g:GroundGeometry,actorId:string,grantId:unknown){
  return typeof grantId==='string'?sustainableTerrain(state,g.encounter,actorId).find(z=>z.id===grantId):undefined;
@@ -95,7 +95,7 @@ function issue(state:readonly Combatant[],g:GroundGeometry|undefined,actorId:str
  if(!canSustainCombatEffect(actor,turn))return 'You cannot Sustain right now';
  const plan=chosen(state,g,grant,to,asks);if(typeof plan==='string')return plan;
  const tight=squeezes(grant);
- if(tight?false:grant.lens||(grant.contact?!plan.asks:grant.sustain!.spent))return;
+ if(tight?false:grant.lens||grant.ward||(grant.contact?!plan.asks:grant.sustain!.spent))return;
  const regen=nativeRegenerationIssue(state,g.encounter.id,g.strike?.regeneration);if(regen)return regen;
  // Reactions and save responses run through the ordinary damage windows
  // when the board grants them; without that authority, refuse rather than skip them.

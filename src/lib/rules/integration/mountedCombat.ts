@@ -4,7 +4,8 @@ import {checkCreatureLine} from '../combat/visibility';
 import {changeWeaponGrip} from '../../playerEquipmentRules';
 import {publishedJoustingDie} from '../../weaponEquipmentFacts';
 
-const sources={"Cavalier's Charge":'Vab3XIirjs3KQh3t','Born in the Saddle':'3aUlLF4V2KW7Hga5','Mounting Leap':'4k80lxXishAcELDg','Quick Mount':'G9l2g7sDpPVbZJza','Mounted Shield':'oGOxrqT7DHI43SVk','Ride':'Rq5wkA8DtsmbzoGV','Defend Mount':'sflJhnFzYfqZ2tDy'};
+const sources={"Cavalier's Charge":'Vab3XIirjs3KQh3t','Born in the Saddle':'3aUlLF4V2KW7Hga5','Mounting Leap':'4k80lxXishAcELDg','Quick Mount':'G9l2g7sDpPVbZJza','Mounted Shield':'oGOxrqT7DHI43SVk','Ride':'Rq5wkA8DtsmbzoGV','Defend Mount':'sflJhnFzYfqZ2tDy',
+ 'Vaulting Gallop':'km8ZBNKIlvnJexgc','Dashing Pickup':'nV29YjbLgRfEPXMR','Cushion Landing':'YXyoBZFpOj3WRX3l','Reckless Riding Lunge':'ks47UekSCM8gek6M',"Cavalier's Banner":'CAaXGhHDMRM3Pt4J'};
 export function ridingFeat(actor:Combatant,name:keyof typeof sources){
  return actor.feats?.some(f=>f.name.trim().replace(/’/g,"'").toLowerCase()===name.toLowerCase()&&f.level<=actor.level&&
    (!f.publishedFeatSourceId||[sources[name],'feats:'+sources[name]].includes(f.publishedFeatSourceId)));

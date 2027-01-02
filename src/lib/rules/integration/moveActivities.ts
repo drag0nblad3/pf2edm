@@ -91,7 +91,7 @@ export interface MoveActivity {
   traits: readonly string[];
   moves: readonly { kind: MoveKind; label: string }[];
   /** What follows. A maneuver happens at any one square of the move. */
-  then: { kind: 'strike'; unarmed?: true; adjacent?: true; melee?: true; horns?: true;
+  then: { kind: 'strike'; /** Only with a weapon of these groups. */ groups?: readonly string[]; unarmed?: true; adjacent?: true; melee?: true; horns?: true;
     /** With the attack of the stance you are then in. */
     ownStance?: true;
     /** A second Strike: at the same foe, or at another one. */
@@ -164,6 +164,10 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:wB1ONG2uO7RnD1iC', name: 'Flying Kick', classes: ['monk'], level: 4, cost: 2, traits: [],
     moves: [{ kind: 'leap', label: 'Leap' }, { kind: 'long-jump', label: 'Long Jump' }], then: { kind: 'strike', unarmed: true, adjacent: true },
     text: 'Leap or Long Jump, then you may Strike an adjacent foe with an unarmed attack.' },
+  // The Strike comes where the jump ends, and the jump keeps its ordinary distance.
+  { id: 'feats:BkKWTt3ufaCN2ZdI', name: 'Sudden Leap', classes: ['barbarian', 'fighter'], level: 8, cost: 2, traits: [],
+    moves: [{ kind: 'leap', label: 'Leap' }, { kind: 'long-jump', label: 'Long Jump' }], then: { kind: 'strike', melee: true },
+    text: 'Leap or Long Jump, then make a melee Strike.' },
   { id: 'feats:to6s7QanfhHukW5r', name: 'Barreling Charge', classes: ['barbarian', 'fighter'], level: 4, cost: 2, traits: ['flourish'],
     moves: [{ kind: 'barrel', label: 'Stride' }], then: { kind: 'strike' },
     text: "Stride through enemies' spaces with one Athletics check against each Fortitude DC, then you may Strike." },
@@ -203,6 +207,12 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:4I1Kq53Qfzrrmg2E:strike-step', feat: 'feats:4I1Kq53Qfzrrmg2E', name: 'Skirmish Strike (Strike, then Step)', featName: 'Skirmish Strike', classes: ['ranger', 'rogue'], level: 6, cost: 1, traits: ['flourish'],
     moves: [{ kind: 'step', label: 'Step' }], then: { kind: 'strike' }, strikeFirst: true,
     text: 'Strike and then Step.' },
+  { id: 'feats:kcWdo5zzldDTqCBP', name: 'Spear Dancer (Step, then Strike)', featName: 'Spear Dancer', classes: ['fighter'], level: 6, cost: 1, traits: [],
+    moves: [{ kind: 'step', label: 'Step' }], then: { kind: 'strike', groups: ['spear', 'polearm'] },
+    text: 'Step and then Strike with a spear or polearm.' },
+  { id: 'feats:kcWdo5zzldDTqCBP:strike-step', feat: 'feats:kcWdo5zzldDTqCBP', name: 'Spear Dancer (Strike, then Step)', featName: 'Spear Dancer', classes: ['fighter'], level: 6, cost: 1, traits: [],
+    moves: [{ kind: 'step', label: 'Step' }], then: { kind: 'strike', groups: ['spear', 'polearm'] }, strikeFirst: true,
+    text: 'Strike with a spear or polearm and then Step.' },
   { id: 'feats:df4cBV3qZn3qNUmP', name: 'Rallying Charge (Marshal)', classes: [], level: 6, cost: 2, traits: ['archetype', 'visual'],
     moves: [{ kind: 'stride', label: 'Stride' }], then: { kind: 'strike', melee: true }, rallyTempHp: true,
     text: 'Stride and make a melee Strike. If it damages an enemy, allies within 60 feet who saw you hit gain temporary HP equal to your Charisma modifier until the start of your next turn.' },
@@ -423,6 +433,7 @@ export function moveActivityRoutes(from: readonly Combatant[], actorId: string, 
 function strikeIssue(state: readonly Combatant[], s: MoveActivitySelection, row: MoveActivity, g: GroundGeometry): string | undefined {
   const a = state.find((c) => c.id === s.actorId), t = state.find((c) => c.id === s.strike?.targetId), w = a?.weapons.find((x) => x.id === s.strike?.weaponId);
   if (row.then.kind !== 'strike' || !a || !t || !w || !g.strike || a.finisherUsed) return 'Strike unavailable';
+  if (row.then.groups && (w.isRanged || !row.then.groups.includes(w.group ?? ''))) return `${row.name} uses a ${row.then.groups.join(' or ')}`;
   if (row.then.melee && w.isRanged) return `${row.name} is a melee Strike`;
   if (row.then.horns && (w.isRanged || !/\bhorns?\b/i.test(w.name))) return `${row.name} uses your horns Strike`;
   if (row.then.unarmed && (w.isRanged || !w.traits.some((x) => x.trim().toLowerCase() === 'unarmed'))) return `${row.name} uses an unarmed attack`;

@@ -1,4 +1,4 @@
-import {ownsArchetypePsiCantrip} from './archetypePsychic';
+import {archetypeAmps,ownsArchetypePsiCantrip} from './archetypePsychic';
 import type {ImportedFeat,SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import {psychicPsiNames} from './psychicAcquisition';
 import {lookupCompendiumSpell,spellFromCompendium} from '../../pf2eRulesCompendium';
@@ -8,6 +8,8 @@ const norm=(s:string)=>s.trim().toLowerCase();
 export function isPsychicMainCaster(owner:Owner,sc:SpellcasterProfile):boolean{
  return norm(owner.className??'')==='psychic'&&sc.tradition==='occult'&&sc.castingType==='spontaneous'&&/^psychic(?:\s*\(occult\)|\s+spellcasting)?$/i.test(sc.name.trim());
 }
+/** Who can spend a Focus Point to amp this casting's psi cantrips. */
+export const ampsPsiCantrips=(owner:Owner,sc:SpellcasterProfile):boolean=>isPsychicMainCaster(owner,sc)||archetypeAmps(owner,sc);
 export function ownsPsiCantrip(owner:Owner,sc:SpellcasterProfile,spell:SpellEntry):boolean{
  return ownsArchetypePsiCantrip(owner,sc,spell)||isPsychicMainCaster(owner,sc)&&spell.isCantrip===true&&psychicPsiNames(owner.playerSubclass??owner.subclass??'',owner.level??1).some(n=>norm(n)===norm(spell.name));
 }

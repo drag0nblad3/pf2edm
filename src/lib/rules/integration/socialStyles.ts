@@ -31,16 +31,19 @@ export interface SocialStyle{
  fires?:true;
  afterComposition?:true;
  everySeconds?:number;
+ /** One roll against several foes: an action of its own makes it (casterFeatActions.ts). */
+ many?:true;
 }
 const loadedFirearm=(w:WeaponAttack)=>w.isRanged&&w.group==='firearm'&&w.loaded!==false;
 export const SOCIAL_STYLES:readonly SocialStyle[]=[
  {id:'feats:XQEoKoFtq8n3wgA3',name:'Warning Shot',className:'gunslinger',level:2,kind:'demoralize',weapon:loadedFirearm,rangeFt:w=>6*(w?.rangeIncrementFt??0),ignoresLanguage:true,fires:true},
  {id:'feats:A2EBy2L4acrehiAA',name:'Pistol Twirl',className:'gunslinger',level:2,kind:'feint',weapon:w=>w.isRanged&&!!w.rangeIncrementFt&&w.loaded!==false&&(w.attackHands??w.handsRequired??1)===1,rangeFt:w=>w?.rangeIncrementFt??0,bothRanges:true},
  {id:'feats:0HoViOwAXOAb6uBy',name:'Misdirecting Composition',className:'bard',level:4,kind:'feint',rangeFt:()=>30,skill:'performance',allyOpening:true,afterComposition:true,everySeconds:3600},
+ {id:'feats:UFVw57jWNC4UCfyN',name:'Deimatic Display',className:'druid',level:8,kind:'demoralize',rangeFt:()=>30,ignoresLanguage:true,many:true},
  ...checkPrograms.flatMap((p):SocialStyle[]=>p.action==='feint'||p.action==='demoralize'?[{id:p.id,name:p.source.name,kind:p.action,program:p,rangeFt:()=>p.rangeFt??30,...(p.skill?{skill:p.skill}:{})}]:[]),
 ];
 export const socialStyle=(id:string)=>SOCIAL_STYLES.find(s=>s.id===id);
-const owns=(a:Combatant,s:SocialStyle)=>s.program?ownsCheckProgram(a,s.program):acquiredClassFeat(a,s.className!,s.name.toLowerCase(),s.level!);
+const owns=(a:Combatant,s:SocialStyle)=>s.many?ownsPublishedFeat(a,s.id,['Class','Archetype']):s.program?ownsCheckProgram(a,s.program):acquiredClassFeat(a,s.className!,s.name.toLowerCase(),s.level!);
 /** The skill a style rolls: a program's own only when it is the higher one. */
 export const styleSkill=(a:Combatant,s:SocialStyle|undefined):SkillKey|undefined=>s?.program&&s.skill&&getEffectiveSkill(a,s.skill)<=getEffectiveSkill(a,s.kind==='feint'?'deception':'intimidation')?undefined:s?.skill;
 /** Traits the action does not have when made this way. */

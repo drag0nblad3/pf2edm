@@ -14,7 +14,7 @@ import {isGraveSpell} from '../../necromancerGraveSpells';
 import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
-import {spendArcaneBond} from '../spellcasting/wizardArcaneBond';
+import {BOND_CONSERVATION,conservedBond,spendArcaneBond} from '../spellcasting/wizardArcaneBond';
 import {spendExtraSlot} from '../spellcasting/extraSlotCasting';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {curriculumChoices} from './curriculumResources';
@@ -37,7 +37,7 @@ export function isArchetypeSpellstrikeOnly(actor: { className?: string; level: n
 
 export interface CastSelection {actorId:string;optionKey:string;rank:number;programChoice?:string;/** Warp Space's square. */warpFrom?:WarpPoint}
 type Actor=CasterLike&{id:string;turnSourceUses?:string[]};
-type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean;turnSourceUses?:string[]};
+type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'sourceScopedEffects'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean;turnSourceUses?:string[]};
 export type CastResourcePlan=
  | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'|'relinquished-control'|'dedicated-apparition'}
  | {ok:true;option:CastOption;spell:SpellEntry;resources:Resources};
@@ -66,6 +66,7 @@ export function planCastResources(actor:Actor,selection:CastSelection,includeDmI
    const daily=caster&&spendArcaneBond(actor,caster,rank);
    if(!daily)return {ok:false,reason:'resource-mismatch'};
    resources.daily=daily;
+   if(conservedBond(actor,rank))resources.sourceScopedEffects=actor.sourceScopedEffects!.filter(e=>e.sourceId!==BOND_CONSERVATION);
    // A school with a curriculum has one daily bond use. Unified Magical
    // Theory has multiple uses, but no curriculum and cannot qualify.
    const current=actor.focusPointsCurrent,max=actor.focusPointsMax;

@@ -173,6 +173,8 @@ export interface CharacterBuilderDraft {
   companionName: string;
   companionMature: boolean;
   companionMount: boolean;
+  /** What Incredible Companion makes of a druid's mature companion. */
+  companionAdvancement?: 'Nimble' | 'Savage';
   physicalDescription: string;
   backgroundSummary: string;
   personalHooks: string;

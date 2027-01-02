@@ -31,6 +31,7 @@ import {applyNobleBloom,applyVictoriousVigor,applyDemonbloodFrenzy,applyShameThe
 import {applySpellSurvivor,defianceUntoDeathEligible,elvenPersistenceReady,elvenPersistenceTotal,maskOfRejectionReady,payElvenPersistence,payMaskOfRejection,resolveDefianceUntoDeath,spellSurvivorResistance} from '../src/lib/ancestryReactions';
 import {adaptiveAdeptSpell,ancestryFeatCantripOptions,maskOfPowerSpell} from '../src/lib/ancestryFeatMagic';
 import {characterBulkProjection} from '../src/lib/inventoryEncumbrance';
+import {hero as boardHero} from './support/castingBoard';
 import {nightlyArmorOption} from '../src/lib/inventoryArmor';
 import {ancestrySocialModifiers} from '../src/lib/ancestrySocialPassives';
 import {isDniFeat} from '../src/lib/compendium/contentDni';
@@ -533,5 +534,15 @@ export const CRIT=[d20(20),.5];
   assert.deepEqual([climb(stalker,20),climb(stalker,8)],[11,7],'40 feet, then 20');
  }
  for(const [name,id] of [['Junk Tinker','feats:YMKtEoNwHKA713Cx'],['Easily Dismissed','feats:ZRI1OXaaa4ZC6EK1'],['Phantom Resemblance','feats:4IXptGOASHZAptH8']])assert.ok(isDniFeat(name,id),name);
+}
+{
+  // Nimble Roll: +2 to a Reflex save, for a reaction, every round.
+  const rolling = { ...boardHero('Rogue', 8, { selectedFeats: ['Nimble Dodge', 'Nimble Roll'] }), id: 'comb-pc-a', x: 4, y: 3, currentHp: 200, maxHp: 200 }, burst = (who: Combatant, use = true) => blast(0, [who], use ? 'Nimble Roll' : undefined, [0.3]);
+  const helped = burst(rolling), plain = burst(rolling, false);
+  assert.ok(offers(plain, 'Nimble Roll'));
+  assert.deepEqual([helped.pc.reactionAvailable, plain.pc.reactionAvailable], [false, true]);
+  assert.ok(!offers(burst({ ...rolling, reactionAvailable: false }), 'Nimble Roll'));
+  // Some modifier sits where only the +2 makes the save.
+  assert.ok([...Array(20).keys()].some((reflex) => { const who = { ...rolling, saves: { ...rolling.saves, reflex } }; return lost(burst(who)) < lost(burst(who, false)); }));
 }
 console.log('Level 5 ancestry reactions, rerolls and answers passed');

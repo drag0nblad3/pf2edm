@@ -3,6 +3,7 @@ import {hasStoredReaction} from './sustainedGifts';
 import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import {unseenStateFor} from '../combat/conditionState';
 import {extraStrikeReactionEligible} from './extraReactions';
+import {mobileShot} from '../combat/levelSixClassFeats';
 import {shieldedStrideActive} from '../combat/classFeatPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {reactionWeaponAllowed} from './reactionStrikeWeapon';
@@ -22,7 +23,8 @@ import { weaponReady } from '../../playerRules';
 
 /** Snap Shot (ranger 6): a ranged weapon may make a reaction's melee Strike, as if it had a reach of 5 feet. */
 const SNAP_SHOT={source:'feats:0UdHPOv3DX8TY9yb',name:'Snap Shot',className:'ranger',level:6} as const;
-const snapsShot=(a:Combatant,w:WeaponAttack)=>w.isRanged&&!w.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&ownsReviewedClassFeat(a,SNAP_SHOT,true);
+/** Mobile Shot Stance lets a loaded ranged weapon make a Reactive Strike within 5 feet too. */
+const snapsShot=(a:Combatant,w:WeaponAttack)=>w.isRanged&&!w.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&(ownsReviewedClassFeat(a,SNAP_SHOT,true)||mobileShot(a)&&(w.reload===0||w.loaded));
 const SHIELDED_ATTRITION_SOURCE = 'feats:IQGx2nSNsyPGtzYt';
 
 /** 'concentrate' is for an action that has that trait without manipulate. */
@@ -41,6 +43,10 @@ const reactionStrikes:readonly ReactionStrike[]=compiledReactions.map(({actionId
  return {actionId,bindings,disrupts:effects[1]};
 });
 /** A critical hit from this reaction disrupts a trigger of this phase. */
+/** The id of a Reactive Strike offered by a reaction window: its event, reactor and weapon. Other Strikes made as reactions carry more. */
+export function madeAsReactiveStrike(changeId:string):boolean{
+ try{const parts:unknown=JSON.parse(changeId.replace(/:strike\.check$/,''));return Array.isArray(parts)&&parts.length===3;}catch{return false;}
+}
 export function reactionStrikeDisrupts(actionId:string,phase:'manipulate'|'move'):boolean{
  if(actionId===IMPLEMENTS_INTERRUPTION)return true;
  const disrupts=reactionStrikes.find(r=>r.actionId===actionId)?.disrupts;
@@ -60,6 +66,7 @@ const phaseOptions:Record<LegacyTriggerPhase,readonly string[]>={
 };
 export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants:readonly Combatant[], phase:LegacyTriggerPhase,
   clearLine:(reactor:Combatant,point:Point)=>boolean,clock?:{turnOwnerId:string|undefined;round:number|undefined;encounter?:{id:string}}):{reactor:Combatant;weapon:WeaponAttack;actionId:string}[]{
+  if(phase==='ranged'&&mobileShot(actor))return [];
   if(phase!=='manipulate'&&phase!=='concentrate'&&springTrapActive(actor,clock?.turnOwnerId,clock?.round))return [];
   const traits:TraitRef[]=phase==='manipulate'?[{id:'manipulate'}]:phase==='concentrate'?[{id:'concentrate'}]:phase==='departure'||phase==='stationary'?[{id:'move'}]:[];
   const offered=reactionStrikes.map(r=>({...r,bindings:r.bindings.filter(b=>b.trigger.event===phaseEvents[phase])})).filter(r=>r.bindings.length);

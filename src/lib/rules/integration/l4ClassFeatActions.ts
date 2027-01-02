@@ -1,3 +1,4 @@
+import { ridingFeat } from './mountedCombat';
 import { QUICK_HARVEST, inCrop, ownsTillerFeat } from './bellflowerCrop';
 import { CHRONOSKIMMER_ID as CHRONOSKIMMER } from './initiativeFreeActions';
 import { activeAnimal, ownsBeastmasterFeat } from './beastmasterFeats';
@@ -135,6 +136,9 @@ import { SKILL_FEAT_ACTIONS } from './skillFeatActions';
 import { ANCESTRY_FEAT_ACTIONS, CHAMELEON, chameleonGrant, ownsChameleon } from './ancestryFeatActions';
 import { TIMED_ANCESTRY_ACTIONS } from './ancestryTimedActions';
 import { ANSWERING_ACTIONS } from './answeringActions';
+import { RAGE_AND_STUDY_ACTIONS } from './martialFeatActions';
+import { CASTER_FEAT_ACTIONS } from './casterFeatActions';
+import { loneMeleeWeapon } from '../combat/levelSixClassFeats';
 import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
 import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
 
@@ -451,7 +455,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return timed(r, r.state, r.actor.id, [{ kind: 'speed', movement: 'fly', feet: Math.max(30, r.actor.speedFt) }], 100);
     },
   },
-  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS, ...ANSWERING_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
+  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS, ...ANSWERING_ACTIONS, ...RAGE_AND_STUDY_ACTIONS, ...CASTER_FEAT_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
     ...(action.modes ? { modes: action.modes, nothing: action.nothing } : {}),
     run(r) {
       const settled = action.run(r);
@@ -472,6 +476,15 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return use ? patch(given, r.actor.id, (c) => spendTimedAction(c, use, abilityClock(r), row.every!)) : given;
     },
   }])),
+  'feats:1p5ErCp33nGOzEsk': {
+    run(r) {
+      owned(r);
+      need((r.actor.skillRanks?.athletics ?? 0) >= 2, 'Disarming Stance needs training in Athletics');
+      need(loneMeleeWeapon(r.actor), 'Wield one one-handed melee weapon and nothing else');
+      return enterFeatStance(r);
+    },
+  },
+  ...Object.fromEntries(['feats:rByA8NDI6ZtNgBeT', 'feats:tRHjUCl0xqG97nok', 'feats:RsNvCSrCN7czHC0G'].map((id): [string, Behaviour] => [id, { run: (r) => (owned(r), enterFeatStance(r)) }])),
   [CHAMELEON.id]: {
     run(r) {
       need(ownsChameleon(r.actor), 'This needs the chameleon gnome heritage');
@@ -1195,6 +1208,16 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   },
   [INSPIRING_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'inspiring') },
   [DREAD_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'dread') },
+  'feats:ks47UekSCM8gek6M': {
+    run(r) {
+      need(ridingFeat(r.actor, 'Reckless Riding Lunge') && r.actor.mountedOnId, 'You must be riding your mount');
+      const held = r.actor.weapons.filter((w) => !w.isRanged && w.weaponCategory !== 'unarmed' && weaponReady(r.actor, w));
+      need(held.length, 'You must wield a melee weapon');
+      need(!r.actor.conditions.some((c) => c.name === 'Altered Weapon' && c.applicationId === r.spec.id), 'You are already leaning out');
+      r.note({ detail: 'Your melee weapons reach 5 feet farther until the end of your turn' });
+      return settleCombatConditionGrants(r.state, r.actor.id, held.map((w) => ({ name: 'Altered Weapon' as const, weaponId: w.id, weaponChange: { reachBonusFt: 5 }, sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresOnId: r.actor.id, expiresAt: 'end' as const })));
+    },
+  },
   [QUICK_HARVEST]: {
     run(r) {
       const target = targetOf(r);

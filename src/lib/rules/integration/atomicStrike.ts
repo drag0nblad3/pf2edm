@@ -17,6 +17,7 @@ import {misfireChange} from './weaponMisfire';
 import {attackMisfortune} from '../combat/attackMisfortune';
 import {jinxedAttackChange,jinxedAttackEvent} from './jinxedAttack';
 import {fakeOutMark} from './attackAid';
+import {CROSSBOW_TERROR,marksCrossbowHit} from './gunslingerReloadDemoralize';
 import {activeClassStance,stanceCriticalConditions} from '../../earlyClassFeatures';
 import {swordAndPistolOpening} from './feintAttackEffects';
 import {nextAttackHelp,nextAttackModifiers} from '../combat/nextAttack';
@@ -36,7 +37,7 @@ import {weaponRuneGrants} from './propertyRuneCatalog';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
 import {VITALITY_RIDER,channelSmiteDamage,channelSmiteSlot} from './vitalityRiders';
-import {actionTraitSource,LONG_STRIKE,RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantExtraReachFt,variantFixedRange,variantRangedWeapon,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
+import {strikeAttackCount,actionTraitSource,LONG_STRIKE,RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantExtraReachFt,variantFixedRange,variantRangedWeapon,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
 import {bespellStrikeDamage} from './bespellStrikes';
 import {afterCastStrike,longStrikeDamage} from './publishedStrikeSeries';
 import {guildDuty} from './guildDuty';
@@ -55,7 +56,7 @@ import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWe
 import {projectL4ClassWeapon} from './l4WeaponProjections';
 import {stumblingSwingOffGuard} from './stumblingStance';
 import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
-import {getStrikeVisibilityState} from '../combat/visibility';
+import {getStrikeVisibilityState,scentReaches} from '../combat/visibility';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {draftAssist} from '../combat/mountSupport';
 import {settleCriticalWard} from './criticalWard';
@@ -113,6 +114,8 @@ import {isReviewedThrownWeaponId,reviewedCarriedThrow,carriedThrowStockIssue,car
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
 import {bindStrikePhysicalDefense,concussiveContextIssue} from './strikePhysicalDefense';
 import {combatLightsForState} from './wispAbilities';
+import {ownsCleave} from './conditionResponses';
+import {bullseyeAimed,improvedPoisonWeapon,ricochets,spiritsInterfere,strikesByScent,studiedDamage} from '../combat/levelSixClassFeats';
 import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {maneuverSizeRank} from '../combat/athleticsManeuvers';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -361,7 +364,7 @@ export function resolvePilotStrike(
    working=type===AUTHORED_NPC_STOCK?applyAuthoredNpcStockChange(working,change,geometry):applyStrikeChange(working,change,undefined,change.type==='strike.reaction'?geometry.encounter.id:undefined,geometry);changes.push(change);
  };
  if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,strikeReactionDebit(attacker,weapon,geometry.encounter.id));
- if((mode!=='reaction'||actsOnOwnerTurn(attacker,geometry.turnOwnerId))&&!options.deferMap&&!variant?.uncountedOnFailure)append('strike.debit',attacker.id,{cost:0,map:variant?.attacks??1,kind:'strike'});
+ if((mode!=='reaction'||actsOnOwnerTurn(attacker,geometry.turnOwnerId))&&!options.deferMap&&!variant?.uncountedOnFailure)append('strike.debit',attacker.id,{cost:0,map:strikeAttackCount(variant,attacker,physical),kind:'strike'});
  if(instance.actionId===GORILLA_POUND||variant?.flourish)append('strike.flourish',attacker.id,{});
  {const slot=channelSmiteSlot(attacker,options.expendSlot);if(slot){append('strike.expend-slot',attacker.id,{optionKey:slot.optionKey,rank:slot.rank});events.push({...event(instance,'check.after',targetId,{kind:'class-feat',label:'Channel Smite',detail:'Expends '+(slot.spell==='heal'?'Heal':'Harm')+', rank '+slot.rank}),id:instance.id+':expend-slot'});}}
  if(variant?.oncePerTurn){const change:StateChange={id:instance.id+':turn-source-use',type:'strike.turn-source-use',entityId:attacker.id,source:variant.source,data:{}};working=applyStrikeChange(working,change,undefined,undefined,geometry);changes.push(change);}
@@ -369,7 +372,7 @@ export function resolvePilotStrike(
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(publishedReloadBinding(attacker,weaponId))append('strike.carried-ammo',attacker.id,{weaponId,encounterId:geometry.encounter.id,round:geometry.round});
  {const ammo=playerAmmunitionReceipt(attacker,physical,ammunitionTracked(geometry.encounter));if(ammo)append(PLAYER_AMMUNITION_CHANGE,attacker.id,ammo);}
- const carriedThrow=weaponRuneGrants(weapon,'returning')?undefined:carriedThrowReceipt(weaponId,{encounterId:geometry.encounter.id,round:geometry.round});
+ const carriedThrow=weaponRuneGrants(weapon,'returning')||ricochets(attacker,weapon,creatureDistanceFt(attacker,target))?undefined:carriedThrowReceipt(weaponId,{encounterId:geometry.encounter.id,round:geometry.round});
  if(carriedThrow)append(carriedThrow.type,attacker.id,carriedThrow.data);
  const stock=authoredNpcStockReceipt(attacker,physical,geometry);if(stock)append(AUTHORED_NPC_STOCK,attacker.id,stock);
  // Each non-reaction Strike attempt replaces the previous hit, including
@@ -400,7 +403,7 @@ export function resolvePilotStrike(
  const acInfo=getEffectiveAC(target,attacker,[...readState],geometry.tileMap,{strikeWeapon:weapon,
    effectClock,
    ranged:weapon.isRanged,
-   ignoreLesserCover:variantIgnoresLesserCover(instance.actionId),ignoreLesserCoverActorId:options.ignoreLesserCoverActorId,
+   ignoreLesserCover:variantIgnoresLesserCover(instance.actionId),ignoreLesserCoverActorId:options.ignoreLesserCoverActorId,reducesCover:bullseyeAimed(attacker,weapon),
    activityOffGuard:(mode==='subordinate'||mode==='reaction')&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
    extraCircumstanceAC:Math.max(options.l4AcBonus??0,options.deflectProjectile?DEFLECT_PROJECTILE_AC:options.fanBlock||options.flashyDodge?2:options.dodge?nimbleDodgeBonus(target):0),
    movementReaction:mode==='reaction'&&options.movementReaction===true,
@@ -422,7 +425,9 @@ export function resolvePilotStrike(
  const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(readState,instance,targetId,weaponId,geometry,options.beforeRoll,acInfo):[];
  const sure=hasCondition(attacker,'Sure Strike');
  const vis=getStrikeVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged,false,geometry.nowSeconds);
- const sightDC=variantFlatCheckDC(instance.actionId,vis.state,vis.flatCheckDC),flatDC=sightDC>0?sightDC+(options.flatDc??0):0;
+ const sightDC=variantFlatCheckDC(instance.actionId,vis.state,vis.flatCheckDC),seen=sightDC>0&&(vis.state==='concealed'&&bullseyeAimed(attacker,weapon)||strikesByScent(attacker,weapon)&&scentReaches(attacker,target,geometry.tileMap,readState))?0:sightDC,
+  // Protective spirits turn aside ranged attacks; one flat check covers them and being hard to see.
+  flatDC=Math.max(seen>0?seen+(options.flatDc??0):0,weapon.isRanged&&spiritsInterfere(target)?5:0);
  if(flatDC>0&&!sure&&!shootingStarIgnoresConcealment(readState,target.id,vis)){
    const flat=resolveFlatCheck(flatDC,roll);
    if(!flat.success){
@@ -455,6 +460,7 @@ export function resolvePilotStrike(
     ...scopedIncomingAttackModifiers(attacker,target,weapon.isRanged,vis.state!=='hidden'),
     ...attackResponseModifiers(attacker,weaponId,weapon.isRanged),
     ...taunt.modifiers,
+    {source:'Bullseye',type:'circumstance',value:bullseyeAimed(attacker,weapon)?1:0},
     ...compiledCandidates,
     ...projected.modifiers,
     ...(variant?.attackModifiers?.(attacker,target,weapon)??[]),
@@ -515,7 +521,7 @@ export function resolvePilotStrike(
    ...(chosenCritical?{criticalChoice:chosenCritical}:{}),
    ...(options.magicalStrike?{magicalStrike:true}:{}),
    degreeAdjustments:degreeAdjustments?.map(d=>({...d})),
-   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon,target)),duelistDamage(attacker,weapon,target)),[...ammunitionStrikeDamage(attacker,weaponId,target),...bombMixDamage(weapon),...divineInfusionDamage(attacker,weapon),...weaponInfusionDamage(attacker,weaponId),...mortalVowDamage(attacker,target),...channelSmiteDamage(attacker,target,options.expendSlot),...slayerFollowUp(attacker,target,weapon),...(afterCast?[afterCast.damage]:[]),...empoweredStrikeDamage(attacker),...[guildDuty(attacker,weapon,geometry.encounter)].flatMap(d=>d?[{category:'ordinary' as const,damageType:weapon.damageType,formula:d.formula}]:[]),...(instance.actionId===LONG_STRIKE?longStrikeDamage(attacker,target,readState):[])]),
+   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon,target)),duelistDamage(attacker,weapon,target)),[...ammunitionStrikeDamage(attacker,weaponId,target),...bombMixDamage(weapon),...divineInfusionDamage(attacker,weapon),...weaponInfusionDamage(attacker,weaponId),...mortalVowDamage(attacker,target),...studiedDamage(attacker,targetId),...channelSmiteDamage(attacker,target,options.expendSlot),...slayerFollowUp(attacker,target,weapon),...(afterCast?[afterCast.damage]:[]),...empoweredStrikeDamage(attacker),...[guildDuty(attacker,weapon,geometry.encounter)].flatMap(d=>d?[{category:'ordinary' as const,damageType:weapon.damageType,formula:d.formula}]:[]),...(instance.actionId===LONG_STRIKE?longStrikeDamage(attacker,target,readState):[])]),
    ...(mode==='ordinary'&&instance.actionId===STRIKE&&geometry.turnOwnerId===attacker.id&&geometry.previousMovementEvidence?.actorId===attacker.id?{previousMovementEvidence:{...geometry.previousMovementEvidence}}:{})
  };
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
@@ -586,9 +592,10 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(!hit&&plan.misfires){const c=misfireChange(instance.id+':misfire',attacker.id,original,roll);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);
   events.push({...event(instance,'check.after',targetId,{kind:'class-feat',label:c.source.name,detail:original.name+' misfires and is jammed.'+(c.data.damage?' The bomb deals '+c.data.damage+' '+c.data.damageType+' damage to '+attacker.name+'.':'')}),id:c.id});}
  if(hit){const opening=alternatingStrikeOpening(attacker,original,geometry.turnOwnerId);if(opening){const c:StateChange={id:instance.id+':alternating-opening',type:'strike.condition',entityId:targetId,source:cuttingHeavenSource,data:{condition:json(opening)}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}}
+ if(hit&&marksCrossbowHit(attacker,original)){const c:StateChange={id:instance.id+':crossbow-hit',type:'strike.turn-source-use',entityId:attacker.id,source:{id:CROSSBOW_TERROR,kind:'feat',name:'Crossbow Terror'},data:{}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  if(hit){const mark=fakeOutMark(attacker,targetId,original);if(mark)append('strike.condition',attacker.id,{condition:json(mark)});}
  // An applied injury poison is wasted on a critical failure; a failure keeps it.
- if(check.degree==='criticalFailure'&&attacker.side==='pc'&&original.appliedPoison){const c=poisonSpentChange(instance.id+':poison-spent',attacker.id,original.id,original.appliedPoison.equipmentId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
+ if(check.degree==='criticalFailure'&&attacker.side==='pc'&&original.appliedPoison&&!improvedPoisonWeapon(attacker)){const c=poisonSpentChange(instance.id+':poison-spent',attacker.id,original.id,original.appliedPoison.equipmentId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Flashy Dodge: a miss (failure or critical failure) grants temporary panache.
  if(plan.flashyDodge&&!hit){const c=flashyDodgePanacheChange(instance.id+':flashy-dodge-panache',targetId,geometry.turnOwnerId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Extravagant Parry: a Strike that misses while the parry bonus applies grants temporary panache.
@@ -713,7 +720,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    // A merciful weapon's wielder may give up the specialization effect for the rune's.
    const declined=plan.criticalChoice?.effect==='merciful'&&weaponRuneGrants(weapon,'merciful'),special=critical&&!declined;
    const ownSpecialization=special&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard),hasCritSpec=ownSpecialization||special&&plan.grantedCriticalSpecialization===true;
-   const specialization=special?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard,hasCritSpec&&!ownSpecialization):undefined;
+   const specialization=special?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard,hasCritSpec&&!ownSpecialization,geometry.tileMap):undefined;
    const liveAttacker=working.find(c=>c.id===attacker.id)??attacker,liveTarget=working.find(c=>c.id===targetId)??target;
    const criticalFollowup=hasCritSpec?planCriticalFollowup(working,liveAttacker,liveTarget,weapon,plan.natural+plan.bonus,damage.diceRolled,plan.criticalChoice,geometry):undefined;
    if(specialization?.save){
@@ -775,7 +782,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    }
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
    const converted=strikeVariant(instance.actionId)?.allDamageType??(plan.hitDamageChoice==='convert'?strikeVariant(instance.actionId)?.hitDamageChoice?.type:undefined)??(spiritCompanionBlessed(state,attacker)?'spirit':undefined);
-   const primaryType=converted??(instance.actionId===FORCE_FLING?forceFlingDamageType(weapon.damageType):weapon.damageType);
+   const primaryType=converted??(instance.actionId===FORCE_FLING?forceFlingDamageType(weapon.damageType):(strikeVariant(instance.actionId)?.weapon?.(weapon)??weapon).damageType);
    const suplexExtra=instance.actionId===SUPLEX&&critical?[{amount:roll(6)+roll(6),type:'bludgeoning' as const}]:[];
    // A Strike whose whole damage is persistent has nothing to roll at once.
    const harmless=!!shot?.noDamage||!!strikeVariant(instance.actionId)?.noDamage;
@@ -800,6 +807,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      ...(instance.actionId===STRIKE&&instance.mode!=='subordinate'&&!splash?{crashStrike:{weaponId,targetId}}:{}),
      targetId,
      damageType:primaryType,
+     ...(!weapon.isRanged&&ownsCleave(attacker)?{cleaves:true as const}:{}),
      ...(!historyTurn&&retaliation?{strikeWeaponId:weaponId}:{}),
      packets,
      persistent:weaponRuneGrants(weapon,'merciful')||harmless?[]:aquaticNonFireComponents(attacker,geometry.tileMap,[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>converted?{...p,type:converted}:instance.actionId===FORCE_FLING?{...p,type:forceFlingDamageType(p.type)}:p)),
@@ -839,7 +847,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  // Stratagem and Confident Finisher (each halved separately).
  const missPools=[{dice:certainStratagemDice(attacker,useInt,check.degree),divisor:2},{dice:confidentFailureDice(attacker,instance.actionId,check.degree),divisor:confidentFailureDivisor(attacker)}].filter(p=>p.dice>0);
  // Weapon adept: Implement's Interruption still grazes on a failure.
- const graze=check.degree==='failure'&&instance.mode==='reaction'&&instance.id.includes(IMPLEMENTS_INTERRUPTION)?weaponAdeptMissDamage(attacker):0;
+ const graze=check.degree==='failure'&&instance.mode==='reaction'&&instance.id.includes(IMPLEMENTS_INTERRUPTION)?weaponAdeptMissDamage(attacker):check.degree==='failure'&&!defense.intercepted?strikeVariant(instance.actionId)?.failureDamage?.(attacker,weapon)??0:0;
  if((missPools.length||graze)&&!coatingSparesTarget(attacker,weaponId,target.traits)&&(!splash||attacker.side==='pc')){
    const amount=missPools.reduce((sum,{dice,divisor})=>sum+Math.floor(Array.from({length:dice},()=>roll(6)).reduce((n,v)=>n+v,0)/divisor),0)+graze;
    if(amount>0){

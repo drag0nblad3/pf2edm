@@ -1,6 +1,7 @@
 import './chronoskimmer.cases';
 import './bellflower-tiller.cases';
 import './champion-archetype.cases';
+import './archer-psychic-cavalier.cases';
 import './beastmaster.cases';
 import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
