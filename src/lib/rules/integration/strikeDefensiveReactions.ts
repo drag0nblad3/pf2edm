@@ -35,7 +35,7 @@ import {L4_DEFENSIVE_REACTION_ACTIONS,l4DamageReactionResistance,l4DefensiveReac
 import {DEFLECT_PROJECTILE,deflectProjectileEligible,deflectProjectilePayment} from './deflectProjectile';
 import {WOUNDED_RAGE,WOUNDED_RAGE_WINDOW,woundedRageChoices,woundedRageChange} from './rage';
 import {INSTANT_BACKUP,MISFIRE_WINDOW,misfireChoices,backupChange} from './weaponMisfire';
-import {ATTACK_AID_WINDOW,FAKE_OUT,attackAidChoices,settleAttackAid} from './attackAid';
+import {ALLY_CHECK_BONUS,ATTACK_AID_WINDOW,FAKE_OUT,attackAidChoices,settleAttackAid} from './attackAid';
 import {EXPLOIT_BLUNDER,EXPLOIT_BLUNDER_WINDOW,exploitBlunderCandidates,exploitBlunderChange} from './exploitBlunder';
 import {YOURE_NEXT,YOURE_NEXT_WINDOW,youreNextCandidates,youreNextChange} from './youreNext';
 import {RAPID_RESPONSE,RAPID_RESPONSE_WINDOW,rapidResponseCandidates,rapidResponseChange} from './rapidResponse';
@@ -325,7 +325,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
   if(!random)throw Error('Missing reaction RNG');
   return settleDriveBack(state,choice,trigger,geometry,random);
  }
- if(choice.actionId===FAKE_OUT){
+ if(choice.actionId===FAKE_OUT||choice.actionId===ALLY_CHECK_BONUS){
   if(!random)throw Error('Missing Aid RNG');
   const aid=settleAttackAid(state,choice,trigger,random);
   return {status:'finished',changes:[aid.change],events:[aid.event],trace:[]};

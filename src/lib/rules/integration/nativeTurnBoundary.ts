@@ -2,7 +2,7 @@ import {markTurnStart} from './conditionResponses';
 import {rebukesAt} from './socialStyles';
 import {weaponTurnId} from './weaponHistory';
 import {weaponHeld} from '../../playerEquipmentRules';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,footprintCells,tileKey} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {actionObligationTicks,resetActionObligations} from './nativePrimitiveActionObligation';
 import {mayCastReactionSpell} from './reactionSpells';
@@ -13,6 +13,8 @@ import {expireSnares,snareEvents,snaresAtTurnEnd,springSnare} from './snares';
 import {END_TURN} from '../effects/durations';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {traitDamageSource} from '../imports/monsterDamageDefenses';
+import {compiledSmokeSusceptibilities} from '../imports/compiledCreatureStrikes';
+import {publishedRoot} from '../imports/creatureRevision';
 import {recoverControlSaveRetries,repeatTurnEndSaves} from './reviewedSaveRetry';
 import {activeApproachSource,compelledApproachAction,recoverApproachGrants} from './approachCompulsionLifecycle';
 import {heldItemVulnerability} from './heldItemVulnerability';
@@ -23,7 +25,7 @@ import {auraContacts,settleAuraContact} from './creatureSaveAuras';
 import {resolveTerrainContact,terrainContactDamageContext} from './terrainContactResolution';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import type {GroundGeometry} from './groundMovement';
-import type {Combatant} from '../../../types/pf2e';
+import type {Combatant,ConditionName,DarknessZone} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,RuleEvent,StateChange,Json,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
@@ -32,7 +34,7 @@ import {applyIncapacitation,dieRollerFromRandom,type DieRoller} from '../resolut
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {planPersistentDamageBatch,extinguishSubmergedFire} from './persistentDamage';
 import {isAirborne} from '../combat/groundContact';
-import {combatTerrainRoster,laidTerrainRoster,planTemporaryTerrainDamage,terrainLabel} from './temporaryBattlefieldTerrain';
+import {combatTerrainRoster,laidTerrainRoster,planTemporaryTerrainDamage,terrainConcealmentZones,terrainLabel} from './temporaryBattlefieldTerrain';
 import {planEnvironmentalRestraintDamage} from './environmentalRestraint';
 import {planLodgedProjectileBursts,consumeLodgedProjectileBurst,lodgedProjectileGrantValid} from './lodgedProjectile';
 import {nativeRegenerationIssue,createNativeRegenerationLifecycle,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
@@ -53,6 +55,18 @@ import {hasCondition,getConditionValue} from '../combat/conditionState';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 
 export {END_TURN};
+/** A creature susceptible to heavy smoke gains its printed condition when starting its turn inside a smoke zone. */
+export function applySmokeSusceptibility(state:readonly Combatant[],actorId:string,extraZones:readonly DarknessZone[]=[]):Combatant[]{
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||actor.defeated||actor.currentHp<=0)return [...state];
+ const rule=compiledSmokeSusceptibilities.get(publishedRoot(actor)??'');
+ if(!rule||!actor.abilities?.some(a=>a.name===rule.name&&a.type==='passive'))return [...state];
+ const smoke=[...terrainConcealmentZones(state),...extraZones].filter(z=>z.smoke&&z.concealCells?.length);
+ if(!smoke.length)return [...state];
+ const cells=footprintCells(actor);
+ if(!smoke.some(z=>cells.some(p=>z.concealCells!.includes(tileKey(p.x,p.y)))))return [...state];
+ return settleCombatConditionGrants(state,actor.id,[{name:rule.condition as ConditionName,value:rule.value,durationRounds:rule.rounds,sourceId:rule.sourceId}]);
+}
 const source={id:END_TURN,kind:'basic',name:'End Turn'} as const;
 const definition:ActionDefinition={id:END_TURN,source,automation:'automated',traits:{},costs:[],target:{min:0,max:0,kind:'self'},effects:[{id:END_TURN+':boundary',type:'lifecycle.turn-boundary',data:{}}]};
 export type NativeTurnGeometry=TurnBoundaryGeometry&{turnOwnerId:string;round:number;encounterId?:string;regeneration?:RegenerationDamageAuthority;approachGeometry?:GroundGeometry};
@@ -257,13 +271,13 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   working=actors;
   for(const unit of units)auras(unit.id,'end',r.actorId,g.round,encounterRoundSeconds(g.encounterStartSeconds,g.round));
   const retried=recoverControlSaveRetries(regeneration.beforeStart(working,nextId,skipped),nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Control recovery',natural,total,dc,degree,saveType:'will'}),now);
-  const ready=recoverApproachGrants(retried,nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Compulsion recovery',natural,total,dc,degree})).map(unit=>{
+  const ready=applySmokeSusceptibility(recoverApproachGrants(retried,nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Compulsion recovery',natural,total,dc,degree})).map(unit=>{
    const stage=unit.masterCombatantId===nextId?constructSparking(unit):0;
    if(!stage)return unit;
    const dc=10+stage,natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc);
    event('turn.recover',unit.id,{label:'Construct recovery',natural,dc,degree,detail:'Sparking recovery check.'});
    return settleConstructRecovery(unit,degree);
-  });
+  }),nextId);
   if(now===undefined)return ready;
   working=ready;
   for(const prior of ready){

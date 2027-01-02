@@ -141,6 +141,8 @@ import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
 import {TRAIL_LAID,applyTrailLaid} from './trailStride';
 import {ENGULFED,applyEngulfed} from './engulf';
 import {RUSHED,applyRushed} from './rush';
+import {MOVE_TRIP_CHANGE,applyMoveTrip} from './movementDepartureReactions';
+import {FOLLOWUP_BLEED_CHANGE,applyFollowupBleed} from './followupBleed';
 import {DUST_FORM,applyDustForm} from './dustForm';
 import {LANDED,applyLanded} from './landingStrike';
 import {applyCreatureCloud} from './creatureCloud';
@@ -313,6 +315,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion'||change.type==='equipment.raconteur-demoralize'){let after=applyEquipmentChange(state,change);if(change.type==='equipment.change'&&(change.data.actionId==='basic:draw'||change.data.actionId===RETRIEVE_ITEM)&&change.data.kind==='item'&&state.some(a=>a.id===change.entityId&&npcPocketDraw(a,change.data.itemId))){if(!geometry)throw Error('Hidden Pockets requires round authority');after=after.map(a=>a.id===change.entityId?spendRoundUse(a,NPC_POCKET_ROUND,{encounterId:geometry.encounter.id,round:geometry.round}):a);}return geometry?settleItemInteractionVulnerabilities(state,after,change,geometry):after;}
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}
+  if(change.type===FOLLOWUP_BLEED_CHANGE)return applyFollowupBleed(state,change);
   if(change.type==='combat.hostile-target-history'||change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT||change.type===VITALITY_RIDER)return applyStrikeChange(state,change,regeneration,geometry?.encounter.id,geometry);
   if(change.type===SURMOUNT_CHANGE)return applySurmount(state,change,geometry&&{...geometry,regeneration});
   if(change.type===SNARE_PLACE||change.type===SNARE_REMOVE)return applySnareAction(state,change,geometry);
@@ -320,6 +323,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===AURA_MET){if(!geometry)throw Error('Missing aura geometry');return applyAuraMet(state,change,{...geometry,regeneration});}
   if(change.type===ENGULFED){if(!geometry||!board||!tiles)throw Error('Missing Engulf geometry');return applyEngulfed(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
   if(change.type===RUSHED||change.type===CREATURE_CLOUD||change.type===LANDED||change.type===DUST_FORM){if(!geometry||!board||!tiles)throw Error('Missing geometry for a creature activity');return (change.type===RUSHED?applyRushed:change.type===LANDED?applyLanded:change.type===DUST_FORM?applyDustForm:applyCreatureCloud)(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
+  if(change.type===MOVE_TRIP_CHANGE)return applyMoveTrip(state,change);
   if(change.type===WEAPON_STUCK)return applyWeaponStuck(state,change);
   if(change.type===SPELL_ANSWER){if(!geometry)throw Error('Missing clock for an answer to a spell');return applySpellAnswer(state,change,geometry);}
   if(change.type===TRAIL_LAID){if(!geometry||!board||!tiles)throw Error('Missing trail geometry');return applyTrailLaid(state,change,{encounter:board,tileMap:tiles,strike:geometry});}

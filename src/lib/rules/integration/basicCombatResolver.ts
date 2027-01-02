@@ -85,6 +85,7 @@ import {createUnderhandedAssaultHandler} from './underhandedAssault';
 import {createTrailStrideHandler} from './trailStride';
 import {createEngulfHandler} from './engulf';
 import {createRushHandler} from './rush';
+import {createFollowupBleedHandler} from './followupBleed';
 import {createDustFormHandler} from './dustForm';
 import {LANDING_STRIKE,createLandingStrikeHandler,landingCast} from './landingStrike';
 import {createCreatureCloudHandler} from './creatureCloud';
@@ -431,6 +432,7 @@ localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,
 localEffects.register(createTrailStrideHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
  localEffects.register(createEngulfHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
  localEffects.register(createRushHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+ localEffects.register(createFollowupBleedHandler(()=>geometry?.strike?.immediateFollowupHit));
  localEffects.register(createCreatureCloudHandler(geometry));
  localEffects.register(createDustFormHandler(geometry));
  localEffects.register(createLandingStrikeHandler(geometry,mutate));

@@ -92,6 +92,18 @@ export type Cloud=SpellArea&{readonly sourceId:string;readonly name:string;reado
 export interface SpellAnswer {sourceId:string;name:string;rounds:number;arcane:{formula:string;type:string;save:SaveKey;dc:number};/** Status bonus to skill checks. */divine:number;/** What it becomes. */occult:'Invisible';/** Temporary Hit Points. */primal:number}
 /** Damage it takes on top whenever a water effect damages it. */
 export interface WaterAversion {sourceId:string;name:string;formula:string;type:string}
+/** A critical hit imposes a stacking condition up to a maximum value until repaired. */
+export interface CriticalVulnerability {sourceId:string;name:string;condition:string;value:number;max:number}
+/** Starting its turn in heavy smoke imposes a short condition. */
+export interface SmokeSusceptibility {sourceId:string;name:string;condition:string;value:number;rounds:number}
+/** Contact (including an unarmed melee Strike) forces a save or imposes a condition. */
+export interface ContactSave {sourceId:string;name:string;save:SaveKey;dc:number;condition:string;value:number;livingOnly:true}
+/** Reaction granting an ally a bonus to an attack roll (or skill check). */
+export interface AllyCheckBonus {sourceId:string;name:string;bonus:number;type:'circumstance'|'status'}
+/** Reaction when a creature of listed size leaves a square in reach: skill check vs defense DC to knock Prone. */
+export interface MoveTrip {sourceId:string;name:string;size:string;skill:string;defense:SaveKey;condition:'Prone'}
+/** One-action bleed followup after a successful named Strike. */
+export interface FollowupBleed {sourceId:string;name:string;weapon:string;formula:string;trait?:string;traitFormula?:string}
 /** What it deals from a weak, an ordinary or an elite creature. */
 export const trailFormulas=(t:Pick<Trail,'formula'>):Record<CreatureTemplate,string>=>{
  const as=(template:CreatureTemplate)=>templateDamagePackets(template,[{formula:t.formula}],false,true)[0].formula;
@@ -114,6 +126,12 @@ export const compiledHitRetaliations=read<HitRetaliation>('strike.hit-retaliatio
 export const compiledSplits=read<Split>('creature.split');
 export const compiledLongStrikes=read<LongStrike>('strike.long');
 export const compiledCriticalRecoils=read<CriticalRecoil>('strike.critical-recoil');
+export const compiledCriticalVulnerabilities=read<CriticalVulnerability>('creature.critical-vulnerability');
+export const compiledContactSaves=read<ContactSave>('creature.contact-save');
+export const compiledAllyCheckBonuses=read<AllyCheckBonus>('creature.ally-check-bonus');
+export const compiledMoveTrips=read<MoveTrip>('creature.move-trip');
+export const compiledFollowupBleeds=read<FollowupBleed>('strike.followup-bleed');
+export const compiledRubbleStrides=read<{sourceId:string;name:string}>('creature.rubble-stride');
 export const compiledWeaknessAnswers=read<WeaknessAnswer>('creature.weakness-answer');
 export const compiledInterposes=read<Interpose>('creature.interpose');
 export const compiledGuildDuties=read<GuildDuty>('strike.guild-duty');
@@ -125,6 +143,7 @@ export const compiledExtraReactions=read<ExtraReactions>('creature.extra-reactio
 export const compiledRushes=read<Rush>('creature.rush');
 export const compiledClouds=read<Cloud>('creature.cloud');
 export const compiledSmokeVision=read<{sourceId:string;name:string}>('creature.smoke-vision');
+export const compiledSmokeSusceptibilities=read<SmokeSusceptibility>('creature.smoke-susceptibility');
 export const compiledWaterAversions=read<WaterAversion>('creature.water-aversion');
 export const compiledSpellAnswers=read<SpellAnswer>('creature.spell-answer');
 export const compiledLandings=read<Landing>('strike.landing');

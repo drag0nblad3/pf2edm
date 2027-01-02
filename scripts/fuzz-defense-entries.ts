@@ -62,6 +62,12 @@ export function checkDefenseEntry(entry:CompiledEntry,random:RandomSource,trials
     if(ac!==wanted)throw Error('AC is '+ac+', not '+wanted);
     if(check.degree!==degreeOf(natural,total,ac))throw Error('degree is '+String(check.degree)+' for '+total+' against '+ac);
    }
+   const stepAfter=effect.data.stepAfter===true;
+   if(stepAfter){
+    const dist=Math.max(Math.abs(after.x-1),Math.abs(after.y-1));
+    if(took&&after.currentHp>0&&dist!==1)throw Error('did not Step after the attack resolved (at '+after.x+','+after.y+')');
+    if(!took&&dist!==0)throw Error('Stepped without taking the reaction');
+   }
    if(matched&&available&&before!=='none'&&!useful)seen.add('no difference');
    if(offered)seen.add(before);
    if(took)accepted++;

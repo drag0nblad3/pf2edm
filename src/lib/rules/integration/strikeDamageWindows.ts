@@ -7,6 +7,7 @@ import {YOURE_NEXT_WINDOW,reducedEnemyToZero} from './youreNext';
 import {RAPID_RESPONSE_WINDOW,reducedAllyToZero} from './rapidResponse';
 import {CLEVER_GAMBIT_WINDOW} from './cleverGambit';
 import type {Combatant} from '../../../types/pf2e';
+import {planEntryDefenseStep} from './entryDefenseReactions';
 import type {RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeInput,PhaseResult} from './strikeWindows';
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
@@ -111,6 +112,10 @@ export function finishAllyAttackResponse(state:readonly Combatant[],input:Strike
  }
  const expiry=planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource,true);
  if(expiry.length){state=expiry.reduce((s,c)=>applyStrikeChange(s,c,geometry.regeneration,geometry.encounter.id,geometry),[...state]);changes=[...changes,...expiry];}
+ if(input.defenseStepAfter){
+  const step=planEntryDefenseStep(state,input.instance,input.targetId,input.instance.actorId,geometry);
+  if(step){state=applyStrikeChange(state,step.change,geometry.regeneration,geometry.encounter.id,geometry);changes=[...changes,step.change];events=[...events,step.event];}
+ }
  const carry=collected?{collected}:{};
  if(responseWindowsOpen(input,geometry)){
   const trigger=event(input,'check.after',{window:'ally-attacked',responsePolicy:'first-accepted'});
