@@ -1,3 +1,4 @@
+import {naturesPrecisionDice} from './beastmasterFeats';
 import {equipmentInterferenceModifiers} from './combatConditionModifiers';
 import {ownedTearingBleed} from '../../weaponEquipmentFacts';
 import {runningModifiers} from '../imports/liveEffectRules';
@@ -240,6 +241,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     for(const m of strikeTargetMarks(attacker,target,combatants)){baseDiceCount+=countFormulaDice(m.formula);precisionDmg+=formula(m.formula).total;}
     const crackShot=crackShotPrecision(attacker,weapon,isOffGuard);
     precisionDmg+=(crackShot?.amount??0)+(crackShot?.replacesBackstabber?0:backstabberPrecision(attacker,weapon,isOffGuard));
+    const pounce=naturesPrecisionDice(combatants,attacker,weapon,isOffGuard);
+    if(pounce){baseDiceCount+=pounce;precisionDmg+=formula(pounce+'d4').total;}
     const bounty=bountyHunterPrecision(attacker,target,weapon,isOffGuard,options?.nonlethal);
     if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}
     for(const rider of monsterStrikeRiders(attacker)){

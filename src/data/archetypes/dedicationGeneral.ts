@@ -173,7 +173,6 @@ export const GENERAL_DEDICATIONS: DedicationDefinition[] = [
   {
     name: 'Beastmaster Dedication', foundryId: 'wdmUH6hdat7jpEWt', source: PC2, level: 2, group: 'companion',
     summary: 'Gain a young animal companion (even a second one); Refocus by tending your companions.', companion: 'animal_companion',
-    manual: ['With more than one companion you gain Call Companion to switch your active companion.'],
   },
   {
     name: 'Cavalier Dedication', foundryId: '5Q69PI8jdQVkb1ZT', source: PC2, level: 2, group: 'companion',

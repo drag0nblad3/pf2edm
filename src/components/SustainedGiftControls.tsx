@@ -10,7 +10,7 @@ const moves:Readonly<Record<string,{label:string;mode?:BoardMoveMode}>>={stride:
 export function SustainedGiftControls({context}:{context:TacticalBoardViewContext}){
  const {activeCombatant:a,turnOwner,canPay,selectedTarget,setMoveMode,setActionTab,setCombatants,handleTacticalSkill,handleSecretCombatCheck,dispatchBoardTransaction,boardStrikeGeometry,pilotSequence}=context;
  const busy=context.checkpointBlocked||!!context.resolverPending||!!context.pendingReaction||!!context.pendingHeroReroll||!!context.pendingSpellCast||!!context.boardChoice;
- const gift=a?.side==='pc'&&a.id===turnOwner?.id?openGift(a):undefined,pulse=gift?.actions.includes(GARDEN_PULSE);
+ const gift=a?.side==='pc'&&turnOwner&&(a.id===turnOwner.id||a.masterCombatantId===turnOwner.id)?openGift(a):undefined,pulse=gift?.actions.includes(GARDEN_PULSE);
  // The garden heals by itself: nothing about it is the player's to choose.
  useEffect(()=>{
   if(!pulse||busy)return;

@@ -347,8 +347,7 @@ export function applySpiritCompanionAcquisition(pc:CharacterSheet,feat:Compendiu
 }
 
 /** Use the same companion creation and maturation owners as class grants.
- * Only one active animal is supported until Call Companion can select among
- * stored inactive companions; never spawn multiple Beastmaster minions. */
+ * activeCompanion.ts decides which of a beastmaster's companions takes the field. */
 const companionRoots={
  beastmaster:{name:'Beastmaster Dedication',id:'feats:wdmUH6hdat7jpEWt'},
  cavalier:{name:'Cavalier Dedication',id:'feats:5Q69PI8jdQVkb1ZT'},
@@ -393,9 +392,9 @@ export function applyArchetypeMaturity(before:CharacterSheet,after:CharacterShee
  if(before.source!=='builder'||after.source!=='builder'||before.level!==after.level||isDniFeat(feat.n,feat.sourceId)||
     before.feats.some(f=>f.publishedFeatSourceId===feat.sourceId)||!ownedArchetypeGrant({...after,side:'pc'},key))return;
  const animals=(after.companions??[]).filter(c=>c.kind==='animal_companion'&&!c.purchasedMount);
- if(animals.length!==1||key==='impressiveMount'&&!animals[0].isMount||!ANIMAL_COMPANION_PRESETS.some(p=>p.subtype===animals[0].subtype))return;
- const animal=animals[0];
- return {...after,companions:after.companions?.map(c=>c.id===animal.id?rescaleCompanionToLevel(c,after.level,after.maxHp,after.ac,true):c)};
+ // Every companion of a beastmaster grows up, not only the active one.
+ if(!animals.length||key==='impressiveMount'&&(animals.length!==1||!animals[0].isMount)||!animals.every(a=>ANIMAL_COMPANION_PRESETS.some(p=>p.subtype===a.subtype)))return;
+ return {...after,companions:after.companions?.map(c=>animals.includes(c)?rescaleCompanionToLevel(c,after.level,after.maxHp,after.ac,true):c)};
 }
 
 /** Fixed or selected train-or-expert grants use the same rank delta as

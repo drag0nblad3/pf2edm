@@ -215,6 +215,8 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:R7c4PyTNkZb0yvoT', name: 'Dread Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
   { id: 'feats:pKNnFOuHBkJEvmS1', name: 'Haft Striker Stance', target: 'self', traits: ['fighter', 'ranger', 'rogue', 'stance'] },
   { id: 'feats:OqqytsF2RIjB0EPR', name: "Devrin's Cunning Stance", target: 'self', traits: ['archetype', 'stance'] },
+  // Beastmaster
+  { id: 'feats:QBOhIDAIvpHUGSji', name: 'Pack Movement', target: 'self', traits: ['archetype', 'flourish'], cost: 2 },
   { id: 'feats:fJwsZM6WXwP8EStV', name: 'Strategist Stance', target: 'self', traits: ['archetype', 'stance'] },
   { id: 'feats:4Y7wKFogGB0LZ5ZA', name: 'Steel Yourself!', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
   { id: 'feats:zbnL5OP4zVaNFcq8', name: 'Snap Out of It! (Marshal)', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },

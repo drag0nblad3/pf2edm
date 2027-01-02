@@ -9,7 +9,8 @@ import {constructDebitAllowed} from './constructCompanion';
 import {hasDurationStun,liveQuickenedActions} from '../combat/conditionState';
 import {actionBreaksBoundDetection,breakBoundDetection} from '../combat/stealthDetection';
 import {closePsychicWindow} from './psychicPsyche';
-import {closeGifts,giftPaying,spendGift} from './sustainedGifts';
+import {packFoes} from './beastmasterFeats';
+import {PACK_STRIKE,closeGifts,giftPaying,spendGift} from './sustainedGifts';
 import type { Combatant } from '../../../types/pf2e';
 import {relinquishedActionIssue} from '../../animistPractices';
 import { playerActionPayment,type PlayerActionKind } from '../../playerRules';
@@ -40,7 +41,7 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
     state.some(c=>c.id===actor.chargeStrike&&c.mountedRiderId===actor.id&&c.chargeStrides))cost=0;
  const warped=cost===1&&isWarpedMove(actor,kind);
  if(warped)cost=0;
- const gift=cost===1?giftPaying(actor,kind):undefined;
+ const offered=cost===1?giftPaying(actor,kind):undefined,gift=offered===PACK_STRIKE&&!packFoes(state,actor).length?undefined:offered;
  if(gift)cost=0;
  const paid=playerActionPayment(owner.actionsRemaining,!!actor.quickenedAction,actor.side==='pc'&&!!actor.tandemBonusAction,cost,kind,quickenedFor(actor,weaponId));
  if(!paid)return null;

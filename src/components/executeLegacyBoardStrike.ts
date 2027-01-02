@@ -1,3 +1,4 @@
+import {packStrikeIssue} from '../lib/rules/integration/beastmasterFeats';
 import {visualOriginVisible} from '../lib/rules/integration/visualAreaRecipients';
 import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
 import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
@@ -158,6 +159,7 @@ export function executeLegacyBoardStrike(ports:Ports,
         return dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id,options?.nonlethal),geometry);
       }
     }
+    {const pack=packStrikeIssue(storedCombatants,attacker,target.id,weapon);if(pack){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:pack});return false;}}
     if(spiritCompanionBlessed(storedCombatants,attacker)){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Spirit Companion blessing requires native Strike settlement.'});return false;}
     if(isPrototypeConstruct(attacker)){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Construct Strike requires native settlement.'});return false;}
     if(boardStrikeGeometry().strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}

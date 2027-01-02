@@ -70,7 +70,8 @@ export function createAnimalCompanion(
   const wis = preset.wisMod + matureBump + (advancement ? 1 : 0);
 
   const maxHp = preset.baseHp + (6 + con) * lvl;
-  const ac = 10 + dex + prof;
+  // A nimble companion is an expert in unarmored defense and Acrobatics, a savage one in Athletics.
+  const ac = 10 + dex + prof + (nimble?2:0);
   const dmgDice = isMature ? 2 : 1;
 
   const makeWeapon = (
@@ -307,7 +308,7 @@ export function rescaleCompanionToLevel(
       : comp.portraitUrl;
   return {
     ...projected,
-    barding:comp.barding,startMounted:comp.startMounted,mountSpeeds:comp.mountSpeeds??projected.mountSpeeds,
+    barding:comp.barding,startMounted:comp.startMounted,...(comp.stabled?{stabled:true}:{}),mountSpeeds:comp.mountSpeeds??projected.mountSpeeds,
     id: comp.id,
     currentHp:rescaledCompanionHp(comp,projected.maxHp),
     ...(validConstructChoice(comp.constructPrototype)?{constructDestroyed:comp.constructDestroyed,constructBreakage:comp.constructBreakage,constructVitalityAtSeconds:comp.constructVitalityAtSeconds}:{}),

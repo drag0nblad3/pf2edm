@@ -1,3 +1,5 @@
+import {activeCompanion,companionChoices} from '../../activeCompanion';
+import type {CompanionProfile} from '../../../types/pf2e';
 import {INITIATIVE_DEEDS,initiativeDeedOptions} from './gunslingerInitiativeDeeds';
 import type {WeaponAttack,Combatant,CombatEncounterData,GridTile,MapLightSource} from '../../../types/pf2e';
 import {QUICK_TEMPERED,quickTemperedOptions,quickTemperedRage} from './rage';
@@ -19,7 +21,7 @@ import type {ImportedFeat,RecallQuestionKey} from '../../../types/pf2e';
  * player chooses them in the start-of-combat prompt; the choices are recorded
  * in the encounter-start evidence as sorted "key:characterId" entries and
  * replayed with the seed. Add a new initiative trigger as a profile here. */
-type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;skills?:{intimidation?:{profRank:number}};feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null;id?:string;publishedFeatSourceId?:string;sourceLink?:ImportedFeat['sourceLink']}[];weapons?:readonly WeaponAttack[];subclass?:string;specials?:readonly string[];daily?:{classFeatureDailyUses?:readonly string[];folio?:readonly string[];preparedTactics?:readonly string[]}};
+type SheetLike={companions?:readonly CompanionProfile[];id:string;name?:string;className?:string;level:number;explorationActivity?:string;skills?:{intimidation?:{profRank:number}};feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null;id?:string;publishedFeatSourceId?:string;sourceLink?:ImportedFeat['sourceLink']}[];weapons?:readonly WeaponAttack[];subclass?:string;specials?:readonly string[];daily?:{classFeatureDailyUses?:readonly string[];folio?:readonly string[];preparedTactics?:readonly string[]}};
 export interface InitiativeFreeActionProfile {
  key:string;
  label:string;
@@ -47,6 +49,8 @@ const ownsFeat=(pc:SheetLike,name:string,level:number,classes?:readonly string[]
  * circumstance bonus to your initiative roll; if you are the first to act,
  * you gain panache. (Its free Interact to draw a weapon is not modeled:
  * weapons start in hand on this board.) */
+export const SWIFT_GUARDIAN='swift-guardian',TIMESTREAM='timestream';
+export const CHRONOSKIMMER_ID='feats:ygdbkfPPgSoWxaBa';
 export const SWAGGERING_INITIATIVE='swaggering-initiative';
 /** Scout's Warning (PC1 ranger/rogue L4): when you roll Perception, Stealth or
  * Survival for initiative, each ally gains a +1 circumstance bonus to
@@ -110,9 +114,23 @@ export const initiativeFreeActions=():readonly InitiativeFreeActionProfile[]=>ta
  ...INITIATIVE_DEEDS.map((deed):InitiativeFreeActionProfile=>({key:deed.key,label:deed.label,summary:()=>deed.summary,
   options:pc=>initiativeDeedOptions(deedOwner(pc),deed),
   owns:pc=>(!deed.stealth||STEALTH_ACTIVITIES.has(pc.explorationActivity??''))&&initiativeDeedOptions(deedOwner(pc),deed).length>0})),
+ {key:SWIFT_GUARDIAN,label:'Swift Guardian',summary:()=>'Send your companion away and call another one in its place.',
+  options:pc=>swiftGuardianOptions(pc),owns:pc=>swiftGuardianOptions(pc).length>0},
+ {key:TIMESTREAM,label:'Shift your timestream',summary:()=>'Instead of rolling initiative, count as 10 on the die, or risk a DC 11 flat check: 19 on a success, 1 on a failure.',
+  options:()=>[{id:'stabilize',label:'Stabilize: 10 on the die'},{id:'destabilize',label:'Destabilize: 19 or 1'}],
+  owns:pc=>ownsArchetypeSource(pc,CHRONOSKIMMER_ID,2)},
  {key:QUICK_TEMPERED,label:'Quick-Tempered',summary:()=>'Rage as a free action. Not while Encumbered or in heavy armor.',
   options:pc=>quickTemperedOptions(pc),owns:pc=>quickTemperedOptions(pc).length>0},
 ];
+const ownsArchetypeSource=(pc:SheetLike,id:string,level:number)=>!!pc.feats?.some(f=>f.category==='Archetype'&&f.publishedFeatSourceId===id&&f.level>=level&&f.level<=pc.level);
+/** A chronoskimmer acts before an enemy with the same result. */
+export const winsInitiativeTies=(pc:SheetLike)=>ownsArchetypeSource(pc,CHRONOSKIMMER_ID,2);
+/** The companions waiting nearby. */
+function swiftGuardianOptions(pc:SheetLike){
+ if(!ownsArchetypeSource(pc,'feats:tOtrtDR7ftHhPFm4',6))return [];
+ const owner={...pc,companions:pc.companions?[...pc.companions]:undefined},active=activeCompanion(owner);
+ return companionChoices(owner).filter(c=>c!==active).map(c=>({id:c.id,label:c.name+' ('+c.subtype+')'}));
+}
 /** The warning needs a Perception, Stealth or Survival initiative roll. */
 function scoutsWarningStatistic(pc:SheetLike){
  return pc.explorationActivity!=='Deception Initiative (GM)'&&pc.explorationActivity!=='Solo Dancer Initiative'&&pc.explorationActivity!=='Gladiator Performance Initiative';
@@ -184,9 +202,10 @@ export function settleOpeningInitiativeActions(state:Combatant[],party:readonly 
  return working;
 }
 /** The option (a weapon to draw) this character's owned action was given, if any. */
-export function chosenInitiativeOption(entries:readonly string[]|undefined,pc:SheetLike):{key:string;option:string}|undefined{
+export function chosenInitiativeOption(entries:readonly string[]|undefined,pc:SheetLike,only?:string):{key:string;option:string}|undefined{
  for(const {key,options,owns} of initiativeFreeActions()){
-  if(!options)continue;
+  // Swift Guardian and a shifted timestream are asked for by name; they sit beside an opening deed.
+  if(!options||(only?key!==only:key===SWIFT_GUARDIAN||key===TIMESTREAM))continue;
   const prefix=key+':'+pc.id+'@',entry=entries?.find(e=>e.startsWith(prefix));
   if(entry&&owns(pc))return {key,option:entry.slice(prefix.length)};
  }

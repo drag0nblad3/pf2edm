@@ -1,3 +1,4 @@
+import {activeCompanion,advanceCompanion,callCompanion,canAdvanceCompanion,companionChoices} from '../lib/activeCompanion';
 import {companionOptionLabel} from '../lib/companionPresets';
 import {supportMark} from '../lib/optionSupport';
 import {bardedProfile,bardingOptions,changeBarding} from "../lib/barding";
@@ -115,6 +116,8 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, stores
     armor:(pet:string,id:string)=>{stores?.spend(pc=>changeBarding(pc,pet,id));},
     buy:(id:string)=>{if(stores&&!stores.spend(pc=>buyMount(pc,id,compName)))setCompName('');},
     stable:(id:string)=>selected&&onUpdateCharacter({...selected,companions:selected.companions?.map(c=>c.id===id?{...c,stabled:!c.stabled}:c)}),
+    call:(id:string)=>selected&&onUpdateCharacter(callCompanion(selected,id)),
+    advance:(id:string,choice:'Nimble'|'Savage')=>selected&&onUpdateCharacter(advanceCompanion(selected,id,choice)),
     toggleRiding:(id:string)=>selected&&onUpdateCharacter({...selected,companions:selected.companions?.map(c=>({...c,startMounted:c.id===id&&!c.startMounted||undefined}))}),
     compKind,
     setCompKind,
@@ -202,6 +205,11 @@ export function RosterCompanionsPanel({ selected, workflow }: {
                       {comp.isMature ? ' · Mature (Free Action)' : ''}
                       <div className="flex flex-wrap gap-2">{bardingOptions(comp).map(g=><button type="button" key={g.id} disabled={!g.owned&&!workflow.affords(g.gp)} className="py-1 underline disabled:opacity-40" onClick={()=>workflow.armor(comp.id,g.id)}>{g.equipped?"Remove":g.owned?"Equip":"Buy"} {g.name} barding {!g.owned&&g.gp+" gp"}</button>)}</div>
                       {comp.purchasedMount&&<button type="button" className="ml-2 underline" onClick={()=>workflow.stable(comp.id)}>{comp.stabled?'Bring along':'Leave at stable'}</button>}
+                      {comp.animalAdvancement?' · '+comp.animalAdvancement:''}
+                      {companionChoices(selected).some(c=>c.id===comp.id)&&(activeCompanion(selected)?.id===comp.id?<span className="ml-2 text-[#E5B85C]">Active</span>
+                        :<button type="button" className="ml-2 py-1 underline" title="Takes 1 minute. It comes along to the next fight." onClick={()=>workflow.call(comp.id)}>Call this companion</button>)}
+                      {canAdvanceCompanion(selected,comp)&&<span className="block py-1 text-[#E5B85C]">It can grow further:{(['Nimble','Savage'] as const).map(choice=>
+                        <button type="button" key={choice} className="ml-2 min-h-[44px] underline" onClick={()=>workflow.advance(comp.id,choice)}>{choice}</button>)}</span>}
                       {comp.isMount ? ' · Mount' : ''}
                       {comp.kind==='animal_companion'&&<label className="block py-1 text-[#E5B85C]">
                         <input type="checkbox" checked={!!comp.startMounted} onChange={()=>workflow.toggleRiding(comp.id)}/> Start mounted when space and size allow

@@ -1,3 +1,5 @@
+import {fieldedCompanions} from '../../activeCompanion';
+import {SWIFT_GUARDIAN,TIMESTREAM,winsInitiativeTies,chosenInitiativeOption} from '../integration/initiativeFreeActions';
 import {isShieldBroken} from './armorClass';
 import {temporaryTalismanStock} from '../integration/talismanAffix';
 import {esotericaScrolls} from '../spellcasting/scrollCasting';
@@ -194,7 +196,10 @@ export function initializeEncounterWithExploration(
     };
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception',contextualItems:readonly NumericModifier[]=[])=>{
       initiativeStatistic=statistic;
-      const die=d20();
+      // Chronoskimmer: a stable timestream counts as 10, an unstable one as 19 or 1 (DC 11 flat check).
+      const stream=downed?undefined:chosenInitiativeOption(initiativeActions,pc,TIMESTREAM)?.option;
+      const die=stream==='stabilize'?10:stream==='destabilize'?d20()>=11?19:1:d20();
+      if(stream)explorationLogs.push({actorName:pc.name,summary:'Initiative · Chronoskimmer',detail:stream==='stabilize'?'A stable timestream: 10 instead of a roll.':'An unstable timestream: '+die+' instead of a roll.'});
       const result=initiativeResult(base,circ,statistic,contextualItems,regionBonus);
       detectionInitiativeDelta=statistic==='stealth'&&regionBonus.length?result.total-initiativeResult(base,circ,statistic,contextualItems,[]).total:0;
       const total=die+result.total;
@@ -478,8 +483,8 @@ export function initializeEncounterWithExploration(
 
     if (pc.companions?.length) {
       const masterId = `comb-pc-${pc.id}`;
-      for (const comp of pc.companions.map(bardedProfile)) {
-        if(comp.stabled&&comp.kind==='animal_companion')continue;
+      const called=chosenInitiativeOption(initiativeActions,pc,SWIFT_GUARDIAN);
+      for (const comp of fieldedCompanions(pc,called?.option).map(bardedProfile)) {
         const isEidolon = comp.kind === 'eidolon';
         const {weapons:evolvedWeapons,...evolution}=nativeEidolonEvolutionStats(pc,comp);
         const pos = safeAnchor({...spawn,size:evolution.size??comp.size},encounter,tileMap,combatants,false);
@@ -590,7 +595,7 @@ export function initializeEncounterWithExploration(
 
   combatants=applyAfterYou(combatants,mobileParty.filter(pc=>afterYouIds.includes(pc.id)).map(pc=>'comb-pc-'+pc.id),explorationLogs);
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
-  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs,mobileParty,initiativeActions).map((c,_,all)=>c.firstTurnStarted&&!c.masterCombatantId?withTurnStartTriggers(grantTurnReactions(c,encounter.id),1,all):c);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pc=>pilgrimTokenInitiativePriority(pc)||winsInitiativeTies(pc)).map(pc=>pc.id))),{encounter,tileMap},explorationLogs,mobileParty,initiativeActions).map((c,_,all)=>c.firstTurnStarted&&!c.masterCombatantId?withTurnStartTriggers(grantTurnReactions(c,encounter.id),1,all):c);
   combatants=applyHappenedBefore(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applyQuickTempered(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);
