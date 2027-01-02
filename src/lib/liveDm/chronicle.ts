@@ -90,6 +90,7 @@ export function remember<S extends TavernState>(before:S,after:S,at:Setting):{st
   const from=Math.min(old?.upto??0,after.log.length),spoke=after.log.findLastIndex(e=>e.kind==='player'),reply=after.log.findIndex((e,i)=>i>=from&&i>spoke&&e.kind==='dm');
   after.log.slice(from).forEach((e,i)=>{
     if(e.kind==='engine'){
+      if(e.local)return;
       const kind=deedKind(e.text);
       if(kind==='scene')scene=at.arrival?.(e.text)??at.scene;
       if(kind)file(kind,e.text,kind==='challenge'&&at.rival?[at.rival]:[]);
@@ -121,6 +122,7 @@ const gist=(text:string)=>text.split('\n').findLast(l=>/^\s*\[[^\]]+\]/.test(l))
 export function bridge(log:readonly LogEntry[],from:number,to:number,budget=1100):string[] {
   const rows:string[]=[];let used=0;
   for(const e of log.slice(Math.max(0,from),Math.max(0,to)).reverse()){
+    if(e.kind==='engine'&&e.local)continue;
     const row=e.kind==='player'?`${e.hero}: ${clip(e.text,120)}`:e.kind==='engine'?clip(e.text,120):`DM: ${clip(gist(e.text),90)}`;
     if(used+row.length>budget)break;
     used+=row.length+1;rows.unshift('- '+row);

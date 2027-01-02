@@ -9,13 +9,17 @@ const SPECIALTIES = CRAFT_SPECIALTIES.map((s) => s[0].toUpperCase() + s.slice(1)
 const SNEAKING_GROUND = ['Rubble', 'Snow', 'Underbrush'];
 const TERRAIN = 'a terrain', CITY = 'a city or settlement', DEITY = 'a deity';
 
+const from = (book: BackgroundOption['book'], rows: Omit<BackgroundOption, 'book'>[]): BackgroundOption[] => rows.map((row) => ({ ...row, book }));
+
 /** Player Core and Player Core 2, except those the Do Not Implement list rules out, the Strength of Thousands ones under this
  * game's names, and from other books one for each pairing of boosts and skill that no row above it has.
  * tests/backgrounds.test.ts holds every row to the pinned source. */
 export const BUILDER_BACKGROUNDS: BackgroundOption[] = [
+  ...from('Other books', [
   { name: 'Pathfinder Hopeful', boostOptions: ANY, trainedSkills: ['society'], loreName: 'Pathfinder Society Lore', bonusFeat: 'Additional Lore', summary: 'Trained at the Grand Lodge for field expeditions.' },
   { name: 'War Orphan', boostOptions: ['con', 'dex'], trainedSkills: ['thievery'], loreName: 'Underworld Lore', bonusFeat: 'Dirty Trick', summary: 'Lost family to war and survived outside the law.' },
-  // Player Core
+  ]),
+  ...from('Player Core books', [
   { name: 'Acolyte', boostOptions: ['int', 'wis'], trainedSkills: ['religion'], loreName: 'Scribing Lore', bonusFeat: 'Student of the Canon', summary: 'Devoted keeper of temple rites and divine texts.' },
   { name: 'Acrobat', boostOptions: ['str', 'dex'], trainedSkills: ['acrobatics'], loreName: 'Circus Lore', bonusFeat: 'Steady Balance', summary: 'Agile performer comfortable on ledges and rooftops.' },
   { name: 'Artisan', boostOptions: ['str', 'int'], trainedSkills: ['crafting'], loreName: 'Guild Lore', bonusFeat: 'Specialty Crafting', featOption: SPECIALTIES, summary: 'Learned a trade as an apprentice in a workshop.' },
@@ -72,7 +76,8 @@ export const BUILDER_BACKGROUNDS: BackgroundOption[] = [
   { name: 'Haunted', rarity: 'rare', boostOptions: ['wis', 'cha'], trainedSkills: ['occultism'], skillChoice: ALL_SKILLS.map((s) => s.key).filter((k) => k !== 'occultism'), loreName: '', bonusFeat: '', ability: 'Your GM can offer +1 on checks with the entity’s skill. If you accept and fail, you are frightened 2, or 4 on a critical failure.', summary: 'Followed by an entity that knows a skill of its own.' },
   { name: 'Returned', rarity: 'rare', boostOptions: ['con', 'wis'], trainedSkills: [], loreName: '', bonusFeat: 'Additional Lore (Boneyard Lore)', generalFeat: 'Diehard', summary: 'Died, and came back.' },
   { name: 'Royalty', rarity: 'rare', boostOptions: ['int', 'cha'], trainedSkills: ['society'], loreName: '', bonusFeat: 'Courtly Graces', ability: 'You have influence with commoners in your family’s territory, and with nobility anywhere.', summary: 'Heir to a throne, near or far.' },
-  // Strength of Thousands
+  ]),
+  ...from('Strength of Thousands', [
   { name: 'Sponsored by Family', rarity: 'uncommon', boostOptions: ['int', 'cha'], trainedSkills: [], skillChoice: ['diplomacy', 'society'], loreName: 'Magaambya Lore', bonusFeat: 'Hobnobber', featBySkill: { diplomacy: 'Hobnobber', society: 'Eye for Numbers' }, summary: 'Relatives studied at the academy, and now it is your turn.' },
   { name: 'Sponsored by a Village', rarity: 'uncommon', boostOptions: ['int', 'wis'], trainedSkills: [], skillChoice: ['crafting', 'survival'], loreName: 'Forest Lore', loreChoice: TERRAIN, bonusFeat: 'Crafter\'s Appraisal', featBySkill: { crafting: 'Crafter\'s Appraisal', survival: 'Forager' }, summary: 'The best student of a remote village, sent off by its elders.' },
   { name: 'Sponsored by a Stranger', rarity: 'uncommon', boostOptions: ['int', 'wis'], trainedSkills: [], skillChoice: ['nature', 'occultism'], loreName: 'Insect Lore', bonusFeat: 'Dubious Knowledge', featChoice: ['Dubious Knowledge', 'Quick Identification'], summary: 'Answered a stranger’s odd questions and was told to enroll.' },
@@ -80,7 +85,8 @@ export const BUILDER_BACKGROUNDS: BackgroundOption[] = [
   // Its other option, Diplomacy, comes with Group Impression, which is on the Do Not Implement list.
   { name: 'Unsponsored', rarity: 'uncommon', boostOptions: ['con', 'cha'], trainedSkills: ['intimidation'], loreName: 'Academia Lore', bonusFeat: 'Intimidating Glare', summary: 'Nobody spoke for you. You made the journey to the academy anyway.' },
   { name: 'Magaambya Academic', boostOptions: ['int', 'cha'], trainedSkills: [], skillChoice: ['arcana', 'nature'], loreName: 'Academia Lore', bonusFeat: 'Recognize Spell', summary: 'Learned the academy’s old blend of arcane and primal magic.' },
-  // Other books
+  ]),
+  ...from('Other books', [
   { name: 'Eidolon Contact', boostOptions: ['con', 'cha'], trainedSkills: [], skillChoice: ['arcana', 'nature', 'occultism', 'religion'], loreName: 'Dragon Lore', loreChoice: 'the kind of creature your eidolon is', bonusFeat: 'Dubious Knowledge', summary: 'Touched by a being of pure magical essence.' },
   { name: 'Local Scion', boostOptions: ['con', 'cha'], trainedSkills: ['crafting'], loreName: 'Breachill Lore', bonusFeat: 'Specialty Crafting', featOption: SPECIALTIES, summary: 'Born to a family that everyone in town knows.' },
   { name: 'Aerialist', boostOptions: ['dex', 'cha'], trainedSkills: ['acrobatics'], loreName: 'Rope Lore', bonusFeat: 'Cat Fall', summary: 'Flew on trapeze and silk high above the crowd.' },
@@ -130,6 +136,7 @@ export const BUILDER_BACKGROUNDS: BackgroundOption[] = [
   { name: 'Junker', boostOptions: ['str', 'wis'], trainedSkills: ['athletics'], loreName: 'Plains Lore', loreChoice: TERRAIN, bonusFeat: 'Hefty Hauler', summary: 'Combs through what civilization throws out.' },
   { name: 'Breachill Survivor', rarity: 'uncommon', boostOptions: ['str', 'wis'], trainedSkills: ['medicine'], loreName: 'Warfare Lore', bonusFeat: 'Battle Medicine', summary: 'An ordinary civilian until the knights came to town.' },
   { name: 'Press-Ganged', published: 'Press-Ganged (LOWG)', boostOptions: ['str', 'wis'], trainedSkills: ['society'], loreName: 'Sailing Lore', bonusFeat: 'Experienced Professional', summary: 'Forced to serve aboard a ship.' },
+  ]),
 ];
 
 /** The choices a background can ask for, as the draft keeps them. */

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { AttributeKey, CombatEncounterData, Combatant } from '../src/types/pf2e';
+import { BACKGROUND_PICKS } from '../src/lib/builderPickerOptions';
+import { pickerMatches, valueCounts } from '../src/lib/pickerFilter';
 import contentDni from '../src/data/compendium/content-dni.json';
 import { BUILDER_BACKGROUNDS, backgroundIssue, isPlainBackground, resolveBuilderBackground, type BackgroundChoices } from '../src/data/characterBuilder/backgrounds';
 import { BACKGROUND_DEITIES, backgroundDeity } from '../src/data/characterBuilder/backgroundDeities';
@@ -66,6 +68,18 @@ for (const s of sources.values()) if (s.publication.title.includes('Strength of 
     if (i >= extra) assert.ok(pairs.some((p) => !seen.has(p)), b.name + ' adds nothing new');
     for (const p of pairs) seen.add(p);
   });
+}
+
+// The picker: two boosts narrow to backgrounds that offer both, and a value's count is what choosing it leaves.
+{
+  const names = (text: string, chosen: Record<string, string[]>) => pickerMatches(BACKGROUND_PICKS, text, chosen).map((o) => o.value);
+  const both = names('', { boost: ['STR', 'CHA'], book: ['Player Core books'] });
+  assert.ok(both.includes('Gladiator') && !both.includes('Warrior') && !both.includes('Acolyte'));
+  const counts = valueCounts(BACKGROUND_PICKS, '', { boost: ['STR', 'CHA'], skill: ['Athletics'] }, 'skill', false);
+  for (const [skill, n] of counts) assert.equal(names('', { boost: ['STR', 'CHA'], skill: [skill] }).length, n, skill);
+  assert.equal(valueCounts(BACKGROUND_PICKS, '', { boost: ['STR'] }, 'boost', true).get('CHA'), names('', { boost: ['STR', 'CHA'] }).length);
+  assert.deepEqual(names('circus', { feat: ['Steady Balance'] }), ['Acrobat']);
+  assert.equal(names('', { book: ['Strength of Thousands'] }).length, 6);
 }
 
 // Every choice a background leaves is asked for, and the sheet then holds what it gives.

@@ -7,7 +7,7 @@ import {bridge,inventedLines,recordLines} from './chronicle';
 import {PACING_RULES,pacingLine} from './pacing';
 import {CHECK_RULES,measuredLine} from './checks';
 import {aftermathNote} from './stakes';
-import {fightOptions,npcPresent,partyLevel,type LogEntry,type TavernState} from './referee';
+import {fightOptions,isStoryLog,npcPresent,partyLevel,type LogEntry,type TavernState} from './referee';
 
 /** One message list any chat model can answer, so the DM can run on another service unchanged. */
 export interface DmTurn {role:'user'|'assistant';content:string;
@@ -110,6 +110,7 @@ const asTurn=(e:LogEntry):DmTurn=>e.kind==='dm'?{role:'assistant',content:e.raw}
 export function conversation(openings:readonly string[],log:readonly LogEntry[],cacheHistory=false):DmTurn[] {
   const turns:DmTurn[]=openings.map(content=>({role:'user',content,fixed:true}));
   for(const e of log){
+    if(!isStoryLog(e))continue;
     const t=asTurn(e),last=turns.at(-1)!;
     if(last.role===t.role&&!last.fixed)last.content+='\n\n'+t.content;else turns.push(t);
   }
@@ -126,8 +127,9 @@ export function withTail(turns:DmTurn[],tail:string):DmTurn[] {
 }
 
 export function dmTurns(state:TavernState,after:'player'|'result'):DmTurn[] {
-  const profile=partyProfile(state.party,focusOf(state.log));
-  const turns=conversation([`${after==='result'?TELL(!!state.interpretationReply):RULES(profile.interpreted,profile.casts)}\n\nWHAT EVERYONE KNOWS\n${PUBLIC_FACTS}\n\nThe scene so far follows.`],state.log.slice(-KEEP));
+  const storyLog=state.log.filter(isStoryLog);
+  const profile=partyProfile(state.party,focusOf(storyLog));
+  const turns=conversation([`${after==='result'?TELL(!!state.interpretationReply):RULES(profile.interpreted,profile.casts)}\n\nWHAT EVERYONE KNOWS\n${PUBLIC_FACTS}\n\nThe scene so far follows.`],storyLog.slice(-KEEP));
   const ask=after==='result'?state.observationReply?.length?'Follow the private scene observation instruction only.':'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.';
   return withTail(turns,`${situation(state,after,profile)}\n\n${ask}`);
 }

@@ -19,6 +19,8 @@ export interface BackgroundOption {
   name: string;
   /** Its name in the book, where this game uses another. */
   published?: string;
+  /** Where it comes from, as the picker's filter names it. */
+  book: 'Player Core books' | 'Strength of Thousands' | 'Other books';
   /** Uncommon and rare backgrounds need the GM's agreement. */
   rarity?: 'uncommon' | 'rare';
   boostOptions: AttributeKey[]; // Pick 1 from this list + 1 Free
