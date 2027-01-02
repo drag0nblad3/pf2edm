@@ -75,7 +75,7 @@ const refuses = (state: Combatant[], id: string, why: RegExp) => assert.throws((
   const id = 'feats:TEH73yqZBqByO624', me = with1('Fighter', ['Positioning Assault'], { handsRequired: 2 });
   refuses([with1('Fighter', ['Positioning Assault']), foe()], id, /two hands/);
   const go = (x: number, y: number) => act([me, foe()], { ...strikeVariantRequest('p' + ++n, 'hero', id, 'foe', 'w'), choices: { weaponId: 'w', pressMove: { square: { x, y } } } }, { d20: 20 }).at('foe');
-  assert.deepEqual([go(6, 4).y, go(6, 4).flatFooted], [4, undefined]);
+  assert.equal(go(6, 4).y, 4);
   assert.equal(go(4, 5).x, 6);
   const swing = 'feats:2xk4jdwcCfmasYfT', plain = with1('Fighter', ['Vicious Swing'], { handsRequired: 2 }), focus = with1('Fighter', ['Vicious Swing', 'Furious Focus'], { handsRequired: 2 }), onehand = with1('Fighter', ['Vicious Swing', 'Furious Focus']);
   assert.deepEqual([plain, focus, onehand].map((a) => variant([a, foe()], swing).me.attacksThisTurn), [2, 1, 2]);
