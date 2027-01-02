@@ -22,7 +22,7 @@ import {effectiveRageVision,elementalRageConceals,visualFidelity} from '../../pl
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
 import {ignoresSmoke} from '../integration/smokeVision';
 import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from '../integration/publishedSenseSource';
-import {scentSuppressedAt} from '../integration/temporaryBattlefieldTerrain';
+import {boundSpellArea,spellAreaHeight} from '../imports/compiledSpellAreas';
 import {hasHuntsByScent} from '../integration/liveCompiledEffects';
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
@@ -200,11 +200,20 @@ export function footprintInCastShadow(actor:Combatant,actors:readonly Combatant[
  */
 // These senses permit a location check, never precise vision or automatic
 // discovery of a creature that succeeded at Sneak or Avoid Notice.
+function scentSuppressedInArea(state:readonly Combatant[],actor:Footprint):boolean{
+ const cells=footprintCells(actor),z=actor.zFt??0;
+ return state.some(o=>o.temporaryTerrain?.some(zone=>{
+  const area=zone.contact&&boundSpellArea(zone.contact);
+  if(!area?.data.suppressesScent)return false;
+  const h=spellAreaHeight(area);
+  return zone.cells.some(c=>cells.some(p=>c.x===p.x&&c.y===p.y&&z>=c.elevationFt&&z<c.elevationFt+h));
+ }));
+}
 function scentReaches(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>,state?:readonly Combatant[]):boolean{
  const native=ancestryScentRange(observer,target);
  const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
  const baseline=Math.max(native??0,draconic??0,ownedRuleSenseRange(observer,'scent')??0)||undefined;
- const scent=state&&scentSuppressedAt(state,observer,tiles)?undefined:nocturnalScentRange(observer,baseline);
+ const scent=state&&scentSuppressedInArea(state,observer)?undefined:nocturnalScentRange(observer,baseline);
  return scent!==undefined&&!target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&!checkCreatureLine(observer,target,tiles,scent).blocked;
 }
 export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>,state?:readonly Combatant[]){
