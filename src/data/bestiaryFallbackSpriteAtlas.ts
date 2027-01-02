@@ -170,6 +170,14 @@ import sheetTitan2AncientDragons from '../assets/images/bestiary_titan2_ancient_
 import sheetTitan2DarkDragons from '../assets/images/bestiary_titan2_dark_dragons.webp';
 import sheetTitan2MythicTitans from '../assets/images/bestiary_titan2_mythic_titans.webp';
 import sheetTitan2ColossiBehemoths from '../assets/images/bestiary_titan2_colossi_behemoths.webp';
+import sheetTitan3TroopsFinal from '../assets/images/bestiary_titan3_troops_final.webp';
+import sheetTitan3TroopsSot from '../assets/images/bestiary_titan3_troops_sot.webp';
+import sheetTitan3HugeDinosaursBeasts from '../assets/images/bestiary_titan3_huge_dinosaurs_beasts.webp';
+import sheetTitan3HugeMonsters from '../assets/images/bestiary_titan3_huge_monsters.webp';
+import sheetTitan3HugeGiantsTopiary from '../assets/images/bestiary_titan3_huge_giants_topiary.webp';
+import sheetTitan3AdultDragons from '../assets/images/bestiary_titan3_adult_dragons.webp';
+import sheetTitan3AdultDragons2 from '../assets/images/bestiary_titan3_adult_dragons2.webp';
+import sheetTitan3EpicColossi from '../assets/images/bestiary_titan3_epic_colossi.webp';
 import { removeBackdropToTransparentPng } from '../lib/portraitRenderer';
 import {
   BESTIARY_FALLBACK_SHEET_METADATA,
@@ -352,6 +360,14 @@ export const SHEET_URLS: Readonly<Record<BestiaryFallbackSheetId, string>> = {
   'bestiary-titan2-dark-dragons': sheetTitan2DarkDragons,
   'bestiary-titan2-mythic-titans': sheetTitan2MythicTitans,
   'bestiary-titan2-colossi-behemoths': sheetTitan2ColossiBehemoths,
+  'bestiary-titan3-troops-final': sheetTitan3TroopsFinal,
+  'bestiary-titan3-troops-sot': sheetTitan3TroopsSot,
+  'bestiary-titan3-huge-dinosaurs-beasts': sheetTitan3HugeDinosaursBeasts,
+  'bestiary-titan3-huge-monsters': sheetTitan3HugeMonsters,
+  'bestiary-titan3-huge-giants-topiary': sheetTitan3HugeGiantsTopiary,
+  'bestiary-titan3-adult-dragons': sheetTitan3AdultDragons,
+  'bestiary-titan3-adult-dragons2': sheetTitan3AdultDragons2,
+  'bestiary-titan3-epic-colossi': sheetTitan3EpicColossi,
 };
 
 const loadedSheetCache = new Map<BestiaryFallbackSheetId, Promise<HTMLImageElement | null>>();
