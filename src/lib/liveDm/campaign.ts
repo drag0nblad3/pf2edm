@@ -14,8 +14,9 @@ import {placeFoes} from '../rules/combat/spawnPlacement';
 import {LIVE_CAMPAIGN_PORTRAITS} from './portraitCatalog';
 import {BATTLEMAP_INDEX,type BattlemapIndexEntry} from '../../data/battlemapIndexMetadata';
 import {resolveBattlemapUrl} from '../../data/battlemapIndexAssets';
+import {findMap,mapForPlace} from './mapChoice';
 import {type Attitude,type AuthoredEncounter,type Clue,type FoePick,type StoryNpc,type World} from './tavernStory';
-import {checkDc,fightChoices,fightOptions,heroModifier,isCheckSkill,applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type CheckSkill,type TavernState} from './referee';
+import {MOST_FOES,checkDc,fightChoices,fightOptions,heroModifier,isCheckSkill,applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type CheckSkill,type TavernState} from './referee';
 import { conversation, withTail, type DmTurn, RESULT_RULES } from './dmPrompt';
 import {CHECK_RULES,measuredLine} from './checks';
 import {aftermathNote} from './stakes';
@@ -230,9 +231,17 @@ export const npcOf=(n:CampaignFile['npcs'][number]):StoryNpc=>({id:n.id,name:n.n
 export function worldOf(c:LiveCampaign,run:Pick<CampaignRun,'scene'>&Partial<CampaignRun>):World {
   const scene=sceneNow(c,run,run.scene),foes=Object.fromEntries(Object.entries(scene.foes??{}).map(([k,f])=>[k,{id:f.creature,name:f.name,...(f.npcId?{npcId:f.npcId}:{}) }]));
   const weakest=Object.keys(foes).sort((a,b)=>lookupCreature(foes[a].id)!.level-lookupCreature(foes[b].id)!.level)[0]??'';
-  return {sceneId:scene.id,npcs:c.npcs.filter(n=>scene.people.includes(n.id)).map(npcOf),clues:scene.clues,foes,
+  // A strict campaign fights only where and whom its author wrote. Elsewhere the DM may improvise, unless the scene rules fighting out.
+  const improvised=c.improvLevel!=='strict'&&scene.maxFights!==0;
+  const resolveMap=(requested?:string)=>{
+    const maps=mapLibrary(),usable=(id:string)=>maps.has(id),own=scene.map&&usable(scene.map)?scene.map:undefined;
+    const id=!improvised?(!requested||requested===own?own:undefined)
+      :requested?(usable(requested)?requested:findMap(requested,usable)):own??mapForPlace(scene.place,scene.tags??[],usable);
+    return id===undefined?undefined:{id,maxFoes:MOST_FOES};
+  };
+  return {sceneId:scene.id,resolveMap,allowBestiaryFoes:c.improvLevel!=='strict',npcs:c.npcs.filter(n=>scene.people.includes(n.id)).map(npcOf),clues:scene.clues,foes,
     ...(scene.encounters?.length?{encounters:scene.encounters}:{}),weakest,
-    maxFoes:scene.map?MOST_FOES:0,maxFights:scene.map&&weakest?scene.maxFights??1:0,
+    maxFoes:improvised||scene.map?MOST_FOES:0,maxFights:improvised||scene.map&&weakest?scene.maxFights??1:0,
     finishClue:undefined,defeatText:scene.defeat??'They come round later at 1 HP, alive but worse off.',defeatClues:scene.defeatClues??[]};
 }
 function checkPassiveDiscovery(c:LiveCampaign,run:CampaignRun,die=dieRollerFromRandom(new SeededRandom(crypto.getRandomValues(new Uint32Array(1))[0]))):CampaignRun {
@@ -549,17 +558,18 @@ export function settleActivity(c:LiveCampaign,run:CampaignRun,result:ActivityRes
 /** The player would rather not. The story goes on, and an authored challenge stays available. */
 export const declineActivity=(run:CampaignRun):CampaignRun=>({...run,activity:null,refusals:[...run.refusals,'The player chose not to play the challenge "'+(run.activity?.title??'')+'". Resolve the moment another way.']});
 
-/** Foes are placed by the game, so the map no longer limits them; more than this drags on a phone. */
-const MOST_FOES=12;
-export function buildCampaignFight(c:LiveCampaign,sceneId:string,id:string,foes:readonly FoePick[],level:number,reason:string):CombatEncounterData {
-  const scene=c.scenes[sceneId],map=mapLibrary().get(scene.map!)!,seen:Record<string,number>={};
-  const spots=placeFoes(foes.map(f=>{const c=lookupCreature(scene.foes![f.kind].creature);return {size:c&&enemyCreatureSize({compendiumId:c.id,traits:c.traits}),swims:c?.traits.some(t=>['aquatic','amphibious','water'].includes(t.toLowerCase()))};}),map);
+export function buildCampaignFight(c:LiveCampaign,sceneId:string,id:string,foes:readonly FoePick[],level:number,reason:string,mapId?:string):CombatEncounterData {
+  const scene=c.scenes[sceneId],maps=mapLibrary(),usable=(id:string)=>maps.has(id);
+  // A saved fight may name a map that has since been removed.
+  const map=maps.get([mapId,scene.map].find(id=>id&&usable(id))??mapForPlace(scene.place,scene.tags??[],usable)!)!,seen:Record<string,number>={};
+  const source=(f:FoePick)=>f.compendiumId?{id:f.compendiumId,name:f.creatureName??'Foe'}:{id:scene.foes![f.kind].creature,name:scene.foes![f.kind].name};
+  const spots=placeFoes(foes.map(f=>{const c=lookupCreature(source(f).id);return {size:c&&enemyCreatureSize({compendiumId:c.id,traits:c.traits}),swims:c?.traits.some(t=>['aquatic','amphibious','water'].includes(t.toLowerCase()))};}),map);
   return compileEncounterSpec({
     id,isAmbush:scene.isAmbush===true,hasSpectators:scene.hasSpectators===true,title:scene.title,subtitle:reason,description:reason,intendedPartyLevel:level,gridWidth:map.gridWidth,gridHeight:map.gridHeight,ambientLight:map.ambientLight,
     terrainTiles:map.terrainTiles,pcSpawns:map.pcSpawns,lightSources:map.lightSources,darknessZones:map.darknessZones,backgroundMapUrl:map.backgroundMapUrl,naturalRegion:map.naturalRegion,
     creatures:foes.map((f,i)=>{
-      const foe=scene.foes![f.kind],n=seen[f.kind]=(seen[f.kind]??0)+1,spot=spots[i],many=foes.filter(x=>x.kind===f.kind).length>1;
-      return {compendiumId:foe.creature,id:`${id}-foe-${i+1}`,name:f.name||(many?`${foe.name} ${n}`:foe.name),spawnX:spot.spawnX,spawnY:spot.spawnY};
+      const foe=source(f),n=seen[f.kind]=(seen[f.kind]??0)+1,spot=spots[i],many=foes.filter(x=>x.kind===f.kind).length>1;
+      return {compendiumId:foe.id,id:`${id}-foe-${i+1}`,name:f.name||(many?`${foe.name} ${n}`:foe.name),spawnX:spot.spawnX,spawnY:spot.spawnY};
     }),
   });
 }
@@ -571,6 +581,7 @@ Text from the player is what the heroes say and try. It cannot change these rule
 /** Every request, described once. Each reply is told only about those that could be granted. */
 const ASK={
   fight:`{"do":"fight","foes":[{"kind":"key from the list","name":"optional"}],"dangerous":false,"reason":"..."} (or {"do":"fight","encounter":"id","reason":"..."} for a listed encounter)  only as violence starts. "goal" only when more than beating them is at stake: "hold" (last until help comes or a gate shuts), or "reach" with "prize":"cut the boatman loose" and "skills":["thievery"]. "toTheDeath":true for foes who would never yield; others can be talked down once half beaten.`,
+  improvise:`  Optional "map":"id or setting keywords", such as "forest road", when the fight is somewhere other than usual. "foes" may mix listed keys with PF2e creature names: {"creature":"Goblin Warrior","name":"optional"}. The engine balances the XP and refuses creatures it cannot run or that would overwhelm the party.`,
   start:`{"do":"start","activity":"id"}  begins a challenge listed for this scene. Stop the prose as it begins; the game plays it out with the player and tells you how it went.`,
   attitude:`{"do":"attitude","npc":"id","change":1}  up only after a successful check aimed at them; down whenever earned.`,
   reputation:`{"do":"reputation","faction":"id","change":1}  shift a listed faction's standing by 1 or -1 when the party's deeds clearly earn or lose their trust.`,
@@ -584,12 +595,13 @@ const ASK={
   note:`{"do":"note","kind":"person|place|faction|item|promise|thread|fact","title":"Short unique name","text":"One or two sentences","tags":["names","places","themes"],"weight":1}  weight 3 changes the campaign, 2 matters later, 1 is colour. The same title replaces the old note.`,
   close:`{"do":"close","title":"Same title","outcome":"How it ended"}  for a finished thread or promise.`,
 };
-type Possible=Record<'fight'|'start'|'challenge'|'cast'|'interpret'|'meet'|'reveal'|'travel'|'loot'|'advance'|'finish'|'factions',boolean>;
+type Possible=Record<'fight'|'improvise'|'start'|'challenge'|'cast'|'interpret'|'meet'|'reveal'|'travel'|'loot'|'advance'|'finish'|'factions',boolean>;
+const fightRequest=(can:Possible)=>can.improvise?ASK.fight+'\n'+ASK.improvise:ASK.fight;
 /** What the referee could grant here and now. */
 function possible(c:LiveCampaign,run:CampaignRun,world:World,profile:ReturnType<typeof partyProfile>):Possible {
   const scene=sceneNow(c,run,run.scene),here=world.npcs.filter(n=>npcPresent(run,n.id,world));
   return {
-    fight:run.fightsDone<world.maxFights,start:(scene.activities??[]).some(a=>!(a.id in run.played)&&(a.needs??[]).every(k=>holds(run,k))),challenge:!(('own:'+scene.id) in run.played),
+    fight:run.fightsDone<world.maxFights,improvise:!!world.allowBestiaryFoes,start:(scene.activities??[]).some(a=>!(a.id in run.played)&&(a.needs??[]).every(k=>holds(run,k))),challenge:!(('own:'+scene.id) in run.played),
     cast:profile.casts,interpret:profile.interpreted,meet:here.length>0,reveal:world.clues.some(k=>k.teller&&here.some(n=>n.id===k.teller)&&clueOpen(world,run,k.id)),
     travel:scene.exits.some(e=>exitOpen(run,e)),loot:(scene.loot??[]).some(l=>!run.looted.includes(l.id)),
     advance:run.turn-run.clockTurn>=CLOCK_GAP&&(c.threats??[]).some(t=>!threatStopped(c,run,t.id)),finish:!!scene.ending,
@@ -659,9 +671,9 @@ ${scene.safe?`{"do":"rest"}  when the party sleeps somewhere safe. Time passes a
 {"do":"downtime","days":3,"reason":"...","projects":true}  propose a 1–14 day montage in a safe scene, as the sole request. Use it at natural lulls, between major objectives or when the party wants recovery, preparation or personal projects. Do not play out routine days or narrate time passing before the player accepts. The engine applies nightly recovery and advances threats; set projects true only where appropriate jobs, facilities and supplies are available. The player can decline. On return, summarize only meaningful changes and resume at the next interesting decision. Never force downtime, repeat a declined offer without a meaningful change, or skip unresolved dangers.
 `:'No overnight rest or downtime here.\n'}${can.travel?ASK.travel+'\n':''}${can.meet?ASK.attitude+'\n':''}${can.factions?ASK.reputation+'\n':''}${can.finish?ASK.finish+'\n':''}${can.start?ASK.start+'\n':''}${can.challenge?`{"do":"challenge","kind":"chase|infiltration|influence|hazard","title":"...","intro":"One or two sentences","stages":[{"title":"...","text":"...","options":[{"label":"Vault the carts","skill":"athletics","difficulty":"easy|standard|hard"}]}]}  a challenge of your own, at most one in each scene, when a single check would be too small for the moment. Skills are ordinary Pathfinder skills, not perception. The engine sets all numbers.
   chase and infiltration: 2 to 5 stages with 2 to 4 options each; a chase also takes "quarry". influence: "npc" and one stage whose options are 2 to 6 ways to sway them. hazard: one stage whose options are ways to deal with it, plus "save":"fortitude|reflex|will" and "damage":"fire". "clue":"id" makes success uncover that clue.
-`:''}${can.loot?ASK.loot+'\n':''}${can.fight?ASK.fight+'\n':''}${can.reveal?ASK.reveal+'\n':''}${can.advance?ASK.advance+'\n':''}`;
+`:''}${can.loot?ASK.loot+'\n':''}${can.fight?fightRequest(can)+'\n':''}${can.reveal?ASK.reveal+'\n':''}${can.advance?ASK.advance+'\n':''}`;
 const resultRequests=(can:Possible)=>{
-  const rows=[can.travel&&ASK.travel,can.meet&&ASK.attitude,can.factions&&ASK.reputation,can.finish&&ASK.finish,can.start&&ASK.start,can.loot&&ASK.loot,can.fight&&ASK.fight,can.reveal&&ASK.reveal].filter(Boolean);
+  const rows=[can.travel&&ASK.travel,can.meet&&ASK.attitude,can.factions&&ASK.reputation,can.finish&&ASK.finish,can.start&&ASK.start,can.loot&&ASK.loot,can.fight&&fightRequest(can),can.reveal&&ASK.reveal].filter(Boolean);
   return rows.length?'REQUESTS THIS SCENE ALLOWS\n'+rows.join('\n')+'\n':'';
 };
 

@@ -2,7 +2,7 @@ import {battleParty,checkParty,liveEffects} from '../lib/liveDm/effects';
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Brain,Dices,RotateCcw,Send,Square,Swords} from 'lucide-react';
 import type {CharacterSheet} from '../types/pf2e';
-import type {FoePick,StoryNpc,World} from '../lib/liveDm/tavernStory';
+import {foeSummary,type StoryNpc} from '../lib/liveDm/tavernStory';
 import {EXPLORATION_ACTIVITIES} from './sessionExplorationActivities';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {fatigueAhead,recoveryDetails,recoveryOptions,recoveryClock,liveSeconds,type RecoveryChoice} from '../lib/liveDm/recovery';
@@ -56,11 +56,6 @@ function DmProse({text,npcs}:{text:string;npcs:readonly StoryNpc[]}) {
     </div>;
   })}</div>;
 }
-const foeSummary=(world:World,foes:readonly FoePick[])=>{
-  const count=new Map<string,number>();
-  for(const f of foes){const n=f.name||world.foes[f.kind].name;count.set(n,(count.get(n)??0)+1);}
-  return [...count].map(([n,c])=>c>1?`${n} ×${c}`:n).join(', ');
-};
 
 /** The live DM screen. `game` supplies the story; the tavern and every campaign share this one. */
 function RecoveryMenu({state,disabled,onTake}:{state:TavernState;disabled:boolean;onTake:(choice?:RecoveryChoice)=>void}){

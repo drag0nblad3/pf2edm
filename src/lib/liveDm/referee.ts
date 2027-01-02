@@ -14,7 +14,7 @@ import {ALL_SKILLS} from '../pf2eRules';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 import {applyCombatCarrySettlement} from '../combatCarriedItems';
 import {creatureXp} from '../pf2eRules';
-import {lookupCreature} from '../bestiary';
+import {hasSupportedCombatAction,lookupCreature,searchCreatures,type CreatureRecord} from '../bestiary';
 import {canTry} from './feasibility';
 import {advanceLiveTime,recoverLive} from './recovery';
 import {encounterMinutes,type RestClock} from '../restTracking';
@@ -23,7 +23,7 @@ import {planSocialInterpretation,settleSocialInterpretation,socialModifier,ownsI
 import {dmInterpretedEntry} from '../compendium/contentDni';
 import {SeededRandom} from '../rules/core/transactionSupport';
 import type {Chronicle} from './chronicle';
-import {ATTITUDES,TAVERN_WORLD,type Attitude,type FoePick,type World} from './tavernStory';
+import {ATTITUDES,TAVERN_WORLD,foeCreatureId,foeName,type Attitude,type FoePick,type World} from './tavernStory';
 import {holds,type Told} from './choices';
 
 /** The DM proposes in this vocabulary; everything below decides. Nothing the DM writes changes the game any other way. */
@@ -31,7 +31,7 @@ export type CheckSkill=SkillKey|'perception';
 export type Degree='criticalSuccess'|'success'|'failure'|'criticalFailure';
 export type Ease='easy'|'standard'|'hard'|'extreme';
 export interface PendingCheck {perceptionAction?:'seek'|'sense-motive';skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true;social?:SocialCheck;/** The thing it is against, as the DM named it. */thing?:string}
-export interface PendingFight extends FightStakes {activities?:Record<string,CharacterSheet['explorationActivity']>;id:string;foes:FoePick[];reason:string;xp:number}
+export interface PendingFight extends FightStakes {activities?:Record<string,CharacterSheet['explorationActivity']>;id:string;foes:FoePick[];reason:string;xp:number;/** The battle map chosen for it. Older saves lack it and use the scene's own. */mapId?:string}
 export type LogEntry=
   |{kind:'dm';text:string;raw:string}
   |{kind:'player';hero:string;heroId?:string;text:string}
@@ -109,7 +109,7 @@ const clueId=(v:unknown)=>typeof v==='string'?v.trim():'';
 export const clueOpen=(world:World,state:TavernState,id:string)=>{const c=world.clues.find(x=>x.id===id);return !!c&&!state.clues.includes(id)&&(!c.needs||holds(state as Told,c.needs));};
 const attitudeAt=(state:TavernState,npc:string)=>ATTITUDES.indexOf(state.attitudes[npc]);
 const EASE_ORDER:readonly Ease[]=['easy','standard','hard','extreme'];
-export const worldFoesXp=(world:World,foes:readonly FoePick[],level:number)=>foes.reduce((sum,f)=>sum+creatureXp(lookupCreature(world.foes[f.kind].id)!.level,level),0);
+export const worldFoesXp=(world:World,foes:readonly FoePick[],level:number)=>foes.reduce((sum,f)=>sum+creatureXp(lookupCreature(foeCreatureId(world,f))?.level??level,level),0);
 // Low and Moderate adjust by 20 per hero, Severe by 30 and Extreme by 40.
 // A solo party still needs positive opposition. Keep awards on the four-hero scale.
 export function fightBudget(size:number){
@@ -141,7 +141,31 @@ export function fightChoices(world:World,level:number,size:number){
 export function fightOptions(world:World,party:readonly CharacterSheet[]){
   const b=fightBudget(party.length);
   const choices=fightChoices(world,partyLevel(party),party.length).map(f=>`${f.key} (${f.name}, L${f.level}, ${f.xp} XP)`);
+  if(world.allowBestiaryFoes){
+    const level=partyLevel(party);
+    return `${choices.length?choices.join(', ')+' belong here. ':'the scene lists none of its own. '}For unplanned trouble you may also name other PF2e creatures of level ${Math.max(-1,level-4)} to ${level+4}, and ask for a map. At most ${world.maxFoes} foes. Budget ${b.low}–${b.normal} XP, dangerous up to ${b.severe}, dangerous + climax:true up to ${b.extreme} only for rare, foreshadowed finales.`;
+  }
   return choices.length?`${choices.join(', ')}. At most ${world.maxFoes} foes. Budget ${b.low}–${b.normal} XP, dangerous up to ${b.severe}, dangerous + climax:true up to ${b.extreme} only for rare, foreshadowed finales.`:'none in range';
+}
+/** Most foes in one Live DM fight, whatever the map could hold. */
+export const MOST_FOES=6;
+/** A creature the scene does not list, by exact id or by name. Only those the battle map can run, near the party's level. */
+export function bestiaryFoe(f:{kind?:unknown;creature?:unknown;compendiumId?:unknown},level:number):CreatureRecord|undefined {
+  const minLevel=Math.max(-1,level-4),maxLevel=level+4,fits=(c:CreatureRecord|undefined)=>c&&c.level>=minLevel&&c.level<=maxLevel&&hasSupportedCombatAction(c)?c:undefined;
+  const asked=[f.compendiumId,f.creature,f.kind].map(v=>str(v,80)).filter(Boolean);
+  for(const id of asked)if(lookupCreature(id))return fits(lookupCreature(id));
+  const near=searchCreatures({minLevel,maxLevel}).filter(fits);
+  for(const text of asked)for(const query of new Set([text.toLowerCase(),text.toLowerCase().replace(/s$/,'')])){
+    // The full name, then a word of the name, then a kind such as "undead", then the start of a word.
+    // A one-of-a-kind creature is only meant when it is named in full.
+    const rank=(c:CreatureRecord)=>{
+      const name=' '+c.name.toLowerCase().replace(/[^a-z0-9'-]+/g,' ')+' ';
+      return c.name.toLowerCase()===query?0:c.rarity==='unique'?9:name.includes(` ${query} `)?1:c.traits.some(t=>t.toLowerCase()===query)?2:name.includes(' '+query)?3:9;
+    };
+    const found=near.map(c=>({c,at:rank(c)})).filter(x=>x.at<9)
+      .sort((a,b)=>a.at-b.at||Math.abs(a.c.level-level)-Math.abs(b.c.level-level)||Number(b.c.remaster)-Number(a.c.remaster))[0];
+    if(found)return found.c;
+  }
 }
 export const npcPresent=(state:TavernState,id:string,world:World=TAVERN_WORLD)=>{const n=world.npcs.find(x=>x.id===id);return !!n&&(!n.hiddenUntil||holds(state as Told,n.hiddenUntil));};
 
@@ -236,34 +260,47 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         const enc=encId?world.encounters?.find(e=>e.id===encId):undefined;
         if(encId&&!enc){refuse('There is no encounter called "'+encId.slice(0,40)+'" here.');break;}
         const fightReq:Record<string,unknown>=enc?{...r,dangerous:enc.dangerous??r.dangerous,climax:enc.climax??r.climax,toTheDeath:enc.toTheDeath??r.toTheDeath,goal:enc.goal??r.goal,prize:enc.prize??r.prize,skills:enc.skills??r.skills}:r;
+        const wanted=str(r.map,80);
+        if(wanted&&!world.allowBestiaryFoes&&world.resolveMap?.(wanted)===undefined){refuse('The battle map is fixed for this scene. Ask for the fight again without "map".');break;}
+        const place=world.resolveMap?.(wanted||undefined);
+        if(world.resolveMap&&!place){refuse(wanted?`No battle map matches "${wanted}". Use one or two plain words for the setting, such as "forest", "tavern" or "sewers", or leave "map" out.`:'There is no battle map for a fight here. Resolve it without one.');break;}
+        const maxFoes=place?Math.min(MOST_FOES,place.maxFoes||4):world.maxFoes,unknown:string[]=[];
         let foes:FoePick[]=enc
           ?enc.foes.flatMap(f=>{
             if(!Object.hasOwn(world.foes,f.kind))return [];
-            const n=Math.max(1,Math.min(world.maxFoes,f.count??1));
+            const n=Math.max(1,Math.min(maxFoes,f.count??1));
             const npcId=f.npcId??world.foes[f.kind].npcId;
             return Array.from({length:n},()=>({kind:f.kind,...(f.name?{name:f.name}:{}),...(npcId?{npcId}:{})}));
           })
-          :(Array.isArray(r.foes)?r.foes:[]).flatMap(f=>{
-            const kind=typeof f==='string'?f:f&&typeof f==='object'?(f as {kind?:unknown}).kind:undefined;
+          :(Array.isArray(r.foes)?r.foes as unknown[]:[]).flatMap((f):FoePick[]=>{
+            const pick:{kind?:unknown;creature?:unknown;compendiumId?:unknown}=typeof f==='string'?{kind:f}:f&&typeof f==='object'?f:{};
+            // The scene's own foes always come first.
+            const kind=[pick.kind,pick.creature].find((k):k is string=>typeof k==='string'&&Object.hasOwn(world.foes,k));
             const name=f&&typeof f==='object'?str((f as {name?:unknown}).name,28):'';
-            if(typeof kind!=='string'||!Object.hasOwn(world.foes,kind))return [];
+            if(kind===undefined){
+              const found=world.allowBestiaryFoes?bestiaryFoe(pick,level):undefined;
+              if(found)return [{kind:found.id,compendiumId:found.id,creatureName:found.name,...(name?{name}:{})}];
+              unknown.push(str(pick.creature,40)||str(pick.kind,40)||str(pick.compendiumId,40)||'?');
+              return [];
+            }
             const npcId=world.foes[kind].npcId;
             return [{kind,...(name?{name}:{}),...(npcId?{npcId}:{})}];
           });
-        if(foes.slice(world.maxFoes).some(f=>f.name)){
+        if(foes.slice(maxFoes).some(f=>f.name)){
           refuse('A named opponent would be left off the map. Choose a smaller group.');break;
         }
-        foes=foes.slice(0,world.maxFoes);
-        if(!foes.length){refuse('A fight needs foes from the list.');break;}
+        foes=foes.slice(0,maxFoes);
+        const missing=world.allowBestiaryFoes&&unknown.length?`The battle map has no creature of level ${Math.max(-1,level-4)} to ${level+4} for: ${[...new Set(unknown)].join(', ')}.`:'';
+        if(!foes.length){refuse(missing?missing+' Use a listed foe or another published PF2e creature.':'A fight needs foes from the list.');break;}
         const size=state.party.length,b=fightBudget(size);
-        if(!size||foes.some(f=>lookupCreature(world.foes[f.kind].id)!.level>level+4)){
+        if(!size||foes.some(f=>(lookupCreature(foeCreatureId(world,f))?.level??Infinity)>level+4)){
           refuse('Overwhelming threat. Offer a way around it without starting combat.');break;
         }
         // Reserve the upper band for an explicitly dangerous climax.
-        // Weaker foes stand in before anyone is left out, so a crew stays a crew.
-        const cap=fightReq.dangerous!==true?b.normal:fightReq.climax===true?b.extreme:b.severe,xp=(f:FoePick)=>worldFoesXp(world,[f],level),weakest=worldFoesXp(world,[{kind:world.weakest}],level);
+        // Weaker foes stand in before anyone is left out, so a crew stays a crew. A wolf pack only thins out.
+        const cap=fightReq.dangerous!==true?b.normal:fightReq.climax===true?b.extreme:b.severe,xp=(f:FoePick)=>worldFoesXp(world,[f],level),weakest=world.weakest?worldFoesXp(world,[{kind:world.weakest}],level):0;
         while(worldFoesXp(world,foes,level)>cap){
-          const last=foes.findLastIndex(f=>!f.name&&xp(f)>weakest&&weakest>0);
+          const last=foes.findLastIndex(f=>!f.name&&!f.compendiumId&&xp(f)>weakest&&weakest>0);
           if(last>0||(last===0&&foes.length===1))foes=foes.map((f,i)=>i===last?{kind:world.weakest}:f);
           else if(foes.length>1){
             const drop=foes.findLastIndex(f=>!f.name);
@@ -276,8 +313,9 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         const total=worldFoesXp(world,foes,level);
         if(total>cap){refuse('This fight exceeds the party budget. Signal the danger and offer a safe way around it.');break;}
         if(total<b.low){refuse('No tactical fight needed. Resolve minor opposition in narration. Preserve costs, secrets and separate objectives.');break;}
+        if(missing)refuse(missing+' The fight goes on without them.');
         state={...state,pendingFight:{activities:Object.fromEntries(state.party.map(p=>[p.id,p.explorationActivity])),
-          id:`live-dm-${world.sceneId??'tavern'}-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||enc?.title||'The room erupts',xp:fightAward(total,size),...readStakes(fightReq)}};
+          id:`live-dm-${world.sceneId??'tavern'}-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||enc?.title||'The room erupts',xp:fightAward(total,size),...(place?{mapId:place.id}:{}),...readStakes(fightReq)}};
         break;
       }
       case 'break':{
@@ -389,7 +427,7 @@ export function quietLine(state:TavernState):string|undefined {
 export function settleFight(state:TavernState,payload:CombatCompletionPayload,world:World=TAVERN_WORLD):TavernState {
   const fight=state.pendingFight;
   if(!fight)return state;
-  const names=fight.foes.map(f=>f.name||world.foes[f.kind].name).join(', ');
+  const names=fight.foes.map(f=>foeName(world,f)).join(', ');
   const party=state.party.map(pc=>{
     const carry=payload.carryByPc?.[pc.id],base=carry?applyCombatCarrySettlement(pc,carry):pc;
     const hp=payload.survivingHp[pc.id]??pc.currentHp;

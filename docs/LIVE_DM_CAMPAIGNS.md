@@ -52,6 +52,16 @@ A live campaign is an ordinary campaign save. It is started from Home, has its o
 
 Listed and improvised challenges keep their own numbers.
 
+### Unplanned fights
+
+Unless the campaign is `strict` or the scene has `"maxFights": 0`, the DM may start a fight the author did not plan, including in scenes with no `map` or `foes`. It counts against the scene's `maxFights` (1 if unset) like any other fight, and winning it counts as winning the scene's fight (`won:<scene>`, `afterFight` treasure).
+
+- **Map.** The request may carry `"map"`: an exact map id, or a few words such as "sewers". `mapChoice.ts` finds the closest map in the index. Without it, the fight uses the scene's map, or one that suits the scene's `place` and `tags`. Words that match nothing are refused with advice.
+- **Foes.** The scene's own foes come first. Any other entry is looked up in the bestiary by id or name, within four levels of the party, and only among creatures the battle map can run. At most 6 foes.
+- **Balance.** The same XP budget applies. Unnamed bestiary creatures are left out until the fight fits; they are never swapped for the scene's weakest foe.
+
+The result returns to the DM like any other: wounds, rounds, each foe's fate and the engine's log line.
+
 ### What a fight is about, and what comes of it
 
 `stakes.ts` adds these to the encounter through the battle map's ordinary objectives:
@@ -95,7 +105,7 @@ Never invent ids. Look them up. For new campaign-only portraits, place the suppl
 | Field | Meaning |
 | --- | --- |
 | `id`, `title`, `levelRange` | `id` uses lower-case letters, digits and hyphens |
-| `tone`, `improvLevel` | One or two sentences on style. Optional `improvLevel`: `open` (default), `guided` (canon-faithful, minor colour) or `strict` |
+| `tone`, `improvLevel` | One or two sentences on style. Optional `improvLevel`: `open` (default), `guided` (canon-faithful, minor colour) or `strict`. Only `strict` holds fights to the authored maps and foes |
 | `premise` | What everyone knows |
 | `plot` | The central story underneath everything. **The DM reads this from the first message, so leave out twists.** Put those in clues |
 | `startScene` | Id of the first scene |
@@ -140,7 +150,7 @@ Without firm settings, a live DM makes everybody wordy and poetic. `speech` fixe
 | `exits[].terrain` | Omit for fixed durations. For walking, give the normal-ground duration at Speed 25. Use `normal`, `difficult` or `greater` to multiply by 1, 2 or 3, then scale by 25 divided by the slowest party travel Speed and round up to whole minutes. |
 | `exits[].waypoint` | Optional short observation and choice, up to 180 characters, following “After … on the road, ”. Use on routes of at least two minutes. At halfway, the player continues or retraces the outward leg at the same cost. For a location with checks or combat, use a separate scene. |
 | `isAmbush`, `hasSpectators` | Optional booleans on combat scenes. Set only when the situation applies to every fight there. Ambushers use the shared Stealth and detection rules. Spectators enable eligible Gladiator abilities. Map names and DM prose cannot activate these flags. |
-| `map`, `foes`, `maxFights` | Leave all three out where nobody can fight. `foes` maps a short key to `creature` (id) and `name`. `maxFights` defaults to 1 per scene across all visits. Victories and defeats both count. The checker warns when the map lacks enough enemy positions for any legal combination at an arc level for four heroes. During play, the DM sees only foes that can fit a legal group for the current party |
+| `map`, `foes`, `maxFights` | The scene's planned fights. Leave `map` and `foes` out where none is planned, and set `maxFights` to 0 where fighting must never break out (see [Unplanned fights](#unplanned-fights)). `foes` maps a short key to `creature` (id) and `name`. `maxFights` defaults to 1 per scene across all visits. Victories and defeats both count. The checker warns when the map lacks enough enemy positions for any legal combination at an arc level for four heroes. During play, the DM sees only foes that can fit a legal group for the current party |
 | `defeat`, `defeatClues` | What losing leads to. Losing should move the story on |
 | `loot` | See below |
 | `activities` | Influence, chase, infiltration and hazard scenes. See Challenges below |
@@ -316,7 +326,7 @@ Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threat
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.
 - Leaving a hazard half-way and reloading starts that hazard again. The other three keep their place.
 - Ready-made heroes exist for levels 1 and 2. A campaign that starts higher needs an imported party.
-- Maps come from the battlemap index. A map used by a fight brings that fight's walls and starting squares; the reusable and redrawn maps have their own (`stapleBattleMapTerrain.ts`, `redrawnBattleMapTerrain.ts`). Any other map is open ground with default starting squares. The squares are only where each side gathers: the game places up to 12 foes of any size around them on safe, level ground (`spawnPlacement.ts`).
+- Maps come from the battlemap index. A map used by a fight brings that fight's walls and starting squares; the reusable and redrawn maps have their own (`stapleBattleMapTerrain.ts`, `redrawnBattleMapTerrain.ts`). Any other map is open ground with default starting squares. The squares are only where each side gathers: the game places up to 6 foes of any size around them on safe, level ground (`spawnPlacement.ts`).
 - Loot found mid-scene reaches packs or the vault at once, but shopping and handing out vault items happen on Home.
 
 ## Prompt for an AI helping you write
