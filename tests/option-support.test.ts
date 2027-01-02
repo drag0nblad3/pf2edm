@@ -96,3 +96,10 @@ assert.deepEqual([option('Rogue: Sneak Attack')?.status,option('Rogue: Thief Rac
 assert.match(option('Mug')?.note,/Steal/,'a missing feat says what it needs');
 assert.ok(classes('--name','Rogue','--only','missing').every(line=>JSON.parse(line).status==='missing'));
 assert.throws(()=>execFileSync('node',['scripts/query-classes.mjs','--set','Sneak Attack','--status','done'],{stdio:'pipe'}),'a feature needs its class');
+
+// Everything else a player can pick.
+const others=(...args:string[])=>execFileSync('node',['scripts/query-player-options.mjs',...args],{encoding:'utf8'}).trim().split('\n');
+const summary=others();
+assert.ok(['Ancestries','Skill feats','Backgrounds','Weapons','Familiar abilities'].every(name=>summary.some(line=>line.startsWith(name+': '))));
+assert.equal(others('--name','Weapons','--only','done','--limit','1').length,2,'one row, and how many more');
+assert.deepEqual(others('--name','Backgrounds','--only','unchecked').map(line=>JSON.parse(line).option.split(': ')[0]).filter(kind=>kind!=='Background'),[]);
