@@ -7,7 +7,9 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 - **Pinned Foundry source:** `node scripts/query-source.mjs --name "<name>" --limit 5` (add `--id <id> --full` for one full record)
 - **Primitive inventory (`mechanicalConcepts.json`):** `node scripts/query-concepts.mjs --search "<term>"` and `--upsert <json>`
 - **DNI & integrability scan:** `node scripts/query-dni.mjs --name "<name>" --scan` and `--add-entry <json>`
-- **Runtime/review catalogs:** `node scripts/query-compendium.mjs --list` or `--catalog <name> --name "<term>"`
+- **Runtime/review catalogs:** `node scripts/query-compendium.mjs --list` or `--catalog <name> --name "<term>"` (includes `ir-overrides`)
+- **Edit `ir-overrides.json` or spell reviews:** `node scripts/edit-content-registry.mjs --registry ir-overrides --section entries --id <id> --set '<json>'` (or `--remove`); `--registry spell-reviews --id <id> --remove`
+- **Compiled entries:** `bun scripts/compile-entries.ts --only <id-or-substring>` previews without writing; `bun run compile:content` rebuilds compiled entries and spell programs, then certify with `bun scripts/fuzz-compiled-content.ts --certify`
 
 ## 1. Architecture & composition
 - All new content goes through the [offline compiler](docs/FOUNDRY_UNIFIED_COMPILER.md), [Unified IR](docs/COMPOSITION_QUICK_REF.md) and general RuleRegistry. Ban all new content-named files in `src/lib/rules/integration/`, content-specific executors anywhere and new `runtime-*.json` or `reviewed-*.json` registries.
@@ -30,6 +32,7 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 - **Start from `main` HEAD:** Check open PRs touching your paths. Finish existing open drafts for the same workstream instead of opening overlapping PRs.
 - **Bounded slices:** Aim for 2–5 coherent files per slice, with focused tests proving ordinary end-to-end use and essential rejection/debit behavior. Keep hand-authored modules cohesive (~200–500 lines). File size (`scripts/audit-source-size.mjs`) is advisory—do not churn unrelated code in feature PRs to satisfy size limits; refactor hotspots in dedicated maintenance PRs.
 - **CI anti-bloat & hooks:** Run `bun run lint` before every push (enforced by `.githooks`; `bun install` also configures `.gitattributes` import auto-merge via `scripts/merge-driver-imports.mjs`). Put one entry per line in shared lists; do not duplicate registry lists. Add regressions to existing suites—never add new CI workflows or duplicate sweeps for a new content family (see [VERIFICATION.md](VERIFICATION.md)).
+- **Tracker handoffs:** Keep at most 3 recent entries in the tracker's `## Active Handoff Block`, newest first; move older ones unchanged to the top of [the handoff log](docs/archive/ENGINE_CONSOLIDATION_HANDOFF_LOG.md).
 - **Contract docs:** Never append dated batch logs to contract docs; keep slice history in PR descriptions and policy changes in [docs/DECISIONS.md](docs/DECISIONS.md).
 - **No committed generated reports:** Never commit `docs/MASTER_PRIMITIVE_INVENTORY.md` or generated coverage reports (published to `automation-reports`).
 - **Integration:** `main` is protected (`ci-passed` required; use auto-merge; never push to `main` or force-push shared branches). Update the PR description using the recovery template in `WORK_IN_PROGRESS.md`; keep `WORK_IN_PROGRESS.md` concise by replacing superseded status.

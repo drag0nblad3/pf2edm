@@ -18,6 +18,7 @@ const CATALOGS = {
   'primitive-feat-actions': 'src/data/compendium/primitive-feat-actions.json',
   'primitive-spell-actions': 'src/data/compendium/primitive-spell-actions.json',
   'owned-rule-inventory': 'src/data/compendium/owned-rule-inventory.json',
+  'ir-overrides': 'src/data/compendium/ir-overrides.json',
 };
 
 function usage() {
@@ -65,17 +66,20 @@ if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500) throw new Error('L
 
 const relPath = CATALOGS[flags.catalog] ?? flags.catalog;
 const absPath = path.resolve(REPO_ROOT, relPath);
-if (!absPath.startsWith(path.resolve(REPO_ROOT))) throw new Error('Catalog path must stay inside repository');
+if (!absPath.startsWith(path.resolve(REPO_ROOT) + path.sep)) throw new Error('Catalog path must stay inside repository');
 
 const data = JSON.parse(fs.readFileSync(absPath, 'utf8'));
 const buckets = [];
 if (Array.isArray(data)) buckets.push(['root', data]);
 else if (data && typeof data === 'object') {
-  for (const key of ['records', 'variantRecords', 'entries', 'rows', 'items', 'actions']) {
-    if (Array.isArray(data[key])) buckets.push([key, data[key]]);
+  for (const key of ['records', 'variantRecords', 'entries', 'rows', 'items', 'actions', 'glossary']) {
+    const rows = data[key];
+    if (Array.isArray(rows)) buckets.push([key, rows]);
+    // An object map keeps its id only in the key, so --id, --name and --text all read the key too.
+    else if (rows && typeof rows === 'object') buckets.push([key, Object.entries(rows).map(([id, rec]) => ({id, ...rec})), true]);
   }
 }
-if (buckets.length === 0) throw new Error(`No array bucket found in ${relPath}`);
+if (buckets.length === 0) throw new Error(`No record bucket found in ${relPath}`);
 
 const qName = flags.name?.toLowerCase();
 const qText = flags.text?.toLowerCase();
@@ -92,12 +96,12 @@ function summarize(bucket, rec) {
 }
 
 let count = 0;
-for (const [bucket, rows] of buckets) {
+for (const [bucket, rows, keyed] of buckets) {
   for (const rec of rows) {
     if (count >= limit) break;
     if (!rec || typeof rec !== 'object') continue;
     const recId = rec.id ?? rec.sourceId ?? rec.compendiumId ?? rec.spellId ?? rec.key;
-    const recName = `${rec.name ?? ''} ${rec.title ?? ''} ${rec.ability ?? ''} ${rec.spellName ?? ''}`.toLowerCase();
+    const recName = `${rec.name ?? ''} ${rec.title ?? ''} ${rec.ability ?? ''} ${rec.spellName ?? ''}${keyed ? ` ${rec.id}` : ''}`.toLowerCase();
     if (flags.id && recId !== flags.id) continue;
     if (qName && !recName.includes(qName)) continue;
     if (qText && !JSON.stringify(rec).toLowerCase().includes(qText)) continue;

@@ -2179,7 +2179,7 @@ jobs:
         NODE_OPTIONS: --max-old-space-size=6144
       run: |
         set -e
-        node --test tests/foundry-ci-policy.test.mjs tests/merge-driver-imports.test.mjs tests/primitive-ci-routing.test.mjs
+        node --test tests/foundry-ci-policy.test.mjs tests/merge-driver-imports.test.mjs tests/primitive-ci-routing.test.mjs tests/edit-content-registry.test.mjs
         node tests/agent-e-activity-plans.test.mjs
         node tests/agent-e-fixtures.test.mjs
         node tests/agent-e-reactions.test.mjs

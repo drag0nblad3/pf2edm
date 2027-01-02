@@ -976,29 +976,41 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
 const playsFromUse=(e:CompiledEntry,exposed:ReadonlySet<string>):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e,exposed))&&
  e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['strike.resolve','check.skill-action','movement.fly','spell.timed-benefit','spell.attack','spell.vigor-recovery','spell.visible-teleport','spell.fixed-rune','spell.cancel-misfortune','spell.action-obligation','spell.renewable-shield','spell.weapon-end-turn-damage','spell.save','spell.area','spell.ground','spell.aura','spell.reaction','spell.attack-response','spell.battle-form',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
-export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
+/** One entry a line, in ASCII order of source ID. */
+export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+[...rows].sort((a,b)=>a.sourceId<b.sourceId?-1:a.sourceId>b.sourceId?1:0).map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
+/** One line for each entry with this exact ID or, failing that, this text in its ID. */
+export function previewEntries(entries:readonly CompiledEntry[],only:string):string[]{
+ const exact=entries.filter(e=>e.sourceId===only),live=new Set(runtimeEntries(entries).map(e=>e.sourceId));
+ return (exact.length?exact:entries.filter(e=>e.sourceId.includes(only))).map(({sourceId,status,unresolvedClauses,...rest})=>JSON.stringify({sourceId,runtime:live.has(sourceId),status,unresolvedClauses,...rest}));
+}
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 
 if(import.meta.main){
  const root=fileURLToPath(new URL('../',import.meta.url)),args=process.argv.slice(2);
- const runtime=args.length===1&&args[0]==='--runtime';
- if(args.length&&!runtime&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory> | --runtime]');
+ const runtime=args.length===1&&args[0]==='--runtime',only=args.length===2&&args[0]==='--only'&&!args[1].startsWith('--')?args[1]:undefined;
+ if(args.length&&!runtime&&!only&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory> | --runtime | --only <id-or-substring>]');
  const entries=compileDocs(archiveDocs(path.join(root,'data/pf2e-source')),overrideFile.entries,archiveGlossary(path.join(root,'data/pf2e-source')),overrideFile.glossary);
- // Uncertified: the live engine must read the new mechanics before the fuzzer
- // can run them.
- if(runtime)fs.writeFileSync(path.join(root,runtimeFile),serializeEntries(runtimeEntries(entries)));
- const shards=new Map<SourceKind,CompiledEntry[]>();
- for(const e of entries)shards.set(e.sourceKind,shards.get(e.sourceKind)??[]).get(e.sourceKind)!.push(e);
- if(args[1]){
-  // Runtime shards are committed only after campaign parity.
-  const refuse=(dir:string)=>{if(['src','data'].some(d=>(dir+path.sep).startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');};
-  refuse(path.resolve(args[1]));
-  fs.mkdirSync(args[1],{recursive:true});
-  const out=fs.realpathSync(args[1]);
-  refuse(out);
-  for(const [kind,rows] of shards)fs.writeFileSync(path.join(out,kind+'.json'),serializeEntries(rows));
+ if(only){
+  const lines=previewEntries(entries,only);
+  if(!lines.length)throw Error('No compiled entry matches '+only);
+  console.log(lines.join('\n'));
+ }else{
+  // Uncertified: the live engine must read the new mechanics before the fuzzer
+  // can run them.
+  if(runtime)fs.writeFileSync(path.join(root,runtimeFile),serializeEntries(runtimeEntries(entries)));
+  const shards=new Map<SourceKind,CompiledEntry[]>();
+  for(const e of entries)shards.set(e.sourceKind,shards.get(e.sourceKind)??[]).get(e.sourceKind)!.push(e);
+  if(args[1]){
+   // Runtime shards are committed only after campaign parity.
+   const refuse=(dir:string)=>{if(['src','data'].some(d=>(dir+path.sep).startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');};
+   refuse(path.resolve(args[1]));
+   fs.mkdirSync(args[1],{recursive:true});
+   const out=fs.realpathSync(args[1]);
+   refuse(out);
+   for(const [kind,rows] of shards)fs.writeFileSync(path.join(out,kind+'.json'),serializeEntries(rows));
+  }
+  const count=(rows:readonly CompiledEntry[])=>({entries:rows.length,partial:rows.filter(e=>e.status==='partial').length,uncompiled:rows.filter(e=>e.status==='uncompiled').length,
+   dni:rows.filter(e=>e.status==='dni').length,actions:rows.reduce((n,e)=>n+e.actions.length,0),executableActions:rows.reduce((n,e)=>n+e.actions.filter(a=>a.automation==='automated').length,0),rules:rows.reduce((n,e)=>n+e.rules.length,0),withTriggers:rows.filter(e=>e.triggers.length).length,resources:rows.reduce((n,e)=>n+e.resources.length,0)});
+  console.log(JSON.stringify({total:count(entries),byKind:Object.fromEntries([...shards].sort(([a],[b])=>a<b?-1:1).map(([k,rows])=>[k,count(rows)]))},null,1));
  }
- const count=(rows:readonly CompiledEntry[])=>({entries:rows.length,partial:rows.filter(e=>e.status==='partial').length,uncompiled:rows.filter(e=>e.status==='uncompiled').length,
-  dni:rows.filter(e=>e.status==='dni').length,actions:rows.reduce((n,e)=>n+e.actions.length,0),executableActions:rows.reduce((n,e)=>n+e.actions.filter(a=>a.automation==='automated').length,0),rules:rows.reduce((n,e)=>n+e.rules.length,0),withTriggers:rows.filter(e=>e.triggers.length).length,resources:rows.reduce((n,e)=>n+e.resources.length,0)});
- console.log(JSON.stringify({total:count(entries),byKind:Object.fromEntries([...shards].sort(([a],[b])=>a<b?-1:1).map(([k,rows])=>[k,count(rows)]))},null,1));
 }

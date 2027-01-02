@@ -4,7 +4,7 @@ The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run
 
 ## Active scope
 
-Read the [tracker](ENGINE_CONSOLIDATION_TRACKER.md) first with AGENTS and WORK_IN_PROGRESS. Only claim work within the next unblocked slice. Skip conflicting recipes and stop if that slice is claimed. Update the tracker in each PR. The worklist ranks candidates within a slice only.
+Read the [tracker](ENGINE_CONSOLIDATION_TRACKER.md) first with AGENTS and WORK_IN_PROGRESS. Only claim work within the next unblocked slice. Skip conflicting recipes and stop if that slice is claimed. Update the tracker in each PR: keep at most 3 recent entries in `## Active Handoff Block` and move older ones to the [handoff log](archive/ENGINE_CONSOLIDATION_HANDOFF_LOG.md). The worklist ranks candidates within a slice only.
 
 ## 1. Setup (offline-safe)
 
