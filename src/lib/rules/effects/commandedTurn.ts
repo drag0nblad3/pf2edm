@@ -1,5 +1,6 @@
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {isRecord} from '../core/predicates';
+import {CANNOT_DROP_WEAPON} from './compiledEffects';
 
 /** What Command can order. Each order is a condition waiting for the target's
  * next turn: value 1 takes that turn's first action, value 3 all of them. */
@@ -42,7 +43,10 @@ export function startCommandedTurn(actor:Combatant,regular:number,quickened:bool
   }
   lost=Math.max(lost,all?3:1);
   if(c.name==='Compelled Prone')return actor.conditions.some(k=>k.name==='Prone')?[]:[{name:'Prone',...own}];
-  if(c.name==='Compelled Release')return actor.weapons.some(w=>!w.traits.some(t=>t.trim().toLowerCase()==='unarmed'))?[{name:'Disarmed',value:2,...own}]:[];
+  if(c.name==='Compelled Release'){
+   const locked=actor.compiledEffects?.modifiers.some(m=>m.recipientId===actor.id&&m.member.selectors.includes(CANNOT_DROP_WEAPON));
+   return !locked&&actor.weapons.some(w=>!w.traits.some(t=>t.trim().toLowerCase()==='unarmed'))?[{name:'Disarmed',value:2,...own}]:[];
+  }
   return [];
  });
  return {conditions,actionsRemaining:lost>=3?0:Math.max(0,regular-lost),quickenedAction:lost<3&&quickened};

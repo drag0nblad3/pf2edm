@@ -19,8 +19,14 @@ export interface SpellArea extends SpellSave {
  /** Who has an immunity to this damage type is left alone. */readonly unlessImmune?:string;
  /** Sustaining it asks everyone inside again, the first time each round; `soon` in the round it is cast, too. */readonly repeats?:'soon'|'later';
  /** Whoever fails is slowed by this many feet until it leaves the area or Escapes; a critical failure also holds it. */readonly entangles?:number;
+ /** Whoever fails is slowed by this many feet until it leaves the area (no Escape). */readonly slowsInArea?:number;
+ /** Difficult terrain for flying creatures. */readonly difficultForFliers?:true;
+ /** Creatures in the area cannot detect anything using scent. */readonly suppressesScent?:true;
  /** What Sustaining it does to the area. */readonly moves?:AreaMoves;
  /** Whom its save grabs or restrains, it holds until it ends or they Escape. */readonly grips?:true;
+ /** The caster can spend 1 action (concentrate) to Dismiss the area. */readonly dismissible?:true;
+ /** Creatures confused by this area never harm its caster. */readonly confusedSparesOrigin?:true;
+ /** Creatures dazzled on a failed save against this area cannot use imprecise spiritsense while dazzled this way. */readonly suppressesSpiritsense?:true;
  readonly ranks:readonly (SpellSaveRank&{/** Whoever fails rolls the first attack of the round twice for the lower result, and takes this much if it fails. */readonly jinx?:{readonly formula:string;readonly type:string};/** What Sustaining it does to those it holds, the first time each round. */readonly squeezes?:Readonly<Record<'Grabbed'|'Restrained',{readonly formula:string;readonly type:string}>>;/** At this rank. */readonly lingers?:{readonly formula:string;readonly type:string};/** A save asked when it moves has these results. */readonly again?:SpellSaveRank['outcomes']})[];
 }
 /** "When you Cast the Spell and the first time you Sustain it each turn on subsequent rounds, each creature in the area ..." */
@@ -50,6 +56,12 @@ const without=(outcomes:SpellSaveRank['outcomes'],name:string)=>Object.fromEntri
 const alsoCritical=/ Additionally, creatures that critically fail the save are ([^.]*@UUID[^.]*(?:\.(?! |<)[^.]*)*?)\.(?=<| )/;
 /** "On a failure, it takes a –10-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it's also Immobilized for 1 round. Creatures can attempt to Escape to remove these effects." */
 const entangling=/ On a failure, it takes a [–-](\d+)-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it['’]s also (@UUID\[[^\]]*\.Immobilized\]) for 1 round\. Creatures can attempt to @UUID\[[^\]]*\.Escape\] to remove these effects\.<\/p>/;
+/** "On a failure, it takes a –10-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it is also knocked Prone." */
+const areaSlowing=/ On a failure, it takes a [–-](\d+)-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it is also knocked (@UUID\[[^\]]*\.Prone\])\.<\/p>/;
+/** "The cloud is difficult terrain for flying creatures, and creatures in the cloud can't detect anything using their sense of smell." */
+const ashCloudEffects=/ ?The cloud is difficult terrain for flying creatures, and creatures in the cloud can['’]t detect anything using their sense of smell\./;
+/** "A creature with spiritsense can't use that imprecise sense while it's dazzled in this way." */
+const spiritSenseSuppression=/ ?A creature with spiritsense can['’]t use that imprecise sense while it['’]s dazzled in this way\./;
 /** "The first time each round you Sustain this spell, each creature still Grabbed by the earth takes 1d6 bludgeoning damage, and each creature Restrained by the earth takes 2d6 ... A creature can attempt to Escape, rolling against your spell DC." */
 const gripping=/ The first time each round you Sustain this spell, each creature still @UUID\[[^\]]*\.Grabbed\] by the (\w+) takes @Damage\[(\d+)d(\d+)\[(\w+)\]\] damage, and each creature @UUID\[[^\]]*\.Restrained\] by the \1 takes @Damage\[(\d+)d\3\[\4\]\] damage\. A creature can attempt to @UUID\[[^\]]*\.Escape\], rolling against your spell DC\./;
 const gripsMore=/<p><strong>Heightened \(\+(\d+)\)<\/strong> The (\w+) damage dealt when you Sustain this spell increases by (\d+)d(\d+) for grabbed creatures and (\d+)d\4 for restrained creatures\.<\/p>/;
@@ -95,11 +107,16 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  let html=plainHtml(String(system.description?.value??''));
  for(const sentence of [...flavor,...left])html=html.replace(sentence,'');
  const unplayed:string[]=[],take=(form:RegExp)=>{const found=form.exec(html);if(found)html=html.replace(found[0],'');return found;};
- const held=entangling.exec(html);
+ const held=entangling.exec(html),slowed=held?null:areaSlowing.exec(html);
  if(plants)unplayed.push('Every square of the area counts, whether or not plants grow there.');
  if(held){
   html=html.replace(held[0],'</p><p><strong>Success</strong> The creature is unaffected.</p><p><strong>Failure</strong> The creature is unaffected.</p><p><strong>Critical Failure</strong> The creature is '+held[2]+' for 1 round.</p>').replace('Each round that a creature starts its turn','A creature that starts its turn').replace('in the area, it must','in the area must').replace('All surfaces in the area are difficult terrain.','The area is difficult terrain.');
  }
+ if(slowed){
+  html=html.replace(slowed[0],'</p><p><strong>Success</strong> The creature is unaffected.</p><p><strong>Failure</strong> The creature is unaffected.</p><p><strong>Critical Failure</strong> The creature is '+slowed[2]+'.</p>').replace('The area becomes difficult terrain, similarly to a shallow bog.','The area is difficult terrain.').replace('Each round that a creature starts its turn','A creature that starts its turn').replace('in the area, it must','in the area must').replace(' against the shifting waves of thought.','.');
+ }
+ const ash=take(ashCloudEffects);
+ const suppressesSpiritsense=take(spiritSenseSuppression);
  const grip=readGrip(html,system);
  if(grip&&'refused' in grip)return grip;
  if(grip)html=grip.html;
@@ -166,7 +183,8 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  if(limit){if(once)return {refused:'two limits'};once=limit[1] as 'turn'|'round';}
  const heavy=take(/ ?(?:The|This) (?:spell['’]s )?area(?: they fill)? is difficult terrain\./i)??take(/ ?All squares in the \w+ are difficult terrain\./)??take(/ ?[^.<>@\d]*(?:, making| make) the area difficult terrain(?: and (extinguish non-magical fires))?\./),difficult=!!heavy,concealment=!!mist||!!take(concealing);
  if(heavy?.[1])unplayed.push('It can '+heavy[1]+'.');
- for(const said of [take(/ ?You can Dismiss (?:the|this) \w+\./)])if(said)unplayed.push(said[0].trim());
+ const dismiss=take(/ ?You can Dismiss (?:the|this) \w+\./);
+ const sparesOrigin=take(/ ?While confused by this effect, the creature['’]s confused actions never include harming you\./);
  const read=readSpellSave({...spell,system:{...system,...(grip||jinx?{damage:{},heightening:undefined}:{}),...(rider||critical?{defense:{save:{...system.defense?.save,basic:false}}}:{}),traits:{...system.traits,value:(system.traits?.value??[]).filter((t:string)=>t!=='aura'&&t!=='composition'&&!(jinx&&t==='misfortune'))},duration:{value:'',sustained:false},area:{type:area.type,value:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})},description:{...system.description,value:html}}},flavor,left,effects,grip||jinx?'held':true);
  if('refused' in read)return read;
  if(!again&&read.data.ranks.some(r=>r.escapes||on.length&&r.damage.length>1||r.penalties&&initial))return {refused:'a result the area cannot give yet'};
@@ -175,15 +193,15 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  const base=read.data.ranks[0].rank,ranks=stay?read.data.ranks.map(r=>({...r,lingers:lingersAt(stay,r.rank)})):jinx?read.data.ranks.map(r=>({...r,jinx:jinx.at(r.rank)})):grip?read.data.ranks.map(r=>({...r,outcomes:caught(r),escapes:grip.holds,squeezes:grip.at(r.rank)})):read.data.ranks;
  // What stays grows with the formula its text gives; the Heightened line has to say the same.
  if(ranks.some(r=>'lingers' in r&&!r.lingers)||stay&&read.data.ranks.length>1&&(!raise||'lingers' in ranks[0]&&Number((ranks.find(r=>r.rank===base+Number(raise[1])) as {lingers?:{formula:string}}|undefined)?.lingers?.formula)-Number((ranks[0] as {lingers:{formula:string}}).lingers.formula)!==Number(raise[3])))return {refused:'damage that stays'};
- return {unplayed:[...unplayed,...read.unplayed],data:{...read.data,...(rider||critical?{basic:!!system.defense?.save?.basic}:{}),ranks:(moved?.spares?ranks.map(r=>({...r,again:without(r.outcomes,moved.spares!)})):ranks) as SpellArea['ranks'],...(again?{repeats:later?'later' as const:'soon' as const}:{}),...(moved||free?{moves:moved?.moves??free}:{}),on,initial,rounds:length?Number(length[1])*(length[2]==='minute'?10:1):1,...(system.duration.sustained?{sustained:true as const}:{}),
-  ...(once?{once}:{}),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),...(apart||jinx?{excludeCaster:true as const}:{}),...(stay?{lingering:/^ ?\w+ creature that end/.test(stay[0])?'end-turn' as const:'start-turn' as const}:{}),...(unless?{unlessImmune:unless}:{}),...(held?{entangles:Number(held[1])}:{}),...(grip?{grips:true as const}:{})}};
+ return {unplayed:[...unplayed,...read.unplayed],data:{...read.data,...(rider||critical?{basic:!!system.defense?.save?.basic}:{}),ranks:(moved?.spares?ranks.map(r=>({...r,again:without(r.outcomes,moved.spares!)})):ranks) as SpellArea['ranks'],...(again?{repeats:later?'later' as const:'soon' as const}:{}),...(moved||free?{moves:moved?.moves??free}:{}),on,initial,rounds:length?Number(length[1])*(length[2]==='minute'?10:1):1,...(system.duration.sustained?{sustained:true as const}:{}),...(dismiss?{dismissible:true as const}:{}),...(sparesOrigin?{confusedSparesOrigin:true as const}:{}),...(suppressesSpiritsense?{suppressesSpiritsense:true as const}:{}),
+  ...(once?{once}:{}),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),...(apart||jinx?{excludeCaster:true as const}:{}),...(stay?{lingering:/^ ?\w+ creature that end/.test(stay[0])?'end-turn' as const:'start-turn' as const}:{}),...(unless?{unlessImmune:unless}:{}),...(held?{entangles:Number(held[1])}:{}),...(slowed?{slowsInArea:Number(slowed[1])}:{}),...(ash?{difficultForFliers:true as const,suppressesScent:true as const}:{}),...(grip?{grips:true as const}:{})}};
 }
 
 /** An area that stays and asks for no save: a cloud, difficult ground, or
  * damage for whoever is there. The engine's own terrain plays all three. */
 export interface SpellGround {
  readonly target:{readonly kind:'area';readonly shape:'burst';readonly rangeFt:number};
- readonly rounds:number;readonly difficult?:true;readonly concealment?:true;
+ readonly rounds:number;readonly difficult?:true;readonly concealment?:true;readonly dismissible?:true;
  readonly damage?:{readonly type:string;readonly trigger:'start-turn'|'end-turn'|'enter-area-or-start-turn'};
  readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;readonly formula?:string}[];
 }
@@ -209,7 +227,7 @@ export function readSpellGround(spell:LinkedSource,flavor:readonly string[]=[],l
  if(rest&&!rest.split(/(?<=[.!?]) /).every(story))return {refused:'unread-sentence: '+rest};
  if(!concealment&&!difficult&&!hurt)return {refused:'nothing stays'};
  const base=Number(system.level.value);
- return {unplayed:dismiss?[dismiss[0].trim()]:[],data:{target:{kind:'area',shape:'burst',rangeFt:Number(range[1])},rounds:Number(length[1])*(length[2]==='minute'?10:1),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),
+ return {unplayed:[],data:{target:{kind:'area',shape:'burst',rangeFt:Number(range[1])},rounds:Number(length[1])*(length[2]==='minute'?10:1),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),...(dismiss?{dismissible:true as const}:{}),
   ...(hurt?{damage:{type:hurt[4],trigger:hurt[1]==='starting'?'start-turn' as const:hurt[1]==='ending'?'end-turn' as const:'enter-area-or-start-turn' as const}}:{}),
   ranks:Array.from({length:11-base},(_,i)=>({rank:base+i,sizeFt:area.value,...(hurt?{formula:(Number(hurt[2])+(every?Math.floor(i/every)*more:0))+'d'+hurt[3]}:{})}))}};
 }

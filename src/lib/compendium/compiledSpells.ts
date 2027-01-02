@@ -3,7 +3,7 @@ import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SaveKey,SpellEntry,SpellRankProfile} from '../../types/pf2e';
 import type {Json} from '../rules/core/contracts';
 import type {CompiledDefenseMember} from '../rules/effects/compiledDamageDefenses';
-import {TARGETING_CONCEALMENT_DC,PUBLISHED_RULE,baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,TREMORSENSE_GRANT,DEXTERITY_CAP,UNARMORED_DEFENSE,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
+import { TARGETING_CONCEALMENT_DC, PUBLISHED_RULE, baseSpeedSelector, landSpeedShareSelector, DARKVISION_GRANT, TREMORSENSE_GRANT, DEXTERITY_CAP, UNARMORED_DEFENSE, type CompiledEffectDefinition, type CompiledMember, type GrantedMovement, CANNOT_DROP_WEAPON, HUNTS_BY_SCENT, DOUBLE_LEAP_DISTANCE, BRIGHT_LIGHT_RADIUS, GENTLE_LANDING_ON_END } from '../rules/effects/compiledEffects';
 import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecurringHealing';
 import {findCompiledEntry} from '../rules/imports/compiledEntries';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
@@ -21,6 +21,11 @@ export type TimedGrant=
  /** The most Dexterity adds to Armor Class, and whose proficiency Armor Class uses. */
  |{readonly kind:'dexterity-cap';readonly value:number}
  |{readonly kind:'armor-proficiency';readonly proficiency:'unarmored'}
+ |{readonly kind:'cannot-drop-weapon'}
+ |{readonly kind:'hunts-by-scent'}
+ |{readonly kind:'double-leap-distance'}
+ |{readonly kind:'bright-light';readonly radiusFt:number}
+ |{readonly kind:'gentle-landing-on-end'}
  |{readonly kind:'fast-healing';readonly value:number;readonly heals:CompiledRecurringHealingMember['eligibility']}
  /** A rule of the published effect, played by the readers of owned feat rules. */
  |{readonly kind:'rule';readonly rule:Readonly<Record<string,unknown>>};
@@ -29,7 +34,7 @@ export interface GrantChoice {readonly key:string;readonly label:string;readonly
  * or takes damage of a type that the spell itself makes it resist or weak to. */
 export type WearsAway={readonly seconds:number}&({readonly on:'hit';readonly damageTypes:readonly string[]}|{readonly on:'damage'});
 interface Benefit {readonly wears?:WearsAway;readonly target:'self'|'creature'|'allies';/** Of an ally emanation, its radius. */readonly rangeFt:number;readonly only?:'living'|'undead'|'eidolon';
- /** How many creatures the caster may pick, or one for each action spent. */readonly count?:number|'actions';/** Whether an ally emanation reaches the caster too. */readonly withSelf?:boolean;/** Lasts while the caster Sustains it. */readonly sustained?:true;
+ /** How many creatures the caster may pick, or one for each action spent. */readonly count?:number|'actions';/** Whether an ally emanation reaches the caster too. */readonly withSelf?:boolean;/** Lasts while the caster Sustains it. */readonly sustained?:true;/** The caster can spend 1 action (concentrate) to Dismiss the spell. */readonly dismissible?:true;
  readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Ends at the next daily preparations, however soon. */readonly untilPreparations?:true;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number;readonly count?:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
 
 /** Entries the primitive spell programs play; the rest carry their timed effect on the spell. */
@@ -43,6 +48,8 @@ function benefitOf(sourceId:string|undefined){
 }
 /** How a running spell wears away, if it does. */
 export const wearsAway=(sourceId:string):WearsAway|undefined=>benefitOf(sourceId)?.data.wears;
+/** Whether the caster can spend 1 action (concentrate) to Dismiss this timed benefit spell. */
+export const isDismissibleCompiledSpell=(sourceId:string|undefined):boolean=>benefitOf(sourceId)?.data.dismissible===true;
 interface AuraDocument {readonly id:string;readonly name:string;readonly fingerprint:string}
 /** An aura around the caster: what it gives, to whom, and how Sustaining it grows it. */
 export interface SpellAura {readonly radiusFt:number;readonly seconds:number;/** Lasts while the caster Sustains it. */readonly sustained?:true;readonly affects:'allies'|'enemies';readonly save?:SaveKey;
@@ -82,6 +89,11 @@ export function membersOf(sourceId:string,grant:TimedGrant,index:number,rank?:nu
  if(grant.kind==='sense')return [fact(grant.sense==='tremorsense'?TREMORSENSE_GRANT:DARKVISION_GRANT)];
  if(grant.kind==='dexterity-cap')return [fact(DEXTERITY_CAP,grant.value)];
  if(grant.kind==='armor-proficiency')return [fact(UNARMORED_DEFENSE)];
+ if(grant.kind==='cannot-drop-weapon')return [fact(CANNOT_DROP_WEAPON)];
+ if(grant.kind==='hunts-by-scent')return [fact(HUNTS_BY_SCENT)];
+ if(grant.kind==='double-leap-distance')return [fact(DOUBLE_LEAP_DISTANCE)];
+ if(grant.kind==='bright-light')return [fact(BRIGHT_LIGHT_RADIUS,grant.radiusFt)];
+ if(grant.kind==='gentle-landing-on-end')return [fact(GENTLE_LANDING_ON_END)];
  // Whichever is greater: the movement owner takes the best of the two.
  if(grant.kind==='speed'&&grant.atMost)return [fact(landSpeedShareSelector(grant.movement),Number(grant.feet))];
  if(grant.kind==='speed')return [...(grant.feet==='land-speed'?[]:[fact(baseSpeedSelector(grant.movement),grant.feet)]),...(grant.feet==='land-speed'||grant.atLeast?[fact(landSpeedShareSelector(grant.movement))]:[])];

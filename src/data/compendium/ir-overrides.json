@@ -2467,12 +2467,6 @@
     "Heightened (6th) When you fly using stormwind flight, you ignore difficult terrain from wind."
    ]
   },
-  "spells:kRsmUlSWhi6PJvZ7": {
-   "unplayed": [
-    "Your wings cast bright light in a 30-foot radius.",
-    "When this spell's duration would end, if you're still flying, you float to the ground, as Gentle Landing."
-   ]
-  },
   "spells:pZTqGY1MLRjgKasV": {
    "flavor": [
     "You grant yourself supernatural sight in areas of darkness."
@@ -2951,9 +2945,6 @@
    "flavor": [
     "Your nose becomes more sensitive to the scents of the wild, the better for you to track your quarry."
    ],
-   "unplayed": [
-    "Your hunted prey can't be undetected by you as long as it's within your scent range."
-   ],
    "printed": [
     "Heightened (3rd) Your scent range increases to 60 feet.",
     "says: for the spell's duration, you gain .",
@@ -2982,8 +2973,7 @@
    ],
    "unplayed": [
     "it ignores any circumstance penalties the target might take for disguising itself as a dissimilar creature,",
-    "You can Dismiss each disguise individually or all collectively.",
-    "You can Dismiss this spell."
+    "You can Dismiss each disguise individually or all collectively."
    ],
    "printed": [
     "{\"key\":\"FlatModifier\",\"predicate\":[\"action:impersonate\"],\"selector\":\"deception\",\"type\":\"proficiency\",\"value\":\"@actor.level\"}",
@@ -3006,8 +2996,7 @@
     "You can't control the exact music this spell creates, and the music doesn't create intelligible words or singing."
    ],
    "unplayed": [
-    "At the GM's discretion, it provides this bonus to Deception, Diplomacy, and Intimidation checks as the music changes to support you in social situations, though some creatures are unaffected by such obvious attempts to use music to elicit specific emotions.",
-    "You can Dismiss this spell."
+    "At the GM's discretion, it provides this bonus to Deception, Diplomacy, and Intimidation checks as the music changes to support you in social situations, though some creatures are unaffected by such obvious attempts to use music to elicit specific emotions."
    ],
    "printed": [
     "printed as circumstance: {\"key\":\"FlatModifier\",\"selector\":\"stealth\",\"type\":\"status\",\"value\":-4}"
@@ -3017,7 +3006,6 @@
    "unplayed": [
     "For the duration, your voice can be heard loudly and clearly by all listeners within 500 feet, even if other ambient noise would otherwise block the sound.",
     "and auditory Performance checks to Perform at a large venue",
-    "You can Dismiss the spell.",
     "Heightened (5th) Your voice can be heard clearly up to 1,200 feet away.",
     "Heightened (7th) Your voice can be heard clearly up to 1 mile away."
    ],
@@ -3146,9 +3134,6 @@
    "flavor": [
     "You change your body to better suit the moment."
    ],
-   "unplayed": [
-    "You can Dismiss this spell."
-   ],
    "printed": [
     "says: these are agile finesse unarmed attacks that deal 1d8 slashing damage.",
     "says: you gain a 20-foot status bonus to your speed.",
@@ -3203,10 +3188,6 @@
    "flavor": [
     "You magically augment your body with clockwork parts and magitech innovations."
    ],
-   "unplayed": [
-    "You can Dismiss the spell.",
-    "and double the distance you Leap"
-   ],
    "printed": [
     "Heightened (3rd) The ablative plating's resistance increases to 2. The clockwork fist is a +1 striking weapon.",
     "Heightened (5th) The ablative plating's resistance increases to 3, and the clockwork fist is a +2 striking weapon.",
@@ -3236,14 +3217,12 @@
     "You empower attacks with vital energy.",
     "(This damage typically damages only undead)."
    ],
-   "unplayed": [
-    "If you have the holy trait, you can add that trait to this spell and to the Strikes affected by the spell."
-   ],
    "printed": [
     "{\"damageType\":\"vitality\",\"diceNumber\":\"ternary(gte(@item.level,5),3,ternary(gte(@item.level,3),2,1))\",\"dieSize\":\"d4\",\"key\":\"DamageDice\",\"selector\":\"strike-damage\"}",
+    "{\"key\":\"AdjustStrike\",\"mode\":\"add\",\"predicate\":[\"parent:origin:trait:holy\"],\"property\":\"traits\",\"value\":\"holy\"}",
     "says: the number of you is equal to the number of actions you spent casting this spell.",
     "says: your unarmed and weapon strikes deal an extra 1d4 vitality damage.",
-    "left out: {\"key\":\"AdjustStrike\",\"mode\":\"add\",\"predicate\":[\"parent:origin:trait:holy\"],\"property\":\"traits\",\"value\":\"holy\"}"
+    "says: if you have the holy trait, you can add that trait to this spell and to the strikes affected by the spell."
    ]
   },
   "spells:GYD0XZ4t3tQq6shc": {
@@ -3313,9 +3292,6 @@
   "spells:Z2oSFY2fT8zLkK4P": {
    "flavor": [
     "You level the field between yourself and another creature, hampering its movements if it's quicker than you."
-   ],
-   "unplayed": [
-    "During this time, it can't benefit from bonuses to its Speeds or take other penalties to its Speeds."
    ]
   },
   "spells:7ZinJNzxq0XF0oMx": {
@@ -3346,11 +3322,6 @@
   "spells:DH9Y3RQGWO0GzXGU": {
    "flavor": [
     "A protective aura emanates out from you, safeguarding you and your allies."
-   ]
-  },
-  "spells:23cv1p49NFd0Onng": {
-   "unplayed": [
-    "The cloud is difficult terrain for flying creatures, and creatures in the cloud can't detect anything using their sense of smell."
    ]
   },
   "spells:eob29LrDMH2IoeAj": {
@@ -3412,11 +3383,6 @@
    "unplayed": [
     "The crystals scatter and refract light; if a light effect enters diamond dust's area, any creatures targeted by that effect gain a +2 status bonus to AC and saves against it.",
     "While the spell persists, you can activate or deactivate this aura by Sustaining the spell."
-   ]
-  },
-  "spells:SAmyaiVKTDrUNjot": {
-   "unplayed": [
-    "While confused by this effect, the creature's confused actions never include harming you."
    ]
   },
   "spells:yy2K51kK3a60rRIe": {
@@ -3486,11 +3452,6 @@
   "spells:nOVSmPZsCm1C1sI3": {
    "flavor": [
     "You conjure a chilling mist that settles into the bones and makes it difficult to move."
-   ]
-  },
-  "spells:lQbfgAu9uVJQC7x4": {
-   "unplayed": [
-    "A creature with spiritsense can't use that imprecise sense while it's dazzled in this way."
    ]
   },
   "spells:kHyjQbibRGPNCixx": {
@@ -4045,9 +4006,6 @@
   "spells:wsTUiEOkYIrKSFBY": {
    "flavor": [
     "You call forth the metal that flows through your veins, welding it together with the weapon you wield."
-   ],
-   "unplayed": [
-    "You can't drop your weapon."
    ],
    "printed": [
     "says: you gain a your against attempts to you."

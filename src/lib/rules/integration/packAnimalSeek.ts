@@ -22,6 +22,7 @@ import {checkLineAndCover,computeSquareLightLevel} from '../combat/visibility';
 import {getEffectiveSkill,resolveRolledPerceptionCheck} from '../combat/statistics';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {combatLightsForState} from './wispAbilities';
+import {scentSuppressedAt} from './temporaryBattlefieldTerrain';
 
 export {PACK_SEEK} from './unattendedItemIdentity';
 const source={id:PACK_SEEK,kind:'basic' as const,name:'Seek'};
@@ -55,7 +56,10 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
  const senses=actor.senseRanges;
  const echo=hasCondition(actor,'Deafened')?undefined:senses?.echolocation;
  const brinyWave=hasCondition(actor,'Briny Beverage')?20:undefined;
- const wavesense=farther(senses?.wavesense??publishedWavesenseRange(actor),brinyWave),scent=farther(senses?.scent??publishedScentRange(actor),ownedRuleSenseRange(actor,'scent')),tremor=farther(senses?.tremorsense??publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state),ownedRuleSenseRange(actor,'tremorsense'));
+ const scentBlocked=scentSuppressedAt(state,actor,g.tileMap);
+ const wavesense=farther(senses?.wavesense??publishedWavesenseRange(actor),brinyWave),scent=scentBlocked?undefined:farther(senses?.scent??publishedScentRange(actor),ownedRuleSenseRange(actor,'scent')),tremor=farther(senses?.tremorsense??publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state),ownedRuleSenseRange(actor,'tremorsense'));
+ const spiritSenseBlocked=actor.conditions.some(c=>c.name==='Dazzled'&&c.suppressesSpiritsense);
+ const spiritsense=spiritSenseBlocked?undefined:ownedRuleSenseRange(actor,'spiritsense');
  for(const t of state){
   if(t.side===actor.side||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills?.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));
@@ -80,7 +84,8 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   // does not restrict a different precise or water-based sense.
   const scentTarget=!t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase()));
   const life=senses?.lifesense!==undefined&&!t.traits?.some(x=>x.toLowerCase()==='construct')&&creatureDistanceFt(actor,t)<=senses.lifesense;
-  const imprecise=bloodAcuity==='imprecise'||ownedBlood!==undefined&&bloodBearingTarget(t)&&creatureDistanceFt(actor,t)<=ownedBlood||life||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremorImprecise;
+  const spirit=spiritsense!==undefined&&t.traits?.some(x=>['spirit','undead','incorporeal'].includes(x.toLowerCase()))&&creatureDistanceFt(actor,t)<=spiritsense;
+  const imprecise=bloodAcuity==='imprecise'||ownedBlood!==undefined&&bloodBearingTarget(t)&&creatureDistanceFt(actor,t)<=ownedBlood||life||spirit||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremorImprecise;
   if(!precise&&(previous==='hidden'||!imprecise))continue;
   out.push({target:t,previous,precise,nonvisual:imprecise||preciseSurface||bloodAcuity==='precise'||!visualOrMotion,hearingOnly:precise&&!visualOrMotion&&!preciseSurface&&!imprecise&&bloodAcuity!=='precise'});
  }

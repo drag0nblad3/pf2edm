@@ -11,7 +11,7 @@ interface Row {readonly rank:number;readonly grants:readonly {readonly kind:stri
 
 /** Every grant of a rank in one list: what the spell always gives, then each choice's own. */
 export const grantsAt=<T extends Row>(row:T):T['grants']=>[...row.grants,...(row.choices??[]).flatMap(c=>c.grants)];
-function publishedRule(sourceId:string,rank:number,index:number){
+export function publishedRule(sourceId:string,rank:number,index:number){
  const effect=findCompiledEntry(sourceId)?.actions[0]?.effects[0];
  if(effect?.type!=='spell.timed-benefit')return;
  const row=(effect.data as unknown as {ranks:readonly Row[]}).ranks.find(r=>r.rank===rank);

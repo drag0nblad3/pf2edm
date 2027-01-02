@@ -65,7 +65,13 @@ export const PUBLISHED_RULE='published-rule';
 /** The most Dexterity adds to Armor Class, and Armor Class by unarmored proficiency. `integration/stagedEquipmentModifiers.ts` asks. */
 export const DEXTERITY_CAP='dexterity-cap';
 export const UNARMORED_DEFENSE='unarmored-defense';
-export const grantedFactSelectors=[...(['fly','climb','swim'] as const).map(landSpeedShareSelector),DARKVISION_GRANT,TREMORSENSE_GRANT,PUBLISHED_RULE,DEXTERITY_CAP,UNARMORED_DEFENSE];
+export const CANNOT_DROP_WEAPON='cannot-drop-weapon';
+export const SPEED_MODIFIERS_LOCKED='speed-modifiers-locked';
+export const HUNTS_BY_SCENT='hunts-by-scent';
+export const DOUBLE_LEAP_DISTANCE='double-leap-distance';
+export const BRIGHT_LIGHT_RADIUS='bright-light-radius';
+export const GENTLE_LANDING_ON_END='gentle-landing-on-end';
+export const grantedFactSelectors=[...(['fly','climb','swim'] as const).map(landSpeedShareSelector),DARKVISION_GRANT,TREMORSENSE_GRANT,PUBLISHED_RULE,DEXTERITY_CAP,UNARMORED_DEFENSE,CANNOT_DROP_WEAPON,SPEED_MODIFIERS_LOCKED,HUNTS_BY_SCENT,DOUBLE_LEAP_DISTANCE,BRIGHT_LIGHT_RADIUS,GENTLE_LANDING_ON_END];
 const concrete=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,...baseSpeedSelectors,...grantedFactSelectors,'ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
 const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','auditory','detection','revelation','scrying','illusion']);
@@ -84,7 +90,7 @@ export function isCompiledBaseSpeedMember(m:CompiledMember):boolean{
 }
 /** A granted fact is there or not; it is no bonus to anything. A shared Speed may state the most it gives. */
 export function isCompiledGrantedFactMember(m:CompiledMember):boolean{
- return m?.kind==='modifier'&&m.type==='untyped'&&(m.value===1||[PUBLISHED_RULE,DEXTERITY_CAP].includes(m.selectors?.[0])&&Number.isSafeInteger(m.value)&&m.value>=1&&m.value<=10||String(m.selectors?.[0]).endsWith('-speed-equals-land')&&Number.isSafeInteger(m.value)&&m.value>=5&&m.value<=120&&m.value%5===0)&&Array.isArray(m.selectors)&&m.selectors.length===1&&grantedFactSelectors.includes(m.selectors[0])&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
+ return m?.kind==='modifier'&&m.type==='untyped'&&(m.value===1||[PUBLISHED_RULE,DEXTERITY_CAP].includes(m.selectors?.[0])&&Number.isSafeInteger(m.value)&&m.value>=1&&m.value<=10||(String(m.selectors?.[0]).endsWith('-speed-equals-land')||m.selectors?.[0]===BRIGHT_LIGHT_RADIUS)&&Number.isSafeInteger(m.value)&&m.value>=5&&m.value<=120&&m.value%5===0)&&Array.isArray(m.selectors)&&m.selectors.length===1&&grantedFactSelectors.includes(m.selectors[0])&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
 }
 /** An item bonus only to what is taken apart into gear and the rest: Armor
  * Class and saves, where it competes with worn armor and its runes. */
@@ -174,9 +180,10 @@ export function bindCompiledDuration(template:CompiledDuration,activation:Effect
 export function independentPenalty(m:CompiledMember):boolean{
  return m.kind==='modifier'&&(m.type==='status'||m.type==='circumstance')&&m.value<0&&!m.requiresEffectTraits&&'all' in m.predicate&&m.predicate.all.length===0;
 }
+const independentPenaltyMembers=(members:readonly CompiledMember[])=>members.length===1&&independentPenalty(members[0])||members.length===2&&independentPenalty(members[0])&&members[1].kind==='modifier'&&members[1].selectors.length===1&&members[1].selectors[0]===SPEED_MODIFIERS_LOCKED;
 export function independentPenaltyGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=state.modifiers.filter(m=>m.groupId===g.id);
- return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)&&g.duration.actorId===g.ownerId)&&g.members.length===1&&g.members[0].kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===g.members[0].occurrenceId&&rows[0].recipientId===g.members[0].entityId&&independentPenalty(rows[0].member);
+ return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)&&g.duration.actorId===g.ownerId)&&g.members.length===rows.length&&g.members.every((link,i)=>link.kind==='modifier'&&rows[i].source.kind==='spell'&&rows[i].source.id===g.sourceId&&rows[i].id===link.occurrenceId&&rows[i].recipientId===link.entityId)&&independentPenaltyMembers(rows.map(r=>r.member));
 }
 /** Independently expiring spell weaknesses stack by maximum in compiledDamageDefenses. */
 export function independentWeaknessGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
@@ -202,7 +209,7 @@ export function activateCompiledEffect(state:CompiledEffectState,definition:Comp
     existing.members.some(m=>m.entityId!==a.recipientId)||definition.members.some(m=>m.kind==='condition'))throw Error('Incompatible compiled application extension');
   return installCompiledMembers(state,definition,a,duration,undefined,true);
  }
- const allowOverlap=mayOverlap&&definition.source.kind==='spell'&&(definition.duration.kind==='origin-start-or-elapsed'&&duration.kind==='turns'&&duration.boundary==='start'||definition.duration.kind==='next-turn-boundary'&&definition.duration.subject==='origin'&&definition.duration.boundary==='end'&&duration.kind==='turns'&&duration.boundary==='end'&&duration.remaining<=2)&&definition.members.length===1&&independentPenalty(definition.members[0]);
+ const allowOverlap=mayOverlap&&definition.source.kind==='spell'&&(definition.duration.kind==='origin-start-or-elapsed'&&duration.kind==='turns'&&duration.boundary==='start'||definition.duration.kind==='next-turn-boundary'&&definition.duration.subject==='origin'&&definition.duration.boundary==='end'&&duration.kind==='turns'&&duration.boundary==='end'&&duration.remaining<=2)&&independentPenaltyMembers(definition.members);
  const allowWeaknessOverlap=mayOverlap&&definition.source.kind==='spell'&&duration.kind==='turns'&&duration.boundary==='start'&&definition.members.length===1&&definition.members[0].kind==='damage-defense'&&definition.members[0].defense==='weakness';
  const allowPropertyOverlap=definition.source.kind==='spell'&&definition.members.length===1&&isCompiledTimedPropertyMember(definition.members[0]);
  const allowRelativeOverlap=definition.source.kind==='spell'&&a.originId!==a.recipientId&&definition.members.length===1&&isCompiledRelativeAttackMember(definition.members[0]);

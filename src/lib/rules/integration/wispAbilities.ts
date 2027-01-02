@@ -17,6 +17,7 @@ import {isNear} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import type {StrikeGeometry} from './atomicStrike';
 import {WISP_DARK,ownsWispGoDark,wispDarkState,toggleWispDark} from './wispVisibility';
+import {liveBrightLightRadius} from './liveCompiledEffects';
 
 export const WISP_FEED='creature:wisp-feed-on-fear';
 const source={id:WISP_FEED,kind:'creature' as const,name:'Feed on Fear'};
@@ -43,6 +44,11 @@ export function reviewedWispLights(state:readonly Combatant[]):MapLightSource[]{
 /** Nanite Surge lights a 10-foot emanation dimly for 1 round. */
 const naniteGlows=(state:readonly Combatant[]):MapLightSource[]=>state.filter(c=>!c.defeated&&hasCondition(c,'Nanite Glow'))
  .map(c=>({id:'nanite-glow:'+c.id,x:c.x,y:c.y,brightRadiusFt:0,dimRadiusFt:10,label:'Nanite Surge',attachedToCombatantId:c.id}));
+const compiledSpellLights=(state:readonly Combatant[]):MapLightSource[]=>state.flatMap(c=>{
+ if(c.defeated)return [];
+ const radius=liveBrightLightRadius(c);
+ return radius>0?[{id:'compiled-light:'+c.id,x:c.x,y:c.y,brightRadiusFt:radius,dimRadiusFt:radius,label:'Spell Light',attachedToCombatantId:c.id}]:[];
+});
 export function combatLightsForState(lights:readonly MapLightSource[],state:readonly Combatant[]):MapLightSource[]{
  const luminous=state.filter(c=>c.companionKind==='familiar'&&!c.mergedFamiliar&&(c.familiarLight==='lit'||c.familiarFireLight)&&!c.defeated&&c.currentHp>0)
   .map(c=>{
@@ -50,7 +56,7 @@ export function combatLightsForState(lights:readonly MapLightSource[],state:read
     return {id:'familiar-light:'+c.id,x:c.x,y:c.y,brightRadiusFt,dimRadiusFt:brightRadiusFt*2,
       label:c.familiarLight==='lit'?'Luminous':'Elemental Familiar (Fire)',attachedToCombatantId:c.id};
   });
- return [...luminous,...projectAttachedLights(lights.filter(l=>!l.id.startsWith('familiar-light:')&&!l.id.startsWith('nanite-glow:')&&!l.id.startsWith('reviewed-flash-beetle:')&&!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),state),...reviewedWispLights(state),...flashBeetleLights(state),...thaumaturgeLanternLights(state),...carriedIlluminationLights(state),...naniteGlows(state)];
+ return [...luminous,...projectAttachedLights(lights.filter(l=>!l.id.startsWith('familiar-light:')&&!l.id.startsWith('nanite-glow:')&&!l.id.startsWith('compiled-light:')&&!l.id.startsWith('reviewed-flash-beetle:')&&!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),state),...reviewedWispLights(state),...flashBeetleLights(state),...thaumaturgeLanternLights(state),...carriedIlluminationLights(state),...naniteGlows(state),...compiledSpellLights(state)];
 }
 type ShockOwner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'effectiveCreatureTemplate'>>;
 export function isReviewedWispShock(actor:ShockOwner,weapon:WeaponAttack):boolean{

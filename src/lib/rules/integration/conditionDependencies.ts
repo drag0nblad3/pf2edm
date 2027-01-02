@@ -51,7 +51,9 @@ export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
    // A hold with no Speed penalty of its own may last until the Escape, and so may a slower Speed.
    (timed||c.durationRounds===undefined)&&([-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!)||held&&c.conditionSpeedPenaltyFt===undefined);
  }
- if(c.endsOutsideArea!==undefined)return false;
+ const areaSpeed=c.name==='Speed Penalty'&&c.endsOutsideArea===true&&!!c.sourceId&&!!c.applicationId&&c.durationRounds===undefined&&c.automaticRetch===undefined&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!);
+ if(c.endsOutsideArea!==undefined&&!areaSpeed)return false;
+ if(areaSpeed)return true;
  if(c.persistentRecoveryInteract!==undefined&&(c.name!=='Persistent Damage'||c.damageType!=='bleed'||!c.sourceId||!c.applicationId||c.conditionSpeedPenaltyFt!==-5||
   (c.persistentRecoveryInteract==='pending'?c.interactRecovery!=='self':c.persistentRecoveryInteract==='removed'?c.interactRecovery!==undefined:true)))return false;
  if(c.conditionSpeedPenaltyFt===undefined&&c.automaticRetch===undefined)return true;
@@ -65,7 +67,7 @@ export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
 export function conditionOwnedSpeedModifiers(conditions:readonly ConditionInstance[],allSpeeds=false):NumericModifier[]{
  const armor=conditions.filter(c=>validEquipmentInterference(c)&&c.equipmentInterference?.kind==='armor');
  const armorPenalty=allSpeeds?Math.min(0,...armor.map(c=>c.conditionSpeedPenaltyFt!)):0;
- return [...conditions.flatMap(c=>!armor.includes(c)&&validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true||c.penalizesAllSpeeds===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound?c.speedPenaltyType??'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]),...(armorPenalty?[{source:'equipment-interference:armor',type:'untyped' as const,value:armorPenalty}]:[])];
+ return [...conditions.flatMap(c=>!armor.includes(c)&&validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true||c.penalizesAllSpeeds===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound||c.endsOutsideArea?c.speedPenaltyType??'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]),...(armorPenalty?[{source:'equipment-interference:armor',type:'untyped' as const,value:armorPenalty}]:[])];
 }
 
 /** A floor is an independent valued grant which remains irreducible while its

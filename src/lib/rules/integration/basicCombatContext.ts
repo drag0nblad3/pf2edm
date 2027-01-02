@@ -50,7 +50,7 @@ import {CREATE_DIVERSION, DISTRACTING_PERFORMANCE} from './createDiversion';
 import {GOBLIN_SONG, SCAMPER, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTAL_ASSAULT, TERRIFYING_CROAK, ASK_THE_BONES} from './ancestryActions';
 import {batchAncestryActionIds, DRAGONET_BREATH, INVENTIVE_OFFENSIVE} from './ancestryActionsBatch';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
-import {SUSTAIN_TERRAIN} from './terrainSustain';
+import {DISMISS_TERRAIN,SUSTAIN_TERRAIN} from './terrainSustain';
 import {isApplyPoison} from './injuryPoison';
 import {snareFacts} from './snares';
 import {SURMOUNT} from '../spellcasting/forbiddenThought';
@@ -237,6 +237,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     }
     if(d.effects.some(e=>e.type===EQUIPMENT_MODE_EFFECT)&&typeof r.choices?.weaponId==='string')facts['equipment.modeWeaponId']=r.choices.weaponId;
     if(d.id===SUSTAIN_TERRAIN&&typeof r.choices?.grantId==='string')for(const key of ['grantId','to','asks'])if(r.choices[key]!==undefined)facts['sustain.'+key]=r.choices[key];
+    if(d.id===DISMISS_TERRAIN&&typeof r.choices?.grantId==='string')facts['dismiss.grantId']=r.choices.grantId;
     if(d.id===ACTIVATE_AFFIXED&&r.choices?.itemId!==undefined){facts['affixed.itemId']=r.choices.itemId;if(r.choices.material!==undefined)facts['affixed.material']=r.choices.material;}
     if(isAmmunitionActivation(d.id))for(const key of ['itemId','weaponId'])if(r.choices?.[key]!==undefined)facts['ammunition.'+key]=r.choices[key];
     if(isApplyCoating(d.id))for(const key of ['itemId','ownerId','weaponId'])if(r.choices?.[key]!==undefined)facts['coating.'+key]=r.choices[key];

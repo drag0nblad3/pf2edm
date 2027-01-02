@@ -282,7 +282,8 @@ const printedConditions:Readonly<Record<string,readonly unknown[]>>={
  'pathfinder-npc-core:dkUu1Ua71kWcZBMd/item:hCwfJTcBjN8WoLif':['self:observed'], // Flamboyant Thief: Flamboyant Performance
 };
 const standing:OwnedCheck={kind:'skill',statistic:'athletics'};
-const holds=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck):Truth=>truth([...list(r.rule.predicate??[]),...printedConditions[r.record.id]??originConditions[r.record.id]??originConditions[r.record.id+'/rule:'+r.index]??[]],owner,r.choices?{...check,choices:r.choices}:check);
+const originTrait=/^parent:origin:trait:(?:holy|unholy)$/;
+const holds=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck):Truth=>truth([...list(r.rule.predicate??[]).filter(p=>!(r.live&&typeof p==='string'&&originTrait.test(p))),...printedConditions[r.record.id]??originConditions[r.record.id]??originConditions[r.record.id+'/rule:'+r.index]??[]],owner,r.choices?{...check,choices:r.choices}:check);
 const memo=new WeakMap<object,Map<string,readonly OwnedRule[]>>();
 const noFeats:NonNullable<FeatOwner['feats']>=[];
 /** The rules of every spell effect running on this creature, then its own. */
