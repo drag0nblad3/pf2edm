@@ -21,7 +21,7 @@ import {applyCombatDamage} from './combatDamage';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {heldBy} from './conditionDependencies';
 import {rageInstinctText} from './dedicationCombatEffects';
-import {grantedMoveOptions} from './delegatedTacticMovement';
+import {safeMoveOptions} from './delegatedTacticMovement';
 import {projectGroundMove} from './groundMovement';
 import {applyLiveCompiledEffect} from './liveCompiledEffects';
 import {maneuverAtOnce} from './ordinaryAthleticsActions';
@@ -210,7 +210,9 @@ const watchYourBack:SkillFeatAction={run(r){
 
 /** Tactical Entry: a Stride nobody can answer, before any enemy has acted. */
 const TACTICAL_ENTRY='feats:MhoGCLKI5zxQ4SFD';
-const entries=(r:Before)=>grantedMoveOptions(r.state,r.actor.id,r.g);
+// Walking into the open ends being hidden, as with any Stride.
+const inTheOpen=(r:Before)=>patch([...r.state],r.actor.id,c=>({...c,conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}));
+const entries=(r:Before)=>safeMoveOptions(inTheOpen(r),r.actor.id,r.g,true);
 const tacticalEntry:SkillFeatAction={
  nothing:'You have no room to Stride',
  modes:r=>entries(r).map(p=>({key:p.x+','+p.y,label:'Stride to '+p.x+','+p.y})),
@@ -223,7 +225,7 @@ const tacticalEntry:SkillFeatAction={
   const route=entries(r).find(p=>p.x+','+p.y===r.mode);
   if(!route)return 'Choose a square to Stride to';
   r.note({detail:'Strides to '+r.mode+' without triggering reactions'});
-  return patch(projectGroundMove([...r.state],r.actor.id,route,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g}),r.actor.id,c=>({...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],use,{kind:'encounter',encounterId:r.g.encounter.id})}));
+  return patch(projectGroundMove(inTheOpen(r),r.actor.id,route,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g}),r.actor.id,c=>({...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],use,{kind:'encounter',encounterId:r.g.encounter.id})}));
  },
 };
 

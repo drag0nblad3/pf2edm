@@ -213,9 +213,9 @@ const ally = (o: Partial<Combatant> = {}) => ({ ...hero('Cleric', 8), id: 'ally'
   const knife = { id: 'k', name: 'Dagger', isRanged: true, rangeIncrementFt: 20, traits: ['thrown 20 ft', 'agile'] }, aim = with1('Rogue', ['Bullseye'], {}, { weapons: [arm(knife)], heldWeaponHands: { k: 1 } });
   const dim = foe({ x: 8, ac: 29, conditions: [{ name: 'Concealed' }] }), steady = feat([aim, dim], 'feats:0XGLdVbEIISOOuuO');
   assert.deepEqual([hit([aim, dim], 'hero', 'foe', 'k', 10).lost('foe') > 0, hit(steady.state, 'hero', 'foe', 'k', 10).lost('foe') > 0], [false, true]);
-  const sneak = with1('Rogue', ['Tactical Entry'], {}, { initiativeStatistic: 'stealth', initiative: 25 }), slow = foe({ x: 12, initiative: 5 });
+  const sneak = with1('Rogue', ['Tactical Entry'], {}, { initiativeStatistic: 'stealth', initiative: 25, reactionAvailable: false, conditions: [{ name: 'Undetected' }] }), slow = foe({ x: 12, initiative: 5 });
   const entry = feat([sneak, slow], 'feats:MhoGCLKI5zxQ4SFD', '8,5');
-  assert.deepEqual([entry.me.x, entry.me.actionsRemaining], [8, 3]);
+  assert.deepEqual([entry.me.x, entry.me.actionsRemaining, entry.me.conditions.some((c) => c.name === 'Undetected')], [8, 3, false]);
   assert.throws(() => feat([sneak, { ...slow, initiative: 26 }], 'feats:MhoGCLKI5zxQ4SFD', '8,5'), /before/);
 }
 {

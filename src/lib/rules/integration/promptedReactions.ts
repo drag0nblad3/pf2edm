@@ -130,11 +130,19 @@ const WHEN:Record<string,string>={
  'feats:48crF8lpg78fRdhJ':'you deal mental damage', // Feed on Pain
  'feats:rdvwYaVN1Cnlm52A':'you succeed at a save against a magical mental effect', // Ferocious Will
  'feats:S4emcZI9KsvCjSvF':'a skill check, yours or an enemy\'s, knocks you prone', // Comical Recovery
+ 'feats:7BuL6JqHAqRQ0dQJ':'an effect would move you while you hold a melee weapon', // Blade Brake
+ 'feats:PH5b61x3iJSKP3Xi':'a melee Strike targets you', // Farabellus Flip
+ 'feats:cEu8BUS41dlPyPGW':'you fail a Perception or skill check, once a day', // Spiritual Guides
+ 'feats:D1o7GUraoFFzjaub':'you critically hit a creature you identified with Recall Knowledge', // Clever Gambit
+ 'feats:EpBG4CFMNSZQx7vI':'a creature casts a spell you have prepared', // Counterspell (Prepared)
+ 'feats:deoHKUzpzT7iwWhL':'a creature casts a spell you know', // Counterspell (Spontaneous)
+ 'feats:Tpcq3Lk7qEOZ3LDP':'combat begins, before initiative is rolled', // Scout's Warning
  'feats:bJ4tF95Byy7wCS65':'you land unhurt from a fall of more than 5 feet', // Rolling Landing
 };
 /** These come up another way. */
 const ELSEWHERE:Record<string,string>={
  'feats:rR4uViPbbKRzf9TE':'its button is beside the jumps on your ally\'s turn', // Bounce Boost
+ 'feats:19OLlTrxvEtDAOHc':'it comes with your Shield Block against an adjacent foe of your size or smaller', // Aggressive Block
  'feats:uiNRrdnJe0GOzy6Q':'it happens by itself when a recovery check would kill you', // Chance Death
  'feats:DwnnmTNOvpLbp7jJ':'it happens by itself when you critically fail Diplomacy in a settlement', // Courteous Comeback
  'feats:qvLcZGsV0HP2O0CG':'when somebody in the party Scouts, the plan is rolled as the fight starts and used if it beats an average initiative', // Battle Planner
