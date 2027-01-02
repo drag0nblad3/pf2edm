@@ -2,10 +2,9 @@ import wbLeadersBossesSheetSrc from '../assets/images/side_wb_leaders_and_bosses
 import tournamentGildedLedgerSheetSrc from '../assets/images/side_tournament_gilded_ledger_1797101335925.jpg';
 import tournamentPaddockIconsSheetSrc from '../assets/images/side_tournament_paddock_icons_1797101338970.jpg';
 import tournamentOutfitterGearSheetSrc from '../assets/images/side_tournament_outfitter_gear_1797101342736.jpg';
-import wbIconicBattleMapsSheetSrc from '../assets/images/side_battlemaps_wb_iconic_1797101342803.jpg';
-import frontierTerritoryBattleMapsSheetSrc from '../assets/images/side_battlemaps_frontier_territories_1797101344331.jpg';
+import wbIconicBattleMapsSheetSrc from '../assets/images/side_map_sheet_wb_iconic_1797101342803.jpg';
+import frontierTerritoryBattleMapsSheetSrc from '../assets/images/side_map_sheet_frontier_territories_1797101344331.jpg';
 import { useAtlasSliceCell } from './sideCampaignArtAtlas';
-import type { SideCampaignBattleMapEntry } from './sideCampaignBattleMaps';
 import {
   TOURNAMENT_DRILL_ICONS,
   TOURNAMENT_GILDED_LEDGER_ACTS,
@@ -127,24 +126,4 @@ export function useTournamentOutfitterIcon(itemId?: string): string | undefined 
         }
       : undefined
   );
-}
-
-export function useBattleMapImageSrc(map: SideCampaignBattleMapEntry): string | undefined {
-  const sliced = useAtlasSliceCell(
-    map.atlasCell
-      ? {
-          cacheKey: `battlemap-cell:${map.id}`,
-          src: map.src,
-          cols: map.atlasCell.cols,
-          rows: map.atlasCell.rows,
-          col: map.atlasCell.col,
-          row: map.atlasCell.row,
-          insetXRatio: 0.012,
-          insetTopRatio: 0.012,
-          insetBottomRatio: 0.012,
-          outputMaxPx: 720,
-        }
-      : undefined
-  );
-  return map.atlasCell ? sliced : map.src;
 }

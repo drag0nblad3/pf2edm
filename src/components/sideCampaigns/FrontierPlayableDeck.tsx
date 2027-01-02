@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import defensesRaw from '../../data/campaigns/beyond-the-frontier/defenses.json';
 import regionsRaw from '../../data/campaigns/beyond-the-frontier/regions.json';
-import { useBattleMapImageSrc } from '../../data/sideCampaignExpansionArtAtlas';
 import {
   advanceFrontierWeek,
   buildFrontierUpgrade,
@@ -76,8 +75,8 @@ export const FrontierPlayableDeck: React.FC<FrontierPlayableDeckProps> = ({
     [selectedSite.regionId],
   );
   const siegeMap = useMemo(() => resolveFrontierBattleMapForRegion('fort-wayfarer', true), []);
-  const expeditionMapSrc = useBattleMapImageSrc(expeditionMap);
-  const siegeMapSrc = useBattleMapImageSrc(siegeMap);
+  const expeditionMapSrc = expeditionMap.src;
+  const siegeMapSrc = siegeMap.src;
 
   const hottestThreat = useMemo(() => {
     return [...regionsRaw.threats].sort(
@@ -116,7 +115,6 @@ export const FrontierPlayableDeck: React.FC<FrontierPlayableDeckProps> = ({
     const compiled = compileFrontierEncounter(state, {
       kind: 'expedition',
       siteId: selectedSite.id,
-      resolvedMapImageUrl: expeditionMapSrc,
     });
     const hydrated = await hydrateSideCampaignEncounterSprites(compiled.encounter, 'frontier', {
       regionId: selectedSite.regionId,
@@ -136,7 +134,6 @@ export const FrontierPlayableDeck: React.FC<FrontierPlayableDeckProps> = ({
     const compiled = compileFrontierEncounter(state, {
       kind: 'siege',
       defenseId: defense.id,
-      resolvedMapImageUrl: siegeMapSrc,
     });
     const hydrated = await hydrateSideCampaignEncounterSprites(compiled.encounter, 'frontier', {
       regionId: 'fort-wayfarer',

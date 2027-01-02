@@ -29,6 +29,14 @@ const OVERVIEW_IMAGES = new Set([
   'b4_13_osibura_city_overview.webp',
   'map_absalom_districts_hub_1796066073036.jpg',
 ]);
+/** Caves, catwalks and islets too tight for the biggest creatures: the widest safe, level space in squares. */
+const WIDEST_SPACE: Record<string, number> = {
+  'world-beneath-sekamina-crossing': 3,
+  'world-beneath-lodestone-chasm': 3,
+  'world-beneath-alghollthu-trench': 3,
+  'world-beneath-engineworks': 2,
+  'world-beneath-blackwater-sea': 3,
+};
 const KEBAB_CASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 describe('Unified Battlemap Index', () => {
@@ -192,6 +200,24 @@ describe('Unified Battlemap Index', () => {
     }
   });
 
+  test('every indexed map has its ground read from the picture, and Sunbough fights start clear of walls and drops', () => {
+    registerBuiltInAdventurePaths();
+    const lib = mapLibrary(), bad: string[] = [];
+    for (const { id } of ALL_BATTLEMAP_ENTRIES) if (!lib.get(id)!.terrainTiles.length) bad.push(`${id} has no terrain`);
+    for (const { id, linkedEncounterIds } of searchBattlemaps([], { source: 'sunbough' })) {
+      if (!/^sunbough-map-b[345]-/.test(id)) continue;
+      for (const key of [id, ...(linkedEncounterIds ?? [])]) {
+        const map = lib.get(key)!, tiles = new Map(map.terrainTiles.map((t) => [`${t.x},${t.y}`, t]));
+        if (tiles.size !== map.gridWidth * map.gridHeight) bad.push(`${key} paints ${tiles.size} squares`);
+        for (const { x, y } of [...map.pcSpawns, ...map.enemies.map((e) => ({ x: e.spawnX, y: e.spawnY }))]) {
+          const tile = tiles.get(`${x},${y}`);
+          if (!tile || tile.terrain === 'wall' || tile.terrain === 'hazard' || (tile.elevationFt ?? 0) < 0) bad.push(`${key} starts someone at ${x},${y}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   test('the game finds safe starting squares on every map for large teams and creatures of any size', () => {
     registerBuiltInAdventurePaths();
     const lib = mapLibrary(), widths: Record<string, number> = { Tiny: 1, Medium: 1, Large: 2, Huge: 3, Gargantuan: 4 };
@@ -200,7 +226,8 @@ describe('Unified Battlemap Index', () => {
     for (const { id } of ALL_BATTLEMAP_ENTRIES) {
       const map = lib.get(id)!, tiles = new Map(map.terrainTiles.map((t) => [`${t.x},${t.y}`, t]));
       const underwater = tiles.get(`${map.pcSpawns[0].x},${map.pcSpawns[0].y}`)?.terrain === 'water';
-      for (const team of teams) {
+      for (const full of teams) {
+        const team = full.filter((size) => widths[size] <= (WIDEST_SPACE[id] ?? 4));
         const taken = new Set(map.pcSpawns.map((p) => `${p.x},${p.y}`));
         placeFoes(team.map((size) => ({ size })), map).forEach((spot, i) => {
           const heights = new Set<number>(), width = widths[team[i]];

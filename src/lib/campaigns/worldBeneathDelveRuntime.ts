@@ -6,8 +6,10 @@
  */
 import topologyRaw from '../../data/campaigns/the-world-beneath/topology.plan.json';
 import { WORLD_BENEATH_BATTLE_MAPS, type SideCampaignBattleMapEntry } from '../../data/sideCampaignBattleMaps';
-import type { CharacterSheet, CombatEncounterData, EnemyStatblock, GridTile } from '../../types/pf2e';
-import { instantiateCreature, searchCreatures } from '../bestiary';
+import type { CharacterSheet, CombatEncounterData, EnemyStatblock } from '../../types/pf2e';
+import { redrawnMap } from '../../data/redrawnBattleMapTerrain';
+import { placeFoes } from '../rules/combat/spawnPlacement';
+import { foeBody, instantiateCreature, searchCreatures } from '../bestiary';
 import { buildDefaultTournamentParty, scalePartyForCircuitLevel } from './tournament/tournamentCareerStore';
 
 export const WORLD_BENEATH_STORAGE_KEY = 'pf2edm.worldbeneath.sandbox.v1';
@@ -198,26 +200,6 @@ export function performWayfinderRecon(
   };
 }
 
-function buildDarklandsGridTiles(): GridTile[] {
-  const tiles: GridTile[] = [];
-  for (let y = 0; y < 14; y += 1) {
-    for (let x = 0; x < 18; x += 1) {
-      const isPillar =
-        (x === 6 && y === 4) ||
-        (x === 6 && y === 9) ||
-        (x === 11 && y === 4) ||
-        (x === 11 && y === 9);
-      const isRubble = x >= 8 && x <= 9 && y >= 5 && y <= 8;
-      tiles.push({
-        x,
-        y,
-        terrain: isPillar ? 'wall' : isRubble ? 'difficult' : 'open',
-      });
-    }
-  }
-  return tiles;
-}
-
 export function compileWorldBeneathEncounter(
   state: WorldBeneathDelveState,
   opts: {
@@ -226,7 +208,6 @@ export function compileWorldBeneathEncounter(
     regionId: string;
     intendedLevel: number;
     nominalXp: number;
-    resolvedMapImageUrl?: string | null;
   },
 ): { encounter: CombatEncounterData; battleMap: SideCampaignBattleMapEntry } {
   const region = topologyRaw.regions.find((r) => r.id === opts.regionId);
@@ -247,28 +228,25 @@ export function compileWorldBeneathEncounter(
     return Math.abs(a.level - (targetLv - 1)) - Math.abs(b.level - (targetLv - 1));
   });
   const usable = ranked.length > 0 ? ranked : searchCreatures({ minLevel: -1, maxLevel: 4 }).filter((c) => c.strikes.length > 0);
-  const spawns = [
-    { x: 13, y: 3 },
-    { x: 14, y: 6 },
-    { x: 13, y: 10 },
-    { x: 11, y: 7 },
-  ];
   const enemies: EnemyStatblock[] = [];
   for (let i = 0; i < foeCount; i += 1) {
     const rec = usable[i % usable.length];
     if (!rec) break;
-    const sp = spawns[i % spawns.length];
     enemies.push(
       instantiateCreature({
         compendiumId: rec.id,
         id: `wb-foe-${i + 1}-${rec.id.slice(0, 8)}`,
         name: i === 0 && opts.nominalXp >= 120 ? `${rec.name} (Apex)` : undefined,
-        spawnX: sp.x,
-        spawnY: sp.y,
+        spawnX: 0,
+        spawnY: 0,
         tokenColor: i === 0 ? '#A78BFA' : '#991B1B',
       }),
     );
   }
+
+  const ground = redrawnMap(battleMap.id);
+  const spots = placeFoes(enemies.map(foeBody), { gridWidth: 18, gridHeight: 24, ...ground, terrainTiles: ground.terrainTiles ?? [] });
+  const placed = enemies.map((foe, i) => ({ ...foe, ...spots[i] }));
 
   return {
     battleMap,
@@ -277,20 +255,16 @@ export function compileWorldBeneathEncounter(
       title: `${opts.encounterName} — ${region?.name ?? opts.regionId}`,
       description: `${stratum} Delve Encounter (Fixed Lv ${opts.intendedLevel} · ${opts.nominalXp} XP base).`,
       gridWidth: 18,
-      gridHeight: 14,
+      gridHeight: 24,
       subtitle: battleMap.subtitle,
       severity: opts.nominalXp >= 120 ? 'Severe' : 'Moderate',
       ambientLight: 'dim',
-      terrainTiles: buildDarklandsGridTiles(),
-      enemies,
-      pcSpawns: [
-        { x: 2, y: 4 },
-        { x: 2, y: 6 },
-        { x: 2, y: 8 },
-        { x: 3, y: 10 },
-      ],
+      terrainTiles: ground.terrainTiles,
+      enemies: placed,
+      pcSpawns: ground.pcSpawns,
+      ...(ground.lightSources ? { lightSources: ground.lightSources } : {}),
       xpReward: opts.nominalXp,
-      backgroundMapUrl: opts.resolvedMapImageUrl || battleMap.src,
+      backgroundMapUrl: battleMap.src,
     },
   };
 }

@@ -326,7 +326,7 @@ Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threat
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.
 - Leaving a hazard half-way and reloading starts that hazard again. The other three keep their place.
 - Ready-made heroes exist for levels 1 and 2. A campaign that starts higher needs an imported party.
-- Maps come from the battlemap index. A map used by a fight brings that fight's walls and starting squares; the reusable and redrawn maps have their own (`stapleBattleMapTerrain.ts`, `redrawnBattleMapTerrain.ts`). Any other map is open ground with default starting squares. The squares are only where each side gathers: the game places up to 12 foes of any size around them on safe, level ground (`spawnPlacement.ts`).
+- Maps come from the battlemap index. A map used by a fight brings that fight's walls and starting squares; every other map has its own ground read from the picture (the `*BattleMapTerrain.ts` files in `src/data`, and `sunbough/terrain` for Sunbough Books 3 to 5). The squares are only where each side gathers: the game places up to 12 foes of any size around them on safe, level ground (`spawnPlacement.ts`). Five tight maps of the World Beneath campaign have no such space for a Gargantuan creature.
 - Loot found mid-scene reaches packs or the vault at once, but shopping and handing out vault items happen on Home.
 
 ## Prompt for an AI helping you write

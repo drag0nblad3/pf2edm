@@ -1,29 +1,27 @@
 import {
-  brush, buildBattleMapTerrain, cells, cover, difficult, disc, drop, earth, hazard, layer, open, rock, row, rubble, stone, wall, water, wood,
-  type BattleMapTerrain, type Layout, type Rect, type Tile,
+  brush, buildBattleMapTerrain, cells, cover, difficult, disc, drop, earth, hazard, layer, marked, open, ring, rock, row, rubble, stone, wall, water, wood,
+  type BattleMapTerrain, type PaintedMap, type Rect, type Tile,
 } from './battleMapLayout';
+import { CLASSIC_MAP_LAYOUTS } from './classicBattleMapTerrain';
+import { FRONTIER_MAP_LAYOUTS } from './frontierBattleMapTerrain';
+import { SIDE_CAMPAIGN_MAP_LAYOUTS } from './sideCampaignBattleMapTerrain';
+import { TOURNAMENT_MAP_LAYOUTS } from './tournamentBattleMapTerrain';
+import { WORLD_BENEATH_MAP_LAYOUTS } from './worldBeneathBattleMapTerrain';
 
 /**
- * Terrain, starting squares and lamps read off the repainted campaign maps, by
+ * Terrain, starting squares and lamps read off the campaign and adventure maps, by
  * battlemap index id. Fights that use one of these paintings take their tiles
  * and starting squares from here, so the rules match the picture; a map with no
  * fight of its own goes to the live DM with the same terrain.
  */
-type RedrawnMap = Layout & { cols: number; rows: number };
 
 const crumbled = wall('Crumbled Cairnlands Wall'), tower = wall('Ruined Watch-Tower Wall'), fort = wall('Crumbled Watch-Fort Wall');
 const desertWall = wall('Ruined Curtain Wall'), obelisk = wall('Carved ceremonial obelisk');
 const prop = (label: string): Tile => cover(label, 'wood');
 const block = (label: string): Tile => cover(label);
-/** A danger the fight itself explains; the map adds no damage of its own. */
-const marked = (label: string): Tile => ({ terrain: 'hazard', label, floorMaterial: 'stone' });
-/** Cells inside the outer ellipse and outside the inner one. */
-const ring = (cx: number, cy: number, rx: number, ry: number, thick = 1): Rect[] => {
-  const inner = new Set(disc(cx, cy, rx - thick, ry - thick).flatMap(([x0, y, x1]) => Array.from({ length: x1 - x0 + 1 }, (_, i) => `${x0 + i},${y}`)));
-  return disc(cx, cy, rx, ry).flatMap(([x0, y, x1]) => Array.from({ length: x1 - x0 + 1 }, (_, i): Rect => [x0 + i, y, x0 + i, y]).filter(([x]) => !inner.has(`${x},${y}`)));
-};
 
-const MAPS: Readonly<Record<string, RedrawnMap>> = {
+const MAPS: Readonly<Record<string, PaintedMap>> = {
+  ...FRONTIER_MAP_LAYOUTS, ...TOURNAMENT_MAP_LAYOUTS, ...WORLD_BENEATH_MAP_LAYOUTS, ...SIDE_CAMPAIGN_MAP_LAYOUTS, ...CLASSIC_MAP_LAYOUTS,
   'cairnlands-watchroad': {
     cols: 24, rows: 32, base: earth,
     layers: [

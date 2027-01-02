@@ -1,6 +1,7 @@
 import { redrawnMap } from '../../redrawnBattleMapTerrain';
 import { acceptSurrender, calmFoes } from './fightObjectives';
 import { book5Hazard } from './book5Hazards';
+import { onPaintedGround } from './terrain';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK5_MAPS } from './maps';
 
@@ -26,11 +27,11 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.courtyardParley.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.courtyardParley.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.courtyardParley.id, [
       { x: 12, y: 8, terrain: 'difficult', label: 'Stepped northern ceremonial dais' },
       { x: 7, y: 15, terrain: 'difficult', label: 'Curved stone plaza bench' },
       { x: 17, y: 15, terrain: 'difficult', label: 'Curved stone plaza bench' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 24 },
       { x: 12, y: 25 },
@@ -80,14 +81,14 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.riverbankCarcass.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.riverbankCarcass.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.riverbankCarcass.id, [
       { x: 12, y: 16, terrain: 'difficult', label: 'Rushing turquoise river shallows' },
       { x: 17, y: 16, terrain: 'difficult', label: 'Fallen river-behemoth carcass' },
       { x: 7, y: 11, terrain: 'difficult', label: 'Riverbank boulders' },
-    ],
+    ]),
     pcSpawns: [
       { x: 16, y: 23 },
-      { x: 18, y: 23 },
+      { x: 18, y: 22 },
       { x: 16, y: 25 },
       { x: 18, y: 25 },
     ],
@@ -122,11 +123,11 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.kafiraNoodleStreets.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.kafiraNoodleStreets.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.kafiraNoodleStreets.id, [
       { x: 11, y: 15, terrain: 'hazard', label: 'Rigged Alchemical Noodle Cart (40-ft blast if undiffused)' },
       { x: 6, y: 12, terrain: 'difficult', label: 'West awning noodle cart' },
       { x: 11, y: 7, terrain: 'difficult', label: 'North spice-noodle cart' },
-    ],
+    ]),
     pcSpawns: [
       { x: 7, y: 19 },
       { x: 9, y: 20 },
@@ -153,7 +154,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         name: 'Saboteur Gimmerling (West)',
         compendiumId: 'pathfinder-monster-core:pH2yNe16EnoJ8R0i',
         spawnX: 5,
-        spawnY: 10,
+        spawnY: 9,
       },
       {
         id: 'b5-gimmerling-4',
@@ -185,11 +186,11 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.deepCanopyClearing.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.deepCanopyClearing.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.deepCanopyClearing.id, [
       { x: 12, y: 14, terrain: 'difficult', label: 'Pollen-heavy crimson blossom cluster' },
       { x: 9, y: 18, terrain: 'difficult', label: 'Tangled ironwood roots' },
       { x: 15, y: 18, terrain: 'difficult', label: 'Tangled ironwood roots' },
-    ],
+    ]),
     pcSpawns: [
       { x: 9, y: 26 },
       { x: 11, y: 27 },
@@ -241,16 +242,16 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.id, [
       { x: 15, y: 18, terrain: 'difficult', label: 'Magnetic Crimson Monolith Ring (A1)' },
       { x: 12, y: 20, terrain: 'difficult', label: 'Weathered plaza steps' },
       { x: 18, y: 20, terrain: 'difficult', label: 'Weathered plaza steps' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 12, y: 32 },
-      { x: 14, y: 33 },
-      { x: 16, y: 33 },
-      { x: 18, y: 32 },
+      { x: 24, y: 27 },
+      { x: 25, y: 27 },
+      { x: 24, y: 29 },
+      { x: 25, y: 29 },
     ],
     objectives: [
       acceptSurrender({
@@ -267,36 +268,36 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         id: 'b5-warder-chief-mponda-1',
         compendiumId: 'strength-of-thousands-bestiary:LdD9lYH5p8QTpcOV',
         name: 'Warder-Chief Mponda (Iobani Spellblade)',
-        spawnX: 15,
+        spawnX: 24,
         spawnY: 16,
       },
       {
         id: 'b5-warder-chief-mponda-2',
         compendiumId: 'strength-of-thousands-bestiary:NJclJai0QoEiR8wC',
         name: 'Iobani Warden Magus (NW)',
-        spawnX: 11,
-        spawnY: 19,
+        spawnX: 22,
+        spawnY: 18,
       },
       {
         id: 'b5-warder-chief-mponda-3',
         compendiumId: 'strength-of-thousands-bestiary:NJclJai0QoEiR8wC',
         name: 'Iobani Warden Magus (NE)',
-        spawnX: 19,
-        spawnY: 19,
+        spawnX: 26,
+        spawnY: 18,
       },
       {
         id: 'b5-warder-chief-mponda-4',
         compendiumId: 'strength-of-thousands-bestiary:NJclJai0QoEiR8wC',
         name: 'Iobani Warden Magus (SW)',
-        spawnX: 12,
-        spawnY: 23,
+        spawnX: 23,
+        spawnY: 20,
       },
       {
         id: 'b5-warder-chief-mponda-5',
         compendiumId: 'strength-of-thousands-bestiary:NJclJai0QoEiR8wC',
         name: 'Iobani Warden Magus (SE)',
-        spawnX: 18,
-        spawnY: 23,
+        spawnX: 27,
+        spawnY: 20,
       },
     ],
     lootDrops: [
@@ -323,30 +324,30 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.id, [
       { x: 15, y: 24, terrain: 'difficult', label: 'Shattered cathedral vestibule flagstones' },
       { x: 11, y: 20, terrain: 'difficult', label: 'Hidden alcove curtain (Ring of Wizardry IV)' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 13, y: 31 },
-      { x: 15, y: 32 },
-      { x: 17, y: 31 },
-      { x: 15, y: 30 },
+      { x: 17, y: 19 },
+      { x: 17, y: 20 },
+      { x: 18, y: 19 },
+      { x: 18, y: 20 },
     ],
     creatures: [
       {
         id: 'b5-demilich-murad-1',
         compendiumId: 'pathfinder-bestiary:S35DifoycBwkxaGq',
         name: 'Murad, Twin Demilich Inquisitor',
-        spawnX: 12,
-        spawnY: 20,
+        spawnX: 11,
+        spawnY: 18,
       },
       {
         id: 'b5-demilich-murad-2',
         compendiumId: 'pathfinder-bestiary:S35DifoycBwkxaGq',
         name: 'Spira, Twin Demilich Inquisitor',
-        spawnX: 18,
-        spawnY: 20,
+        spawnX: 11,
+        spawnY: 21,
       },
     ],
     lootDrops: [
@@ -392,16 +393,16 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.id, [
       { x: 15, y: 18, terrain: 'hazard', label: 'Entropy Choir Resonance Zone (Disable Religion DC 40 / Perf DC 35)' },
       { x: 12, y: 22, terrain: 'difficult', label: 'Splintered obsidian pews' },
       { x: 18, y: 22, terrain: 'difficult', label: 'Splintered obsidian pews' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 13, y: 29 },
-      { x: 15, y: 30 },
-      { x: 17, y: 29 },
-      { x: 15, y: 28 },
+      { x: 13, y: 26 },
+      { x: 14, y: 26 },
+      { x: 15, y: 26 },
+      { x: 14, y: 25 },
     ],
     creatures: [
       {
@@ -438,72 +439,72 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.url,
     ambientLight: 'dark',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.id, [
       { x: 15, y: 14, terrain: 'hazard', label: 'Flensing Chute Spiral Stair (Bypass with A2 Cipher or Thievery DC 35)' },
       { x: 12, y: 17, terrain: 'difficult', label: 'Cracked sarcophagi' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 13, y: 26 },
-      { x: 15, y: 27 },
-      { x: 17, y: 26 },
-      { x: 15, y: 25 },
+      { x: 11, y: 19 },
+      { x: 11, y: 20 },
+      { x: 12, y: 19 },
+      { x: 12, y: 20 },
     ],
     creatures: [
       {
         id: 'b5-crypt-spawn-1',
         compendiumId: 'strength-of-thousands-bestiary:UXLNinUscHZ22cHD',
         name: 'Spawn of Taonor',
-        spawnX: 12,
-        spawnY: 16,
+        spawnX: 7,
+        spawnY: 15,
       },
       {
         id: 'b5-crypt-spawn-2',
         compendiumId: 'strength-of-thousands-bestiary:UXLNinUscHZ22cHD',
         name: 'Spawn of Taonor',
-        spawnX: 18,
-        spawnY: 16,
+        spawnX: 5,
+        spawnY: 15,
       },
       {
         id: 'b5-crypt-spawn-3',
         compendiumId: 'strength-of-thousands-bestiary:UXLNinUscHZ22cHD',
         name: 'Spawn of Taonor',
-        spawnX: 10,
-        spawnY: 16,
+        spawnX: 9,
+        spawnY: 15,
       },
       {
         id: 'b5-crypt-spawn-4',
         compendiumId: 'strength-of-thousands-bestiary:UXLNinUscHZ22cHD',
         name: 'Spawn of Taonor',
-        spawnX: 12,
-        spawnY: 14,
+        spawnX: 6,
+        spawnY: 17,
       },
       {
         id: 'b5-crypt-spawn-5',
         compendiumId: 'strength-of-thousands-bestiary:UXLNinUscHZ22cHD',
         name: 'Spawn of Taonor',
-        spawnX: 12,
-        spawnY: 18,
+        spawnX: 8,
+        spawnY: 17,
       },
       {
         id: 'b5-crypt-spawn-6',
         compendiumId: 'strength-of-thousands-bestiary:UXLNinUscHZ22cHD',
         name: 'Spawn of Taonor',
-        spawnX: 14,
-        spawnY: 16,
+        spawnX: 6,
+        spawnY: 22,
       },
       {
         id: 'b5-crypt-spawn-7',
         compendiumId: 'strength-of-thousands-bestiary:UXLNinUscHZ22cHD',
         name: 'Spawn of Taonor',
-        spawnX: 10,
-        spawnY: 14,
+        spawnX: 8,
+        spawnY: 22,
       },
       {
         id: 'b5-crypt-spawn-8',
         compendiumId: 'strength-of-thousands-bestiary:UXLNinUscHZ22cHD',
         name: 'Spawn of Taonor',
-        spawnX: 10,
-        spawnY: 18,
+        spawnX: 7,
+        spawnY: 24,
       },
     ],
     lootDrops: [
@@ -528,37 +529,37 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.id, [
       { x: 15, y: 16, terrain: 'difficult', label: 'Circular obsidian dissection dais' },
       { x: 10, y: 16, terrain: 'difficult', label: 'Iron restraint shackles' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 13, y: 26 },
-      { x: 15, y: 27 },
-      { x: 17, y: 26 },
-      { x: 15, y: 25 },
+      { x: 6, y: 9 },
+      { x: 6, y: 10 },
+      { x: 8, y: 10 },
+      { x: 9, y: 10 },
     ],
     creatures: [
       {
         id: 'b5-quelaunt-sculptor-1',
         compendiumId: 'pathfinder-monster-core:G5OY8UMEOrbycZZc',
         name: 'Void-Sculptor Quelaunt',
-        spawnX: 15,
-        spawnY: 14,
+        spawnX: 14,
+        spawnY: 8,
       },
       {
         id: 'b5-quelaunt-sculptor-2',
         compendiumId: 'pathfinder-bestiary-2:e0PXAtnDnJo4ggFX',
         name: 'Muzzled Ancient Thrall (West)',
-        spawnX: 11,
-        spawnY: 17,
+        spawnX: 14,
+        spawnY: 7,
       },
       {
         id: 'b5-quelaunt-sculptor-3',
         compendiumId: 'pathfinder-bestiary-2:e0PXAtnDnJo4ggFX',
         name: 'Muzzled Ancient Thrall (East)',
-        spawnX: 19,
-        spawnY: 17,
+        spawnX: 12,
+        spawnY: 10,
       },
     ],
     lootDrops: [
@@ -711,15 +712,15 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.hallOfClarity.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.hallOfClarity.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.hallOfClarity.id, [
       { x: 15, y: 10, terrain: 'difficult', label: 'Low-gravity memory-crystal plinth' },
       { x: 10, y: 8, terrain: 'difficult', label: 'Mind-Sage contemplation alcove' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 5, y: 9 },
-      { x: 5, y: 11 },
-      { x: 7, y: 8 },
-      { x: 7, y: 12 },
+      { x: 6, y: 13 },
+      { x: 6, y: 14 },
+      { x: 7, y: 13 },
+      { x: 7, y: 14 },
     ],
     creatures: [
       {
@@ -727,7 +728,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-monster-core-2:oLfyxHNz8IX06ZcU',
         name: 'Bythos Temporal Enforcer (North)',
         spawnX: 20,
-        spawnY: 8,
+        spawnY: 9,
       },
       {
         id: 'b5-bythos-2',
@@ -759,14 +760,14 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.hallOfClarity.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.hallOfClarity.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.hallOfClarity.id, [
       { x: 16, y: 10, terrain: 'difficult', label: 'Shattered crystal filtration basin' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 5, y: 9 },
-      { x: 5, y: 11 },
-      { x: 7, y: 9 },
-      { x: 7, y: 11 },
+      { x: 6, y: 13 },
+      { x: 6, y: 14 },
+      { x: 7, y: 13 },
+      { x: 7, y: 14 },
     ],
     creatures: [
       {
@@ -800,14 +801,14 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.hallOfClarity.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.hallOfClarity.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.hallOfClarity.id, [
       { x: 15, y: 10, terrain: 'difficult', label: 'Floating Telepathic Memory-Mote Archive (+2 Rituals)' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 5, y: 8 },
-      { x: 5, y: 10 },
-      { x: 5, y: 12 },
-      { x: 7, y: 10 },
+      { x: 6, y: 13 },
+      { x: 6, y: 14 },
+      { x: 7, y: 13 },
+      { x: 7, y: 14 },
     ],
     creatures: [
       {
@@ -815,14 +816,14 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-bestiary-2:tu31BdhnxNknt7kK',
         name: 'Marut Warden (North)',
         spawnX: 20,
-        spawnY: 7,
+        spawnY: 5,
       },
       {
         id: 'b5-marut-2',
         compendiumId: 'pathfinder-bestiary-2:tu31BdhnxNknt7kK',
         name: 'Marut Warden (Center)',
-        spawnX: 22,
-        spawnY: 10,
+        spawnX: 21,
+        spawnY: 11,
       },
       {
         id: 'b5-marut-3',
@@ -855,22 +856,22 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.hallOfClarity.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.hallOfClarity.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.hallOfClarity.id, [
       { x: 14, y: 9, terrain: 'difficult', label: 'Sharp angular doorway pillar (planar ambush point)' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 6, y: 9 },
-      { x: 6, y: 11 },
-      { x: 8, y: 9 },
-      { x: 8, y: 11 },
+      { x: 6, y: 13 },
+      { x: 6, y: 14 },
+      { x: 7, y: 13 },
+      { x: 7, y: 14 },
     ],
     creatures: [
       {
         id: 'b5-time-ravager-1',
         compendiumId: 'strength-of-thousands-bestiary:oy6o6rJbmpduNyvA',
         name: 'Three-Headed Time-Ravager',
-        spawnX: 22,
-        spawnY: 10,
+        spawnX: 21,
+        spawnY: 11,
       },
     ],
     lootDrops: [
@@ -895,12 +896,12 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.scarletChasmBadlands.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.scarletChasmBadlands.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.scarletChasmBadlands.id, [
       { x: 15, y: 10, terrain: 'difficult', label: 'Collapsing red-sand dune sinkhole' },
       { x: 11, y: 7, terrain: 'difficult', label: 'Sun-bleached basalt outcrops' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 5, y: 8 },
+      { x: 4, y: 8 },
       { x: 5, y: 10 },
       { x: 5, y: 12 },
       { x: 7, y: 10 },
@@ -943,11 +944,11 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.tanTaknaCamp.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.tanTaknaCamp.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.tanTaknaCamp.id, [
       { x: 12, y: 10, terrain: 'difficult', label: 'Elevated sniper parapet (+2 cover)' },
       { x: 8, y: 15, terrain: 'hazard', label: 'West Auto-Turret firing lane' },
       { x: 16, y: 15, terrain: 'hazard', label: 'East Auto-Turret firing lane' },
-    ],
+    ]),
     pcSpawns: [
       { x: 9, y: 27 },
       { x: 11, y: 28 },
@@ -989,10 +990,10 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.skartikCantina.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.skartikCantina.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.skartikCantina.id, [
       { x: 14, y: 10, terrain: 'difficult', label: 'Reinforced cantina bar & heavy tables' },
       { x: 24, y: 15, terrain: 'hazard', label: 'Electrified Sand-Skimmer lot fence (C6)' },
-    ],
+    ]),
     pcSpawns: [
       { x: 4, y: 8 },
       { x: 4, y: 10 },
@@ -1005,7 +1006,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:ip0htomE6BytVw5h',
         name: 'Boss Skartik Split-Tooth (Ratfolk Crime Lord)',
         spawnX: 18,
-        spawnY: 9,
+        spawnY: 8,
       },
       {
         id: 'b5-boss-skartik-2',
@@ -1036,10 +1037,10 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.skartikCantina.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.skartikCantina.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.skartikCantina.id, [
       { x: 14, y: 10, terrain: 'difficult', label: 'Reinforced cantina bar & heavy tables' },
       { x: 24, y: 15, terrain: 'hazard', label: 'Electrified Sand-Skimmer lot fence (C6)' },
-    ],
+    ]),
     pcSpawns: [
       { x: 4, y: 8 },
       { x: 4, y: 10 },
@@ -1052,7 +1053,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:hVBzcyoDCdTCM4E6',
         name: 'Four-Armed Enforcer (Workbench)',
         spawnX: 18,
-        spawnY: 9,
+        spawnY: 8,
       },
       {
         id: 'b5-selda-skartik-garage-2',
@@ -1093,7 +1094,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         id: 'b5-selda-skartik-garage-7',
         compendiumId: 'pathfinder-monster-core:C1gYuDSwTkTIkAcC',
         name: 'Garage Mechanic',
-        spawnX: 16,
+        spawnX: 17,
         spawnY: 11,
       },
     ],
@@ -1140,10 +1141,10 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.skartikCantina.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.skartikCantina.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.skartikCantina.id, [
       { x: 14, y: 10, terrain: 'difficult', label: 'Reinforced cantina bar & heavy tables' },
       { x: 24, y: 15, terrain: 'hazard', label: 'Electrified Sand-Skimmer lot fence (C6)' },
-    ],
+    ]),
     pcSpawns: [
       { x: 4, y: 8 },
       { x: 4, y: 10 },
@@ -1156,7 +1157,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:hVBzcyoDCdTCM4E6',
         name: 'Four-Armed Enforcer (Gate)',
         spawnX: 18,
-        spawnY: 9,
+        spawnY: 8,
       },
       {
         id: 'b5-selda-skartik-lot-2',
@@ -1182,12 +1183,12 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.scarletChasmBadlands.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.scarletChasmBadlands.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.scarletChasmBadlands.id, [
       { x: 15, y: 10, terrain: 'difficult', label: 'Soft red-sand drift' },
       { x: 10, y: 8, terrain: 'difficult', label: 'Parked Sand-Skimmer cover' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 5, y: 8 },
+      { x: 4, y: 8 },
       { x: 5, y: 10 },
       { x: 5, y: 12 },
       { x: 7, y: 10 },
@@ -1223,15 +1224,15 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.scarletChasmRift.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.scarletChasmRift.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.scarletChasmRift.id, [
       { x: 12, y: 10, terrain: 'hazard', label: 'Scarlet Chasm abyssal drop-off' },
       { x: 12, y: 20, terrain: 'hazard', label: 'Scarlet Chasm abyssal drop-off' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 5, y: 22 },
-      { x: 7, y: 23 },
-      { x: 6, y: 25 },
-      { x: 8, y: 24 },
+      { x: 3, y: 20 },
+      { x: 4, y: 20 },
+      { x: 6, y: 21 },
+      { x: 6, y: 22 },
     ],
     creatures: [
       {
@@ -1239,8 +1240,8 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         name: 'Akitran Skulltaker Canyon Hunter',
         compendiumId: 'pathfinder-monster-core:zkl6planCbeCuAdS',
         template: 'elite',
-        spawnX: 17,
-        spawnY: 12,
+        spawnX: 8,
+        spawnY: 13,
       },
     ],
     lootDrops: [
@@ -1264,58 +1265,58 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.scarletChasmRift.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.scarletChasmRift.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.scarletChasmRift.id, [
       { x: 12, y: 10, terrain: 'hazard', label: 'Scarlet Chasm abyssal drop-off' },
       { x: 12, y: 20, terrain: 'hazard', label: 'Scarlet Chasm abyssal drop-off' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 5, y: 22 },
-      { x: 7, y: 23 },
-      { x: 6, y: 25 },
-      { x: 8, y: 24 },
+      { x: 3, y: 20 },
+      { x: 4, y: 20 },
+      { x: 6, y: 21 },
+      { x: 6, y: 22 },
     ],
     creatures: [
       {
         id: 'b5-race-badlands-riveners-1',
         compendiumId: 'strength-of-thousands-bestiary:OPLok0VMnWsmhF7K',
         name: 'Ancient Rivener',
-        spawnX: 17,
-        spawnY: 12,
+        spawnX: 4,
+        spawnY: 11,
       },
       {
         id: 'b5-race-badlands-riveners-2',
         compendiumId: 'strength-of-thousands-bestiary:OPLok0VMnWsmhF7K',
         name: 'Ancient Rivener',
-        spawnX: 14,
-        spawnY: 12,
+        spawnX: 7,
+        spawnY: 11,
       },
       {
         id: 'b5-race-badlands-riveners-3',
         compendiumId: 'strength-of-thousands-bestiary:OPLok0VMnWsmhF7K',
         name: 'Ancient Rivener',
-        spawnX: 17,
-        spawnY: 9,
+        spawnX: 2,
+        spawnY: 13,
       },
       {
         id: 'b5-race-badlands-riveners-4',
         compendiumId: 'strength-of-thousands-bestiary:OPLok0VMnWsmhF7K',
         name: 'Ancient Rivener',
-        spawnX: 17,
-        spawnY: 15,
+        spawnX: 5,
+        spawnY: 14,
       },
       {
         id: 'b5-race-badlands-riveners-5',
         compendiumId: 'strength-of-thousands-bestiary:OPLok0VMnWsmhF7K',
         name: 'Ancient Rivener',
-        spawnX: 20,
-        spawnY: 12,
+        spawnX: 7,
+        spawnY: 8,
       },
       {
         id: 'b5-race-badlands-riveners-6',
         compendiumId: 'strength-of-thousands-bestiary:OPLok0VMnWsmhF7K',
         name: 'Ancient Rivener',
-        spawnX: 14,
-        spawnY: 9,
+        spawnX: 3,
+        spawnY: 8,
       },
     ],
   },
@@ -1332,15 +1333,15 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.chitinHivelands.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.chitinHivelands.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.chitinHivelands.id, [
       { x: 12, y: 16, terrain: 'difficult', label: 'Jagged red-clay hive spires' },
       { x: 8, y: 18, terrain: 'difficult', label: 'Chitin boarding ramp' },
-    ],
+    ]),
     pcSpawns: [
-      { x: 9, y: 26 },
+      { x: 10, y: 26 },
       { x: 11, y: 27 },
-      { x: 13, y: 27 },
-      { x: 15, y: 26 },
+      { x: 13, y: 26 },
+      { x: 15, y: 24 },
     ],
     creatures: [
       {
@@ -1348,7 +1349,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:3oxQdcu3bKHKQCDA',
         name: 'Insectoid Mageslayer (Center)',
         spawnX: 12,
-        spawnY: 10,
+        spawnY: 12,
       },
       {
         id: 'b5-mageslayer-2',
@@ -1377,38 +1378,35 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
   airshipForecastle: {
     id: 'sunbough-b5-airship-forecastle',
     title: 'The Mandibles of Ruin: Forecastle (D3)',
-    subtitle: 'Book 5, Session 19 · Chitin Hivelands / Main Deck (24×32)',
+    subtitle: 'Book 5, Session 19 · Top Deck (24×36)',
     description:
       'Two mageslayers guard the escape craft at the bow. They will not leave their post for any trick, and they have already seen you.',
     intendedPartyLevel: 17,
     expectedSeverity: 'Low',
-    gridWidth: SUNBOUGH_BOOK5_MAPS.chitinHivelands.gridWidth,
-    gridHeight: SUNBOUGH_BOOK5_MAPS.chitinHivelands.gridHeight,
-    backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.chitinHivelands.url,
+    gridWidth: SUNBOUGH_BOOK5_MAPS.mandiblesTopDeck.gridWidth,
+    gridHeight: SUNBOUGH_BOOK5_MAPS.mandiblesTopDeck.gridHeight,
+    backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.mandiblesTopDeck.url,
     ambientLight: 'bright',
-    terrainTiles: [
-      { x: 12, y: 16, terrain: 'difficult', label: 'Jagged red-clay hive spires' },
-      { x: 8, y: 18, terrain: 'difficult', label: 'Chitin boarding ramp' },
-    ],
+    terrainTiles: redrawnMap('sunbough-map-b5-mandibles-top-deck').terrainTiles,
     pcSpawns: [
-      { x: 9, y: 26 },
-      { x: 11, y: 27 },
-      { x: 13, y: 27 },
-      { x: 15, y: 26 },
+      { x: 10, y: 18 },
+      { x: 13, y: 18 },
+      { x: 10, y: 19 },
+      { x: 13, y: 19 },
     ],
     creatures: [
       {
         id: 'b5-airship-forecastle-1',
         compendiumId: 'strength-of-thousands-bestiary:3oxQdcu3bKHKQCDA',
         name: 'Insectoid Mageslayer (Lookout)',
-        spawnX: 12,
-        spawnY: 10,
+        spawnX: 11,
+        spawnY: 12,
       },
       {
         id: 'b5-airship-forecastle-2',
         compendiumId: 'strength-of-thousands-bestiary:3oxQdcu3bKHKQCDA',
         name: 'Insectoid Mageslayer (Escape Craft)',
-        spawnX: 7,
+        spawnX: 13,
         spawnY: 13,
       },
     ],
@@ -1416,24 +1414,21 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
   airshipMainDeck: {
     id: 'sunbough-b5-airship-main-deck',
     title: 'The Mandibles of Ruin: Main Deck (D2)',
-    subtitle: 'Book 5, Session 19 · Chitin Hivelands / Main Deck (24×32)',
+    subtitle: 'Book 5, Session 19 · Top Deck (24×36)',
     description:
       'Dull-eyed deckhands haul on glowing green tubes and do not look up. The three mageslayers watching them do.',
     intendedPartyLevel: 17,
     expectedSeverity: 'Moderate',
-    gridWidth: SUNBOUGH_BOOK5_MAPS.chitinHivelands.gridWidth,
-    gridHeight: SUNBOUGH_BOOK5_MAPS.chitinHivelands.gridHeight,
-    backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.chitinHivelands.url,
+    gridWidth: SUNBOUGH_BOOK5_MAPS.mandiblesTopDeck.gridWidth,
+    gridHeight: SUNBOUGH_BOOK5_MAPS.mandiblesTopDeck.gridHeight,
+    backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.mandiblesTopDeck.url,
     ambientLight: 'bright',
-    terrainTiles: [
-      { x: 12, y: 16, terrain: 'difficult', label: 'Jagged red-clay hive spires' },
-      { x: 8, y: 18, terrain: 'difficult', label: 'Chitin boarding ramp' },
-    ],
+    terrainTiles: redrawnMap('sunbough-map-b5-mandibles-top-deck').terrainTiles,
     pcSpawns: [
-      { x: 9, y: 26 },
-      { x: 11, y: 27 },
-      { x: 13, y: 27 },
-      { x: 15, y: 26 },
+      { x: 11, y: 23 },
+      { x: 12, y: 23 },
+      { x: 11, y: 24 },
+      { x: 12, y: 24 },
     ],
     creatures: [
       {
@@ -1441,21 +1436,21 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:3oxQdcu3bKHKQCDA',
         name: 'Insectoid Mageslayer (Mast)',
         spawnX: 12,
-        spawnY: 10,
+        spawnY: 15,
       },
       {
         id: 'b5-airship-main-deck-2',
         compendiumId: 'strength-of-thousands-bestiary:3oxQdcu3bKHKQCDA',
         name: 'Insectoid Mageslayer (Port)',
-        spawnX: 7,
-        spawnY: 13,
+        spawnX: 5,
+        spawnY: 17,
       },
       {
         id: 'b5-airship-main-deck-3',
         compendiumId: 'strength-of-thousands-bestiary:3oxQdcu3bKHKQCDA',
         name: 'Insectoid Mageslayer (Starboard)',
-        spawnX: 17,
-        spawnY: 13,
+        spawnX: 18,
+        spawnY: 17,
       },
     ],
   },
@@ -1472,13 +1467,13 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.id, [
       { x: 12, y: 18, terrain: 'difficult', label: 'Central Iron Mast & Alchemical Dispenser Rack (5 charges)' },
       { x: 12, y: 13, terrain: 'difficult', label: 'Soulshredder Cannon Blueprint Table (DC 30 Sabotage Clue)' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 22 },
-      { x: 11, y: 23 },
+      { x: 11, y: 22 },
       { x: 13, y: 23 },
       { x: 14, y: 22 },
     ],
@@ -1495,7 +1490,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-monster-core-2:y8bxt4vLmHHy1Xys',
         name: 'Hyakume Overseer (Starboard)',
         spawnX: 14,
-        spawnY: 15,
+        spawnY: 14,
       },
       {
         id: 'b5-lab-hyakume-3',
@@ -1555,15 +1550,15 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.url,
     ambientLight: 'dim',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.id, [
       { x: 4, y: 18, terrain: 'difficult', label: 'Glowing emerald resin brood-pods' },
       { x: 6, y: 13, terrain: 'hazard', label: 'Domination Resonator Pylon (Dispel DC 40 frees Queen!)' },
-    ],
+    ]),
     pcSpawns: [
       { x: 8, y: 17 },
       { x: 8, y: 19 },
       { x: 9, y: 18 },
-      { x: 9, y: 20 },
+      { x: 10, y: 20 },
     ],
     objectives: [
       calmFoes({
@@ -1580,22 +1575,22 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         id: 'b5-chitin-queen-1',
         compendiumId: 'strength-of-thousands-bestiary:i3xyq1muByR02dqa',
         name: 'Enslaved Chitin Queen (Dominated Matriarch)',
-        spawnX: 7,
-        spawnY: 12,
+        spawnX: 5,
+        spawnY: 22,
       },
       {
         id: 'b5-chitin-queen-2',
         compendiumId: 'strength-of-thousands-bestiary:3oxQdcu3bKHKQCDA',
         name: 'Hatchery Mageslayer Guard (North)',
         spawnX: 5,
-        spawnY: 13,
+        spawnY: 16,
       },
       {
         id: 'b5-chitin-queen-3',
         compendiumId: 'strength-of-thousands-bestiary:3oxQdcu3bKHKQCDA',
         name: 'Hatchery Mageslayer Guard (South)',
-        spawnX: 4,
-        spawnY: 15,
+        spawnX: 5,
+        spawnY: 19,
       },
     ],
     lootDrops: [
@@ -1621,16 +1616,16 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     gridHeight: SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.gridHeight,
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.url,
     ambientLight: 'bright',
-    terrainTiles: [
+    terrainTiles: onPaintedGround(SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.id, [
       { x: 8, y: 8, terrain: 'hazard', label: 'Port Soulshredder Cannon (Breakable, frees bound spirit)' },
       { x: 16, y: 8, terrain: 'hazard', label: 'Starboard Soulshredder Cannon (Breakable, frees bound spirit)' },
       { x: 12, y: 7, terrain: 'difficult', label: 'Sovereign’s Command Dais' },
-    ],
+    ]),
     pcSpawns: [
       { x: 10, y: 12 },
-      { x: 11, y: 11 },
-      { x: 13, y: 11 },
-      { x: 14, y: 12 },
+      { x: 10, y: 13 },
+      { x: 13, y: 13 },
+      { x: 13, y: 12 },
     ],
     creatures: [
       {
@@ -1638,7 +1633,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:waXVDOOvff9GtAbq',
         name: 'The Sovereign of Biting Swarms (Hive Sorcerer)',
         spawnX: 12,
-        spawnY: 7,
+        spawnY: 9,
       },
       {
         id: 'b5-sovereign-swarms-2',
@@ -1651,8 +1646,8 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         id: 'b5-sovereign-swarms-3',
         compendiumId: 'strength-of-thousands-bestiary:gegq5VUU7oBwwoWA',
         name: 'Crimson Devotee Attendant',
-        spawnX: 12,
-        spawnY: 5,
+        spawnX: 11,
+        spawnY: 6,
       },
       {
         id: 'b5-sovereign-swarms-4',
@@ -1666,14 +1661,14 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-bestiary-3:d5UfBtz09fOXKSmr',
         name: 'Soulshredded Cannon Spirit (Port)',
         spawnX: 10,
-        spawnY: 5,
+        spawnY: 6,
       },
       {
         id: 'b5-sovereign-swarms-6',
         compendiumId: 'pathfinder-bestiary-3:d5UfBtz09fOXKSmr',
         name: 'Soulshredded Cannon Spirit (Starboard)',
         spawnX: 14,
-        spawnY: 5,
+        spawnY: 6,
       },
     ],
     lootDrops: [
