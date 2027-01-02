@@ -44,14 +44,19 @@ function print(lines) {
   for (const line of lines.slice(0, limit)) console.log(typeof line === 'string' ? line : JSON.stringify(line));
   if (lines.length > limit) console.log(`${lines.length - limit} more (--limit)`);
 }
-/** Published creatures the game does not hold, by name, from the pinned source. */
+/** One creature, however many stat blocks it has: "Adamantine Dragon (Young, Spellcaster)", "Weak Xurgimoth" and "Aspis Guard (3-4)" drop what sets the stat block apart. */
+const kind = (name) => key(name).replace(/\s*\([^)]*\)/g, '').replace(/^(?:elite|weak) /, '');
+const kinds = (rows) => new Set(rows.map((r) => kind(r.name)));
+/** The rest of the source is adventures, one-shots and Pathfinder Society scenarios. */
+const RULEBOOKS = /^(?:pathfinder-(?:bestiary|monster-core|npc-core|dark-archive)|npc-gallery|howl-of-the-wild|rage-of-elements|book-of-the-dead|battlecry|war-of-immortals|lost-omens|feybound)/;
+/** Published stat blocks the game does not hold, by name, from the pinned source. */
 function absent() {
   const held = new Set(creatures.map((c) => c.id)), names = [];
   for (const name of fs.readdirSync(file('data/pf2e-source')).filter((n) => n.endsWith('.jsonl') && !/^(?:feats|spells|equipment|backgrounds|actions|class|iconics|paizo)/.test(n)))
     for (const line of fs.readFileSync(file(`data/pf2e-source/${name}`), 'utf8').split('\n')) {
       if (!line.includes('"type":"npc"') || !line.includes('"parentId":null')) continue;
       const record = JSON.parse(line);
-      if (record.type === 'npc' && !held.has(record.id)) names.push({name: record.name, pack: name.replace(/-\d+\.jsonl$/, '')});
+      if (record.type === 'npc' && !held.has(record.id)) names.push({name: record.name, unique: record.system?.traits?.rarity === 'unique', pack: name.replace(/-\d+\.jsonl$/, '')});
     }
   return names;
 }
@@ -104,8 +109,11 @@ if (target) {
   const loaded = new Map((await load(creatures)).map((c) => [c.id, c]));
   const lines = groupNames.map((name) => {
     const list = groups.get(name).flatMap((c) => loaded.get(c.id) ?? []);
-    return list.length && `${name}: ${list.length} creature${list.length === 1 ? '' : 's'}: ${tally(list)}; parts: ${tally(list.flatMap((c) => c.parts))}`;
+    return list.length && `${name}: ${list.length} stat block${list.length === 1 ? '' : 's'}: ${tally(list)}; parts: ${tally(list.flatMap((c) => c.parts))}`;
   }).filter(Boolean);
-  const missing = absent();
-  print([...lines, `All: ${loaded.size} creatures: ${tally([...loaded.values()])}`, `Not in the game: ${missing.length} published creatures from ${new Set(missing.map((r) => r.pack)).size} books`]);
+  const held = kinds(creatures), missing = absent(), fresh = missing.filter((r) => !held.has(kind(r.name)) && !r.unique);
+  const books = kinds(fresh.filter((r) => RULEBOOKS.test(r.pack))), adventures = [...kinds(fresh.filter((r) => !RULEBOOKS.test(r.pack)))].filter((name) => !books.has(name));
+  print([...lines, `All: ${loaded.size} stat blocks: ${tally([...loaded.values()])}`, `Different creatures in the game: ${held.size}`,
+    `Not in the game: ${books.size} more creatures from rulebooks (some are older versions of ones it has under a new name), and ${adventures.length} found only in adventures and Society scenarios`,
+    `Left out of that count: ${missing.length - fresh.length} stat blocks of one-of-a-kind characters or of creatures the game already has`]);
 }
