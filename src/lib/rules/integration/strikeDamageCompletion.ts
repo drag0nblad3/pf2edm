@@ -25,7 +25,8 @@ import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
-import {applyStrikeChange,shockArcDamageInput} from './strikeChanges';
+import {applyStrikeChange,shockArcDamageInput,STRIKE_FELLS} from './strikeChanges';
+import {isAirborne} from '../combat/groundContact';
 import {settleCriticalRecoil} from './criticalRecoil';
 import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
 import type {StrikeGeometry} from './atomicStrike';
@@ -122,7 +123,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  const variant=strikeVariant(instance.actionId),emotional=!!variant?.traits.includes('emotion')&&!!defender?.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
  const hurt=preview.damage>0&&defender&&!defender.defeated&&!emotional&&!explicitEffectTraitImmunities(defender,variant?.traits,'limited').length?defender:undefined;
  const striker=preview.state.find(c=>c.id===plan.attackerId),struckWith=striker?.weapons.find(w=>w.id===striker.weaponAttemptsThisTurn?.find(h=>h.id===instance.id+':strike.attempt')?.weaponId);
- const riders=[...hurt?variant?.onDamage?.(striker!,plan.critical===true,struckWith)??[]:[]];
+ const riders=[...hurt?variant?.onDamage?.(striker!,plan.critical===true,struckWith,hurt)??[]:[]];
  if(hurt&&variant?.saveOnDamage){
    const attacker=preview.state.find(c=>c.id===plan.attackerId)!,{save,...outcomes}=variant.saveOnDamage,natural=roll(20),dc=classOrSpellDC(attacker);
    const check=resolveRolledEffectSave(hurt,save,natural,dc,variant.traits,ancestryRecallSaveModifiers(hurt,attacker),attacker.traits,{magical:variant.traits.some(t=>['magical','arcane','divine','occult','primal'].includes(t)),effectClock:{nowSeconds:geometry?.nowSeconds}});
@@ -135,6 +136,11 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    const rider:StateChange={id:instance.id+':variant:damage-condition:'+index,type:'strike.condition',entityId:plan.targetId,source:variant!.source,data:{condition:json(condition)}};
    ridden=applyStrikeChange(ridden,rider,undefined,undefined,geometry);riderChanges.push(rider);
    events.push({...event(instance,'condition.apply',plan.targetId,{condition:condition.name,value:condition.value??1}),id:rider.id,actionId:instance.actionId});
+ }
+ if(hurt&&variant?.fellsFt&&geometry&&isAirborne(hurt)){
+   const fall:StateChange={id:instance.id+':variant:fells',type:STRIKE_FELLS,entityId:plan.targetId,source:variant.source,data:{attackerId:plan.attackerId,critical:plan.critical===true}};
+   ridden=applyStrikeChange(ridden,fall,undefined,undefined,geometry);riderChanges.push(fall);
+   events.push({...event(instance,'check.after',plan.targetId,{kind:'class-feat',label:variant.source.name,detail:hurt.name+' is brought down from the air without falling damage'+(plan.critical?' and cannot leave the ground.':'.')}),id:fall.id,actionId:instance.actionId});
  }
  const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
  const changes:StateChange[]=[change,...riderChanges,...(crash?[crash]:[])];

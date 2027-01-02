@@ -228,6 +228,7 @@ function classifyFeatDisplay(
     'power attack': { actions: 2, summary: 'Make a melee Strike adding +1 weapon damage die. Counts as 2 attacks for MAP.', combatActionKey: 'vicious_swing' },
     'twin feint': { actions: 2, summary: 'Strike with each of two melee weapons against one target; the second Strike treats the target as off-guard.', combatActionKey: 'twin_feint' },
     'double slice': { actions: 2, summary: 'Make two melee Strikes at your current MAP (combine damage vs resistances).', combatActionKey: 'double_slice' },
+    'disarming assault': { actions: 1, summary: 'While raging, make a melee Strike; if it hits, you can attempt to Disarm that creature.', combatActionKey: 'disarming_assault' },
     'slam down': { actions: 2, summary: 'Make a melee Strike; if it hits and deals damage, you can Trip that creature at the same multiple attack penalty.', combatActionKey: 'slam_down' },
     'knockdown': { actions: 2, summary: 'Make a melee Strike; if it hits and deals damage, you can Trip that creature at the same multiple attack penalty.', combatActionKey: 'slam_down' },
     'intimidating strike': { actions: 2, summary: 'Make a melee Strike that inflicts Frightened 1 on hit (Frightened 2 on crit).', combatActionKey: 'intimidating_strike' },

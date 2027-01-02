@@ -266,6 +266,8 @@ export type ConditionName =
   | 'Ceremony of Protection'
   | 'Watchful Gaze'
   | 'Remorseless Lash'
+  /** Shatter Defenses: its fear cannot fall below 1. */
+  | 'Shattered Defenses'
   | 'Invigorating Melody'
   | 'Plane-Stepping Dash'
   | 'Leech-Clip'

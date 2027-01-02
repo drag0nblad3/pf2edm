@@ -7,7 +7,7 @@ import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {bespellRow,bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
 import {CHANNEL_SMITE,channelSmiteDamage,channelSmiteSlots} from './vitalityRiders';
-import {strikeIntoManeuverIssue,strikeIntoManeuverRequest} from './strikeIntoManeuver';
+import {strikeIntoManeuver,strikeIntoManeuverIssue,strikeIntoManeuverRequest} from './strikeIntoManeuver';
 import {SLAM_DOWN} from './ordinaryAthleticsActions';
 import {promptedReactionNote} from './promptedReactions';
 import {combatImmunityClock} from './combatSourceImmunity';
@@ -557,9 +557,9 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       return;
     }
 
-    const flourish=['hunted_shot','flurry_of_blows','slam_down'].includes(key??'')||(feat.traits??[]).includes('flourish');
+    const flourish=['hunted_shot','flurry_of_blows','slam_down','disarming_assault'].includes(key??'')||(feat.traits??[]).includes('flourish');
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['double_slice','slam_down','hunted_shot','flurry_of_blows','confident_finisher','unbalancing_finisher','retreating_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    if(activeCombatant.finisherUsed&&['double_slice','slam_down','disarming_assault','hunted_shot','flurry_of_blows','confident_finisher','unbalancing_finisher','retreating_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -600,14 +600,15 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         return;
       }
       combined('Double Slice',melee.slice(0,2),2);
-    } else if (key === 'slam_down') {
-      const geometry=boardStrikeGeometry(),why=(w:WeaponAttack)=>strikeIntoManeuverIssue(storedCombatants,activeCombatant.id,SLAM_DOWN,target.id,w.id,geometry.strike);
-      const weapons=canPay(activeCombatant,2)?activeCombatant.weapons.filter(w=>!why(w)):[];
-      if(!weapons.length){setAdjNote('Slam Down: '+(canPay(activeCombatant,2)?activeCombatant.weapons.filter(w=>!w.isRanged).map(why).find(Boolean)??'it needs a melee weapon':'it takes 2 actions')+'.');setShowAdjudicate(true);return;}
-      const options=weapons.flatMap(w=>[{label:w.name+', then Trip if it deals damage',w,attempt:true},{label:w.name+' without the Trip',w,attempt:false}]);
-      const go=(o:(typeof options)[number])=>dispatchBoardTransaction(strikeIntoManeuverRequest('board:slam-down:'+(++pilotSequence.current),activeCombatant.id,SLAM_DOWN,target.id,o.w.id,o.attempt),geometry);
+    } else if (key === 'slam_down' || key === 'disarming_assault') {
+      const row=strikeIntoManeuver(key==='slam_down'?SLAM_DOWN:'feats:nL82Dzh0QwkNkJDA')!,when=row.onHit?'if it hits':'if it deals damage';
+      const geometry=boardStrikeGeometry(),why=(w:WeaponAttack)=>strikeIntoManeuverIssue(storedCombatants,activeCombatant.id,row.id,target.id,w.id,geometry.strike);
+      const affordable=canPay(activeCombatant,row.cost),weapons=affordable?activeCombatant.weapons.filter(w=>!why(w)):[];
+      if(!weapons.length){setAdjNote(row.name+': '+(affordable?activeCombatant.weapons.filter(w=>!w.isRanged).map(why).find(Boolean)??'it needs a melee weapon':'you need '+row.cost+(row.cost===1?' action':' actions'))+'.');setShowAdjudicate(true);return;}
+      const options=weapons.flatMap(w=>[{label:w.name+', then '+row.verb+' '+when,w,attempt:true},{label:w.name+' without the '+row.verb,w,attempt:false}]);
+      const go=(o:(typeof options)[number])=>dispatchBoardTransaction(strikeIntoManeuverRequest('board:'+key+':'+(++pilotSequence.current),activeCombatant.id,row.id,target.id,o.w.id,o.attempt),geometry);
       if(!setBoardChoice)go(options[0]);
-      else setBoardChoice({title:'Slam Down',text:'The Trip uses the same multiple attack penalty as the Strike. A critical failure knocks you prone.',options:options.map(o=>({label:o.label})),onPick:n=>go(options[n])});
+      else setBoardChoice({title:row.name,text:row.verb==='Trip'?'The Trip uses the same multiple attack penalty as the Strike. A critical failure knocks you prone.':'The Disarm counts as a second attack.',options:options.map(o=>({label:o.label})),onPick:n=>go(options[n])});
     } else if (key === 'hunt_prey' && activeActionsRemaining >= 1) {
       if(activeCombatant.className?.trim().toLowerCase()!=='ranger'||!canPay(activeCombatant,1))return;
       if(hasCondition(activeCombatant,'Raging')){pushLog({actorName:activeCombatant.name,side:'pc',action:'Hunt Prey',detail:'Concentrate actions require a valid exception while raging.'});return;}

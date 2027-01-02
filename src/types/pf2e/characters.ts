@@ -110,6 +110,7 @@ export interface ImportedFeat {
     | 'double_slice'
     | 'twin_feint'
     | 'slam_down'
+    | 'disarming_assault'
     | 'intimidating_strike'
     | 'rage'
     | 'moment_of_clarity'

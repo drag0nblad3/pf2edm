@@ -49,6 +49,7 @@ import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
 import {STRIKE_HIT_PUSH,applyHitPush} from './strikeHitPush';
 import {CRITICAL_PUSH,CRITICAL_AXE,applyCriticalFollowupChange,HIT_SAVE_RIDER,applyHitSaveRider} from './criticalSpecializationFollowups';
 import {PRESS_MOVE,applyPressMoveChange} from './strikePressMovement';
+import {pressDown} from './forcedDescent';
 import {AGGRESSIVE_BLOCK,applyAggressiveBlock} from './aggressiveBlock';
 import {MONK_SKILL_PRELUDE,applyMonkPrelude} from './monkSkillPrelude';
 import {grantStumblingOpening,consumeStumblingOpening} from './stumblingStance';
@@ -147,6 +148,8 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
  * calls here. Damage reuses the same post-reaction state transition. */
 import {tauntOffGuard} from './guardianTaunt';
 
+/** A hit brought a flying target down (strikeVariants fellsFt). */
+export const STRIKE_FELLS='strike.fells';
 export function shockArcDamageInput(targetId:string,amount:number,attackerId:string,resistanceIgnores:readonly ResistanceIgnore[]=[]):import('./combatDamageInput').CombatDamageInput{
  return {targetId,rawDamage:amount,damageType:'electricity',isCrit:false,extra:{packets:[{amount,type:'electricity'}],attackerId,magical:true,damageSource:{magical:true,...(resistanceIgnores.length?{resistanceIgnores}:{})}}};
 }
@@ -497,6 +500,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const result=applyCombatDamage([...state],shockArcDamageInput(change.entityId,amount,d.attackerId,ignores),d.turnOwnerId,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid shock arc recovery die');return n;},directRegenerationDamageAuthority(regeneration,change.entityId,false));
    if(tape.length)throw Error('Unused shock arc recovery die');
    return result.state;
+ }
+ if(change.type===STRIKE_FELLS){
+   const felling=strikeVariant(change.source.id)?.fellsFt,a=state.find(c=>c.id===d.attackerId);
+   if(!geometry||!felling||!a||typeof d.critical!=='boolean')throw Error('Invalid felling receipt');
+   return pressDown(state,change.entityId,felling,geometry,d.critical?{name:'Grounded',sourceId:a.id,durationRounds:geometry.turnOwnerId===a.id?2:1,expiresOnId:a.id,expiresAt:'end'}:undefined);
  }
  if(change.type==='strike.followup-action'){
    const variant=typeof d.variantId==='string'?strikeVariant(d.variantId):undefined;

@@ -132,7 +132,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
           if(antagonized.conditions.length!==updated.conditions.length||antagonized.floor)updated={...updated,conditions:antagonized.conditions};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const fearFloor=Math.max(antagonized.floor,(hasCondition(updated,'Remorseless Lash')||hasCondition(updated,'Terrifying Croak')||sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked)))?1:0);
+            const fearFloor=Math.max(antagonized.floor,(hasCondition(updated,'Remorseless Lash')||hasCondition(updated,'Shattered Defenses')||hasCondition(updated,'Terrifying Croak')||sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked)))?1:0);
             const reduction=Math.min(ownedConditionReduction(updated,'Frightened',ancestryFrightenedReduction(updated)),Math.max(0,fr-fearFloor));
             const nextCond=reduction>0?reduceLiveCondition(updated.conditions,'Frightened',reduction):updated.conditions;
             updated = { ...updated, conditions: updated.purchasedMount&&!nextCond.some(k=>k.name==='Frightened')?

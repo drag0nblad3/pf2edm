@@ -123,6 +123,8 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  // Flying Tackle, as a literal: the import cycle may reach this table first.
  'feats:zEvU1ZlqSsXNPghw':{actions:['basic:trip'],part:'tackle'},
  [SLAM_DOWN]:{actions:['basic:trip'],part:'slam'},
+ // Disarming Assault.
+ 'feats:nL82Dzh0QwkNkJDA':{actions:['basic:disarm'],part:true},
  // Tip the Scales, inside the reaction that follows an Escape.
  [ESCAPE_ANSWER]:{actions:['basic:shove','basic:trip'],part:true},
  [DISARMING_BLOCK]:{actions:['basic:disarm'],part:'handless'},

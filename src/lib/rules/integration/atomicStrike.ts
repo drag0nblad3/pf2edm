@@ -35,7 +35,7 @@ import {weaponRuneGrants} from './propertyRuneCatalog';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
 import {VITALITY_RIDER,channelSmiteDamage,channelSmiteSlot} from './vitalityRiders';
-import {actionTraitSource,LONG_STRIKE,RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantExtraReachFt,variantFixedRange,variantRangedWeapon,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
+import {strikeAttackCount,actionTraitSource,LONG_STRIKE,RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantExtraReachFt,variantFixedRange,variantRangedWeapon,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
 import {bespellStrikeDamage} from './bespellStrikes';
 import {afterCastStrike,longStrikeDamage} from './publishedStrikeSeries';
 import {guildDuty} from './guildDuty';
@@ -355,7 +355,7 @@ export function resolvePilotStrike(
    working=type===AUTHORED_NPC_STOCK?applyAuthoredNpcStockChange(working,change,geometry):applyStrikeChange(working,change,undefined,change.type==='strike.reaction'?geometry.encounter.id:undefined,geometry);changes.push(change);
  };
  if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,strikeReactionDebit(attacker,weapon,geometry.encounter.id));
- if((mode!=='reaction'||actsOnOwnerTurn(attacker,geometry.turnOwnerId))&&!options.deferMap&&!variant?.uncountedOnFailure)append('strike.debit',attacker.id,{cost:0,map:variant?.attacks??1,kind:'strike'});
+ if((mode!=='reaction'||actsOnOwnerTurn(attacker,geometry.turnOwnerId))&&!options.deferMap&&!variant?.uncountedOnFailure)append('strike.debit',attacker.id,{cost:0,map:strikeAttackCount(variant,attacker,physical),kind:'strike'});
  if(instance.actionId===GORILLA_POUND||variant?.flourish)append('strike.flourish',attacker.id,{});
  {const slot=channelSmiteSlot(attacker,options.expendSlot);if(slot){append('strike.expend-slot',attacker.id,{optionKey:slot.optionKey,rank:slot.rank});events.push({...event(instance,'check.after',targetId,{kind:'class-feat',label:'Channel Smite',detail:'Expends '+(slot.spell==='heal'?'Heal':'Harm')+', rank '+slot.rank}),id:instance.id+':expend-slot'});}}
  if(variant?.oncePerTurn){const change:StateChange={id:instance.id+':turn-source-use',type:'strike.turn-source-use',entityId:attacker.id,source:variant.source,data:{}};working=applyStrikeChange(working,change,undefined,undefined,geometry);changes.push(change);}
@@ -766,7 +766,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    }
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
    const converted=strikeVariant(instance.actionId)?.allDamageType??(plan.hitDamageChoice==='convert'?strikeVariant(instance.actionId)?.hitDamageChoice?.type:undefined)??(spiritCompanionBlessed(state,attacker)?'spirit':undefined);
-   const primaryType=converted??(instance.actionId===FORCE_FLING?forceFlingDamageType(weapon.damageType):weapon.damageType);
+   const primaryType=converted??(instance.actionId===FORCE_FLING?forceFlingDamageType(weapon.damageType):(strikeVariant(instance.actionId)?.weapon?.(weapon)??weapon).damageType);
    const suplexExtra=instance.actionId===SUPLEX&&critical?[{amount:roll(6)+roll(6),type:'bludgeoning' as const}]:[];
    // A Strike whose whole damage is persistent has nothing to roll at once.
    const harmless=!!shot?.noDamage||!!strikeVariant(instance.actionId)?.noDamage;
@@ -830,7 +830,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  // Stratagem and Confident Finisher (each halved separately).
  const missPools=[{dice:certainStratagemDice(attacker,useInt,check.degree),divisor:2},{dice:confidentFailureDice(attacker,instance.actionId,check.degree),divisor:confidentFailureDivisor(attacker)}].filter(p=>p.dice>0);
  // Weapon adept: Implement's Interruption still grazes on a failure.
- const graze=check.degree==='failure'&&instance.mode==='reaction'&&instance.id.includes(IMPLEMENTS_INTERRUPTION)?weaponAdeptMissDamage(attacker):0;
+ const graze=check.degree==='failure'&&instance.mode==='reaction'&&instance.id.includes(IMPLEMENTS_INTERRUPTION)?weaponAdeptMissDamage(attacker):check.degree==='failure'&&!defense.intercepted?strikeVariant(instance.actionId)?.failureDamage?.(attacker,weapon)??0:0;
  if((missPools.length||graze)&&!coatingSparesTarget(attacker,weaponId,target.traits)&&(!splash||attacker.side==='pc')){
    const amount=missPools.reduce((sum,{dice,divisor})=>sum+Math.floor(Array.from({length:dice},()=>roll(6)).reduce((n,v)=>n+v,0)/divisor),0)+graze;
    if(amount>0){
