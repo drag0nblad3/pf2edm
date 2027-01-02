@@ -7,10 +7,10 @@ Spells with `status: "partial"` in `src/data/compendium/compiled-entries.json` o
 3. Same PR: move finished spells to Completed Batches with the PR number and refresh the snapshot with `node scripts/spell-completion-tracker.mjs --summary`.
 4. One rank band: `node scripts/spell-completion-tracker.mjs --list --rank 0-3 --orc --limit 30`
 
-## Live Coverage Snapshot (after PR #PRNUM)
+## Live Coverage Snapshot (after PR #1538)
 - Automated compiled spells: 146
 - Clean primitive spell programs (`0 manualFollowups`): 268
-- Spells finished across tracked rounds: 29 (PR #1500: 13 · PR #1504: 6 · PR #1505: 3 · PR #PRNUM: 7)
+- Spells finished across tracked rounds: 29 (PR #1500: 13 · PR #1504: 6 · PR #1505: 3 · PR #1538: 7)
 
 |Rank Band|Remaining Total|ORC|OGL|`compiled-partial`|`psa-manual`|
 |-|-|-|-|-|-|
@@ -101,7 +101,7 @@ These spells already automate their core combat mechanics; their only remaining 
 - Niche / special-subsystem / psychic-amp clauses: Imaginary Weapon (sUr5KCpeE6AXfvPp), Wash Your Luck (lmHmKGs1N3yNAvln), Curse of Recoil (9uSBfK8EUVBrcNYx), Blood Vendetta (TaaMEYdZXQXF0Sks), Dispel Magic (9HpwDN4MYQJnW0LG), Draw Blood (NVeN6RrFu12HnTne), Harmonize Self (qJZZdYBdNaWRJFER), Luminous Stardust Healing (1H3T9UwxW44Y0YaS), Delay Affliction (ziHDISWkFSwz3pmn), Brain Drain (k2QrUk7jWMAWozMh), Eject Soul (rVhHaWqUsVUO4GuY), The Night is Mine (NIAHICPpNILGzTd0), Winter Bolt (DeNz6eAUlE0IE9U3), Revealing Light (0qaqksrGGDj74HXE), Noxious Metals (3A3ueS9Q0s3U8KXE), Conductive Weapon (fkUCvynklBGb4LaI), Bone Shield (nWrcBLML2mCZxW5v), Agitate (r8g7oSumKOHDqJsd), Echoing Weapon (vtCCVe869shMCJMj), Withering Grasp (7tp97g0UCJ9wOrd5), Touch of Undeath (GYI4xloAgkm6tTrT), Rend Magic (Y89dDWlECxG2vIeH).
 
 ## Completed Batches (29 Spells Finished)
-- PR #PRNUM (docs/SPELL_PRIORITY.md Tier 1, rank ≤4 — 7 ORC spells): Thunderstrike (zDJS8E66UI0himqV), Loose Time's Arrow (mLAYvbafVKfBgEhz), Floating Flame (2ZdHjnpEQJuqOYSG), Haste (o6YCGx4lycsYpww4), Force Rain (3zw2UJPEdRSLzigN), Translocate (VlNcjmYyu95vOUe8), Vision of Death (Jmxru8zMdYMRuO5n).
+- PR #1538 (docs/SPELL_PRIORITY.md Tier 1, rank ≤4 — 7 ORC spells): Thunderstrike (zDJS8E66UI0himqV), Loose Time's Arrow (mLAYvbafVKfBgEhz), Floating Flame (2ZdHjnpEQJuqOYSG), Haste (o6YCGx4lycsYpww4), Force Rain (3zw2UJPEdRSLzigN), Translocate (VlNcjmYyu95vOUe8), Vision of Death (Jmxru8zMdYMRuO5n).
 - PR #1505 (Tier 1 Batch 1 — 3 ORC spells): Paralyze (DCQHaLrYXMI37dvW), Threatening Mimicry (s0i3S4fg2XDQX4a7), Waking Nightmare (DU5daB09xwfE1y38).
 - PR #1504 (Round 2 — 6 ORC spells): Command (aIHY2DArKFweIrpf), Jealous Hex (kvm68hVtmADiIvN4), Calm (b515AZlB0sridKSq), Oaken Resilience (YWrfKetOqDwVFut7), Protection (gMODOGamz88rgHuf), Roaring Applause (czO0wbT1i320gcu9).
 - PR #1500 (Round 1 — 13 ORC spells): Mist (9XHmC2JgTUIQ1CCm), Cave Fangs (KEagmnwgsSbGmkme), Equal Footing (Z2oSFY2fT8zLkK4P), Metal Merged (wsTUiEOkYIrKSFBY), Nymph's Grace (SAmyaiVKTDrUNjot), Infuse Vitality (2iQKhCQBijhj5Rf3), Sea of Thought (tSosbMsftXcRaQgT), Ash Cloud (23cv1p49NFd0Onng), Veil of Spirits (lQbfgAu9uVJQC7x4), Keen Smell (SXmEI4kVWVSagK4H), Augmented Body (pSepsfCrrAKuwA0N), Shifting Form (SDkIFrrO1PsE02Kd), Angelic Wings (kRsmUlSWhi6PJvZ7).
