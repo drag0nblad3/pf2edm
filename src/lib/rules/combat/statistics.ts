@@ -165,6 +165,7 @@ export function resolveCombatSkillCheck(
     ...(skill==='athletics'?songOfStrengthModifiers(c):[]),
     {source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,actionScope??action)},
     ...saocAstrologySkillModifier(c),
+    ...(action||actionScope?skillAuraModifiers(c):[]),
     ...(c.conditions.find(k=>k.name==='Dragonet Luck')?.value?[{source:'Dragonet Luck',type:'status' as const,value:c.conditions.find(k=>k.name==='Dragonet Luck')!.value!}]:[]),
     ...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:regaliaSkillBonus(c,projectCombatTemporarySkill(c,skill)?.rank??c.skillRanks?.[skill]??0)},{source:'Psychic Rapport',type:'circumstance' as const,value:c.conditions.some(k=>k.name==='Psychic Rapport')?1:0}]:[])
   ],{action:actionScope??action,target:action||actionScope?target:undefined});
@@ -204,6 +205,7 @@ function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',co
 }
 
 /** Sensory facts come from the action. */
+import {skillAuraModifiers} from './skillAuras';
 import {trapFinderModifiers} from './trapFinderModifiers';
 import {keenEyesSeekModifiers} from '../integration/keenEyes';
 export interface PerceptionCheckContext {

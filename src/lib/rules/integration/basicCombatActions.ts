@@ -1,3 +1,4 @@
+import {withSkillAuras} from '../combat/skillAuras';
 import {onBoard} from '../combat/visibility';
 import {closeVessels} from './emptyVessel';
 import {markHostileAct} from './publishedReactions';
@@ -109,7 +110,7 @@ function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionI
 /** Everything an action asks about distance sees the walls of its own board. */
 function withBoard<T>(snapshot:CombatantSnapshot,geometry:GroundGeometry,actionId:string|undefined,run:(live:GroundGeometry)=>T):T{
  const live=geometryForSnapshot(snapshot,geometry,actionId);
- return onBoard(live.tileMap,()=>run(live));
+ return onBoard(live.tileMap,()=>withSkillAuras(snapshot.state,()=>run(live)));
 }
 export const previewBasicAction=(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry)=>
   geometry?withBoard(snapshot,geometry,request.actionId,live=>previewOnBoard(snapshot,request,geometry,live)):previewOnBoard(snapshot,request);

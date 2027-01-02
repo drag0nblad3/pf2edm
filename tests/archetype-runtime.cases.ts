@@ -219,14 +219,14 @@ export function runArchetypeRuntimeCases(build:(cls:string,level:number,patch:Pa
   const inspMentalSave = resolveRolledEffectSave(nearAlly, 'will', 10, 20, ['mental']);
   assert.equal(inspMentalSave.rollTotal, baseMentalSave.rollTotal + 1);
 
-  // Dread Marshal Stance: +weapon dice damage for Marshal, +1 for ally, Frightened 1 on crit
+  // Dread Marshal Stance: the marshal's weapon dice set everyone's damage bonus, Frightened 1 on crit
   const dreadBase = makeMarshal([{ name: 'Dread Marshal Stance', publishedFeatSourceId: DREAD_MARSHAL_STANCE_ID }]);
   const okDread = resolveMarshalStance(dreadBase, 'dread', true, () => 10);
   assert.ok(okDread.ok && okDread.degree === 'success');
   const dreadSelf = withMarshalAura(okDread.actor, [okDread.actor], () => true);
   const dreadAlly = withMarshalAura(allyAt(1, 0), [okDread.actor], () => true);
   assert.equal(combatStatusBonus(dreadSelf, 'damage'), 2);
-  assert.equal(combatStatusBonus(dreadAlly, 'damage'), 1);
+  assert.equal(combatStatusBonus(dreadAlly, 'damage'), 2);
   const marshalFoe = { id: 'e1', name: 'Goblin', side: 'enemy', defeated: false, level: 4, conditions: [] } as unknown as Combatant;
   assert.equal(applyDreadMarshalCritFrightened(dreadAlly, marshalFoe).conditions.find((c) => c.name === 'Frightened')?.value, 1);
 

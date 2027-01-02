@@ -13,12 +13,15 @@ import { mentalEffects } from './soothingVials';
 import { grantCombatTemporaryHp } from './combatTemporaryHp';
 import { settleCombatConditionList } from './combatConditionGrants';
 import { withinSpellAura } from '../../playerRules';
+import { weaponHeld } from '../../playerEquipmentRules';
+import { DEVRIN_STANCE_ACTION_ID, DEVRIN_STANCE_EXPANDED_ACTION_ID } from '../combat/skillAuras';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 
 export const MARSHAL_DEDICATION_ID = 'feats:MYzRfNExDYp25rro';
 export const INSPIRING_MARSHAL_STANCE_ID = 'feats:bvOsJNeI0ewvQsFa';
 export const DREAD_MARSHAL_STANCE_ID = 'feats:R7c4PyTNkZb0yvoT';
 export const STRATEGIST_STANCE_ID = 'feats:fJwsZM6WXwP8EStV';
+export const DEVRIN_STANCE_ID = 'feats:OqqytsF2RIjB0EPR';
 export const STEEL_YOURSELF_ID = 'feats:4Y7wKFogGB0LZ5ZA';
 export const SNAP_OUT_OF_IT_MARSHAL_ID = 'feats:zbnL5OP4zVaNFcq8';
 export const PUSH_BACK_THE_DEAD_ID = 'feats:BtZJJClWCpc31Ven';
@@ -28,14 +31,16 @@ export const DREAD_STANCE_ACTION_ID = 'feat:dread-marshal-stance';
 export const STRATEGIST_STANCE_ACTION_ID = 'feat:strategist-stance';
 export const STRATEGIST_STANCE_EXPANDED_ACTION_ID = 'feat:strategist-stance-expanded';
 
-export type MarshalStanceKey = 'inspiring' | 'dread' | 'strategist';
+export type MarshalStanceKey = 'inspiring' | 'dread' | 'strategist' | 'devrin';
 
 const STANCE_SPECS: Readonly<Record<MarshalStanceKey, {
   featId: string;
   name: string;
   actionId: string;
-  skill: 'diplomacy' | 'intimidation' | 'society';
+  skill: 'diplomacy' | 'intimidation' | 'society' | 'deception';
   dcOffset: number;
+  /** The stance a critical success enters, with a 20-foot aura. */
+  expanded?: string;
 }>> = {
   inspiring: {
     featId: INSPIRING_MARSHAL_STANCE_ID,
@@ -57,6 +62,15 @@ const STANCE_SPECS: Readonly<Record<MarshalStanceKey, {
     actionId: STRATEGIST_STANCE_ACTION_ID,
     skill: 'society',
     dcOffset: 0,
+    expanded: STRATEGIST_STANCE_EXPANDED_ACTION_ID,
+  },
+  devrin: {
+    featId: DEVRIN_STANCE_ID,
+    name: "Devrin's Cunning Stance",
+    actionId: DEVRIN_STANCE_ACTION_ID,
+    skill: 'deception',
+    dcOffset: 0,
+    expanded: DEVRIN_STANCE_EXPANDED_ACTION_ID,
   },
 };
 
@@ -81,9 +95,9 @@ export function ownsMarshalFollowup(
     (!f.publishedFeatSourceId && norm(f.name) === norm(featName)));
 }
 
-/** Marshal's aura radius: 15 ft normally, or 20 ft on Strategist Stance crit success. */
+/** Marshal's aura radius: 15 ft normally, or 20 ft after a critical success to enter a stance that widens it. */
 export function marshalAuraRadiusFt(actor: Pick<Combatant, 'stanceState'>): number {
-  return actor.stanceState?.active?.id === STRATEGIST_STANCE_EXPANDED_ACTION_ID ? 20 : 15;
+  return Object.values(STANCE_SPECS).some((s) => s.expanded && s.expanded === actor.stanceState?.active?.id) ? 20 : 15;
 }
 
 /** Strategist Stance: once per turn, learning about an enemy leaves it off-guard to the next attack by the marshal or an ally in the aura. */
@@ -113,21 +127,22 @@ export function knowYourEnemyAiders(state: readonly Combatant[], marshal: Combat
 
 /** Active Marshal stance aura condition projected onto the Marshal and allies in range. */
 export function marshalStanceAuraCondition(
-  source: Pick<Combatant, 'id' | 'stanceState' | 'weapons'>,
-  isSelf: boolean,
+  source: Combatant,
 ): ConditionInstance | undefined {
   const activeId = source.stanceState?.active?.id;
   if (activeId === INSPIRING_STANCE_ACTION_ID) {
     return { name: 'Inspiring Marshal Aura', sourceId: source.id };
   }
   if (activeId === DREAD_STANCE_ACTION_ID) {
-    const dice = isSelf
-      ? Math.max(1, ...source.weapons.map((w) => w.damageDice ?? 1))
-      : 1;
+    // The marshal's wielded weapon sets the bonus the aura gives everyone in it.
+    const dice = Math.max(1, ...source.weapons.filter((w) => weaponHeld(source, w)).map((w) => w.damageDice ?? 1));
     return { name: 'Dread Marshal Aura', value: dice, sourceId: source.id };
   }
   if (activeId === STRATEGIST_STANCE_ACTION_ID || activeId === STRATEGIST_STANCE_EXPANDED_ACTION_ID) {
     return { name: 'Strategist Marshal Aura', sourceId: source.id };
+  }
+  if (activeId === DEVRIN_STANCE_ACTION_ID || activeId === DEVRIN_STANCE_EXPANDED_ACTION_ID) {
+    return { name: 'Devrin Marshal Aura', sourceId: source.id };
   }
   return undefined;
 }
@@ -140,7 +155,7 @@ function isLockedOut(actor: Pick<Combatant, 'conditions'>, actionId: string): bo
   );
 }
 
-/** Enter Inspiring Marshal Stance, Dread Marshal Stance, or Strategist Stance.
+/** Enter one of the marshal's stances.
  * Reuses `enterStance` for mutual exclusion and the 1-round stance lockout, and
  * adds a 10-round lockout condition on critical failure. */
 export function resolveMarshalStance(
@@ -211,13 +226,11 @@ export function resolveMarshalStance(
     };
   }
 
-  const activeId = stance === 'strategist' && degree === 'criticalSuccess'
-    ? STRATEGIST_STANCE_EXPANDED_ACTION_ID
-    : spec.actionId;
+  const activeId = degree === 'criticalSuccess' && spec.expanded ? spec.expanded : spec.actionId;
   const plan = enterStance(actor.stanceState ?? {}, activeId, [activeId], actor.stanceTurnSequence ?? 0, inEncounter, true);
   if (!plan.ok) return { ok: false, reason: plan.reason };
 
-  const auraNote = activeId === STRATEGIST_STANCE_EXPANDED_ACTION_ID ? ' (20-foot aura)' : '';
+  const auraNote = activeId === spec.expanded ? ' (20-foot aura)' : '';
   return {
     ok: true,
     actor: { ...actor, stanceState: plan.state },
@@ -248,6 +261,7 @@ export function resolveSteelYourself(
   if (!ownsMarshalFollowup(marshal, STEEL_YOURSELF_ID, 'Steel Yourself!')) {
     return { ok: false, reason: 'Steel Yourself! is not owned' };
   }
+  if (hasCondition(ally, 'Deafened')) return { ok: false, reason: `${ally.name} cannot hear you` };
   if (!allyInMarshalAura(marshal, ally, lineBlocked)) {
     return { ok: false, reason: 'Target must be an ally within your Marshal aura' };
   }
@@ -279,6 +293,7 @@ export function resolveSnapOutOfItMarshal(
   if (!ownsMarshalFollowup(marshal, SNAP_OUT_OF_IT_MARSHAL_ID, 'Snap Out of It! (Marshal)')) {
     return { ok: false, reason: 'Snap Out of It! (Marshal) is not owned' };
   }
+  if (hasCondition(ally, 'Deafened')) return { ok: false, reason: `${ally.name} cannot hear you` };
   if (!allyInMarshalAura(marshal, ally, lineBlocked)) {
     return { ok: false, reason: 'Target must be an ally within your Marshal aura' };
   }
@@ -327,6 +342,7 @@ export function resolvePushBackTheDead(
   if (!ownsMarshalFollowup(marshal, PUSH_BACK_THE_DEAD_ID, 'Push Back the Dead!')) {
     return { ok: false, reason: 'Push Back the Dead! is not owned' };
   }
+  if (hasCondition(ally, 'Deafened')) return { ok: false, reason: `${ally.name} cannot hear you` };
   if (!allyInMarshalAura(marshal, ally, lineBlocked)) {
     return { ok: false, reason: 'Target must be an ally within your Marshal aura' };
   }

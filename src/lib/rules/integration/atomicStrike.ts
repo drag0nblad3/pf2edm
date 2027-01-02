@@ -720,7 +720,10 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    }
    const dreadMarshalCond:ConditionInstance[]=critical&&hasCondition(attacker,'Dread Marshal Aura')&&(target.conditions.find(c=>c.name==='Frightened')?.value??0)<1&&!explicitConditionImmunity(target,{name:'Frightened',value:1})
      ?[{name:'Frightened',value:1,sourceId:'dread-marshal-stance'}]:[];
-   for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCrit.conditions,...dreadMarshalCond].entries()){
+   // Devrin's Cunning Stance: a successful Strike on an off-guard enemy costs it its reactions until its next turn begins.
+   const outwitted:ConditionInstance[]=hit&&plan.offGuard&&attacker.side!==target.side&&hasCondition(attacker,'Devrin Marshal Aura')&&!hasCondition(target,'No Reactions')
+     ?[{name:'No Reactions',sourceId:'devrins-cunning-stance',durationRounds:1,expiresOnId:target.id,expiresAt:'start'}]:[];
+   for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCrit.conditions,...dreadMarshalCond,...outwitted].entries()){
      const delta:StateChange={id:instance.id+':crit-spec:condition:'+index,type:'strike.condition',entityId:targetId,source:strikeSource,data:{condition:json(condition)}};
      working=applyStrikeChange(working,delta,undefined,undefined,geometry);changes.push(delta);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:instance.id+':crit-spec:condition:'+index,actionId:'critical-specialization'});
