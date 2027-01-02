@@ -2,7 +2,7 @@ import type {Combatant,ConditionName,DarknessZone} from '../../../types/pf2e';
 import {compiledSmokeSusceptibilities,compiledSmokeVision} from '../imports/compiledCreatureStrikes';
 import {publishedRoot} from '../imports/creatureRevision';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
-import {addOrUpdateCondition} from '../combat/conditionState';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {footprintCells,tileKey} from '../combat/gridGeometry';
 import {terrainConcealmentZones} from './temporaryBattlefieldTerrain';
 
@@ -28,5 +28,5 @@ export function applySmokeSusceptibility(state:readonly Combatant[],actorId:stri
  if(!smoke.length)return [...state];
  const cells=footprintCells(actor);
  if(!smoke.some(z=>cells.some(p=>z.concealCells!.includes(tileKey(p.x,p.y)))))return [...state];
- return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:rule.condition as ConditionName,value:rule.value,durationRounds:rule.rounds,sourceId:rule.sourceId})}:c);
+ return settleCombatConditionGrants(state,actor.id,[{name:rule.condition as ConditionName,value:rule.value,durationRounds:rule.rounds,sourceId:rule.sourceId}]);
 }

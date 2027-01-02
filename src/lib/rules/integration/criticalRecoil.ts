@@ -4,7 +4,7 @@ import {compiledCriticalRecoils,compiledCriticalVulnerabilities} from '../import
 import {publishedRoot} from '../imports/creatureRevision';
 import {templateDC} from '../core/creatureTemplate';
 import {resolveRolledEffectSave} from '../combat/statistics';
-import {addOrUpdateCondition} from '../combat/conditionState';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {isNear} from '../combat/gridGeometry';
@@ -67,7 +67,7 @@ export function applyCriticalVulnerability(state:readonly Combatant[],change:Sta
  const prior=defender.conditions.find(c=>c.name===rule.condition&&c.sourceId===rule.sourceId)?.value??0;
  const next=Math.min(rule.max,prior+rule.value);
  if(change.data.value!==next)throw Error('Critical vulnerability differs from its receipt');
- return state.map(c=>c.id===defender.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:rule.condition as ConditionName,value:next,sourceId:rule.sourceId})}:c);
+ return settleCombatConditionGrants(state,defender.id,[{name:rule.condition as ConditionName,value:next,sourceId:rule.sourceId}]);
 }
 export function settleCriticalVulnerability(state:readonly Combatant[],instance:ActionInstance,defenderId:string,critical:boolean){
  if(!critical)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
