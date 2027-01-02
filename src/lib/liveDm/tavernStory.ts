@@ -68,7 +68,11 @@ export const FOES={
   bosun:{id:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',name:'Bosun'},
 } as const satisfies Record<string,{id:string;name:string;portraitUrl?:string}>;
 export type FoeKind=keyof typeof FOES;
-export interface FoePick {kind:string;name?:string;npcId?:string}
+export interface FoePick {
+  kind:string;name?:string;npcId?:string;
+  /** Set for a creature taken straight from the bestiary rather than from the scene's own list. */
+  compendiumId?:string;creatureName?:string;
+}
 export interface AuthoredEncounter {
   id:string;title:string;when:string;
   foes:{kind:string;name?:string;count?:number;npcId?:string}[];
@@ -82,7 +86,19 @@ export interface World {
   encounters?:readonly AuthoredEncounter[];
   /** The foe that stands in when a fight is over budget. */
   weakest:string;maxFoes:number;maxFights:number;finishClue?:string;defeatText:string;defeatClues:readonly string[];
+  /** The battle map for a fight here: the one asked for, or the scene's usual one. Missing where the map is fixed. */
+  resolveMap?:(requested?:string)=>{id:string;maxFoes:number}|undefined;
+  /** The DM may also pick creatures of a fitting level that the scene does not list. */
+  allowBestiaryFoes?:boolean;
 }
+export const foeCreatureId=(world:World,f:FoePick):string=>f.compendiumId??world.foes[f.kind]?.id??'';
+export const foeName=(world:World,f:FoePick):string=>f.name||f.creatureName||world.foes[f.kind]?.name||'Foe';
+/** One line naming the opposition, as the player sees it. */
+export const foeSummary=(world:World,foes:readonly FoePick[]):string=>{
+  const count=new Map<string,number>();
+  for(const f of foes){const n=foeName(world,f);count.set(n,(count.get(n)??0)+1);}
+  return [...count].map(([n,c])=>c>1?`${n} ×${c}`:n).join(', ');
+};
 export const foeLevel=(kind:FoeKind)=>lookupCreature(FOES[kind].id)!.level;
 
 const W=18,H=24;

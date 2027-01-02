@@ -7,7 +7,9 @@ import {registerBuiltInAdventurePaths} from '../src/data/campaigns/registerBuilt
 import {readCampaign} from '../scripts/live-campaign';
 import { waitInSafety, resolveJourney, routeMinutes, applyCampaignRequests, beginNextSession, canEndSession, endSession, sessionOf, sessionRecapTurns, settleDowntimeOffer, resumeDowntime, buildCampaignFight, campaignTurns, checkCampaign, earnedLevel, foldPick, foldRecap, pickTurns, recapTurns, settleActivity, settleCampaignRoll, declineActivity, startCampaign, worldOf, type CampaignRun, mapLibrary, settleCampaignFight } from '../src/lib/liveDm/campaign';
 import {getDowntimeBudget,prepareDowntimeProject,settleDowntimeActivity} from '../src/lib/campaignDowntime';
-import {rollCheck} from '../src/lib/liveDm/referee';
+import {bestiaryFoe,rollCheck} from '../src/lib/liveDm/referee';
+import {foeSummary} from '../src/lib/liveDm/tavernStory';
+import {hasSupportedCombatAction,searchCreatures} from '../src/lib/bestiary';
 import {purposeOf} from '../src/lib/liveDm/pacing';
 import {nextStep} from '../src/lib/liveDm/agenda';
 import {sceneNow} from '../src/lib/liveDm/choices';
@@ -855,4 +857,117 @@ test('prewritten gating, authored encounters, explicit npcId, clue DCs/skills/co
   expect(pickTurns(story,say(deepRun,'Check the dock'))).toBeNull();
   // New noun -> refreshes pick.
   expect(pickTurns(story,say(deepRun,'Ask about the lighthouse'))).not.toBeNull();
+});
+
+const goblin='Goblin Warrior',ask=(story:typeof c,run:CampaignRun,more:Record<string,unknown>)=>applyCampaignRequests(story,run,[{do:'fight',reason:'Trouble',...more}],'player');
+const wilds=(more:Partial<(typeof c.scenes)[string]>={})=>{
+  const story=structuredClone(c),{map,foes,encounters,maxFights,...bare}=story.scenes.causeway;
+  story.scenes.causeway={...bare,...more};
+  return story;
+};
+test('the DM may move a fight to another battle map, by id or in its own words',()=>{
+  const game=campaignGame(c,'maps'),foes=['cutthroat','lookout'];
+  const fightOn=(map?:string)=>{const run=ask(c,start(),{foes,...(map?{map}:{})}),fight=run.pendingFight;return {run,fight,built:fight?game.buildFight(run,fight,1):null};};
+  const usual=fightOn();
+  expect(usual.fight?.mapId).toBe(c.scenes.causeway.map);
+  for(const [words,id] of [['staple-moonlit-graveyard','staple-moonlit-graveyard'],['sewers','staple-city-sewers-junction'],['the royal throne room','staple-royal-throne-room'],['spider cave','staple3-spider-webbed-cavern']]){
+    const {run,fight,built}=fightOn(words),source=mapLibrary().get(id)!;
+    expect(fight?.mapId,words).toBe(id);
+    expect(built!.backgroundMapUrl).toBe(source.backgroundMapUrl);
+    expect(built!.terrainTiles).toEqual(source.terrainTiles);
+    expect(game.image(run)).toBe(source.backgroundMapUrl!);
+  }
+  const lost=fightOn('purple zeppelin');
+  expect(lost.fight).toBeNull();
+  expect(lost.run.refusals.join()).toContain('No battle map matches "purple zeppelin"');
+  // A fight saved before maps could be chosen uses the scene's own; one whose map has gone still opens.
+  const {mapId,...older}=usual.fight!;
+  expect(game.buildFight(usual.run,older,1).backgroundMapUrl).toBe(usual.built!.backgroundMapUrl);
+  expect(game.buildFight(usual.run,{...older,mapId:'gone'},1).backgroundMapUrl).toBe(usual.built!.backgroundMapUrl);
+  // Six foes at most, on any map.
+  expect(ask(c,start(),{foes:Array.from({length:7},(_,i)=>({creature:goblin,name:'Gob '+i}))}).pendingFight).toBeNull();
+});
+test('the DM may field bestiary creatures, and the fight comes back to the story in full',()=>{
+  const id=bestiaryFoe({creature:goblin},1)!.id,world=worldOf(c,start());
+  expect(bestiaryFoe({creature:'goblin warriors'},1)?.id).toBe(id);
+  expect(bestiaryFoe({compendiumId:id},1)?.name).toBe(goblin);
+  expect(bestiaryFoe({compendiumId:id},9)).toBeUndefined();
+  // Creatures the battle map cannot run are never offered, by name or by id.
+  const idle=searchCreatures({minLevel:1,maxLevel:9}).find(x=>!hasSupportedCombatAction(x)&&searchCreatures({query:x.name}).length===1)!;
+  expect(idle).toBeTruthy();
+  expect(bestiaryFoe({compendiumId:idle.id},idle.level)).toBeUndefined();
+  expect(bestiaryFoe({creature:idle.name},idle.level)?.id).not.toBe(idle.id);
+
+  // The scene's own foes come first, whichever key names them.
+  const mixed=ask(c,start(),{foes:[{creature:'lookout'},{creature:goblin,name:'Snik'},{creature:goblin},{compendiumId:id},{creature:'Ancient Zorblax'}]});
+  expect(mixed.pendingFight!.foes).toEqual([{kind:'lookout'},{kind:id,compendiumId:id,creatureName:goblin,name:'Snik'},...[1,2].map(()=>({kind:id,compendiumId:id,creatureName:goblin}))]);
+  expect(mixed.refusals.join()).toContain('Ancient Zorblax');
+  expect(foeSummary(world,mixed.pendingFight!.foes)).toBe('Lookout, Snik, Goblin Warrior ×2');
+
+  // Budget: a level 1 foe is 40 XP, so 90 XP keeps two of five; the pack thins out instead of turning into smugglers.
+  const wolf=bestiaryFoe({creature:'Wolf'},1)!;
+  expect(wolf.level).toBe(1);
+  const pack=ask(c,start(),{foes:Array(5).fill({creature:'Wolf'})});
+  expect(pack.pendingFight!.foes).toEqual(Array(2).fill({kind:wolf.id,compendiumId:wolf.id,creatureName:'Wolf'}));
+  expect(pack.pendingFight!.xp).toBe(80);
+  expect(ask(c,start(),{foes:Array.from({length:5},(_,i)=>({creature:'Wolf',name:'Fang '+i}))}).refusals.join()).toContain('exceeds the party budget');
+  expect(ask(c,start(),{foes:[{creature:goblin}]}).refusals.join()).toContain('No tactical fight needed');
+  expect(ask(c,start(),{foes:[{creature:'Ancient Zorblax'}]}).refusals.join()).toContain('no creature of level -1 to 5');
+
+  // Out to the battle map and back.
+  const game=campaignGame(c,'beasts'),fight=mixed.pendingFight!,built=game.buildFight(reload(mixed),fight,1);
+  expect(built.enemies.map(e=>e.name)).toEqual(['Lookout','Snik','Goblin Warrior 2','Goblin Warrior 3']);
+  expect(built.enemies.slice(1).every(e=>e.compendiumId===id&&e.maxHp>0)).toBe(true);
+  const hurt=mixed.party[0],payload={victory:true,rounds:4,survivingHp:{[hurt.id]:3},foes:[
+    {id:`${fight.id}-foe-1`,name:'Lookout',fate:'unconscious',hpPercent:0},{id:`${fight.id}-foe-2`,name:'Snik',fate:'dead',hpPercent:0},{id:`${fight.id}-foe-3`,name:'Goblin Warrior 2',fate:'dead',hpPercent:0},
+  ]} as unknown as Parameters<typeof game.settleFight>[1];
+  const after=game.settleFight(reload(mixed),payload);
+  expect(after.pendingFight).toBeNull();expect(after.fightsDone).toBe(1);expect(after.won).toContain('causeway');
+  expect(after.party.find(p=>p.id===hurt.id)!.currentHp).toBe(3);
+  const told=game.turns(after,'result').map(t=>t.content).join('\n');
+  expect(told).toContain('[Engine] The party won the fight against Lookout, Snik, Goblin Warrior, Goblin Warrior in 4 rounds.');
+  expect(told).toContain('Killed: Snik, Goblin Warrior 2.');expect(told).toContain('Knocked out, alive: Lookout.');
+  const beaten=game.settleFight(reload(mixed),{...payload,victory:false,foes:[]});
+  expect(beaten.log.some(e=>e.kind==='engine'&&e.text.startsWith('The party lost the fight against Lookout, Snik'))).toBe(true);
+});
+test('trouble can break out where the author planned none',()=>{
+  const story=wilds({place:'Old market square',tags:['market']}),run=startCampaign(story,party,'wild');
+  const prompt=campaignTurns(story,run,'player').map(t=>t.content);
+  expect(prompt.join('\n')).toContain('"map":"id or setting keywords"');
+  expect(prompt.at(-1)).toContain('the scene lists none of its own. For unplanned trouble you may also name other PF2e creatures of level -1 to 5');
+  const pending=ask(story,run,{foes:Array(3).fill(goblin)});
+  expect(pending.pendingFight?.mapId,pending.refusals.join()).toBe('staple-town-market-square');
+  const game=campaignGame(story,'wild');
+  // Played out on the real engine, and told to the DM from what happened there.
+  const built=game.buildFight(pending,pending.pendingFight!,1);
+  expect(built.enemies).toHaveLength(3);
+  const sim=simulateEncounter(state,structuredClone(battleParty(pending)),built,[],3,30,liveSeconds(pending));
+  expect(['victory','defeat']).toContain(sim.status);
+  const result=sim.settlement!,after=game.settleFight(pending,result);
+  expect(after.party.map(p=>p.currentHp)).toEqual(pending.party.map(p=>Math.max(1,Math.min(p.maxHp,result.survivingHp[p.id]??p.currentHp))));
+  const told=campaignTurns(story,after,'result').map(t=>t.content).join('\n');
+  expect(told).toContain(`[Engine] The party ${result.victory?'won':'lost'} the fight against Goblin Warrior, Goblin Warrior, Goblin Warrior`);
+  // One unplanned fight in a scene, unless the author allows more.
+  expect(ask(story,after,{foes:Array(3).fill(goblin)}).refusals.join()).toContain('no room for another fight');
+  // Nothing in the place or tags points to a map, so a plain one serves.
+  const nowhere=wilds({place:'Xyzzy',tags:[]});
+  expect(ask(nowhere,startCampaign(nowhere,party,'x'),{foes:Array(3).fill(goblin)}).pendingFight?.mapId).toBe('staple3-open-plains-road');
+});
+test('strict campaigns keep to their authored fights, and maxFights 0 rules fighting out',()=>{
+  const strict=structuredClone(c);strict.improvLevel='strict';
+  const run=startCampaign(strict,party,'strict'),foes=['cutthroat','lookout'];
+  const prompt=campaignTurns(strict,run,'player').map(t=>t.content).join('\n');
+  for(const gone of ['"map":"id or setting keywords"','For unplanned trouble'])expect(prompt).not.toContain(gone);
+  const moved=ask(strict,run,{foes,map:'sewers'});
+  expect(moved.pendingFight).toBeNull();expect(moved.refusals.join()).toContain('The battle map is fixed');
+  const beast=ask(strict,run,{foes:Array(3).fill({creature:goblin})});
+  expect(beast.pendingFight).toBeNull();expect(beast.refusals.join()).toContain('needs foes from the list');
+  expect(ask(strict,run,{foes}).pendingFight?.mapId).toBe(strict.scenes.causeway.map);
+  const empty=wilds();empty.improvLevel='strict';
+  expect(worldOf(empty,{scene:'causeway'}).maxFights).toBe(0);
+  for(const peaceful of [wilds({maxFights:0}),(()=>{const s=structuredClone(c);s.scenes.causeway.maxFights=0;return s;})()]){
+    const calm=startCampaign(peaceful,party,'calm'),tried=ask(peaceful,calm,{foes:Array(3).fill(goblin),map:'sewers'});
+    expect(tried.pendingFight).toBeNull();expect(tried.refusals.join()).toContain('no room for another fight');
+    expect(campaignTurns(peaceful,calm,'player').at(-1)!.content).toContain('Foes you may use: none');
+  }
 });
