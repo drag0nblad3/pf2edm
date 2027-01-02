@@ -78,18 +78,19 @@ export const advancedClassFeatRoots: Readonly<Record<string, { readonly name: st
 
 /** Feats an archetype lists as "additional": the class record at the archetype's own
  * level, without its class traits. Add a row from the archetype's published list. */
-export const additionalArchetypeFeats:Readonly<Record<string,{name:string;level:number;dedication:string}>>={
+export const additionalArchetypeFeats:Readonly<Record<string,{name:string;level:number;dedication:string;/** Another feat it needs. */needs?:string}>>={
  'feats:sjChYEuEWPqndCSK':{name:'Dual-Weapon Reload',level:4,dedication:'Dual-Weapon Warrior Dedication'},
  'feats:Y8LHfkzGyOhPlUou':{name:'Twin Parry',level:4,dedication:'Dual-Weapon Warrior Dedication'},
  'feats:dF1HR6TqyMz03o6F':{name:'Combat Grab',level:4,dedication:'Wrestler Dedication'},
  'feats:w0nSRBNwexM5Dh0D':{name:'Whirling Throw',level:6,dedication:'Wrestler Dedication'},
  'feats:dFQj6gLrbQi7APiA':{name:'Agile Shield Grip',level:4,dedication:'Bastion Dedication'},
  'feats:6GN1zh3RcnZhrzxP':{name:'Everstand Stance',level:4,dedication:'Bastion Dedication'},
- 'feats:3y459uK2qfWtS9q4':{name:'Everstand Strike',level:6,dedication:'Bastion Dedication'},
+ 'feats:3y459uK2qfWtS9q4':{name:'Everstand Strike',level:6,dedication:'Bastion Dedication',needs:'Everstand Stance'},
  'feats:tHqlcgcxHXzqLHPZ':{name:'Shielded Stride',level:6,dedication:'Bastion Dedication'},
  'feats:dHUoQVzDa9Cf4QCG':{name:'Reflexive Shield',level:8,dedication:'Bastion Dedication'},
  'feats:5vXc2s2siR1ihpBT':{name:'Shield Warden',level:8,dedication:'Bastion Dedication'},
  'feats:zilwynzk8lIujgZo':{name:'Mercy',level:6,dedication:'Blessed One Dedication'},
+ 'feats:added-invigorating-mercy':{name:'Invigorating Mercy',level:8,dedication:'Blessed One Dedication',needs:'Mercy'},
  'feats:aiHbS8FGNYAQBF62':{name:'Accelerating Touch',level:6,dedication:'Blessed One Dedication'},
 };
 /** The records of such a feat that its owner took through the archetype. */

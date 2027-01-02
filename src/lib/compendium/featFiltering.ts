@@ -229,7 +229,7 @@ function additionalForOwner(f:CompendiumFeat,ctx?:CharacterFilterContext|null):C
 const ownClass=(f:CompendiumFeat,className?:string)=>!!className&&f.t.includes(className.toLowerCase());
 export function additionalArchetypeFeat(f:CompendiumFeat,className?:string):CompendiumFeat{
  const row=f.sourceId?additionalArchetypeFeats[f.sourceId]:undefined;
- return row&&f.n===row.name&&!ownClass(f,className)?{...f,l:row.level,t:['archetype'],pre:row.dedication}:f;
+ return row&&f.n===row.name&&!ownClass(f,className)?{...f,l:row.level,t:['archetype'],pre:row.needs?row.dedication+'; '+row.needs:row.dedication}:f;
 }
 export function featKind(f: CompendiumFeat): FeatKind {
   if (f.t.includes('archetype')) return 'archetype';
