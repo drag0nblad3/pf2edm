@@ -8,7 +8,7 @@ import {lifelinkOwner,payLifelink,damageReactionCandidate} from './damageReactio
 import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,applyUnexpectedShiftPayment,resilientChassisEligible,payResilientChassis,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
 import {anyDamageReactions,applyPublishedReaction,publishedReactionChanges} from './publishedReactions';
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
-import {applySacrificePayment,sacrificeOffers,sacrificePayment} from './protectorsSacrifice';
+import {applySacrificePayment,sacrificeOffers,sacrificePayment,sacrificeFrom,type DamageSacrifice} from './protectorsSacrifice';
 import {REACTION_SPELL_WINDOW,offerReactionSpells,type ReactionSpellOffer} from './reactionSpells';
 import type {ReactionResistance} from './combatDamageInput';
 import {consumeMagicShieldBlock} from './magicShieldBlock';
@@ -93,7 +93,7 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    if(!fortuneAvailable||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)return false;
    return postCheck(target,check,['fortune:hero-point'])==='fortune:hero-point';
   },
-  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller,mitigatedAmount?:number,lethality?:Lethality,spells?:ReactionSpellOffer):{reactionResistances?:readonly ReactionResistance[];state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:{casterId:string;amount:number}}{
+  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller,mitigatedAmount?:number,lethality?:Lethality,spells?:ReactionSpellOffer):{reactionResistances?:readonly ReactionResistance[];state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:DamageSacrifice}{
    let amount=mitigatedAmount??packets.reduce((n,p)=>n+p.amount,0);
    if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid damage response amount');
    let working=[...state],phaseFamiliarResistance:number|undefined,magicShieldHardness:number|undefined;
@@ -163,14 +163,14 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    // Only owners that pass lethality also apply the accepted reaction to the damage.
    const after=working.find(c=>c.id===targetId);
    // After a magical Shield Block only what still gets through counts.
-   let left=Math.max(0,amount-(magicShieldHardness??phaseFamiliarResistance??0)),sacrifice:{casterId:string;amount:number}|undefined;
+   let left=Math.max(0,amount-(magicShieldHardness??phaseFamiliarResistance??0)),sacrifice:DamageSacrifice|undefined;
    // Protector's Sacrifice: another creature takes part of what is left on itself.
-   if(lethality&&mitigatedAmount!==undefined)for(const {casterId,actionId} of sacrificeOffers(working,targetId,left)){
+   if(lethality&&mitigatedAmount!==undefined)for(const {casterId,actionId} of sacrificeOffers(working,targetId,left,lethality)){
     if(!offer('damage',casterId,actionId,targetId,'damage.before',{window:'protectors-sacrifice',amount:left,label}))continue;
     const eventId=prefix+':damage-window:'+(offset+index-1),choice={id:JSON.stringify([eventId,casterId,actionId]),eventId,reactorId:casterId,actionId};
-    const paid=sacrificePayment(working,choice,{id:eventId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'damage.before',data:{window:'protectors-sacrifice',amount:left}},()=>roll(20));
+    const paid=sacrificePayment(working,choice,{id:eventId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'damage.before',data:{window:'protectors-sacrifice',amount:left,critical:lethality.critical===true,nonlethal:lethality.nonlethal===true,death:lethality.death===true}},()=>roll(20));
     working=applySacrificePayment(working,paid);
-    if(Number(paid.data.amount)>0){sacrifice={casterId,amount:Number(paid.data.amount)};left-=sacrifice.amount;}
+    sacrifice=sacrificeFrom(paid);left-=sacrifice?.amount??0;
     break;
    }
    const survival=lethality&&!lethality.death&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined&&after?survivalChoices(after,left,lethality.critical===true,lethality.nonlethal===true):[];

@@ -3,7 +3,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import {planPreparedAid,settlePreparedAid,type AidTask} from './preparedAid';
 export {AID_ASSURANCE_SKILLS,preparedAidAssurance} from './preparedAid';
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, GridTile, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
-import {ancestryLuckOptions,selectAncestryLuckRoll,payAncestryLuck,type LuckContext,type AncestryLuckName} from '../../ancestryReactions';
+import {ancestryLuckOptions,persistentNatural,selectAncestryLuckRoll,payAncestryLuck,type LuckContext,type AncestryLuckName} from '../../ancestryReactions';
 import { rollD20, degreeLabel } from '../../pf2eRules';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -94,7 +94,7 @@ export function createBoardCheckActions({ combatants, tileMap = new Map(), setCo
         const deg = t.degreeOf(t.nat);
         const left = heroLeft.get(t.pc.id) ?? 0;
         const actor=combatants.find(c=>c.id===t.pc.id)??t.pc;
-        const luck=ancestryLuckOptions(actor,t.luckContext,deg,t.fortune).filter(n=>!usedLuck.get(actor.id)?.has(n));
+        const luck=ancestryLuckOptions(actor,t.luckContext,deg,t.fortune,{natural:t.nat,modifier:t.totalOf(t.nat)-t.nat}).filter(n=>!usedLuck.get(actor.id)?.has(n));
         const heroAvailable=t.pc.side==='pc'&&left>0&&!t.fortune&&!t.fortuneApplied?.()&&(deg==='failure'||deg==='criticalFailure');
         if (heroAvailable||luck.length) {
           let decided=false;
@@ -111,6 +111,12 @@ export function createBoardCheckActions({ combatants, tileMap = new Map(), setCo
               decided=true;
               const seen=usedLuck.get(actor.id)??new Set<AncestryLuckName>();seen.add(name);usedLuck.set(actor.id,seen);
               setCombatants(prev=>prev.map(c=>c.id===actor.id?payAncestryLuck(c,name):c));
+              const steady=name==='Elven Persistence'&&t.luckContext?.kind==='skill'?persistentNatural(actor,t.luckContext.skill,deg,{natural:t.nat,modifier:t.totalOf(t.nat)-t.nat}):undefined;
+              if(steady!==undefined){
+                pushLog({actorName:actor.name,side:'pc',action:name,detail:t.label+': '+t.totalOf(t.nat)+' → '+t.totalOf(steady)+' vs DC '+t.dc,degree:t.degreeOf(steady)});
+                settleCheck(t,steady,()=>step(i+1));
+                return;
+              }
               const second=rollD20(),chosen=selectAncestryLuckRoll(name,t.nat,second,t.degreeOf);
               pushLog({actorName:actor.name,side:'pc',action:name,detail:t.label+': '+t.nat+' → '+second+' (used '+chosen+') vs DC '+t.dc,degree:t.degreeOf(chosen)});
               settleCheck(t,chosen,()=>step(i+1));

@@ -149,13 +149,13 @@ function rolledSocialDegree(plan:SocialPlan,natural:number):DegreeOfSuccess{
 export const socialTotal=(plan:SocialPlan,natural:number)=>plan.fixed?.total??natural+plan.modifier;
 
 /** Post-roll fortune options, in the board's old order: Hero Point first. */
-export function socialFortuneOptions(plan:SocialPlan,degree:DegreeOfSuccess,clock?:DurationClockContext):SocialFortune[]{
+export function socialFortuneOptions(plan:SocialPlan,degree:DegreeOfSuccess,clock?:DurationClockContext,natural?:number):SocialFortune[]{
  if(plan.fixed||plan.actor.side!=='pc')return [];
  const failed=degree==='failure'||degree==='criticalFailure';
  const hero=failed&&Number.isSafeInteger(plan.actor.heroPoints)&&plan.actor.heroPoints>0?['hero-point' as const]:[];
  // A critically failed Demoralize only costs more than a failed one when bravado is at stake.
  const squawk=(plan.kind==='feint'||plan.bravado)&&canSquawk(plan.actor,plan.target,plan.skill,degree,clock)?[SQUAWK]:[];
- return [...hero,...squawk,...ancestryLuckOptions(plan.actor,{kind:'skill',skill:plan.skill},degree)];
+ return [...hero,...squawk,...ancestryLuckOptions(plan.actor,{kind:'skill',skill:plan.skill},degree,false,natural===undefined?undefined:{natural,modifier:plan.modifier})];
 }
 
 export function socialLabel(plan:SocialPlan){

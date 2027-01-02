@@ -47,7 +47,7 @@ import {
   type SocialPlan,
 } from './nativeSocialChecks';
 import { afterComposition, socialStyle, socialStyleIssue, styleLoses } from './socialStyles';
-import { selectAncestryLuckRoll } from '../../ancestryReactions';
+import { persistentNatural, selectAncestryLuckRoll } from '../../ancestryReactions';
 import { AID_ASSURANCE_SKILLS } from './preparedAid';
 import { assuranceResult } from '../exploration/medicineFeats';
 import { effectiveCombatSkillRank } from './temporaryMutagenSkills';
@@ -440,7 +440,7 @@ export function applyOrdinaryTacticalChange(
       const n = plan.fixed ? 10 : (natural as number);
       const degree = socialDegree(plan, n, fortune as SocialFortune | undefined);
       if (degree !== data.degree || plan.dc !== data.dc || socialTotal(plan, n) !== data.total) throw Error(kind + ' check evidence mismatch');
-      if (fortune !== undefined && (plan.fixed || (fortune === 'hero-point' ? !(plan.actor.heroPoints > 0) : !(['failure', 'criticalFailure'] as const).some((d) => socialFortuneOptions(plan, d, combatImmunityClock(g)).includes(fortune as SocialFortune))))) {
+      if (fortune !== undefined && (plan.fixed || (fortune === 'hero-point' ? !(plan.actor.heroPoints > 0) : !(['failure', 'criticalFailure'] as const).some((d) => socialFortuneOptions(plan, d, combatImmunityClock(g), n - 1).includes(fortune as SocialFortune)) || (fortune === 'Elven Persistence' && persistentNatural(plan.actor, plan.skill, 'failure', { natural: n - 1, modifier: plan.modifier }) !== n)))) {
         throw Error('Fortune unavailable');
       }
       const seen = fortune === SQUAWK ? settleSquawk(state, actor.id, target.id, change.id + ':squawk', combatImmunityClock(g)) : state;
@@ -529,7 +529,7 @@ export function applyOrdinaryTacticalChange(
 }
 
 function validFortune(v: unknown): boolean {
-  return v === 'hero-point' || v === SQUAWK || v === 'Halfling Luck' || v === "Cat's Luck" || v === "Let's Try That Again" || v === 'Spiritual Guides';
+  return v === 'hero-point' || v === SQUAWK || v === 'Elven Persistence' || v === 'Halfling Luck' || v === "Cat's Luck" || v === "Let's Try That Again" || v === 'Spiritual Guides';
 }
 function socialPlanFor(state: readonly Combatant[], c: EffectInvocation['action']['context'], kind: SocialKind, actor: Combatant, target: Combatant, g: StrikeGeometry, aidRoll?: () => number, lift?: NumericModifier) {
   const choice = readSocialChoice(c.facts['social.choice']);
@@ -690,11 +690,12 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
         if (fortune === null || decision.windowId !== i.occurrenceId + ':guidance' || (decision.choiceId !== null && !choice)) throw Error('Stale amped Guidance decision');
         return choice ? socialResult(i, liftedBy(state, i, plan, choice.reactorId), first, fortune, choice.reactorId) : socialResult(i, plan, first, fortune);
       }
-      const options = socialFortuneOptions(plan, socialDegree(plan, first), combatImmunityClock(g));
+      const options = socialFortuneOptions(plan, socialDegree(plan, first), combatImmunityClock(g), first);
       const eventId = i.occurrenceId + ':check';
       const picked = decision.choiceId === null ? undefined : options.find((o) => JSON.stringify([eventId, plan.actor.id, o]) === decision.choiceId);
       if (decision.windowId !== i.occurrenceId + ':fortune' || (decision.choiceId !== null && !picked)) throw Error('Stale fortune decision');
       if (!picked || picked === SQUAWK) return conclude(state, i, plan, first, picked);
+      if (picked === 'Elven Persistence') return socialResult(i, plan, persistentNatural(plan.actor, plan.skill, socialDegree(plan, first), { natural: first, modifier: plan.modifier })!, picked);
       const second = checkedDie(dieRollerFromRandom(random), 20);
       const natural = picked === 'hero-point' ? second : selectAncestryLuckRoll(picked, first, second, (n) => socialDegree(plan, n));
       return conclude(state, i, plan, natural, picked);
@@ -711,7 +712,7 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
         if (!plan) throw Error('Unavailable ' + kind);
         if (plan.fixed) return socialResult(i, plan, null, undefined);
         const natural = checkedDie(roll, 20);
-        const options = g.outcomeWindows ? socialFortuneOptions(plan, socialDegree(plan, natural), combatImmunityClock(g)) : [];
+        const options = g.outcomeWindows ? socialFortuneOptions(plan, socialDegree(plan, natural), combatImmunityClock(g), natural) : [];
         if (!options.length) return conclude(state, i, plan, natural, undefined);
         const event = socialEvent(i, plan, natural, ':check', 'hero');
         return {

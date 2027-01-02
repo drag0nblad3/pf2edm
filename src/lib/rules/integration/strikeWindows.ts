@@ -46,7 +46,7 @@ import {criticalAxeOptions,criticalChoice as criticalChoiceValue} from './critic
 import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackWard';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {REACTION_SPELL_WINDOW,reactionSpellResistances} from './reactionSpells';
-import {SACRIFICE_PAYMENT} from './protectorsSacrifice';
+import {SACRIFICE_PAYMENT,sacrificeFrom} from './protectorsSacrifice';
 import {DELIBERATE_DEATH_PAYMENT,deliberateDeathStrike} from './deliberateDeath';
 import {defensiveCandidates,applyDefensiveReaction,applyCringePenalty,TARGET_SWAP_WINDOW,TARGET_SWAP_CHANGE} from './strikeDefensiveReactions';
 import {STRIKE_SPLASH,applyStrikeSplashChange,type StrikeSplashFollowup} from './strikeSplashSettlement';
@@ -387,8 +387,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(phase.kind==='protectors-sacrifice'&&trigger.data.window==='protectors-sacrifice'){
   const paid=reactionChanges.filter(c=>c.type===SACRIFICE_PAYMENT);
   if(paid.length>1||paid.some(c=>c.data.eventId!==trigger.id||c.data.targetId!==phase.plan.targetId))throw Error('Invalid Protector sacrifice response');
-  const amount=Number(paid[0]?.data.amount??0);
-  const plan=amount>0?{...phase.plan,sacrifice:{casterId:paid[0].entityId,amount}}:phase.plan;
+  const sacrifice=sacrificeFrom(paid[0]),plan=sacrifice?{...phase.plan,sacrifice}:phase.plan;
   // The blow may still drop the target: its own last defence follows, on what is left.
   const next=event(phase.input,'damage.before',{window:'ferocity',amount:strikeDamageLeft(state,plan,geometry),critical:plan.critical,nonlethal:plan.nonlethal===true});
   if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};

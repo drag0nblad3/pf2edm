@@ -1,3 +1,4 @@
+import type {DamageSacrifice} from './protectorsSacrifice';
 import type {DamagePacket,PersistentDamageComponent,ConditionInstance,GridTile} from '../../../types/pf2e';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {BoneArmorPlan} from './ruggedTravel';
@@ -49,6 +50,6 @@ export interface CombatDamageInput {
   reactionDamageIncrease?:number;
   phaseFamiliarResistance?:number;
   lifelinkOwnerId?:string;
-  sacrifice?:{casterId:string;amount:number};
+  sacrifice?:DamageSacrifice;
  };
 }

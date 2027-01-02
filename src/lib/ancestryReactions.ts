@@ -1,3 +1,4 @@
+import {effectiveCombatSkillRank} from './rules/integration/temporaryMutagenSkills';
 import {CRINGE_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
 import type {DurationClockContext} from './rules/effects/durations';
 import {combatReactionEligible,spendCombatReaction} from './rules/integration/combatReactionDebit';
@@ -14,7 +15,7 @@ import {hasScopedEffect,refreshScopedEffect,removeScopedSource} from './rules/ef
 export const ancestryReactionNames={halflingLuck:'Halfling Luck',catLuck:"Cat's Luck",ferocity:'Orc Ferocity',orcSuperstition:'Orc Superstition',leshySuperstition:'Leshy Superstition'} as const;
 /** Post-roll fortune rerolls offered after a failed check. Spiritual Guides is
  * the class entry (barbarian); its once-per-day record is daily.classFeatureDailyUses. */
-export type AncestryLuckName='Halfling Luck'|"Cat's Luck"|"Let's Try That Again"|'Spiritual Guides';
+export type AncestryLuckName='Elven Persistence'|'Halfling Luck'|"Cat's Luck"|"Let's Try That Again"|'Spiritual Guides';
 const ancestryDailyUseKeys=["Halfling Luck", "Cat's Luck", "Spiritual Guides", "Orc Ferocity", "Resilient Chassis", "Plane-Stepping Dash", "Elemental Assault", "Let's Try That Again", "Empty Vessel", "Emit Defensive Odor", "Decompose", "Ask the Bones", "Aeonbound", "Internal Cohesion", "Fisheye", "Saoc Astrology:1", "Saoc Astrology:2", "Saoc Astrology:3", "Ancestral Recollection", "Elven Persistence", "Mask of Rejection", "Noble Bloom"] as const;
 export type AncestryDailyUse=typeof ancestryDailyUseKeys[number];
 export function isAncestryDailyUse(key:unknown):key is AncestryDailyUse{return typeof key==='string'&&ancestryDailyUseKeys.some(k=>k===key);}
@@ -43,8 +44,11 @@ export function ownsAncestryAbility(actor:Combatant,name:AncestryDailyUse):boole
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.id==='comb-pc-'+actor.sourceCharacterId&&
   !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&hasNativeAncestryFeat(actor.feats??[],name);
 }
-export function ancestryLuckOptions(actor:Combatant,context:LuckContext|undefined,degree:DegreeOfSuccess,fortune=false):AncestryLuckName[]{
- if(!context||fortune||!failed(degree)||actor.defeated||actor.conditions.some(c=>reactionBlockedConditions.has(c.name)))return [];
+export function ancestryLuckOptions(actor:Combatant,context:LuckContext|undefined,degree:DegreeOfSuccess,fortune=false,rolled?:{natural:number;modifier:number}):AncestryLuckName[]{
+ const steady:AncestryLuckName[]=context?.kind==='skill'&&rolled&&persistentNatural(actor,context.skill,degree,rolled)!==undefined?['Elven Persistence']:[];
+ // It changes the result without rolling, so a fortune effect does not rule it out.
+ if(fortune)return steady;
+ if(!context||!failed(degree)||actor.defeated||actor.conditions.some(c=>reactionBlockedConditions.has(c.name)))return [];
  const ready=(n:AncestryLuckName)=>ownsAncestryAbility(actor,n)&&!(actor.daily?.ancestryUses??[]).includes(n);
  const out:AncestryLuckName[]=[];
  if(ready(ancestryReactionNames.halflingLuck))out.push('Halfling Luck');
@@ -52,7 +56,7 @@ export function ancestryLuckOptions(actor:Combatant,context:LuckContext|undefine
  if(ready(ancestryReactionNames.catLuck)&&(context.kind==='save'&&(context.save==='reflex'||luckyBreak)||context.kind==='skill'&&luckyBreak&&['acrobatics','athletics'].includes(context.skill)))out.push("Cat's Luck");
  if(context.kind==='skill'&&ready("Let's Try That Again")&&combatReactionEligible(actor,tryAgain))out.push("Let's Try That Again");
  if(context.kind==='skill'&&degree==='failure'&&spiritualGuidesReady(actor))out.push('Spiritual Guides');
- return out;
+ return [...out,...steady];
 }
 /** Let's Try That Again (Reincarnated, feats:XKAPPvPpS4b8rSFp): once a day, a reaction to failing a skill check. */
 const tryAgain={id:'feats:XKAPPvPpS4b8rSFp',traits:['fortune','reincarnated'],reaction:true as const};
@@ -219,6 +223,13 @@ export function elvenPersistenceReady(actor:Combatant,skillRank:number,degree:De
 }
 export function elvenPersistenceTotal(level:number,skillRank:number):number{
  return 12+level+skillRank;
+}
+/** The die that would give Elven Persistence's result with this modifier. Nothing when that is no better than the roll. */
+export function persistentNatural(actor:Combatant,skill:SkillKey,degree:DegreeOfSuccess,rolled:{natural:number;modifier:number}):number|undefined{
+ const rank=effectiveCombatSkillRank(actor,skill)??0;
+ if(!elvenPersistenceReady(actor,rank,degree))return;
+ const natural=elvenPersistenceTotal(actor.level,rank)-rolled.modifier;
+ return natural>rolled.natural&&natural<=19?natural:undefined;
 }
 export function payElvenPersistence<T extends Combatant>(actor:T):T{
  return {...actor,daily:spendAncestryDailyUse(actor.daily,'Elven Persistence')};

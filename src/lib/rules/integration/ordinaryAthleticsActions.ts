@@ -1,3 +1,4 @@
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {untrainedIn} from './temporaryMutagenSkills';
 import {burningTorchGoblin,tongueManeuverReach} from '../../ancestryCombatPassives';
 import {flyingTackleTripDegree,ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
@@ -41,7 +42,7 @@ import {combatActionRestrictions,tacticalSkillAction} from './combatConditionPro
 import {devisedForTarget,investigatorWeapon} from '../../playerRules';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {availableHands,weaponReady,canOfferReaction,swashbucklerBravado,panacheAfterBravado,stylishBonus,skillGuidanceBonus,consumeGuidance,consumeSkillGuidance,outwitSkillBonus} from '../../playerRules';
-import {ancestryLuckOptions} from '../../ancestryReactions';
+import {ancestryLuckOptions,elvenPersistenceReady} from '../../ancestryReactions';
 import {findPreparedAider} from './preparedAid';
 import {hasActionGrant} from '../imports/actionGrants';
 import {maneuverWeaponItemModifier} from '../imports/wornItemModifiers';
@@ -168,7 +169,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const devisedEarly=athleticStrategistRoll(actor,target.id,assured);
  // Inside Dastardly Dash, Ravenous Charge or Flurry of Maneuvers the check settles at once: no Hero Point reroll is offered yet.
  const rerollWindows=!program&&!partOfDash&&!gust&&!tentacle&&actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||g.outcomeWindows&&ampedGuidanceCasters(state,actor.id,g.tileMap).length>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
- ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'criticalFailure').length);
+ ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'criticalFailure').length||elvenPersistenceReady(actor,effectiveCombatSkillRank(actor,'athletics')??0,'failure'));
  if(actor.side==='pc'&&!assured&&!gust&&findPreparedAider(state,actor,'athletics')||rerollWindows&&devisedEarly===undefined)return;
  if(crush!==undefined&&(kind!=='grapple'||(crush!=='lethal'&&crush!=='nonlethal')||!classFeatCrushingGrabDamage(actor,'success',crush)))return;
  // A foe never blocks the small fall damage of Slam Down's critical Trip with its shield.
