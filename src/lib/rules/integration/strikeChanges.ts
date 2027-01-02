@@ -303,6 +303,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   return storeThrallSnapshot(spent);
  }
  if(change.type==='strike.drain-heal')return applyCombatHealing([...state],change.entityId,Number(change.data.amount),{magical:true}).state;
+ if(change.type==='strike.minute-temporary-hp')return state.map(c=>c.id===change.entityId?grantCombatTemporaryHp(c,Number(d.amount),change.source.id,undefined,undefined,undefined,{kind:'turns',actorId:c.id,boundary:'start',remaining:10}):c);
  if(change.type==='strike.timed-use')return state.map(c=>c.id===change.entityId?{...c,daily:spendAbsoluteAction(c.daily,change.source.id,Number(change.data.nowSeconds),Number(change.data.seconds))}:c);
  if(change.type==='strike.turn-source-use'){
    const a=state.find(c=>c.id===change.entityId);

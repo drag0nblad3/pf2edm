@@ -42,7 +42,7 @@ if(result.ok){
 console.log('Level-five ancestry child grants: acquisition level, exact ownership, duplicate suppression and normal advancement passed');
 
 import {innateSpellIssue,ancestryFeatInnateCasters,rankedAncestryGrants,rankedAncestryInnateCasters} from '../src/lib/ancestryFeatMagic';
-import {lookupCompendiumFeat,lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
+import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
 import {isDniCompendiumSpell} from '../src/lib/compendium/contentDni';
 import {recordedInnateResource} from '../src/lib/characterSheetPresentation';
 import {dailyListChoices,validAncestryPreparationChoices} from '../src/lib/ancestryPreparedChoices';

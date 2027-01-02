@@ -31,7 +31,7 @@ import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
 import type {StrikeGeometry} from './atomicStrike';
 import {strikeVariant} from './strikeVariants';
 import {strikeSource,STRIKE} from './atomicStrike';
-import {ownsAmbersoul} from '../../ancestryCombatPassives';
+import {ancestryHitConditions,hungryGoblinHp,HUNGRY_GOBLIN} from '../../ancestryCombatPassives';
 
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
@@ -144,12 +144,19 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  const hitWeaponId=plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
  const hitWeapon=hitWeaponId?attackerBefore?.weapons.find(w=>w.id===hitWeaponId):undefined;
  const dealtSlashOrPierce=preview.damage>0&&plan.packets.some(p=>p.amount>0&&(p.type==='slashing'||p.type==='piercing'));
- if(defender&&ownsAmbersoul(defender)&&dealtSlashOrPierce&&hitWeapon&&!hitWeapon.isRanged){
-   const sap:ConditionInstance={name:'Ambersoul Sap',value:1,vsId:hitWeapon.id,durationRounds:1,expiresOnId:plan.attackerId,expiresAt:'end'};
-   const sapChange:StateChange={id:instance.id+':ambersoul:sap',type:'strike.condition',entityId:plan.attackerId,source:{id:'feats:4fK5Ydicz76coNkj',kind:'feat',name:'Ambersoul'},data:{condition:json(sap)}};
-   settled=applyStrikeChange(settled,sapChange,undefined,undefined,geometry);
-   changes.push(sapChange);
-   events.push({...event(instance,'condition.apply',plan.attackerId,{condition:'Ambersoul Sap',value:1}),id:sapChange.id,actionId:'feats:4fK5Ydicz76coNkj'});
+ if(defender&&attackerBefore&&preview.damage>0)for(const [index,gift] of ancestryHitConditions(attackerBefore,state.find(c=>c.id===plan.targetId)??defender,{critical:plan.critical===true,weapon:hitWeapon,slashOrPierce:dealtSlashOrPierce}).entries()){
+  const who=gift.on==='attacker'?plan.attackerId:plan.targetId,holder=settled.find(c=>c.id===who);
+  if(!holder||holder.defeated||explicitConditionImmunity(holder,gift.condition))continue;
+  const given:StateChange={id:instance.id+':ancestry:condition:'+index,type:'strike.condition',entityId:who,source:gift.source,data:{condition:json(gift.condition)}};
+  settled=applyStrikeChange(settled,given,undefined,undefined,geometry);changes.push(given);
+  events.push({...event(instance,'condition.apply',who,{condition:gift.condition.name,value:gift.condition.value??1}),id:given.id,actionId:gift.source.id});
+ }
+ const bleeds=(c?:Combatant)=>!!c?.conditions.some(k=>k.name==='Persistent Damage'&&k.damageType?.toLowerCase()==='bleed');
+ const fed=attackerBefore&&bleeds(settled.find(c=>c.id===plan.targetId))&&!bleeds(state.find(c=>c.id===plan.targetId))?hungryGoblinHp(attackerBefore,hitWeapon):0;
+ if(fed){
+  const meal:StateChange={id:instance.id+':ancestry:temporary-hp',type:'strike.minute-temporary-hp',entityId:plan.attackerId,source:HUNGRY_GOBLIN,data:{amount:fed}};
+  settled=applyStrikeChange(settled,meal,undefined,undefined,geometry);changes.push(meal);
+  events.push({...event(instance,'check.after',plan.attackerId,{kind:'class-feat',label:HUNGRY_GOBLIN.name,detail:'Gains '+fed+' temporary Hit Points for 1 minute.'}),id:meal.id,actionId:HUNGRY_GOBLIN.id});
  }
  for(const hit of hits){
   const strike=struck(hit);

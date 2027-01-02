@@ -92,7 +92,7 @@ const actorValue: RuleElementHandler = {
     if(selector==='flanking-gang-up'){
       // Foundry `flanking.canGangUp` add `true`: any ally counts as a
       // flanking partner. Narrower partner lists stay unbound.
-      if(Object.keys(element.data).length!==3||mode!=='add'||value!==1||context.roll?.selector!==selector||
+      if(Object.keys(element.data).length!==3||mode!=='add'||value!==1&&value!==2||context.roll?.selector!==selector||
          context.roll.kind!=='other'||context.roll.subjectId!==context.actorId||context.targetIds.length!==0)
         return invalid(element,'Expected a bound any-ally Gang Up projection');
       return {actorValues:[{id:element.id,source:element.source,selector,mode,value}]};

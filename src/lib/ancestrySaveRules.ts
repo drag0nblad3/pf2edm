@@ -1,6 +1,7 @@
 import type {Combatant,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
 import type {NumericModifier} from './rules/resolution/modifiers';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
+import {traditionalResistances} from './ancestryCombatPassives';
 import {creatureSizeRank} from './rules/combat/gridGeometry';
 import {ancestrySourceFacts} from './characterSourceFacts';
 import {HOLD_MARK_EMBLEMS,ownedFixedAncestrySource} from './ancestryAcquisition';
@@ -59,6 +60,7 @@ const grants:readonly ScopedSaveGrant[]=[
  {feat:'Brightsoul',sourceId:'feats:ICLUKJc9P0LgwVyt',trait:'naari',minimumLevel:1,traits:['light'],inflicts:['blinded','dazzled'],bonus:1},
  {feat:'Dragonet Resistances',sourceId:'feats:isWArbW4C1Xbd5gR',trait:'dragonet',minimumLevel:1,traits:['sleep'],inflicts:['paralyzed'],bonus:2},
  {feat:'Coral Symbiotes',sourceId:'feats:1UPzQIIa4i1dsg68',trait:'athamaru',minimumLevel:1,traits:['poison'],bonus:1,modifierType:'status'},
+ {feat:'Pervasive Superstition',sourceId:'feats:VphmK5JRR35SyEhV',trait:'orc',minimumLevel:9,traits:['magical','arcane','divine','occult','primal'],bonus:1},
  {feat:'Web Walker',sourceId:'feats:KXUVAI6SDtxwjO7t',trait:'anadi',minimumLevel:1,traits:['web'],bonus:2,upgrade:true},
 ];
 function owned(actor:Combatant){
@@ -95,7 +97,7 @@ export function reviewedAncestrySaveModifiers(actor:Combatant,save:SaveKey,trait
   matchesAncestryFeat(['gnome'],actor.playerAncestry,actor.playerHeritage)&&
   !!ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Fisheye',sourceId:'feats:6k2wqSQrwThpW7mq'},revision);
  const fisheye=fisheyeActive?[{source:'feats:6k2wqSQrwThpW7mq',type:'circumstance' as const,value:1}]:[];
- return [...base,...holdMark,...fisheye];
+ return [...base,...holdMark,...fisheye,...traditionalResistances(actor,traits,inflictedConditions)];
 }
 export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:DegreeOfSuccess,traits:readonly string[]|undefined,otherSuccessUpgrade:(actor:Combatant)=>boolean,inflictedConditions?:readonly string[],originTraits?:readonly string[],hostileEffect=false):DegreeOfSuccess{
  const options=observed(traits),conditions=observed(inflictedConditions),origins=observed(originTraits);

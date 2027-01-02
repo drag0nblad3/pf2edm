@@ -17,6 +17,7 @@ const criticalDice=new Set([
  'feats:YDHr12qVA3XRjkLP', // Bloodletting Fangs
  'feats:qwnyuCsl5YvX0fdY', // Fatal Bullet
  'feats:oNHmfpe8ezZ3eKDD', // Brutal Critical
+ 'feats:YfjuRHzqLFhLLgCc', // Piercing Quills
 ]);
 const damageBonuses=new Set([
  'heritages:8oqAuez98yqAgteo', // House Drake

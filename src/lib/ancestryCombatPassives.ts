@@ -1,4 +1,5 @@
-import type {Combatant,CharacterSheet,WeaponAttack,DamageComponent,DegreeOfSuccess} from '../types/pf2e';
+import type {Combatant,CharacterSheet,ConditionInstance,WeaponAttack,DamageComponent,DegreeOfSuccess} from '../types/pf2e';
+import {creatureSizeRank} from './rules/combat/gridGeometry';
 import type {NumericModifier} from './rules/resolution/modifiers';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
@@ -95,6 +96,16 @@ const roots={
  nativeWaters:{feat:'Native Waters',sourceId:'feats:AAYN41WtyMZaLV1N',trait:'undine',minimumLevel:1},
  lesserEnhanceVenom:{feat:'Lesser Enhance Venom',sourceId:'feats:jxUPlkB2kFuZKXef',trait:'vishkanya',minimumLevel:1},
  tupilaqCarver:{feat:'Tupilaq Carver',sourceId:'feats:m9tKNsZQQjHdsmEN',trait:'human',minimumLevel:1},
+ hungryGoblin:{feat:'Hungry Goblin',sourceId:'feats:DnfVQGLk3PAl8UWh',trait:'goblin',minimumLevel:9},
+ fiendTrampling:{feat:'Fiend-Trampling Stature',sourceId:'feats:nk8jtjNodT15IU1N',trait:'yaksha',minimumLevel:9},
+ tombWatcher:{feat:"Tomb-Watcher's Glare",sourceId:'feats:oL6f86dy4yyx5N54',trait:'dwarf',minimumLevel:5},
+ corneredFury:{feat:'Cornered Fury',sourceId:'feats:ulrGnvF0KAgEaifX',trait:'ratfolk',minimumLevel:5},
+ quietus:{feat:'Quietus Strikes',sourceId:'feats:S7z1LbnSRlBep8rO',trait:'duskwalker',minimumLevel:9},
+ earthsense:{feat:'Earthsense',sourceId:'feats:kjRMXN95lQmIi2hP',trait:'oread',minimumLevel:9},
+ uncannyAwareness:{feat:'Uncanny Awareness',sourceId:'feats:krgoR0Ykqw59MDbg',trait:'fleshwarp',minimumLevel:5},
+ traditional:{feat:'Traditional Resistances',sourceId:'feats:lvEcVeZdYPCGc4tQ',trait:'dragonblood',minimumLevel:5},
+ wardingJewel:{feat:'Warding Jewel',sourceId:'feats:vRX35YpaPqtwsAGD',trait:'sarangay',minimumLevel:5},
+ seaSwarmer:{feat:'Sea Swarmer',sourceId:'feats:myQ2XkWrI3scbMuv',trait:'athamaru',minimumLevel:9},
 } as const satisfies Record<string,Root>;
 const scentHeritages=new Set([
  'heritages:1lv7RMp7t5iqeUFT', // Hunting Catfolk
@@ -124,8 +135,37 @@ export function ancestryScentRange(actor:Owner,target:Pick<Combatant,'conditions
  return range>0?range:undefined;
 }
 export function ancestryTremorsenseRange(actor:Owner):number|undefined{
- return owns(actor,roots.naturalSenses)&&actor.versatileChoices?.naturalSense==='tremorsense'?30:undefined;
+ return owns(actor,roots.earthsense)||owns(actor,roots.naturalSenses)&&actor.versatileChoices?.naturalSense==='tremorsense'?30:undefined;
 }
+/** Uncanny Awareness: moving air and vibration give nearby creatures away. */
+export const ancestryMotionSenseRange=(actor:Owner):number|undefined=>owns(actor,roots.uncannyAwareness)?30:undefined;
+/** Sea Swarmer has no published rule to read, unlike Pack Tactics and Squad Tactics. */
+export const ownsSeaSwarmer=(actor:Owner):boolean=>owns(actor,roots.seaSwarmer);
+/** Quietus Strikes: void damage to the living and vitality damage to undead, more with a +3 potency rune. */
+export const quietusDamage=(actor:Owner,potency:number):number=>owns(actor,roots.quietus)?potency>=3?2:1:0;
+const lineages={'Arcane Dragonblood':'arcane','Divine Dragonblood':'divine','Occult Dragonblood':'occult','Primal Dragonblood':'primal'} as const;
+/** Traditional Resistances: AC and saves against magic of the lineage's own tradition. */
+export function traditionalResistances(actor:Owner,traits?:readonly string[],inflicts?:readonly string[]):NumericModifier[]{
+ const tags=new Set((traits??[]).map(t=>t.trim().toLowerCase()));
+ if(!tags.size||!owns(actor,roots.traditional)||!actor.feats!.some(f=>f.category==='Ancestry'&&f.name in lineages&&tags.has(lineages[f.name as keyof typeof lineages])))return [];
+ return [{source:roots.traditional.sourceId,type:'status',value:tags.has('sleep')||inflicts?.some(c=>c.trim().toLowerCase()==='paralyzed')?2:1}];
+}
+/** Conditions an ancestry feat gives once a Strike has dealt damage. */
+export function ancestryHitConditions(attacker:Combatant,defender:Combatant,hit:{critical:boolean;weapon?:WeaponAttack;slashOrPierce:boolean}):{on:'attacker'|'defender';source:{id:string;kind:'feat';name:string};condition:ConditionInstance}[]{
+ const out:ReturnType<typeof ancestryHitConditions>=[],give=(root:Root,on:'attacker'|'defender',condition:ConditionInstance)=>out.push({on,source:{id:root.sourceId,kind:'feat',name:root.feat},condition});
+ if(owns(defender,roots.ambersoul)&&hit.slashOrPierce&&hit.weapon&&!hit.weapon.isRanged)
+  give(roots.ambersoul,'attacker',{name:'Ambersoul Sap',value:1,vsId:hit.weapon.id,durationRounds:1,expiresOnId:attacker.id,expiresAt:'end'});
+ if(!hit.critical)return out;
+ const round={sourceId:attacker.id,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start' as const};
+ if(owns(attacker,roots.fiendTrampling)&&defender.conditions.some(c=>['Prone','Grabbed','Restrained'].includes(c.name)))give(roots.fiendTrampling,'defender',{name:'No Reactions',...round});
+ if(owns(attacker,roots.tombWatcher)&&defender.traits?.some(t=>t.trim().toLowerCase()==='undead'))give(roots.tombWatcher,'defender',{name:'Enfeebled',value:1,...round});
+ if(owns(defender,roots.corneredFury)&&attacker.side!==defender.side&&creatureSizeRank(attacker.size)>creatureSizeRank(defender.size))
+  give(roots.corneredFury,'attacker',{name:'Off-Guard',vsId:defender.id,sourceId:defender.id,applicationId:roots.corneredFury.sourceId+':'+defender.id,durationRounds:1,expiresOnId:defender.id,expiresAt:'end'});
+ return out;
+}
+/** Hungry Goblin: temporary Hit Points for a minute when its jaws leave a bleeding wound. */
+export const hungryGoblinHp=(attacker:Owner,weapon:WeaponAttack|undefined):number=>weapon&&/^(?:jaws|bite)$/i.test(weapon.name.trim())&&owns(attacker,roots.hungryGoblin)?Math.max(1,Math.floor((attacker.level??1)/2)):0;
+export const HUNGRY_GOBLIN={id:roots.hungryGoblin.sourceId,kind:'feat' as const,name:roots.hungryGoblin.feat};
 export function ancestryEcholocationRange(actor:Owner):number|undefined{
  return owns(actor,roots.naturalSenses)&&actor.versatileChoices?.naturalSense==='echolocation'?10:undefined;
 }
@@ -207,7 +247,9 @@ export function blastResistance(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'le
  const benefactorType=pc.heritage.trim().toLowerCase()==='dragonscaled kobold'&&matchesAncestryFeat(['kobold'],pc.ancestry,pc.heritage)&&ownedFixedAncestrySource(pc.feats,pc.level,roots.benefactorsResistance,revision)
   ?pc.versatileChoices?.benefactorDamage:undefined;
  const benefactor=benefactorType?[{type:benefactorType,value:Math.max(1,Math.floor(pc.level/2))}]:[];
- return [...blast,...chosenAncestryResistances(pc),...dualborn,...benefactor,...passiveResistances.filter(r=>matchesAncestryFeat([r.trait],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,r,revision)?.level??0)>=r.minimumLevel).map(r=>({type:r.type,value:'fixed' in r?r.fixed:Math.max(1,Math.floor(pc.level/2))}))];
+ const jewel=matchesAncestryFeat(['sarangay'],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,roots.wardingJewel,revision)?.level??0)>=5?
+ [{type:'piercing',value:1+Math.floor((pc.level-1)/4)},{type:'slashing',value:Math.floor((pc.level-1)/4)}]:[];
+ return [...blast,...jewel,...chosenAncestryResistances(pc),...dualborn,...benefactor,...passiveResistances.filter(r=>matchesAncestryFeat([r.trait],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,r,revision)?.level??0)>=r.minimumLevel).map(r=>({type:r.type,value:'fixed' in r?r.fixed:Math.max(1,Math.floor(pc.level/2))}))];
 }
 /** Only the explicit target trait establishes the published base damage clause.
  * Bonuses are passed to the normal typed stack, not added after doubling. */

@@ -6,7 +6,7 @@ import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
 import {auraTremorsense} from '../integration/kineticistAuraJunctions';
 import {ownedRuleSenseRange,bloodBearingTarget} from '../imports/ownedSenseRules';
-import {ancestryEcholocationRange,ancestryScentRange} from '../../ancestryCombatPassives';
+import {ancestryEcholocationRange,ancestryMotionSenseRange,ancestryTremorsenseRange,ancestryScentRange} from '../../ancestryCombatPassives';
 import {classFeatRangedStrikeTargetDC,thousandVisionsReach} from './classFeatPassives';
 import {compiledSeeUnseen,hasCompiledTargetingConcealment} from '../effects/compiledEffects';
 import {nocturnalScentRange} from './levelSixClassFeats';
@@ -213,11 +213,13 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
  if(scent!==undefined&&
     !target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&
     !checkCreatureLine(observer,target,tiles,scent).blocked)return 'scent';
- const tremor=Math.max(ownedRuleSenseRange(observer,'tremorsense')??0,auraTremorsense(observer)??0)||undefined;
+ const tremor=Math.max(ownedRuleSenseRange(observer,'tremorsense')??0,ancestryTremorsenseRange(observer)??0,auraTremorsense(observer)??0)||undefined;
  if(tremor!==undefined&&groundSenseReaches(observer,target,tiles,tremor))return 'tremorsense';
  // Echolocation reads returning sound, so a deafened creature gets nothing.
  const echo=Math.max(ownedRuleSenseRange(observer,'echolocation')??0,ancestryEcholocationRange(observer)??0);
  if(echo&&!observer.conditions.some(c=>c.name==='Deafened')&&!checkCreatureLine(observer,target,tiles,echo).blocked)return 'echolocation';
+ const motion=ancestryMotionSenseRange(observer);
+ if(motion!==undefined&&!checkCreatureLine(observer,target,tiles,motion).blocked)return 'motion sense';
  // Living and undead creatures both have the energy this sense reads.
  const life=ownedRuleSenseRange(observer,'lifesense');
  if(life!==undefined&&!target.traits?.some(t=>t.toLowerCase()==='construct')&&!checkCreatureLine(observer,target,tiles,life).blocked)return 'lifesense';

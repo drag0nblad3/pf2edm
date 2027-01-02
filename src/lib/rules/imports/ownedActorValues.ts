@@ -1,3 +1,4 @@
+import {ownsSeaSwarmer} from '../../ancestryCombatPassives';
 import {isDniFeat} from '../../compendium/contentDni';
 import {ownedArchetypeGrant} from './archetypeGrants';
 import type {Combatant,ImportedFeat,CharacterSheet} from '../../../types/pf2e';
@@ -66,7 +67,12 @@ export function ownedOffGuardProtectionLevel(owner:Combatant,conditions:Readonly
 /** Gang Up (Foundry `flanking.canGangUp` true): any ally threatening the
  * target is a flanking partner. Owned source only, never a name match. */
 export function ownedGangUp(owner:Combatant):boolean{
- return validOwner(owner)&&ownedActorValues(owner,'flanking-gang-up',[]).values.length>0;
+ return validOwner(owner)&&ownedActorValues(owner,'flanking-gang-up',[]).values.includes(1);
+}
+
+/** With a value of 2, two allies must threaten the target, and only the owner benefits. */
+export function ownedPackTactics(owner:Combatant):boolean{
+ return ownsSeaSwarmer(owner)||validOwner(owner)&&ownedActorValues(owner,'flanking-gang-up',[]).values.includes(2);
 }
 
 // A repeated feat is counted by distinct acquisition slots, not by the

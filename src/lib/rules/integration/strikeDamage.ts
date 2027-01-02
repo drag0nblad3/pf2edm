@@ -44,7 +44,7 @@ import {burnItAlchemicalFireBonus,applyBurnItPersistentFire} from '../../ancestr
 import {collectOwnedWeaponSteps} from './weaponStepRules';
 import {ancestryCriticalPersistent} from '../../ancestryRangedStrikes';
 import {kinHunterDamageModifiers} from './ancestryRecallRewards';
-import {ancestryTargetDamage,ancestryMeleeCriticalPersistent,avengeInGloryDamageModifiers,celebrationModifiers,fiendWorshipperBonusDamage,elementalAssaultDamage} from '../../ancestryCombatPassives';
+import {quietusDamage,ancestryTargetDamage,ancestryMeleeCriticalPersistent,avengeInGloryDamageModifiers,celebrationModifiers,fiendWorshipperBonusDamage,elementalAssaultDamage} from '../../ancestryCombatPassives';
 import {collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision} from '../imports/strikeDamageRiders';
 import {inheritedStrikeDamage} from '../imports/strikeFeatModifiers';
 import {stackModifiers} from '../resolution/modifiers';
@@ -321,6 +321,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const ordinaryCascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
     const cascade=ordinaryCascade&&twofoldTineIntensified(attacker,weapon,options?.weaponHistoryTurnId)?{...ordinaryCascade,amount:ordinaryCascade.amount*2}:ordinaryCascade;
     if(cascade){extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});weaponComponentPackets++;}
+    const quietus=quietusDamage(attacker,weapon.potency??0),quietusType=quietus?(['void','vitality'] as const).find(t=>canReceiveVitalDamage(t,target)):undefined;
+    if(quietusType){extraPackets.push({amount:quietus*immediateMultiplier,type:quietusType});weaponComponentPackets++;}
     const powder=powderPunchDamage(attacker,weapon,options?.weaponHistoryTurnId);
     if(powder){extraPackets.push({amount:powder*immediateMultiplier,type:'fire'});weaponComponentPackets++;}
     const intrinsicPersistent=isCrit?ancestryCriticalPersistent(attacker,weapon,baseProfile.count)??weapon.critPersistentDamage:undefined;

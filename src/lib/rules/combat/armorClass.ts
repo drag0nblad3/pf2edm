@@ -46,7 +46,7 @@ import {trapFinderModifiers} from './trapFinderModifiers';
 import {stalkedOffGuard} from '../integration/rangerTerrain';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
 import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus,defendSummonerAcBonusLeaf as defendSummonerAcBonus} from '../integration/priorityClassDefenses';
-import {twitchyHazardDefenseModifiers,webWalkerAcModifiers} from '../../ancestryCombatPassives';
+import {traditionalResistances,twitchyHazardDefenseModifiers,webWalkerAcModifiers} from '../../ancestryCombatPassives';
 import {oracleCurseACModifiers} from '../../oracleClass';
 
 /** "This bonus increases to +3 against physical ranged attacks", while the guard is up. */
@@ -90,6 +90,7 @@ export function getEffectiveAC(
     {source:'Shields of the Spirit',type:'status',value:spiritShieldProtection(target,allCombatants,tileMap)?1:0},
     ...twitchyHazardDefenseModifiers(target,opts?.trapAttack===true||attacker?.traits?.some(t=>['hazard','trap'].includes(t.toLowerCase()))),
     ...webWalkerAcModifiers(target,opts?.effectTraits??attacker?.traits),
+    ...traditionalResistances(target,opts?.effectTraits),
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
     {source:'Magic Hide',type:'status',value:hasCondition(target,'Magic Hide')?1:0},
     {source:'Familiar of Balanced Luck',type:'status',value:hasCondition(target,'Familiar Luck Bonus')?1:0},

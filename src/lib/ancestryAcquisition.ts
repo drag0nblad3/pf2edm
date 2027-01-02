@@ -240,6 +240,8 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
  {feat:'Alchemical Scholar',sourceId:'feats:nyNsIePvpovlDAws',grant:'Alchemical Crafting',category:'Skill'},
  {feat:'Wisdom from Another Life',sourceId:'feats:2HkagmqG9rsQfyfR',grant:'Additional Lore',category:'Skill'},
  {feat:'Elver Pet',sourceId:'feats:aBa7dGY2TuDE4R7A',grant:'Pet',category:'General'},
+ {feat:"Hero's Wings",sourceId:'feats:ZOlwVqWa4hfv44xX',grant:'Glad-Hand',category:'Skill',minimumLevel:9},
+ {feat:'I Will Return',sourceId:'feats:9GScusN2WjEh0afk',grant:'Diehard',category:'General',minimumLevel:9},
  {feat:'Friend of the Sea',sourceId:'feats:EzI59y5268cLH3Fe',grant:'Pet',category:'General'},
 ];
 export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){

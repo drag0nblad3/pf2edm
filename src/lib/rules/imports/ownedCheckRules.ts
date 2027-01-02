@@ -152,6 +152,7 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
  // An initiative roll also names its statistic by itself.
  if(check.initiative&&!second&&initiativeStatistics.has(option))return check.statistic===option;
  if(check.initiative&&option.startsWith('check:statistic:base:'))return check.statistic===rest[1];
+ if(option==='shisk-quills'&&check.weapon)return slugify(check.weapon.name)==='quills'&&!!check.weapon.traits?.some(t=>slugify(t)==='unarmed');
  if(check.weapon&&head==='item'){
   const w=check.weapon,traits=(w.traits??[]).map(slugify);
   const rank=/^item:proficiency:rank:(\d)$/.exec(option)?.[1];
