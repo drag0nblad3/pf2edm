@@ -3738,7 +3738,8 @@
     },
     "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
     "integrationEvidence": [
-      "src/lib/rules/integration/reviewedSaveAbility.ts: before any save, a foe who sees the caster and has the same spell prepared is offered Counterspell; the slot is expended and a counteract check (spell attack modifier vs the spell DC, slot rank vs spell rank) can cancel the casting",
+      "src/lib/rules/integration/manipulateReactionDriver.ts: castCounterChoices offers it in the window every creature casting opens once it is paid for (save spells, compiled spells, innate Enlarge, Translocate and Bane, Spellbound Strike); the slot is expended and a counteract check (spell attack modifier vs the spell DC, slot rank vs spell rank) can disrupt the casting",
+      "src/components/executeLegacyEnemyTurn.ts: the same settlement answers a campaign creature's own spell outside the shared resolver",
       "src/lib/rules/integration/combatPrompt.ts: prompt label"
     ]
   },

@@ -5,6 +5,7 @@ import type {MutationPort} from '../core/transactions';
 import type {GroundGeometry} from './groundMovement';
 import {createCastReactionStart} from './spellCastReaction';
 import {rollSpellDisruption} from './spellDisruption';
+import {resolveSpellDC} from './spellChecks';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {abilityResourceIssue,spendAbilityResource,type AbilityFrequency} from './abilityResources';
 import {equalJson,isJson} from '../core/predicates';
@@ -12,7 +13,8 @@ import {equalJson,isJson} from '../core/predicates';
 type SpellTraits=Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>;
 type Ready=(state:readonly Combatant[],action:PreparedAction)=>boolean;
 export interface InnateCastStock {source:RuleSource;key:string;frequency:AbilityFrequency}
-export interface InnateCastBinding {spell:SpellTraits;ready:Ready;stock:InnateCastStock}
+/** `cast` names the spell for a Counterspell. `startOnly`: the cast itself follows, and rolls its own disruption. */
+export interface InnateCastBinding {spell:SpellTraits;ready:Ready;stock:InnateCastStock;cast?:{name:string;rank:number;dc:number};startOnly?:true}
 type Lookup=(state:readonly Combatant[],action:PreparedAction)=>InnateCastBinding|undefined;
 type StartPorts=Pick<ResolverPorts<Combatant[]>,'onStart'|'resumeStart'>;
 
@@ -49,14 +51,17 @@ export function withInnateCastStart(geometry:GroundGeometry|undefined,mutate:Mut
  function driver(state:readonly Combatant[],action:PreparedAction){
   const b=lookup(state,action),c=action.context;
   if(!b||!geometry?.strike||!c.instance||c.instance.mode!=='ordinary')return;
+  const caster=state.find(a=>a.id===c.actorId),traits=b.spell.traits??[];
+  const countercast=b.cast&&caster?{rank:b.cast.rank,dc:resolveSpellDC(caster,b.cast.dc).total,traits,actions:2 as const,spell:{name:b.cast.name,rank:b.cast.rank,traits}}:undefined;
   const request={id:c.instance.rootId,actorId:c.actorId,actionId:c.actionId,targetIds:c.targetIds};
   return createCastReactionStart(geometry,request,b.spell,false,mutate,(working,random)=>{
    const caster=working.find(a=>a.id===c.actorId);
    if(!caster||caster.defeated||caster.currentHp<=0||!b.ready(working,action))return {status:'disrupted',changes:[],events:[],trace:[]};
+   if(b.startOnly)return {status:'continue',changes:[],events:[],trace:[]};
    const check=rollSpellDisruption(caster,b.spell,dieRollerFromRandom(random));
    const events:RuleEvent[]=check.natural===null?[]:[{id:request.id+':disruption',type:'check.after',transactionId:request.id,actorId:c.actorId,actionId:c.actionId,targetIds:c.targetIds,instance:c.instance,data:{kind:'flat',natural:check.natural,dc:check.dc,success:check.success,sources:[...check.sources]}}];
    return {status:check.success?'continue':'disrupted',changes:[],events,trace:[]};
-  });
+  },countercast);
  }
  return {
   onStart(state,action,event,random){

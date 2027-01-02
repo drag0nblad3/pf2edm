@@ -11,7 +11,7 @@ import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
 import {canPlaceFootprint,getPf2eDistanceFt,getTileElevationFt,withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {computeReachableCells} from '../combat/reachability';
 import {meleeReachFt} from '../combat/sizeEffects';
-import {innateTeleportIssue,innateTeleportSpell,innateTeleportStock} from './astralBlink';
+import {innateTeleportCounter,innateTeleportIssue,innateTeleportSpell,innateTeleportStock} from './astralBlink';
 import {spendAbilityResource} from './abilityResources';
 import {castSince,noteCast} from './recentCasts';
 import {burrowDestinations} from './burrowMovement';
@@ -71,7 +71,7 @@ export function landingIssue(state:readonly Combatant[],actorId:string,c:Landing
 /** The spell of a landing by teleportation is cast like any other: reactions and disruption come first. */
 export function landingCast(state:readonly Combatant[],action:PreparedAction,g:GroundGeometry):InnateCastBinding|undefined{
  const c=action.context,a=state.find(x=>x.id===c.actorId),stock=c.actionId===LANDING_STRIKE&&a?innateTeleportStock(a):undefined;
- return stock&&{spell:innateTeleportSpell,stock,ready:(working,prepared)=>!arrivalIssue(working,c.actorId,{x:Number(prepared.context.facts['activity.firstX']??NaN),y:Number(prepared.context.facts['activity.firstY']??NaN)},false,g)};
+ return a&&stock&&{spell:innateTeleportSpell,stock,cast:innateTeleportCounter(a),ready:(working,prepared)=>!arrivalIssue(working,c.actorId,{x:Number(prepared.context.facts['activity.firstX']??NaN),y:Number(prepared.context.facts['activity.firstY']??NaN)},false,g)};
 }
 export function applyLanded(state:readonly Combatant[],change:StateChange,g:GroundGeometry):Combatant[]{
  const {x,y,leap,free}=change.data,p={x:Number(x),y:Number(y)},a=state.find(c=>c.id===change.entityId);

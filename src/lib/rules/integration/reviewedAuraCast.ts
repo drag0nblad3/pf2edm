@@ -9,6 +9,7 @@ import {dieRollerFromRandom} from '../resolution/checks';
 import {checkLineAndCover,cannotAct,hasCondition} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {ownedInnateAura} from './reviewedInnateAura';
+import {counterspellOptions} from './counterspell';
 import {abilityResourceIssue,spendAbilityResource} from './abilityResources';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planSpellCastDebit} from './spellCastDebit';
@@ -194,7 +195,7 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
   if(!equal(plan.spell,review.spell))return reject('Selected spell differs from independently reviewed source');
   // Whoever can answer the casting does so first, in a transaction of its own.
   const last=value.snapshot.receipts.at(-1),begun=last?.request.actionId===BEGIN_CAST&&last.request.actorId===actor.id?last.status:undefined;
-  if(!begun&&spellActionTraits(plan.spell).includes('manipulate')&&manipulateThreats(value.snapshot.state,actor,{...g,tileMap:tiles}).length)return reject(CAST_WAITS);
+  if(!begun&&(spellActionTraits(plan.spell).includes('manipulate')&&manipulateThreats(value.snapshot.state,actor,{...g,tileMap:tiles}).length||owned&&counterspellOptions(value.snapshot.state,actor.id,review.spell,{...clock,tileMap:tiles}).length))return reject(CAST_WAITS);
   let proof:ReviewedAuraCastProof={requestId:id,selection,review,castRound:clock.round,castSeconds:clock.nowSeconds};
   if(counteractGroupId){
    const policy=opposingPolicyForReview(review);

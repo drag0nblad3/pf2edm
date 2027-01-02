@@ -57,10 +57,11 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {combatActionRestrictions} from './combatConditionProjection';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
-import {counterspellOptions,settleCounterspell,counterspellJson,COUNTERSPELL_CHANGE,counterReaction,COUNTERSPELL_SOURCE,type CounterspellOutcome} from './counterspell';
+import {counterspellUnasked} from './counterspell';
+import type {Countercast} from './preparedCounteractReaction';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt,type SaveResponseContext} from './nativeSaveResponses';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
-import {resolveSpellSave} from './spellChecks';
+import {effectiveSpellRank,resolveSpellDC,resolveSpellSave} from './spellChecks';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
@@ -265,14 +266,14 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(r.actionId!==d.id||new Set(state.map(a=>a.id)).size!==state.length)return 'Invalid action or actor identities';
  const actor=state.find(a=>a.id===r.actorId);
  if(!actor)return 'Missing ability owner';
- if(isEnemySaveSpell(d)&&!g.defensiveWindows&&!g.outcomeWindows&&counterspellOptions(state,actor.id,d.nativeAbility.spell!,g).length)return 'Counterspell window not migrated';
+ if(isEnemySaveSpell(d)&&counterspellUnasked(state,actor.id,d.nativeAbility.spell!,g))return 'A Counterspell needs reaction windows';
  if(isOwnedSaveAbility(d)){const bound=binder?.(actor,state);if(actor.side!=='pc'||!bound||!equalJson(json(d),json(bound)))return 'Player ability not owned or definition changed';}
  else if(actor.side!=='enemy'||actor.sourceEnemyId!==d.creatureId||actor.abilities?.filter(a=>equalJson(json(a),json(d.nativeAbility))).length!==1)return 'Ability not uniquely owned by acting creature';
  const linkedBreath=isOwnedSaveAbility(d)&&d.id===DRAGON_BREATH&&dragonBreathMaster(state,actor)?.id===g.turnOwnerId;
  if(!linkedBreath&&(g.turnOwnerId!==actor.id||linked(state,actor))||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
  if(isEnemySaveSpell(d)&&spellCastingIssue(actor,d.nativeAbility.spell!,g.tileMap))return 'Enemy spell casting restricted';
  const delivery=requestedWeaponDelivery(r)?bindWeaponDeliveredSave(actor,d,r,g):undefined;
- if(requestedWeaponDelivery(r)&&(!delivery||strikePilotIssues(state,actor.id,r.targetIds[0],delivery.weaponId,g,'subordinate',0,false,STRIKE,true).length||isEnemySaveSpell(d)&&counterspellOptions(state,actor.id,d.nativeAbility.spell!,g).length))return 'Weapon delivery or its cast reaction unavailable';
+ if(requestedWeaponDelivery(r)&&(!delivery||strikePilotIssues(state,actor.id,r.targetIds[0],delivery.weaponId,g,'subordinate',0,false,STRIKE,true).length))return 'Weapon delivery or its cast reaction unavailable';
  if(!planCombatActionDebit(state,actor.id,delivery?.actions??d.actions,0,delivery?'ordinary':isEnemySaveSpell(d)?'cast-a-spell':'ordinary'))return 'Insufficient action resources';
  if(isOwnedSaveAbility(d)&&d.traits.includes('overflow')&&roundUseIssue(actor,OVERFLOW_USE,clockFor(g)))return 'Overflow already used this round';
  const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,saveAbilityKey(d),d.frequency,clockFor(g));
@@ -332,20 +333,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const events:RuleEvent[]=[],changes:StateChange[]=[];
     const fortuneEnabled=g.outcomeWindows===true;
     const windows=g.defensiveWindows||fortuneEnabled?createDamageWindows(r,decisions,0,g.nowSeconds):undefined;
-    // Counterspell: a foe who has this spell prepared may counter the casting before any save.
     let live=state;
-    if(isEnemySaveSpell(d)&&windows&&!requestedWeaponDelivery(r)){
-      const spell=d.nativeAbility.spell!;
-      for(const option of counterspellOptions(state,r.actorId,spell,g)){
-        if(!windows.offerReaction(option.reactorId,counterReaction(state.find(a=>a.id===option.reactorId)),r.actorId,'damage.before',{window:'counterspell',spell:spell.name}))continue;
-        const countered=settleCounterspell(state,option,spell,d.dc,dieRollerFromRandom(random));
-        live=countered.state;
-        changes.push({id:r.id+':counterspell',entityId:option.reactorId,type:COUNTERSPELL_CHANGE,source:COUNTERSPELL_SOURCE,data:{outcome:counterspellJson(countered.outcome)}});
-        events.push(event('counterspell','check.degree',{kind:'counteract',natural:countered.outcome.natural,total:countered.outcome.total,dc:d.dc,degree:countered.outcome.degree,counteracted:countered.outcome.counteracted},option.reactorId));
-        if(countered.outcome.counteracted){windows.finish();return {changes,events,trace:[]};}
-        break;
-      }
-    }
     // What the party does before anyone saves: Ring Bell against a spell, then Divine Rebuttal.
     const beforeSaves:{side:Combatant['side'];except?:string;modifier:NumericModifier}[]=[];
     if(windows&&actor.side==='enemy'&&!requestedWeaponDelivery(r)){
@@ -441,11 +429,14 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     }
     return {changes,events,trace:[]};
  };
+ // A hero with this spell may counter the casting before any Strike or save.
+ const spellCast=isEnemySaveSpell(d)?d.nativeAbility.spell:undefined;
+ const countercast:Countercast|undefined=spellCast&&initialActor?{rank:effectiveSpellRank(spellCast,initialActor.level),dc:resolveSpellDC(initialActor,d.dc).total,traits:spellCast.traits??[],actions:spellCast.actions,spell:{name:spellCast.name,rank:effectiveSpellRank(spellCast,initialActor.level),traits:spellCast.traits??[]}}:undefined;
  const start=createSaveAbilityStart(d,r,g,(state,change)=>ports.mutate(state,change),state=>{
   const actor=state.find(a=>a.id===r.actorId);
   const targets=actor&&planReviewedSaveAbilityTargets(state,actor,d,r,g);
   return targets?planHostileSaveActionExpiry(state,r.id,r.actorId,targets.map(t=>t.id),d.source):[];
- });
+ },countercast);
  const effectPhase=(state:readonly Combatant[],random:RandomSource)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false);
  const resumeEffect=(state:readonly Combatant[],value:Json,decision:ReactionDecision,random:RandomSource,history:Readonly<import('../core/contracts').ResolutionOutput>)=>resumeDamagePhase(phaseKind,random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false);
  const deliveryFor=(state:readonly Combatant[])=>{
@@ -533,13 +524,6 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       return state.map(a=>a.id===actor.id?{...a,abilityResources:ledger}:a);
     }
     // Reactive Strike changes from the casting window use the shared combat mutation.
-    if(change.type===COUNTERSPELL_CHANGE){
-      const o=change.data.outcome as unknown as CounterspellOutcome;
-      if(!isEnemySaveSpell(d)||change.id!==r.id+':counterspell'||!o||o.reactorId!==change.entityId||typeof o.natural!=='number')throw Error('Invalid counterspell receipt');
-      const replay=settleCounterspell(state,{reactorId:o.reactorId,optionKey:o.optionKey,rank:o.rank},d.nativeAbility.spell!,d.dc,()=>o.natural);
-      if(!equalJson(counterspellJson(replay.outcome),change.data.outcome!))throw Error('Counterspell evidence mismatch');
-      return replay.state;
-    }
     if(!change.type.startsWith('ability.'))return combatMutate(state,change,g.regeneration,g);
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     const branch=change.data.branch;

@@ -9,6 +9,24 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {ownedPreparedCasts} from '../src/lib/rules/integration/publishedPreparedCast';
 import {bestPublishedCast,publishedPreparedCandidates} from '../src/lib/rules/integration/publishedPreparedCandidates';
 import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+import type {ActionRequest,ReactionDecision} from '../src/lib/rules/core/contracts';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {COUNTERSPELL_REACTION} from '../src/lib/rules/integration/counterspell';
+import {dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {ownedWeaponDelivery,weaponDeliveredSaveRequest} from '../src/lib/rules/integration/weaponDeliveredSave';
+import {innateSelfSizeRequest} from '../src/lib/rules/integration/reviewedInnateSizeSpell';
+import {innateTeleportRequest} from '../src/lib/rules/integration/astralBlink';
+import {ownedInnateAura} from '../src/lib/rules/integration/reviewedInnateAura';
+import {chooseInnateAuraAction} from '../src/lib/rules/integration/reviewedInnateAuraAI';
+import {executeReviewedPaidAuraCast} from '../src/lib/rules/integration/reviewedAuraCast';
+import type {ReviewedAuraEncounter} from '../src/lib/rules/integration/reviewedAuraTransactions';
+import {CAST_WAITS,beginCastRequest} from '../src/lib/rules/integration/beginCast';
+import {createInitialCampaignState} from '../src/data/campaigns/starstone/initialState';
+import {enemySaveSpellId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
+import {reviewedSaveAbilityRequest} from '../src/lib/rules/integration/reviewedSaveAbility';
+import {RAW_FOUNDRY_RAID_ENCOUNTER as FOUNDRY} from '../src/data/campaigns/starstone/sessionThreeEncounterPart01';
+import {S5_GILDED_BARNACLE_ENCOUNTER as CAPTAIN} from '../src/data/sessionFive';
 import {creatureCastings} from '../src/lib/monsterSpells';
 
 function scene(root:string,template?:'weak'|'elite',ally?:string){
@@ -107,4 +125,123 @@ const knight='pathfinder-npc-core:0cj7cQhgNnLxbUmR',prophet='pathfinder-npc-core
  assert.deepEqual(mend.request.targetIds,[dying.id]);
  const water=scene(hydromancer);
  assert.equal(bestPublishedCast(initialCombatantSnapshot([water.actor]),water.actor.id,'pick',water.g),undefined,'nobody to fight');
+}
+// Counterspell. Every kind of casting stops for a hero who has the same spell prepared:
+// each printed spell once, then the castings with rules of their own.
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',10),selectedFeats:[]});
+ const arena={id:'counter',name:'Counter',gridWidth:20,gridHeight:20,ambientLight:'bright' as const,enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as StrikeGeometry['encounter'];
+ const born=initializeCombatants([sheet],arena,[]).find(c=>c.side==='pc')!,book=born.spellcasters![0];
+ const feat={id:'counterspell',name:'Counterspell (Prepared)',level:1,category:'Class'} as unknown as NonNullable<Combatant['feats']>[number];
+ /** The slot is of rank 10, so that the check alone decides. */
+ const wizard=(spell:{name:string;rank:number},x:number,y:number,id='counter-wizard'):Combatant=>({...born,id,x,y,zFt:0,heroPoints:0,maxHp:900,currentHp:900,conditions:[],weapons:[],reactionAvailable:true,feats:[feat],
+  spellcasters:[{...book,attackBonus:30,spells:[{...resolveSpellEntry(spell.name,Math.max(1,spell.rank),'arcane',20,false),isFocus:undefined,isCantrip:undefined}],slotsMax:{10:1},slotsUsed:{},preparedSlots:{10:[{spellName:spell.name,expended:false}]}}]});
+ const spent=(c:Combatant)=>Object.values(c.spellcasters![0].preparedSlots!).flat().every(s=>s?.expended);
+ const isCounter=(c:{actionId:string})=>c.actionId===COUNTERSPELL_REACTION;
+ type Step=(snapshot:ReturnType<typeof initialCombatantSnapshot>,decision?:ReactionDecision)=>{status:string;snapshot:ReturnType<typeof initialCombatantSnapshot>};
+ /** Plays one casting, answering each Counterspell offer in turn and declining everything else. */
+ const play=(state:Combatant[],step:Step,answers:readonly boolean[])=>{
+  let result=step(initialCombatantSnapshot(state)),offers=0;
+  for(let n=0;result.snapshot.pending&&n<30;n++){
+   const p=result.snapshot.pending,choice=p.choices.find(isCounter),take=choice?answers[offers++]:undefined;
+   const required=p.choices.find(c=>c.decisionLabel!==undefined);
+   result=step(JSON.parse(JSON.stringify(result.snapshot)),{id:'answer'+n,transactionId:p.request.id,windowId:p.windowId,choiceId:take?choice!.id:required?.id??null});
+  }
+  return {...result,offers};
+ };
+ const native=(request:ActionRequest,g:StrikeGeometry,roll:number):Step=>(snapshot,decision)=>{
+  const route=routeNativeDamageRequest(snapshot,request,g,{next:()=>roll},decision)?.route;
+  assert.ok(route?.kind==='native',JSON.stringify(route));
+  return {status:route.result.status,snapshot:route.result.snapshot};
+ };
+ const met=new Set<string>();let countered=0;
+ for(const root of Object.keys(casting.records)){
+  if(!hasSupportedCombatAction(lookupCreature(root)!))continue;
+  const {actor,g:quiet,hero}=scene(root),g={...quiet,defensiveWindows:true,outcomeWindows:true};
+  for(const row of ownedPreparedCasts(actor,quiet)){
+   if(met.has(row.spell.name)||row.spell.isCantrip||row.spell.isFocus)continue;
+   for(const x of [7,13,5]){
+    const state=[actor,hero('foe',x)],request=publishedPreparedCandidates(initialCombatantSnapshot(state),actor.id,'counter',quiet,row.spell.name).next().value;
+    if(!request)continue;
+    met.add(row.spell.name);
+    const mage=wizard(row.spell,4,12),where=actor.name+' '+row.spell.name;
+    // An area that would take in the wizard too is another casting.
+    const again=publishedPreparedCandidates(initialCombatantSnapshot([...state,mage]),actor.id,'counter',g,row.spell.name).next().value;
+    assert.ok(again,where+' is still worth casting');
+    const stopped=play([...state,mage],native(again,g,.99),[true]),[caster,foe,after]=stopped.snapshot.state;
+    assert.deepEqual([stopped.status,stopped.offers],['disrupted',1],where);
+    assert.deepEqual([foe.currentHp,foe.conditions.length,foe.compiledEffects?.groups.length??0],[900,0,0],where);
+    assert.ok(caster.actionsRemaining<3&&!after.reactionAvailable&&spent(after),where);
+    if(row.policy!=='unlimited')assert.equal(caster.abilityResources?.entries.filter(e=>e.uses.length).length,1,where+' is spent');
+    countered++;
+    break;
+   }
+  }
+ }
+ assert.ok(countered>=90,'countered '+countered);
+ // Declined, failed, and answered by the second of two.
+ {
+  const {actor,g:quiet,hero}=scene(knight),g={...quiet,defensiveWindows:true,outcomeWindows:true},bolt=ownedPreparedCasts(actor,quiet).find(r=>r.spell.name==='Fireball')!.spell;
+  const a=wizard(bolt,4,12,'a'),b=wizard(bolt,5,12,'b'),state=[actor,hero('foe',13),a,b];
+  const request=[...publishedPreparedCandidates(initialCombatantSnapshot(state),actor.id,'two',g,'Fireball')].find(r=>r.targetIds.join()==='foe')!;
+  assert.ok(request);assert.equal(bestPublishedCast(initialCombatantSnapshot(state),actor.id,'pick',g)?.request.actionId,request.actionId,'a wizard who could counter it does not keep the knight from casting');
+  const by=(r:ReturnType<typeof play>,id:string)=>r.snapshot.state.find(c=>c.id===id)!;
+  const no=play(state,native(request,g,.99),[false,false]);
+  assert.deepEqual([no.status,no.offers,spent(by(no,'a')),by(no,'a').reactionAvailable],['completed',2,false,true]);assert.ok(by(no,'foe').currentHp<900);
+  const first=play(state,native(request,g,.99),[true]);
+  assert.deepEqual([first.status,first.offers,spent(by(first,'b')),by(first,'b').reactionAvailable,by(first,'foe').currentHp],['disrupted',1,false,true,900],'nobody is asked about a spell already stopped');
+  const second=play(state,native(request,g,.99),[false,true]);
+  assert.deepEqual([second.status,second.offers,spent(by(second,'a')),spent(by(second,'b'))],['disrupted',2,false,true]);
+  const failed=play(state.map(c=>c.id==='a'?{...c,spellcasters:[{...c.spellcasters![0],attackBonus:0}]}:c),native(request,g,0),[true,false]);
+  assert.deepEqual([failed.status,failed.offers,spent(by(failed,'a'))],['completed',2,true]);assert.ok(by(failed,'foe').currentHp<900);
+  assert.equal(play(state.map(c=>({...c,feats:undefined})),native(request,g,.99),[]).offers,0,'requires the feat');
+  assert.equal(play(state.map(c=>c.id==='foe'?c:{...c,spellcasters:c.spellcasters?.map(s=>({...s,preparedSlots:{10:[{spellName:null,expended:false}]}}))}),native(request,g,.99),[]).offers,0,'requires the spell');
+ }
+ // Spellbound Strike, and the innate castings with resolvers of their own.
+ const placed=(encounter:StrikeGeometry['encounter'],pick:(c:Combatant)=>boolean)=>{
+  const open={...encounter,gridWidth:30,gridHeight:20,terrainTiles:[],ambientLight:'bright' as const},actor:Combatant={...initializeCombatants([],open,[]).find(pick)!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+  const strike={encounter:open,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:6,defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
+  return {actor,strike,ground:{encounter:open,tileMap:strike.tileMap,strike}};
+ };
+ const basic=(request:ActionRequest,ground:ReturnType<typeof placed>['ground'],roll:number):Step=>(snapshot,decision)=>{
+  const r=decision?resumeCombatAction(snapshot,decision,snapshot.revision,ground,{next:()=>roll}):dispatchCombatAction(snapshot,request,snapshot.revision,ground,{next:()=>roll});
+  assert.ok(r.route.route==='resolver',JSON.stringify(r.route));
+  return {status:r.route.result.status,snapshot:r.snapshot};
+ };
+ const victim=(x:number)=>scene(knight).hero('foe',x);
+ {
+  const {actor,strike}=placed(CAPTAIN,c=>c.sourceEnemyId==='s5-boss-tide-arcanist'),foe=victim(7),slow=actor.abilities!.find(a=>a.name==='Slow')!,state=[actor,foe,wizard(slow.spell!,4,12)];
+  const request=weaponDeliveredSaveRequest(reviewedSaveAbilityRequest('spellbound',actor.id,enemySaveSpellId(actor.sourceEnemyId!,slow),{kind:'direct',targetId:foe.id}),ownedWeaponDelivery(actor,strike)!.weaponId);
+  const stopped=play(state,native(request,strike,.99),[true]);
+  assert.deepEqual([stopped.status,stopped.offers,stopped.snapshot.state[0].actionsRemaining,stopped.snapshot.state[1].currentHp],['disrupted',1,0,900]);
+  const on=play(state,native(request,strike,.99),[false]);
+  assert.equal(on.status,'completed');assert.ok(on.snapshot.state[1].currentHp<900);
+ }
+ {
+  const {actor,ground}=placed(FOUNDRY,c=>c.sourceEnemyId==='s3-foundry-earth-scamp'),state=[actor,wizard({name:'Enlarge',rank:2},4,12)];
+  for(const take of [true,false]){
+   const r=play(state,basic(innateSelfSizeRequest('grow',actor.id),ground,.99),[take]);
+   assert.deepEqual([r.status,r.offers,r.snapshot.state[0].size,r.snapshot.state[0].abilityResources?.entries[0].uses.length],[take?'disrupted':'completed',1,take?actor.size:'Large',1]);
+  }
+ }
+ {
+  const {actor,ground}=placed(FOUNDRY,c=>c.name.includes('Stalker Automaton')),state=[actor,wizard({name:'Translocate',rank:4},4,12)];
+  for(const take of [true,false]){
+   const r=play(state,basic(innateTeleportRequest('blink',actor.id,20,4),ground,.99),[take]);
+   assert.deepEqual([r.status,r.offers,r.snapshot.state[0].x],[take?'disrupted':'completed',1,take?4:20]);
+  }
+ }
+ {
+  const fight=Object.values(createInitialCampaignState().sessions.find(s=>s.sessionNumber===2)!.nodes).flatMap(n=>n.type==='combat'?[n.encounter]:[]).find(e=>initializeCombatants([],e,[]).some(c=>ownedInnateAura(c)))!;
+  const {actor,ground}=placed(fight,c=>!!ownedInnateAura(c)),foe={...victim(5),level:0},state=[actor,foe,wizard({name:'Bane',rank:1},4,12)];
+  const choice=(value:ReviewedAuraEncounter)=>{const c=chooseInnateAuraAction(value.snapshot.state[0],value,ground);assert.equal(c?.kind,'cast');return c as Extract<NonNullable<typeof c>,{kind:'cast'}>;};
+  const cast=(snapshot:ReviewedAuraEncounter['snapshot'])=>{const value={snapshot,authority:{groups:[],applications:[],nowSeconds:6}},c=choice(value);return executeReviewedPaidAuraCast(value,snapshot.revision,'bane',c.selection,c.review,ground,{next:()=>.5});};
+  const early=cast(initialCombatantSnapshot(state));
+  assert.ok(early.status==='rejected'&&early.reason===CAST_WAITS,'the heroes are asked first');
+  for(const take of [true,false]){
+   const begun=play(state,basic(beginCastRequest('begin',actor.id),ground,.99),[take]),done=cast(begun.snapshot);
+   assert.deepEqual([begun.offers,done.status,done.value.authority.groups.length,done.value.snapshot.state[0].actionsRemaining,spent(done.value.snapshot.state[2])],[1,take?'disrupted':'completed',take?0:1,1,take]);
+  }
+ }
+ console.log('Counterspell: '+countered+' printed creature spells stop for it, and so do a Spellbound Strike, innate Enlarge, Translocate and Bane.');
 }

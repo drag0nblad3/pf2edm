@@ -6,6 +6,7 @@ import type {MutationPort} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {createCastReactionStart} from './spellCastReaction';
 import {rootManipulateReactionIssue,rootReactionWindowsEnabled} from './manipulateReactionDriver';
+import type {Countercast} from './preparedCounteractReaction';
 import {projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
@@ -22,7 +23,7 @@ export function saveAbilityReactionIssue(state:readonly Combatant[],actor:Combat
 
 /** Start phase: record authored use and frequency, open the Reactive Strike
  * window for a Manipulate ability, then roll the owner's disruption check. */
-export function createSaveAbilityStart(d:SaveAbility,r:ActionRequest,g:StrikeGeometry,mutate:MutationPort<Combatant[]>,hostileExpiry?:(state:readonly Combatant[])=>StateChange[]){
+export function createSaveAbilityStart(d:SaveAbility,r:ActionRequest,g:StrikeGeometry,mutate:MutationPort<Combatant[]>,hostileExpiry?:(state:readonly Combatant[])=>StateChange[],countercast?:Countercast){
  const event=(data:RuleEvent['data']):RuleEvent=>({id:r.id+':disruption',type:'check.after',transactionId:r.id,actorId:r.actorId,actionId:r.actionId,targetIds:r.targetIds,data});
  const disruption=(state:readonly Combatant[],random:RandomSource):EventResolution=>{
   const actor=state.find(a=>a.id===r.actorId)!;
@@ -31,7 +32,7 @@ export function createSaveAbilityStart(d:SaveAbility,r:ActionRequest,g:StrikeGeo
   const flat=resolveFlatCheck(requirement.dc,dieRollerFromRandom(random));
   return {status:flat.success?'continue':'disrupted',changes:flat.success?hostileExpiry?.(state)??[]:[],events:[event({success:flat.success})],trace:[]};
  };
- const cast=d.traits.includes('manipulate')||d.traits.includes('concentrate')&&rootReactionWindowsEnabled(g)?createCastReactionStart(ground(g),r,d.traits.includes('manipulate')||'concentrate',false,mutate,disruption):undefined;
+ const cast=countercast||d.traits.includes('manipulate')||d.traits.includes('concentrate')&&rootReactionWindowsEnabled(g)?createCastReactionStart(ground(g),r,d.traits.includes('manipulate')||d.traits.includes('concentrate')&&rootReactionWindowsEnabled(g)&&'concentrate',false,mutate,disruption,countercast):undefined;
  return {
   onStart(state:readonly Combatant[],action:PreparedAction,random:RandomSource):EventResolution{
    const actor=state.find(a=>a.id===r.actorId)!,roll=dieRollerFromRandom(random),changes:StateChange[]=[];

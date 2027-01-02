@@ -13,7 +13,7 @@ import {castsThisTurn} from './constructCompanion';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {mixedDamageTypes,spellStatusBonus} from './spellStatusBonus';
 import {itemActivationDC} from '../spellcasting/itemSpellActivation';
-import {counterspellOptions} from './counterspell';
+import {counterspellUnasked} from './counterspell';
 import {applyPreparedCounteractChange,PREPARED_COUNTERACT_CHANGE,type Countercast} from './preparedCounteractReaction';
 import {gustingPoint,gustingCastDebit,planGustingFlight,gustingFlightEffect,createGustingFlightHandler,GUSTING_PAYMENT,gustingSource} from './gustingSpell';
 import {applyCombatActionDebit,planCombatActionDebit} from './combatActionDebit';
@@ -189,7 +189,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const hiddenFrom=(state:readonly Combatant[],caster:Combatant,target:Combatant)=>getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden';
  const issueFor=(state:readonly Combatant[])=>{
   if(!selection||!plan?.ok||!spell||(!definition&&!marker&&!primitive))return 'Invalid or unavailable reviewed effect cast';
-  if(plan.publishedStatistic&&counterspellOptions(state,request.actorId,spell,g).length)return 'Shared cast-start Counterspell window not migrated';
+  if(plan.publishedStatistic&&counterspellUnasked(state,request.actorId,spell,g))return 'A Counterspell needs reaction windows';
   if(gustingRequested&&(!gusting||!primitive||!profile||!owner||deliveryId!==undefined||spell.itemActivation||!profile.row.traits.some(t=>t==='air'||t==='electricity')||!gustingCastDebit(state,selection,spell,ground)||!planGustingFlight(state,request.actorId,gusting,ground)))return 'Gusting Spell requires an eligible native air or electricity cast and legal short flight';
   if(shapeRequested){
    const caster=state.find(c=>c.id===request.actorId);
@@ -353,7 +353,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   const answers=answerSpell((cast.changes??[]).reduce((s,c)=>ports.mutate(s,c),[...state]),{id:request.id,casterId:request.actorId,tradition:(plan?.ok&&!plan.publishedStatistic?owner?.spellcasters?.[plan.casterIndex]?.tradition:undefined)??spell?.tradition,targetIds:request.targetIds},g,dieRollerFromRandom(random));
   return {...cast,changes:[...cast.changes,...answers.changes],events:[...cast.events,...answers.events]};
  };
- const countercast:Countercast|undefined=primitive&&castingSpell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions}:undefined;
+ const countercast:Countercast|undefined=castingSpell&&spell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions,...(spell.sustainedRepeat?{}:{spell:{name:spell.name,rank:castRank(spell,owner.level),traits:castingSpell.traits??[]}})}:undefined;
  const castStart=(primitive||marker||definition)&&castingSpell?createCastReactionStart(ground,request,shapeProvokes(request,getActors(snapshot.state).caster)?{...castingSpell,traits:[...castingSpell.traits??[],'manipulate']}:castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart,countercast):undefined;
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,...(multiAreaPlan&&profile?.multiArea?{recipientGroups:{...Object.fromEntries(profile.multiArea.keys.map(k=>[k,[] as string[]])),...multiAreaPlan.recipientGroups}}:{}),source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),

@@ -137,6 +137,7 @@ import { WISP_DARK } from './wispVisibility';
 import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import {createRangedStrikeStart,rootStrike} from './rangedStrikeTrigger';
+import {innateAuraCast} from './reviewedInnateAura';
 import {withInnateCastStart,DISRUPTED_INNATE_USE,applyDisruptedInnateUse} from './rootInnateCastStart';
 import { createStrikeWindows } from './strikeWindows';
 import {strikeVariant} from './strikeVariants';
@@ -451,7 +452,7 @@ localEffects.register(createDismissTerrainHandler(geometry));
  localEffects.register(createDeathBlastHandler(geometry));
 localEffects.register(createMoveThenActionHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,id=>registry.action(id),()=>localEffects.ports(mutate),(actor,definition)=>doctorsVisitIds.includes(definition.id)&&!!ownedArchetypeGrant(actor,'doctorsVisitation')));
 const effectPorts=localEffects.ports(mutate);
-const start=withInnateCastStart(geometry,mutate,(state,action)=>geometry?.strike?(innateTeleportCast(state,action,geometry.strike)??landingCast(state,action,geometry)??innateSizeCast(state,action,geometry.strike)):undefined,rangedStart);
+const start=withInnateCastStart(geometry,mutate,(state,action)=>geometry?.strike?(innateTeleportCast(state,action,geometry.strike)??landingCast(state,action,geometry)??innateSizeCast(state,action,geometry.strike)??innateAuraCast(state,action,geometry.strike.encounter)):undefined,rangedStart);
 const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r,_instance,phase)=>basicCombatContext(state,d,r,geometry,phase),
