@@ -1,6 +1,7 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import type {ImportedFeat} from '../../../types/pf2e';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -15,6 +16,8 @@ export const ONE_SHOT='actions:Tlrde2xh7AhesXNB';
 export const LIVING_FORTIFICATION='actions:9MJcQEMVVrmMyGyq';
 export const TEN_PACES='actions:EeM0Czaep7G5ZSh5';
 export const INTO_THE_FRAY='actions:Uq2qy9aGNQ5JcPI1';
+/** Recognize Ambush (hobgoblin 5): a free draw of any weapon, without the rest of a deed. */
+export const RECOGNIZE_AMBUSH='feats:OOBSMpdAfYuiiQqo';
 const way='class-features:LDqVxLKrwEqSegiu';
 const choices:Readonly<Record<string,string>>={
  [SPRING_THE_TRAP]:'class-features:YryaWAGcHeaRnXzS',
@@ -48,20 +51,23 @@ export function ownsGunslingerInitialDeed(a:DeedOwner,id:string):boolean{
  return !!selected&&selected.startsWith('Way: ')&&dedicationWays[selected.slice(5)]===id;
 }
 const ownsDeed=ownsGunslingerInitialDeed;
+const ownsDraw=(a:DeedOwner,id:string)=>id===RECOGNIZE_AMBUSH?ownsPublishedFeat(a as unknown as Combatant,RECOGNIZE_AMBUSH,['Ancestry']):ownsDeed(a,id);
 /** One initiative deed: what may be drawn, and what the prompt says. */
 export interface InitiativeDeedProfile {key:string;id:string;label:string;summary:string;stealth?:boolean;
- weapon(w:WeaponAttack):boolean;/** An optional second draw. */second?(w:WeaponAttack):boolean;/** Also sets a combination weapon's form. */forms?:true}
+ weapon(w:WeaponAttack):boolean;/** An optional second draw. */second?(w:WeaponAttack):boolean;/** Also sets a combination weapon's form. */forms?:true;
+ /** The board deploys heroes with weapons out. This draw starts the fight with the chosen one instead, so others go back. */instead?:true}
 export const INITIATIVE_DEEDS:readonly InitiativeDeedProfile[]=[
  {key:'one-shot',id:ONE_SHOT,label:'One Shot, One Kill',stealth:true,weapon:firearm,summary:'Draw a firearm or crossbow. Your first successful Strike with it this encounter deals extra precision damage.'},
  {key:'living-fortification',id:LIVING_FORTIFICATION,label:'Living Fortification',weapon:firearm,summary:'Draw a firearm or crossbow and gain a circumstance bonus to AC until the end of your first turn: +1, or +2 if it has the parry trait.'},
  {key:'ten-paces',id:TEN_PACES,label:'Ten Paces',weapon:w=>firearm(w)&&oneHanded(w),summary:'Draw a one-handed firearm or crossbow.'},
  {key:'into-the-fray',id:INTO_THE_FRAY,label:'Into the Fray',weapon:w=>w.isRanged&&oneHanded(w),second:w=>!w.isRanged&&oneHanded(w),summary:'Draw a one-handed ranged weapon, then a one-handed melee weapon.'},
  {key:'spring-the-trap',id:SPRING_THE_TRAP,label:'Spring the Trap',weapon:w=>!!w.otherForm||isCombinationWeapon(w.equipmentSourceId),forms:true,summary:'Draw a combination weapon and set it to its ranged or melee form.'},
+ {key:'recognize-ambush',id:RECOGNIZE_AMBUSH,label:'Recognize Ambush',instead:true,weapon:()=>true,summary:'Start the fight with the weapon you choose in hand.'},
 ];
 const SECOND='+',MELEE='+melee';
 /** The weapon choices a deed offers its owner before initiative is rolled. */
 export function initiativeDeedOptions(a:DeedOwner&Partial<Holder>,deed:InitiativeDeedProfile):{id:string;label:string}[]{
- if(!ownsDeed(a,deed.id))return [];
+ if(!ownsDraw(a,deed.id))return [];
  const usable=(a.weapons??[]).filter(w=>!packed(a,w)&&weaponHands(w)>0);
  return usable.filter(w=>deed.weapon(w)).flatMap(w=>deed.forms?[{id:w.id,label:w.name+' (ranged)'},{id:w.id+MELEE,label:w.name+' (melee)'}]:[{id:w.id,label:w.name},
   ...(deed.second?usable.filter(x=>x.id!==w.id&&deed.second!(x)).map(x=>({id:w.id+SECOND+x.id,label:w.name+' and '+x.name})):[])]);
@@ -80,7 +86,12 @@ export function settleInitiativeDeed(state:readonly Combatant[],a:Combatant,g:Gr
  const drawn=(inMelee?choice.option.slice(0,-MELEE.length):choice.option).split(SECOND).map(id=>a.weapons.find(w=>w.id===id)!);
  for(const w of drawn){
   if(weaponHeld(actor,w))continue;
-  const hands=equipWeapon(actor,w,true);
+  let hands=equipWeapon(actor,w,true);
+  for(const other of deed.instead?a.weapons:[]){
+   if(hands)break;
+   const away=weaponHands(other)>0&&weaponHeld(actor,other)?equipWeapon(actor,other,false):null;
+   if(away){actor={...actor,...away};hands=equipWeapon(actor,w,true);}
+  }
   if(!hands)return held('No free hand to draw '+w.name+'.');
   // Nobody has acted yet, so nobody has a reaction to answer the draw with.
   actor={...actor,...hands};

@@ -1,3 +1,8 @@
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {initiativeActionsFor,SCURRY,SENSE_FOR_TROUBLE} from '../src/lib/rules/integration/initiativeFreeActions';
+import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encounterInitialization';
+import {checkCreatureLine} from '../src/lib/rules/combat/visibility';
+import {buildTileMap} from '../src/lib/rules/combat/gridGeometry';
 import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {planSocialCheck} from '../src/lib/rules/integration/nativeSocialChecks';
 import {settleEscapeState} from '../src/lib/rules/integration/conditionRecoveryActions';
@@ -9,7 +14,7 @@ import {noteSunlight,restHealing,sunlightHealing,sunlightImmune,type RestSurroun
 import {refreshDailyResources} from '../src/lib/dailyResources';
 import {newRestClock} from '../src/lib/restTracking';
 import assert from 'node:assert/strict';
-import type {CharacterSheet,Combatant,ConditionInstance,DailyResources,GridTile,SessionNode,WeaponAttack} from '../src/types/pf2e';
+import type {CharacterSheet,Combatant,CombatEncounterData,ConditionInstance,DailyResources,GridTile,SessionNode,WeaponAttack} from '../src/types/pf2e';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
@@ -357,4 +362,80 @@ const far={...brute,x:10,y:10} as Combatant;
  assert.deepEqual(marked(of(clearCombatConditions(shouted.state,near.id,['Frightened']),near.id)),[],'and with the fear');
  const expert={...hob,skillRanks:{intimidation:8}} as Combatant;
  assert.deepEqual(marked(did(play([expert,near],{id:'d',actorId:hob.id,actionId:'basic:demoralize',targetIds:[near.id]},on(ground()),[d20(19)])).foe),['3d4']);
+}
+
+// Start of a fight: free actions chosen before initiative, played before anyone acts.
+{
+ const built=(ancestryName:string,heritageName:string,names:readonly string[],level:number)=>{
+  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',level),ancestryName,heritageName,selectedFeats:[]});
+  return {...sheet,feats:[...sheet.feats.filter(f=>f.category!=='Ancestry'),...names.map(n=>({...classifyImportedFeat(n,'Ancestry',lookupCompendiumFeat(n)!.l),slot:'Ancestry'}))]} as CharacterSheet;
+ };
+ // A hero at 2,6 with a crate at 4,6 between it and the brute at 9,6; a wall far behind.
+ const camp={...field,pcSpawns:[{x:2,y:6}],enemies:[{...field.enemies[0],spawnX:9,spawnY:6}],terrainTiles:[{x:4,y:6,terrain:'cover'}]} as unknown as CombatEncounterData;
+ const begin=(pc:CharacterSheet,entries:string[],encounter=camp,rolls:readonly number[]=[d20(10)])=>{
+  const r=initializeEncounterWithExploration([pc],encounter,[],'none',[],dice(rolls),[],undefined,entries);
+  return {...r,pc:r.combatants.find(c=>c.id==='comb-pc-'+pc.id)!,foe:r.combatants.find(c=>c.side==='enemy')!,log:r.explorationLogs.map(l=>l.summary+': '+l.detail).join('\n')};
+ };
+ const offered=(pc:CharacterSheet)=>initiativeActionsFor([pc]).map(a=>a.profile.key);
+
+ for(const [ancestry,heritage,name] of [['Awakened Animal','Running Animal','Scurry!'],['Gremlin','Mitflit Gremlin','Scurry! (Gremlin)']] as const){
+  const pc=built(ancestry,heritage,[name],5),pick=(want:string,encounter=camp)=>begin(pc,[SCURRY+':'+pc.id+'@'+want],encounter);
+  assert.ok(offered(pc).includes(SCURRY),name);
+  assert.ok(!offered({...pc,feats:[]}).includes(SCURRY),name);
+  const still=begin(pc,[]);
+  assert.deepEqual([still.pc.x,still.pc.y],[2,6],'nothing moves unless the player asks');
+  for(const want of ['shelter','near','away','close']){
+   const {pc:moved,foe:seen,log}=pick(want),line=checkCreatureLine(seen,moved,buildTileMap(camp.terrainTiles));
+   assert.ok(moved.x!==2||moved.y!==6,want+log);
+   assert.ok(line.blocked||line.coverBonus>=2,want+' ends in cover');
+   assert.match(log,/Scurry!: Moves \d+ feet into cover from Brute/);
+   assert.equal(moved.actionsRemaining,still.pc.actionsRemaining,'free');
+  }
+  const gap=(want:string)=>{const r=pick(want);return Math.abs(r.pc.x-r.foe.x);};
+  assert.ok(gap('away')>gap('close'));
+  const bare=pick('near',{...camp,terrainTiles:[]});
+  assert.deepEqual([bare.pc.x,bare.pc.y],[2,6],'not without cover');
+  assert.match(bare.log,/Not used: no cover within reach/);
+  const walled=pick('near',{...camp,terrainTiles:Array.from({length:12},(_,y)=>({x:6,y,terrain:'wall'}))} as unknown as CombatEncounterData);
+  assert.match(walled.log,/Not used: no enemy in sight/);
+  const held=pick('near',{...camp,partyStartingConditions:{[pc.id]:[{name:'Immobilized'}]}} as unknown as CombatEncounterData);
+  assert.deepEqual([held.pc.x,held.pc.y],[2,6],'an immobilized hero stays put');
+  const hazard=pick('near',{...camp,terrainTiles:[...camp.terrainTiles,...[5,6,7].map(y=>({x:3,y,terrain:'hazard'}))]} as unknown as CombatEncounterData);
+  assert.notEqual(hazard.pc.x,3,'never into a hazard');
+  // Whoever started unseen gives that away by running.
+  const sneaky=begin({...pc,explorationActivity:'Avoid Notice'} as CharacterSheet,[SCURRY+':'+pc.id+'@near'],camp,[d20(20),d20(1)]);
+  assert.ok(!sneaky.pc.conditions.some(c=>c.name==='Hidden'||c.name==='Undetected'),sneaky.log);
+ }
+
+ // Recognize Ambush: any weapon, without spending an action; only one trigger answer per hero.
+ {
+  const sheet=built('Hobgoblin','Elfbane Hobgoblin',['Recognize Ambush'],5),arm=(id:string,name:string,hands:number)=>({...sheet.weapons[0],id,name,handsRequired:hands,traits:[]}) as CharacterSheet['weapons'][number];
+  const pc={...sheet,shield:undefined,weapons:[arm('sword','Longsword',1),arm('axe','Hatchet',1),arm('pole','Glaive',2)]} as CharacterSheet;
+  const draws=(w:string)=>begin(pc,['recognize-ambush:'+pc.id+'@'+w]),before=begin(pc,[]).pc;
+  assert.ok(offered(pc).includes('recognize-ambush'));
+  assert.ok(!offered({...pc,feats:[]}).includes('recognize-ambush'));
+  assert.ok(!before.heldWeaponHands?.pole);
+  const pole=draws('pole');
+  assert.deepEqual(pole.pc.heldWeaponHands,{pole:2},'the others go back');
+  assert.deepEqual([pole.pc.freeHands,pole.pc.actionsRemaining],[0,before.actionsRemaining]);
+  assert.match(pole.log,/Recognize Ambush: Free initiative draw: Glaive/);
+  const shielded={...pc,shield:{...sheet.shield,name:'Steel Shield',acBonus:2,hardness:5,hp:20,maxHp:20}} as CharacterSheet;
+  const guard=begin(shielded,['recognize-ambush:'+pc.id+'@axe']).pc;
+  assert.ok(guard.heldWeaponHands?.axe&&guard.shieldHeld,'a shield stays up');
+  assert.match(begin(shielded,['recognize-ambush:'+pc.id+'@pole']).log,/Recognize Ambush: Not used: No free hand/);
+ }
+
+ // Sense for Trouble: Cat's Luck on initiative, the higher die, once a day, and only when it rerolls.
+ {
+  const cat=built('Catfolk','Clawed Catfolk',["Cat's Luck",'Sense for Trouble'],9),entry=(limit:string)=>[SENSE_FOR_TROUBLE+':'+cat.id+'@'+limit];
+  const roll=(limit:string,...dies:number[])=>{const r=begin(cat,entry(limit),camp,dies.map(d20));return [r.initiativeObservations[0].die,r.pc.daily?.ancestryUses?.includes("Cat's Luck")??false];};
+  assert.ok(offered(cat).includes(SENSE_FOR_TROUBLE));
+  assert.deepEqual([roll('5',4,17),roll('5',4,2),roll('5',6,17),roll('10',10,12),roll('7',1,20)],[[17,true],[4,true],[6,false],[12,true],[1,false]]);
+  const rerolled=begin(cat,entry('5'),camp,[d20(4),d20(17)]);
+  assert.equal(rerolled.pc.initiative,begin(cat,[],camp,[d20(17)]).pc.initiative);
+  const spent={...cat,daily:{...cat.daily,ancestryUses:["Cat's Luck"]}} as CharacterSheet;
+  assert.ok(!offered(spent).includes(SENSE_FOR_TROUBLE),"today's Cat's Luck is gone");
+  assert.equal(begin(spent,entry('5'),camp,[d20(4),d20(17)]).initiativeObservations[0].die,4);
+  assert.ok(!offered({...cat,feats:cat.feats.filter(f=>f.name!=="Cat's Luck")}).includes(SENSE_FOR_TROUBLE));
+ }
 }

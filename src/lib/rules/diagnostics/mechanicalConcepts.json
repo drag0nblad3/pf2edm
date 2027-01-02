@@ -5960,5 +5960,14 @@
     "integrationEvidence": [
       "One player character rides another and both keep their own turns"
     ]
+  },
+  {
+    "id": "initiative.opening-cover-stride",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/openingStride.ts",
+      "symbol": "settleOpeningStride"
+    },
+    "testCandidate": "tests/shared-ancestry-rules.cases.ts"
   }
 ]

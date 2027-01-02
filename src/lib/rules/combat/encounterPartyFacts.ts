@@ -80,7 +80,9 @@ export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeom
  return ordered.map(actor=>{
   // Default automated initiative policy: empower the first acquired body
   // ikon if the spark is in the soul. Preserve any existing active ikon.
-  const first=!empoweredBodyIkon(actor)?ownedBodyIkons(actor)[0]:undefined;
+  // A free action the player chose comes before it: one trigger allows one.
+  const pc=party.find(p=>'comb-pc-'+p.id===actor.id),choice=pc&&chosenInitiativeOption(initiativeActions,pc);
+  const first=!choice&&!empoweredBodyIkon(actor)?ownedBodyIkons(actor)[0]:undefined;
   if(first?.publishedFeatSourceId){
    const shifted=settleInitiativeSpark(actor,geometry.encounter.id,first.publishedFeatSourceId);
    if(shifted){
@@ -88,8 +90,7 @@ export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeom
     return shifted;
    }
   }
-  const pc=party.find(p=>'comb-pc-'+p.id===actor.id);
-  const deed=settleInitiativeDeed(ordered,actor,geometry,pc&&chosenInitiativeOption(initiativeActions,pc));
+  const deed=settleInitiativeDeed(ordered,actor,geometry,choice);
   if(!deed)return actor;
   if('issue' in deed){logs.push({actorName:actor.name,summary:deed.name,detail:'Not used: '+deed.issue});return actor;}
   logs.push({actorName:actor.name,summary:deed.name,detail:'Free initiative draw: '+deed.weapon});
